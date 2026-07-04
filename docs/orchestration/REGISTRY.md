@@ -24,7 +24,7 @@ stabilization commits. Surfaces are free to claim again.
 
 | Surface | Last owner (loop) | Released? |
 |---|---|---|
-| `src/minimal/Study.jsx` | `confusables` (foils) + `word-lifecycle` (refreshOnly) | ✅ released |
+| `src/minimal/Study.jsx` | `ui-next-level` (Results view, landed 2026-07-04) | ✅ released |
 | `src/minimal/Home.jsx` | `daily-rank` / `word-lifecycle` | ✅ released |
 | `src/minimal/data.js` | `word-lifecycle` | ✅ released |
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
@@ -38,6 +38,14 @@ stabilization commits. Surfaces are free to claim again.
 ---
 
 ## Active / in-flight loops
+
+### `ui-next-level` — elevate the minimal UI's design quality
+- **status:** active · **owner:** frontend-engineer
+- **owned-surfaces:** released (re-claim per iteration)
+- **gate:** test + build + preview (visual, light+dark, mobile+desktop)
+- **next-action:** iteration 2 — roadmap #2 (answer-feedback beat on graded option tiles; touches the shared option-button pattern → pair frontend-engineer with drill-designer, re-claim `Study.jsx`). Iteration 1 ✅ landed: audit + roadmap (`docs/UI_NEXT_LEVEL.md`) + #1 Results elevation (qa PASS, 293 tests, build clean).
+- **last-verified:** 2026-07-04 · **blocked-by:** —
+- ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
 ### `prod-readiness` — ship minimal UI to prod
 - **status:** active · **owner:** backend-engineer (+ tech-lead for sequencing)
