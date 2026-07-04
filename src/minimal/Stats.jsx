@@ -19,6 +19,15 @@ const HSK_PALETTE = {
   3: 'var(--mn-skill-phonetics)',
 };
 
+// Friendly label for a heatmap cell's 'YYYY-MM-DD' date (e.g. "Mon, Jul 1").
+// Parsed as a local date so the weekday matches the grid the user sees.
+const HEAT_LABEL_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+function heatLabel(dateStr) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  return HEAT_LABEL_FMT.format(new Date(y, m - 1, d));
+}
+
 export default function Stats({ snapshot, isDesktop, onStudy }) {
   const {
     studiedCount, masteredCount = 0, streak, heat, overallMastery, skillMastery, srsMap,
@@ -44,6 +53,16 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   const totalDaysActive = allDays.filter(d => d.count > 0).length;
   const totalReps = allDays.reduce((a, d) => a + (d.count || 0), 0);
   const WEEKS = grid.length;
+  // Today's cell gets a quiet "you are here" ring. Match on the same local
+  // date string the heatmap builder uses ('YYYY-MM-DD').
+  const todayStr = (() => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  })();
+  // The streak number earns the Home "living flame" once it's a real habit
+  // (7+/30+/100+). Presentational only — derived from the same streak count.
+  const streakCount = streak?.count || 0;
+  const flameLevel = streakCount >= 100 ? 3 : streakCount >= 30 ? 2 : streakCount >= 7 ? 1 : 0;
 
   return (
     <div className="mn-enter">
@@ -60,13 +79,19 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+            {/* Streak and Mastery are the story — they get the emphasis (a
+                larger numeral + a warm/tint accent, streak with the living
+                flame at 7+). Discovered and Today stay quiet. */}
+            <Big label="Day streak" value={streak.count}
+              emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
+              flameLevel={flameLevel}
+              help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
+            <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`}
+              emphasis accent="var(--mn-success)"
+              help="Your average strength across every word and skill you've studied — a 0–100% read on how durably it's all stored. It rises as reviews succeed and dips as words fall due, so it reflects what you truly know right now, not just what you've seen." />
             <Big label="Words discovered" value={discoveredCount}
               sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
               help="Every word you've met across HSK 1–3 — the top of your learning funnel. From here a word becomes studied (answered correctly at least once), then mastered. A word that slips is never lost: it just moves to “to refresh”." />
-            <Big label="Day streak" value={streak.count}
-              help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
-            <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`}
-              help="Your average strength across every word and skill you've studied — a 0–100% read on how durably it's all stored. It rises as reviews succeed and dips as words fall due, so it reflects what you truly know right now, not just what you've seen." />
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
               help="Words studied today against your daily goal, and the scholar rank you've reached for it. Resets each morning." />
           </div>
@@ -94,14 +119,30 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
           <div style={{ display: 'flex', gap: 3, overflowX: 'auto' }} className="scrollbar-hide">
             {grid.map((col, w) => (
               <div key={w} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {col.map((cell, d) => (
-                  <div
-                    key={d}
-                    className={`mn-heat-cell ${cell.future ? '' : `mn-heat-${cell.level}`}`}
-                    title={`${cell.date}: ${cell.count}`}
-                    style={cell.future ? { opacity: 0.25 } : {}}
-                  />
-                ))}
+                {col.map((cell, d) => {
+                  const isToday = cell.date === todayStr;
+                  const isFuture = cell.date > todayStr;
+                  const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${isToday ? ' · today' : ''}`;
+                  // Edge-clamp the tooltip so it never spills off-screen: the
+                  // right-most two columns open leftward, the first opens right.
+                  const edge = w >= WEEKS - 2 ? 'mn-heat-tip-end' : w === 0 ? 'mn-heat-tip-start' : '';
+                  return (
+                    <div
+                      key={d}
+                      className={[
+                        'mn-heat-cell',
+                        isFuture ? '' : `mn-heat-${cell.level}`,
+                        isToday ? 'mn-heat-today' : '',
+                        edge,
+                      ].filter(Boolean).join(' ')}
+                      title={label}
+                      aria-label={label}
+                      tabIndex={isFuture ? -1 : 0}
+                      data-tip={isFuture ? undefined : label}
+                      style={isFuture ? { opacity: 0.25 } : undefined}
+                    />
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -412,14 +453,31 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
   );
 }
 
-function Big({ label, value, sub, help }) {
+// One headline stat. `emphasis` steps the numeral up and tints it with
+// `accent` so the one or two numbers that ARE the story (streak, mastery)
+// carry more weight than the quiet supporting figures — same grid, no reflow.
+// `flameLevel` reuses Home's living-flame treatment for a real streak (7+).
+function Big({ label, value, sub, help, emphasis = false, accent, flameLevel = 0 }) {
+  const flameClass = emphasis && flameLevel > 0
+    ? ['mn-streak-flame', `mn-streak-flame-${flameLevel}`].join(' ')
+    : '';
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>
-      <div className="mn-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 2 }}>
+      <div
+        className={['mn-mono', flameClass].filter(Boolean).join(' ')}
+        style={{
+          fontSize: emphasis ? 34 : 26,
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+          marginTop: 2,
+          lineHeight: 1.05,
+          color: emphasis && accent ? accent : 'var(--mn-text)',
+        }}
+      >
         {value}
       </div>
       {sub && <div className="mn-caption" style={{ fontSize: 12, marginTop: 1 }}>{sub}</div>}

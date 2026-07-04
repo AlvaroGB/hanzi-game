@@ -88,6 +88,7 @@
     --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
     --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
     --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
+    --mn-tooltip-bg: rgba(58, 58, 62, 0.97);
   }
 }
 .mn-root[data-theme="dark"] {
@@ -102,6 +103,7 @@
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
   --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
   --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
+  --mn-tooltip-bg: rgba(58, 58, 62, 0.97);
 }
 
 /* Base reset within mn-root */
@@ -1250,12 +1252,111 @@
   background: color-mix(in oklab, var(--mn-tint) 5%, transparent);
 }
 
-/* Heatmap cell */
-.mn-heat-cell { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in oklab, var(--mn-text) 8%, transparent); }
-.mn-heat-1 { background: color-mix(in oklab, var(--mn-success) 25%, transparent); }
-.mn-heat-2 { background: color-mix(in oklab, var(--mn-success) 45%, transparent); }
-.mn-heat-3 { background: color-mix(in oklab, var(--mn-success) 70%, transparent); }
-.mn-heat-4 { background: var(--mn-success); }
+/* Heatmap cell — a GitHub-style activity grid. Each filled level carries a
+   faint top-lit gradient (a hair lighter at the top-left, denser toward the
+   bottom-right) so the wall of green reads as tiles with depth, not flat
+   swatches. The empty cell stays a quiet neutral. */
+.mn-heat-cell {
+  width: 12px; height: 12px; border-radius: 3px;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-heat-1 {
+  background:
+    linear-gradient(150deg,
+      color-mix(in oklab, var(--mn-success) 30%, transparent),
+      color-mix(in oklab, var(--mn-success) 20%, transparent));
+}
+.mn-heat-2 {
+  background:
+    linear-gradient(150deg,
+      color-mix(in oklab, var(--mn-success) 52%, transparent),
+      color-mix(in oklab, var(--mn-success) 40%, transparent));
+}
+.mn-heat-3 {
+  background:
+    linear-gradient(150deg,
+      color-mix(in oklab, var(--mn-success) 78%, transparent),
+      color-mix(in oklab, var(--mn-success) 64%, transparent));
+}
+.mn-heat-4 {
+  background:
+    linear-gradient(150deg,
+      color-mix(in oklab, var(--mn-success) 92%, #fff),
+      var(--mn-success));
+}
+
+/* Today's cell — a quiet ring so "you are here" reads at a glance without
+   shouting. Uses an outline + ring so it works over any intensity, and sits
+   above neighbours on hover. */
+.mn-heat-today {
+  position: relative;
+  box-shadow:
+    0 0 0 1.5px var(--mn-surface),
+    0 0 0 3px color-mix(in oklab, var(--mn-success) 62%, transparent);
+}
+
+/* Desktop hover tooltip — a positioned label above the cell (day + reps),
+   CSS-only, driven by the cell's data-tip attribute. The native title stays
+   as the keyboard/AT fallback. Edge-safe: cells near the right clamp via a
+   right-anchored variant so the bubble never leaves the viewport. */
+.mn-heat-cell[data-tip] { position: relative; }
+.mn-heat-cell[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%) translateY(3px);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--mn-tooltip-bg, rgba(30, 30, 32, 0.95));
+  color: #fff;
+  box-shadow: var(--mn-shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.mn-heat-cell[data-tip]::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(3px);
+  border: 5px solid transparent;
+  border-top-color: var(--mn-tooltip-bg, rgba(30, 30, 32, 0.95));
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+/* Clamp the bubble for cells at the right edge so it opens leftward. */
+.mn-heat-cell.mn-heat-tip-end::after { left: auto; right: 0; transform: translateX(0) translateY(3px); }
+.mn-heat-cell.mn-heat-tip-start::after { left: 0; transform: translateX(0) translateY(3px); }
+.mn-app.is-desktop .mn-heat-cell[data-tip]:hover::after,
+.mn-app.is-desktop .mn-heat-cell[data-tip]:hover::before,
+.mn-heat-cell[data-tip]:focus-visible::after,
+.mn-heat-cell[data-tip]:focus-visible::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.mn-app.is-desktop .mn-heat-cell.mn-heat-tip-end[data-tip]:hover::after,
+.mn-heat-cell.mn-heat-tip-end[data-tip]:focus-visible::after { transform: translateX(0) translateY(0); }
+.mn-app.is-desktop .mn-heat-cell.mn-heat-tip-start[data-tip]:hover::after,
+.mn-heat-cell.mn-heat-tip-start[data-tip]:focus-visible::after { transform: translateX(0) translateY(0); }
+.mn-heat-cell[data-tip]:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--mn-tint) 70%, transparent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-heat-cell[data-tip]::after,
+  .mn-heat-cell[data-tip]::before { transition: none; transform: translateX(-50%); }
+  .mn-heat-cell.mn-heat-tip-end[data-tip]::after,
+  .mn-heat-cell.mn-heat-tip-start[data-tip]::after { transform: translateX(0); }
+}
 
 /* ── Sealed tale: a locked Tale card as a sealed scroll, not a dead rectangle ──
  * A locked tale keeps a faint identity — its cover art rendered as a darkened,
