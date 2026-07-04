@@ -24,7 +24,7 @@ stabilization commits. Surfaces are free to claim again.
 
 | Surface | Last owner (loop) | Released? |
 |---|---|---|
-| `src/minimal/Study.jsx` | `ui-next-level` (option-button feedback beat, landed 2026-07-04) | ✅ released |
+| `src/minimal/Study.jsx` | `ui-next-level` (session stage shell, landed 2026-07-04) | ✅ released |
 | `src/minimal/Home.jsx` | `daily-rank` / `word-lifecycle` | ✅ released |
 | `src/minimal/data.js` | `word-lifecycle` | ✅ released |
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
@@ -43,7 +43,7 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer
 - **owned-surfaces:** released (re-claim per iteration)
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 3 — roadmap #3 (Study session "stage": layout rhythm + skill-tinted ambient wash; session shell only, re-claim `Study.jsx`). Landed: it1 audit+roadmap+#1 Results (52cfbbf8); it2 #2 feedback beat (drill-designer PASS + qa PASS, 293 tests, 0 new lint).
+- **next-action:** iteration 4 — roadmap #4 (brand signature: ink-brush progress fills + wordmark). Landed: it1 #1 Results (52cfbbf8); it2 #2 feedback beat (34e1f163); it3 #3 session stage (qa PASS ×3, 293 tests, 0 new lint each). Side-chip filed: empty --mn-skill-recognition token (task_9779f8a3).
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
