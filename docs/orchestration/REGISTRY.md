@@ -30,7 +30,7 @@ stabilization commits. Surfaces are free to claim again.
 | `src/minimal/data.js` | `word-lifecycle` | ✅ released |
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
 | `src/utils/saveLoad.js` | `word-lifecycle` (everCorrect merge) | ✅ released |
-| `src/minimal/Stats.jsx` | `word-lifecycle` | ✅ released |
+| `src/minimal/Stats.jsx` | **`ui-next-level` (CLAIMED 2026-07-04 — dashboard visuals: heatmap, stat-card hierarchy)** | 🔒 claimed |
 | `src/minimal/Library.jsx` | `word-lifecycle` (filters) | ✅ released |
 | `src/minimal/TeaHouse.jsx` | `tales-teahouse` | ✅ released |
 | `src/minimal/Tales.jsx` | `ui-next-level` (sealed-scroll cards, landed 2026-07-04) | ✅ released |
@@ -44,7 +44,7 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer
 - **owned-surfaces:** released (re-claim per iteration)
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 10 — roadmap #11+#13 combined (one token-driven press treatment `.mn-pressable` across tappable surfaces + CTA depth/press physics in `.mn-cta`). Then #12 (Stats dashboard) → #14 (⌘K) → #15 (Onboarding) → wind-down recap. #10 (display font) + #16 (sound layer) HELD for user decision. **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (score^0.7 easing — user may veto) · #7 d2b49123 · #8 fa1fdf22 · #9 15de7f59. Side-chip: --mn-skill-recognition (task_9779f8a3).
+- **next-action:** iteration 11 — roadmap #12 (Stats "dashboard" feel: heatmap tooltips + today ring + stat-card hierarchy; claims `Stats.jsx`). Then #14 (⌘K) → #15 (Onboarding) → wind-down recap. #10 (display font) + #16 (sound layer) HELD for user decision. **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (score^0.7 easing — user may veto) · #7 d2b49123 · #8 fa1fdf22 · #9 15de7f59 · #11+#13 32ea21b2. Side-chip: --mn-skill-recognition (task_9779f8a3).
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
