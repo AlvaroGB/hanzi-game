@@ -524,6 +524,76 @@
   .mn-opt-wrong { animation: none !important; opacity: .9 !important; filter: saturate(.72); }
 }
 
+/* ─── Study "stage" (roadmap #3) ───────────────────────────────────────────
+   Gives a Study session considered vertical rhythm and atmosphere instead of
+   a card floating dead-centre in a large empty canvas. Three parts:
+     1. `.mn-stage`   — the session shell (flex column, full session height).
+     2. `.mn-stage::before` — a FAINT skill-tinted radial wash behind the card,
+        hue driven by `--mn-stage-tint` (set inline per current card), softly
+        transitioned when the skill changes. Atmosphere, not decoration.
+     3. `.mn-stage-card` — the card region, weighted toward the upper third
+        (optical centre) with breathing room that scales 390px→1280px.
+   The wash sits BEHIND everything (z-index/pointer-events) so it never
+   intercepts clicks and never causes scroll jank. */
+.mn-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Fill the study viewport; dvh (not vh) so mobile browser chrome doesn't
+     leave a dead band. min-height keeps short sessions from collapsing. */
+  min-height: 100dvh;
+  isolation: isolate; /* own stacking context so ::before stays contained */
+  overflow: clip;     /* clip the soft wash bleed without spawning a scrollbar */
+}
+/* The ambient wash. A single faint radial, tinted by the current skill,
+   parked slightly above optical centre so the glow haloes the card. Kept
+   very low opacity via color-mix so it reads as atmosphere and never dents
+   contrast/readability in light OR dark mode. */
+.mn-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;      /* never intercept clicks */
+  background:
+    radial-gradient(
+      120% 70% at 50% 34%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
+      transparent 60%
+    );
+  /* Soft hue crossfade when the skill changes between cards. The global
+     reduced-motion reset collapses this to ~instant — a background swap has
+     no mid-state to strand on, so that's safe. */
+  transition: background 480ms ease;
+}
+/* Everything the learner reads/taps sits above the wash. */
+.mn-stage > * { position: relative; z-index: 1; }
+
+/* Card region: sizes to its content (does NOT grow) and carries the upper
+   band of breathing room above the card. The growth is delegated to
+   `.mn-stage-tail` (placed after the action footer) so the card + its rating
+   actions stay one coherent unit weighted toward the upper third, and the
+   leftover tall-viewport room falls below them — not dead-centre. Padding
+   scales sensibly between 390px and 1280px. */
+.mn-stage-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: clamp(20px, 5vh, 64px) 20px clamp(16px, 3vh, 32px);
+}
+/* Flexible tail after the footer: claims leftover height so the card group
+   settles into the upper third instead of stretching to fill. */
+.mn-stage-tail { flex: 1 1 auto; min-height: clamp(0px, 2vh, 40px); }
+
+/* Dark mode wants a touch more wash to register against near-black, but still
+   faint enough to never fight the surface card's contrast. */
+@media (prefers-color-scheme: dark) {
+  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 13%; }
+}
+.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 13%; }
+
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
 @keyframes mn-page-in {
   from { opacity: 0; transform: translateY(4px); }

@@ -3039,33 +3039,41 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   else                             cardBody = <RecallCard     key={word.id} word={word} revealed={revealed} />;
 
   return (
-    <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
-      {/* Top bar. The word's HSK level used to live up here as a mode-tinted
-          pill, but it now sits beside the word as a <WordMeta> tag (where it
-          reads as a property of the word). The right slot is an empty spacer
-          that mirrors the Exit slot so the counter stays centred. */}
-      <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
-          <button className="mn-pill" onClick={onExit}>‹ Exit</button>
+    <div
+      className="mn-enter mn-stage"
+      style={{ '--mn-stage-tint': modeInfo.tint }}
+    >
+      {/* Slim, always-visible session header: exit + progress counter + the
+          progress hairline, as one anchored band at the top of the stage
+          (flex:0 0 auto so the layout never stretches or scrolls it away).
+          Kept quiet — same idiom as before, just grouped/anchored.
+          The word's HSK level used to live up here as a mode-tinted pill, but
+          it now sits beside the word as a <WordMeta> tag. The right slot is an
+          empty spacer that mirrors the Exit slot so the counter stays centred. */}
+      <div style={{ flex: '0 0 auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+            <button className="mn-pill" onClick={onExit}>‹ Exit</button>
+          </div>
+          <div className="mn-mono mn-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            {idx + 1} / {pool.length}
+            <HelpTip title="Rate yourself honestly" size={13}>
+              After each card, say how it felt — Again, Hard, Good, or Easy. That answer sets when you'll see the word next: struggles come back in minutes, easy ones in days. Rating honestly is what lets spaced repetition schedule each word for the exact moment you're about to forget it.
+            </HelpTip>
+          </div>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+            <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
+          </div>
         </div>
-        <div className="mn-mono mn-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          {idx + 1} / {pool.length}
-          <HelpTip title="Rate yourself honestly" size={13}>
-            After each card, say how it felt — Again, Hard, Good, or Easy. That answer sets when you'll see the word next: struggles come back in minutes, easy ones in days. Rating honestly is what lets spaced repetition schedule each word for the exact moment you're about to forget it.
-          </HelpTip>
-        </div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
-        </div>
-      </div>
 
-      {/* Progress hairline */}
-      <div style={{ height: 2, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
-        <div style={{
-          height: 2, background: modeInfo.tint,
-          width: `${((idx + 1) / pool.length) * 100}%`,
-          borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
-        }} />
+        {/* Progress hairline */}
+        <div style={{ height: 2, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
+          <div style={{
+            height: 2, background: modeInfo.tint,
+            width: `${((idx + 1) / pool.length) * 100}%`,
+            borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
+          }} />
+        </div>
       </div>
 
       {/* Newly-unlocked drill — a celebratory banner so reaching a drill you
@@ -3088,8 +3096,11 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
         </div>
       )}
 
-      {/* Card */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 20px' }}>
+      {/* Card — anchored toward the upper third (optical centre) via the
+          .mn-stage-card region. The tail spacer sits AFTER the footer so the
+          card+actions stay a coherent unit near the top and the leftover
+          tall-viewport room falls below them, not between. */}
+      <div className="mn-stage-card">
         <div className="mn-card-lg" style={{
           padding: '40px 24px 28px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
@@ -3100,7 +3111,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       </div>
 
       {/* Action footer — phonetics grades itself via tap */}
-      <div style={{ padding: '0 20px 28px', minHeight: 64, maxWidth: 560, width: '100%', margin: '0 auto' }}>
+      <div style={{ flex: '0 0 auto', padding: '0 20px 28px', minHeight: 64, maxWidth: 560, width: '100%', margin: '0 auto' }}>
         {isIntro ? (
           !revealed ? (
             <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
@@ -3147,6 +3158,10 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           </div>
         )}
       </div>
+
+      {/* Tail spacer — claims leftover tall-viewport room below the card group
+          so the card anchors to the upper third instead of dead-centre. */}
+      <div className="mn-stage-tail" aria-hidden="true" />
     </div>
   );
 }
