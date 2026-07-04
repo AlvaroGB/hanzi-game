@@ -999,3 +999,156 @@
 .mn-heat-2 { background: color-mix(in oklab, var(--mn-success) 45%, transparent); }
 .mn-heat-3 { background: color-mix(in oklab, var(--mn-success) 70%, transparent); }
 .mn-heat-4 { background: var(--mn-success); }
+
+/* ── Sealed tale: a locked Tale card as a sealed scroll, not a dead rectangle ──
+ * A locked tale keeps a faint identity — its cover art rendered as a darkened,
+ * desaturated ink-wash ghost with the tale's title-hanzi floating over it — and
+ * carries a small wax-seal disc (封) in the brand's ink language. On desktop a
+ * quiet ink-sheen sweeps across on hover so the card feels like a sealed thing
+ * you're working toward, not a disabled button. Purely presentational: the card
+ * stays non-navigable (it's a <div>, no click target). */
+.mn-tale-sealed {
+  position: relative;
+  cursor: default;
+  /* Slightly recessed vs an unlocked card so the grid reads earned-vs-locked. */
+  opacity: 0.92;
+}
+
+/* The ghosted cover: heavy desaturation + darken + a whisper of blur turns the
+ * real scene art into an ink-wash silhouette. Wrapped so the seal + hanzi sit
+ * above it. If the image fails, TaleSceneImage's gradient fallback gets the same
+ * treatment and still reads as a tinted wash. */
+.mn-tale-seal-cover {
+  position: relative;
+  overflow: hidden;
+}
+.mn-tale-seal-cover > * {
+  filter: grayscale(0.85) brightness(0.62) contrast(0.92) blur(1.5px);
+  transform: scale(1.06); /* hide the blur's soft edges */
+}
+/* A tint wash + top-down darkening over the ghost so text/seal always read and
+ * the cover recedes into atmosphere rather than showing legible scene detail. */
+.mn-tale-seal-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--mn-tint) 10%, transparent) 0%,
+      color-mix(in oklab, #000 34%, transparent) 100%),
+    radial-gradient(120% 90% at 50% 18%,
+      transparent 30%,
+      color-mix(in oklab, #000 26%, transparent) 100%);
+}
+
+/* The tale's title-hanzi floating faint over the wash — a generated ink-wash
+ * identity that needs no extra asset and works even when art is missing. */
+.mn-tale-seal-glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--mn-font-hanzi);
+  font-weight: 300;
+  line-height: 1;
+  font-size: clamp(40px, 22%, 68px);
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, #fff 82%, transparent);
+  opacity: 0.16;
+  white-space: nowrap;
+  padding: 0 16px;
+  text-align: center;
+}
+
+/* Wax-seal disc — an inked 封 ("sealed") in a slightly-irregular tinted wash,
+ * echoing .mn-brand-mark so it reads as brushed, not iconic. */
+.mn-tale-wax {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mn-font-hanzi);
+  font-size: 15px;
+  font-weight: 500;
+  color: color-mix(in oklab, #fff 92%, transparent);
+  z-index: 1;
+}
+.mn-tale-wax::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(76% 80% at 38% 32%,
+      color-mix(in oklab, var(--mn-tint) 72%, #000 8%) 0%,
+      color-mix(in oklab, var(--mn-tint) 58%, #000 22%) 60%,
+      color-mix(in oklab, var(--mn-tint) 44%, #000 38%) 100%);
+  border-radius: 44% 56% 52% 48% / 54% 46% 54% 46%;
+  transform: rotate(-5deg);
+  box-shadow: 0 1px 3px color-mix(in oklab, #000 34%, transparent);
+}
+.mn-tale-wax > span { position: relative; }
+
+/* Progress toward unlock — a hairline inked bar reusing the brush-fill grammar,
+ * plus a short calm words-remaining line beneath it. */
+.mn-tale-seal-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  overflow: hidden;
+}
+.mn-tale-seal-track > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-tint) 78%, var(--mn-text-2));
+  transition: width 600ms cubic-bezier(.2,.7,.2,1);
+}
+
+/* Ink-sheen sweep on hover (desktop pointers only). A soft diagonal highlight
+ * travels once across the ghost — a sealed sheen, not a loading shimmer. */
+@media (hover: hover) and (pointer: fine) {
+  .mn-tale-sealed .mn-tale-seal-cover .mn-tale-sheen {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg,
+      transparent 38%,
+      color-mix(in oklab, #fff 24%, transparent) 50%,
+      transparent 62%);
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  .mn-tale-sealed:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+    transition: transform 160ms ease, opacity 160ms ease;
+  }
+  .mn-tale-sealed:hover .mn-tale-sheen {
+    opacity: 1;
+    animation: mn-tale-sheen 900ms cubic-bezier(.2,.7,.2,1);
+  }
+  .mn-tale-sealed:hover .mn-tale-wax::before {
+    box-shadow: 0 1px 5px color-mix(in oklab, var(--mn-tint) 45%, transparent);
+  }
+}
+@keyframes mn-tale-sheen {
+  from { transform: translateX(-120%); }
+  to   { transform: translateX(120%); }
+}
+/* Press feedback so the sealed card still feels like a physical, touchable
+ * object even though it doesn't navigate. */
+.mn-tale-sealed:active { transform: scale(0.99); transition: transform 90ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-tale-sealed:hover .mn-tale-sheen { animation: none; opacity: 0; }
+  .mn-tale-seal-track > span { transition: none; }
+  .mn-tale-sealed:hover { transform: none; }
+  .mn-tale-sealed:active { transform: none; }
+}

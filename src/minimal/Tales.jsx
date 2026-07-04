@@ -3,10 +3,31 @@ import stories from '../stories.json';
 import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
 import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
-import { knownShare, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
+import { knownShare, UNLOCK_THRESHOLD, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
+import { segmentSentence } from '../utils/segmentSentence.js';
 import { markTaleStorySeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
+
+// How many more of a tale's unique words must be studied before it becomes
+// eligible to unlock (the unlock MODEL itself lives in utils/tales.js and is
+// untouched here — this is presentational, mirroring knownShare's word grammar
+// to turn its 0–1 share into a concrete "N more words" hint on locked cards).
+function wordsToUnlock(story, srsMap) {
+  const seen = new Map();
+  for (const line of story.sentences || []) {
+    for (const tok of segmentSentence(line.zh)) {
+      if (tok.type === 'word' && !seen.has(tok.text)) {
+        seen.set(tok.text, tok.vocabIds.some(id => srsMap?.[id]?.lastSeen > 0));
+      }
+    }
+  }
+  const total = seen.size;
+  let known = 0;
+  for (const k of seen.values()) if (k) known++;
+  const needed = Math.max(0, Math.ceil(UNLOCK_THRESHOLD * total) - known);
+  return { total, known, needed };
+}
 
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
 //   - List of all 15 stories (filter by HSK)
@@ -104,14 +125,23 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     return [...list].sort((a, b) => (newIds.has(b.id) ? 1 : 0) - (newIds.has(a.id) ? 1 : 0));
   }, [hsk, size, topic, newIds]);
 
-  // Show only tales the learner can actually open. Locked ones aren't listed
-  // one-by-one any more (that made for a long, mostly-greyed wall); instead we
-  // tease the remainder with anonymous placeholder tiles below.
+  // Split the filtered tales into ones the learner can open now and ones still
+  // locked. Locked tales are no longer hidden behind anonymous placeholders —
+  // each renders as a SEALED card (ghosted cover + wax seal + a concrete
+  // "N more words" hint) so the learner sees a library to work toward, with the
+  // closest-to-unlocking tales shown first.
   const shown = useMemo(
     () => filtered.filter(s => unlockState[s.id]?.unlocked),
     [filtered, unlockState],
   );
-  const lockedRemaining = filtered.length - shown.length;
+  const lockedAll = useMemo(
+    () => filtered
+      .filter(s => !unlockState[s.id]?.unlocked)
+      // Nearest-to-unlock first: the shrinking-distance story is more motivating
+      // than curriculum order for the locked tail.
+      .sort((a, b) => (unlockState[b.id]?.share || 0) - (unlockState[a.id]?.share || 0)),
+    [filtered, unlockState],
+  );
 
   // The grid is responsive (auto-fill), so the live column count depends on the
   // viewport. We measure it so placeholders can complete the final row rather
@@ -130,21 +160,20 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [shown.length]);
+  }, [shown.length, lockedAll.length]);
 
-  // Fill with "locked" placeholders so the grid always ends on a COMPLETE row
-  // (and never feels bare): target at least two rows' worth of tiles, then round
-  // up to a whole number of rows. Capped by how many tales actually remain
-  // locked, so the tail can still be a partial row when we run out. A single
-  // column (mobile) has no ragged-edge problem — just show a few teasers.
+  // How many locked (sealed) tales to surface: enough to complete the grid to a
+  // tidy two rows' worth of tiles (unlocked + sealed together), then round up to
+  // a whole number of rows so the edge never looks ragged. Capped by how many
+  // tales actually remain locked. Mobile (1-col) just shows a few teasers.
   const perRow = Math.max(1, cols);
   const minTiles = perRow === 1 ? 3 : perRow * 2;
   const target = perRow === 1
     ? Math.max(shown.length, minTiles)
     : Math.ceil(Math.max(shown.length, minTiles) / perRow) * perRow;
-  const placeholderCount = lockedRemaining === 0
-    ? 0
-    : Math.min(lockedRemaining, Math.max(0, target - shown.length));
+  const sealedCount = Math.min(lockedAll.length, Math.max(0, target - shown.length));
+  const sealedShown = lockedAll.slice(0, sealedCount);
+  const lockedHidden = lockedAll.length - sealedShown.length;
 
   const newCount = shown.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
   const unlockedTotal = stories.reduce((n, s) => n + (unlockState[s.id]?.unlocked ? 1 : 0), 0);
@@ -346,18 +375,23 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             </button>
             );
           })}
-          {Array.from({ length: placeholderCount }).map((_, i) => (
-            <PlaceholderCard key={`ph-${i}`} />
+          {sealedShown.map(s => (
+            <SealedTaleCard
+              key={s.id}
+              story={s}
+              share={unlockState[s.id]?.share || 0}
+              counts={wordsToUnlock(s, srsMap)}
+            />
           ))}
         </div>
-        {shown.length === 0 && placeholderCount === 0 && (
+        {shown.length === 0 && sealedShown.length === 0 && (
           <div className="mn-caption" style={{ fontSize: 13, marginTop: 16, textAlign: 'center', color: 'var(--mn-text-2)' }}>
             No tales match these filters.
           </div>
         )}
-        {lockedRemaining > 0 && (
+        {lockedHidden > 0 && (
           <div className="mn-caption" style={{ fontSize: 12, marginTop: 14, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-            Keep studying — {lockedRemaining} more {lockedRemaining === 1 ? 'tale' : 'tales'} to unlock.
+            Keep studying — {lockedHidden} more {lockedHidden === 1 ? 'tale' : 'tales'} waiting beyond these.
           </div>
         )}
       </div>
@@ -365,35 +399,49 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
   );
 }
 
-// A muted "mystery" tile that stands in for a not-yet-unlocked tale. It carries
-// no title — it's a teaser for the library ahead, there to keep the grid from
-// feeling empty while a learner is just getting started, not a spoiler.
-function PlaceholderCard() {
+// A locked tale rendered as a SEALED SCROLL: the real cover art shown as a
+// darkened, desaturated ink-wash ghost with the title-hanzi floating faint over
+// it, a small wax seal (封), and a concrete "N more words" progress hint so the
+// distance to unlock is visible and shrinking. Non-navigable (a <div>, no click
+// target) — presentational only; the unlock model is untouched. On desktop a
+// quiet ink-sheen sweeps on hover so it feels sealed, not disabled.
+function SealedTaleCard({ story, share, counts }) {
+  const pct = Math.round(Math.min(share, 1) * 100);
+  // Prefer the concrete count; fall back to % if segmentation yields nothing.
+  const hint = counts.needed > 0
+    ? `${counts.needed} more ${counts.needed === 1 ? 'word' : 'words'} to unlock`
+    : counts.total > 0
+    ? 'Ready — unlocking soon'
+    : `${pct}% studied`;
+  // The title-hanzi ghost: first CJK glyph is enough of an identity signature at
+  // this faint opacity (a full multi-char title would be too busy behind text).
+  const glyph = [...(story.title || '')].find(ch => /[㐀-鿿]/.test(ch)) || story.title || '';
   return (
     <div
-      aria-hidden="true"
-      className="mn-card"
+      className="mn-card mn-tale-sealed"
+      aria-label={`${story.titleEn || 'Locked tale'} — locked, ${hint}`}
       style={{
         padding: 0, overflow: 'hidden',
         display: 'flex', flexDirection: 'column', gap: 0,
-        opacity: 0.5, cursor: 'default',
-        borderStyle: 'dashed',
       }}
     >
-      <div style={{
-        aspectRatio: '16 / 9',
-        background: `linear-gradient(135deg,
-          color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2)) 0%,
-          color-mix(in oklab, var(--mn-tint) 3%, var(--mn-surface)) 100%)`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <span style={{ fontSize: 22, opacity: 0.5 }}>🔒</span>
+      <div className="mn-tale-seal-cover" style={{ position: 'relative' }}>
+        <TaleSceneImage story={story} aspectRatio="16 / 9" rounded={0} />
+        <span aria-hidden="true" className="mn-tale-seal-glyph">{glyph}</span>
+        <span aria-hidden="true" className="mn-tale-sheen" />
+        <span className="mn-tale-wax" aria-hidden="true"><span>封</span></span>
       </div>
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {/* skeleton bars suggesting a title + line, without revealing anything */}
-        <div style={{ height: 14, width: '55%', borderRadius: 999, background: 'var(--mn-line)' }} />
-        <div style={{ height: 10, width: '78%', borderRadius: 999, background: 'var(--mn-line)' }} />
-        <span className="mn-caption" style={{ fontSize: 12, marginTop: 2 }}>Locked · keep studying</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span className="mn-caption" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.02em', color: 'var(--mn-text-2)' }}>
+            Sealed tale
+          </span>
+          <span className="mn-pill" style={{ fontSize: 12, padding: '0 8px', height: 22 }}>HSK {story.hsk}</span>
+        </div>
+        <div className="mn-tale-seal-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${Math.max(pct, 3)}%` }} />
+        </div>
+        <span className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>{hint}</span>
       </div>
     </div>
   );
