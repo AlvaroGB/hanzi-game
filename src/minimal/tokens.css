@@ -512,6 +512,126 @@
   .mn-enter { animation: none; }
 }
 
+/* ── Rank-up celebration: the marquee reward ─────────────────────────
+   The daily-ladder rank-up is the boldest moment in the app — still calm-
+   confident, not a confetti cannon. It composes:
+     • a one-shot ink-splash burst (droplets radiating from the crest),
+     • the TierEmblem crest on an inked wash disc (dressed via TierEmblem's
+       `grand` prop), settling in with a soft rise,
+     • a giant, very-faint rank-glyph watermark behind the card content,
+     • grandeur that scales with the tier's ladder position (set inline via
+       --mn-grand 0..1): higher ranks get more/larger droplets, a warmer
+       gold cast, and — at the apex — a second, slower burst wave.
+   Every burst piece ENDS at opacity:0 (spent), so the global reduced-motion
+   reset (which collapses durations to ~0) leaves nothing frozen mid-flight;
+   the component also skips rendering the burst entirely under reduced motion. */
+
+/* The tinted wash disc behind the crest — an irregular inked blob, echoing
+   .mn-brand-mark::before so it reads as brush, not a clean ring. Colour comes
+   from the element's own `color` (the tier colour) via currentColor. */
+.mn-rank-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.mn-rank-disc::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  background:
+    radial-gradient(74% 80% at 40% 34%,
+      color-mix(in oklab, currentColor 26%, transparent) 0%,
+      color-mix(in oklab, currentColor 15%, transparent) 56%,
+      transparent 100%),
+    radial-gradient(44% 40% at 80% 78%,
+      color-mix(in oklab, currentColor 18%, transparent) 0%,
+      transparent 72%);
+  border-radius: 44% 56% 52% 48% / 54% 46% 54% 46%;
+  transform: rotate(-4deg) scale(0.4);
+  opacity: 0;
+  animation: mn-rank-disc-in 520ms cubic-bezier(.2,.8,.2,1) 60ms both;
+}
+@keyframes mn-rank-disc-in {
+  from { opacity: 0; transform: rotate(-4deg) scale(0.4); }
+  60%  { opacity: 1; transform: rotate(-4deg) scale(1.06); }
+  to   { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+/* The crest itself rises and settles once (no infinite pulse). */
+.mn-rank-crest {
+  position: relative;
+  z-index: 1;
+  animation: mn-rank-crest-in 620ms cubic-bezier(.2,.8,.2,1) 120ms both;
+}
+@keyframes mn-rank-crest-in {
+  from { opacity: 0; transform: translateY(10px) scale(.72); }
+  55%  { opacity: 1; transform: translateY(0) scale(1.08); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* One ink droplet: flung outward from centre along its own --a angle to its
+   own --d distance, growing then fading to spent (opacity:0). Size/spread are
+   set per-droplet inline. Duration lengthens a touch with grandeur. */
+.mn-burst-drop {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: var(--sz, 8px);
+  height: var(--sz, 8px);
+  margin: calc(var(--sz, 8px) / -2) 0 0 calc(var(--sz, 8px) / -2);
+  border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%;
+  background: currentColor;
+  opacity: 0;
+  transform: translate(0, 0) scale(0.2);
+  animation: mn-burst-fly var(--dur, 720ms) cubic-bezier(.16,.84,.3,1) var(--dly, 0ms) both;
+}
+@keyframes mn-burst-fly {
+  0%   { opacity: 0; transform: translate(0,0) scale(0.2) rotate(0deg); }
+  22%  { opacity: 0.9; }
+  62%  { opacity: 0.85; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0), var(--ty, 0)) scale(1) rotate(28deg);
+  }
+}
+/* A soft expanding ring shockwave under the droplets — one calm pulse out. */
+.mn-burst-ring {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 120px; height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  opacity: 0;
+  transform: scale(0.35);
+  animation: mn-burst-ring 760ms cubic-bezier(.15,.7,.25,1) var(--dly, 0ms) both;
+}
+@keyframes mn-burst-ring {
+  0%   { opacity: 0.5; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+/* The giant rank-glyph watermark behind the card content. */
+.mn-rank-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  animation: mn-watermark-in 900ms ease-out 80ms both;
+}
+@keyframes mn-watermark-in {
+  from { opacity: 0; transform: scale(1.14); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Snap to the composed final state; the burst isn't rendered at all under
+     reduced motion (guarded in JS), but be explicit for the settled pieces. */
+  .mn-rank-disc::before { opacity: 1 !important; transform: rotate(-4deg) scale(1) !important; }
+  .mn-rank-crest { opacity: 1 !important; transform: none !important; }
+  .mn-rank-watermark { opacity: 1 !important; transform: none !important; }
+}
+
 /* ── Session-complete ("earned") moment ──────────────────────────────
    The Results screen seals a ring around a checkmark, then lands the
    summary + by-skill numbers in a calm stagger. One confident beat, no

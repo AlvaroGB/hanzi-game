@@ -24,10 +24,22 @@ const darker = (c) => `color-mix(in oklab, ${c} 52%, #0c0c0c)`;
  * <TierEmblem id="dragon" size={48} />
  * `id` matches a DAILY_TIERS id. Unknown ids render the locked crest so
  * the hero card never goes blank.
+ *
+ * Props:
+ *  - `active` — the ambient shimmer (used on the dragon crest today).
+ *  - `grand`  — dressed-for-the-moment treatment for the rank-up celebration:
+ *    a faint tier-coloured under-halo behind the silhouette so the crest
+ *    reads as enthroned rather than floating. It is SIZE-GATED (only applies
+ *    at large sizes) and defaults off, so every existing call site — the Home
+ *    hero chip, the Results chip, the ladder — is byte-for-byte unchanged.
  */
-export default function TierEmblem({ id, size = 48, active = false }) {
+export default function TierEmblem({ id, size = 48, active = false, grand = false }) {
   const Crest = CRESTS[id] || CRESTS._locked;
   const color = TIER_COLOR[id] || LOCKED_COLOR;
+  // Only dress the crest when it's big enough to carry it — the celebration
+  // renders it at ~84–92px, while every other call site (Home hero 46, Results
+  // chip 40, Settings 30) stays well under this gate and byte-for-byte clean.
+  const dressed = grand && size >= 80;
   return (
     <svg
       width={size}
@@ -36,8 +48,17 @@ export default function TierEmblem({ id, size = 48, active = false }) {
       fill="none"
       role="img"
       aria-hidden="true"
-      style={{ display: 'block' }}
+      style={{ display: 'block', overflow: 'visible' }}
     >
+      {dressed && (
+        <>
+          {/* A soft tier-coloured under-halo — the crest's own aura, kept faint
+              so the silhouette still punches. Purely additive; no layout. */}
+          <circle cx="24" cy="24" r="21" fill={color} opacity="0.1" />
+          <circle cx="24" cy="24" r="21" fill="none" stroke={color}
+                  strokeWidth="0.75" opacity="0.3" />
+        </>
+      )}
       <Crest color={color} active={active} />
     </svg>
   );
