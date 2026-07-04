@@ -41,10 +41,12 @@ stabilization commits. Surfaces are free to claim again.
 ## Active / in-flight loops
 
 ### `ui-next-level` — elevate the minimal UI's design quality
-- **status:** active · **owner:** frontend-engineer
-- **owned-surfaces:** released (re-claim per iteration)
+- **status:** idle (all 14 queued roadmap items landed 2026-07-04; awaiting user direction on the two held items) · **owner:** frontend-engineer
+- **owned-surfaces:** all released
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 13 (FINAL queued) — roadmap #15 (Onboarding first 10 seconds: animated ink-stroke brand moment; claims `Onboarding.jsx`). Then wind-down recap. #10 (display font) + #16 (sound layer) HELD for user decision; follow-up ideas parked: roving tabindex on heatmap, aria-activedescendant on palette. **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (score^0.7 easing — user may veto) · #7 d2b49123 · #8 fa1fdf22 · #9 15de7f59 · #11+#13 32ea21b2 · #12 07b2f7db · #14 411ce8e9. Side-chip: --mn-skill-recognition (task_9779f8a3).
+- **next-action:** — (held for user: #10 hanzi display face, #16 sound/haptics layer w/ audio-engineer. Parked follow-ups: heatmap roving tabindex, palette aria-activedescendant, optional veto of radar score^0.7 easing.) Full ledger in `docs/UI_NEXT_LEVEL.md` status header; 13 iterations, every one qa-reviewer PASS, 293 tests green throughout.
+- **last-verified:** 2026-07-04 · **blocked-by:** user direction
+- ref: `docs/UI_NEXT_LEVEL.md`
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 

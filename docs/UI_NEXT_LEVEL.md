@@ -29,10 +29,17 @@ light and dark.
 
 ---
 
-> **Status 2026-07-04:** #1–#5 LANDED on dev (52cfbbf8 Results, 34e1f163 feedback
-> beat, 5eb33c24 session stage, 8064b848 ink-brush brand, db502f75 sealed tales) —
-> each qa-reviewer PASS. Next up: #6. Note: tales actually unlock at 80% known
-> words (`UNLOCK_THRESHOLD` in utils/tales.js), not the ~60% assumed below.
+> **Status 2026-07-04 (loop complete):** #1–#9 and #11–#15 ALL LANDED on dev —
+> 52cfbbf8 Results · 34e1f163 feedback beat · 5eb33c24 session stage · 8064b848
+> ink brand · db502f75 sealed tales · f4b46c1e radar jewel · d2b49123 nav
+> transitions · fa1fdf22 rank celebration · 15de7f59 ring/flame · 32ea21b2
+> pressable+CTA (#11+#13) · 07b2f7db stats dashboard · 411ce8e9 ⌘K palette ·
+> 35cf1961 onboarding. Every item passed the qa-reviewer gate. **Open:** #10
+> (hanzi display face) and #16 (sound/haptics layer) await user decision.
+> Parked follow-ups: heatmap roving tabindex, palette aria-activedescendant,
+> optional veto of the radar's score^0.7 easing. Note: tales unlock at 80%
+> known words (`UNLOCK_THRESHOLD` in utils/tales.js), not the ~60% assumed
+> below.
 
 ## Ranked roadmap (impact-per-effort)
 
