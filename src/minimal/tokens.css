@@ -1152,3 +1152,30 @@
   .mn-tale-sealed:hover { transform: none; }
   .mn-tale-sealed:active { transform: none; }
 }
+
+/* ── Skill radar: the data polygon grows in from centre on mount ──────
+   One confident beat: the skill-tinted shape scales up from the middle
+   while fading in, so opening Home/Progress reads as the shape *arriving*
+   rather than sitting there. transform-origin is set inline to the SVG
+   centre. Ends fully visible/at scale(1). The strongest-vertex glow fades
+   in just after so it lands as a highlight, not a distraction. */
+@keyframes mn-radar-grow {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.mn-radar-shape {
+  animation: mn-radar-grow 560ms cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes mn-radar-glow-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.mn-radar-glow {
+  animation: mn-radar-glow-in 420ms ease 420ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Guarantee the end state: the universal reset collapses durations, but
+     be explicit so the polygon and glow can never freeze mid-entrance. */
+  .mn-radar-shape { opacity: 1 !important; transform: scale(1) !important; }
+  .mn-radar-glow { opacity: 1 !important; }
+}

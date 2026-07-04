@@ -6,6 +6,10 @@ import { computeSkillProfile } from '../utils/srs.js';
 // accent. Reads computeSkillProfile (the same 0–1 strength metric the live app
 // uses, normalised against a 14-day mastery interval), so the shape reflects
 // real spaced-repetition strength and visibly grows as the learner studies.
+//
+// Elevation (#6): the data polygon is a soft skill-tinted gradient (not a flat
+// tint), grows in from centre once per mount, and the strongest skill's vertex
+// carries a soft radial glow so the shape tells a story at a glance.
 
 const N = SKILLS.length; // 6
 
@@ -22,21 +26,52 @@ function ringPoints(frac, R, cx, cy) {
   }).join(' ');
 }
 
+// Gentle radius easing so early progress reads as a visible shape rather than a
+// near-collapsed dot. We raise each 0–1 score to the 0.7 power:
+//
+//   easedRadius = score ** 0.7
+//
+// This is MONOTONIC (never reorders skills) and applied UNIFORMLY to every
+// axis, so the *ordering* of the six skills — which is stronger than which —
+// stays exactly honest. It is a mild concave lift (milder than a sqrt, which is
+// **0.5): a fresh 9%-strength skill draws at ~19% radius instead of 9%, so the
+// hexagon has real area early on, while a near-mastered skill still sits near
+// the outer ring. The only thing it softens is the *ratio* between two axes at
+// the very low end (it compresses gaps slightly), which is the accepted radar
+// convention for legibility — it never claims a weak skill is strong. The
+// legend below always shows the true raw percentages, so the exact numbers are
+// never misrepresented.
+function easeRadius(score) {
+  return Math.pow(score, 0.7);
+}
+
 export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSelectSkill }) {
   const profile = computeSkillProfile(srsMap || {});
 
-  // Grow the data shape in on mount for a small moment of delight.
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    const t = requestAnimationFrame(() => setGrown(true));
-    return () => cancelAnimationFrame(t);
-  }, []);
+  // Unique gradient/filter ids so multiple radars on one page (Home hero + any
+  // future placement) don't collide in the shared SVG <defs> namespace.
+  const [uid] = useState(() => `r${Math.random().toString(36).slice(2, 8)}`);
+  const fillId = `mn-radar-fill-${uid}`;
+  const glowId = `mn-radar-glow-${uid}`;
 
   const cx = size / 2;
   const cy = size / 2;
   const R = size * 0.30;
   const labelR = R + size * 0.12;
   const anyStudied = SKILLS.some(s => (profile[s.key] || 0) > 0);
+  const strongestKey = profile.strongestSkill;
+
+  // Grow the data shape in on mount for a small moment of delight — but only
+  // ONCE per mount, never on every data change (a re-grow on each rep would be
+  // distracting). A CSS animation class handles this; we just gate its
+  // application to the first paint so React re-renders (new srsMap) don't
+  // restart it. prefers-reduced-motion is handled in tokens.css (the class
+  // resolves to the final state instantly).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
 
   // Empty / low-data: instead of collapsing the data shape to a dead centre dot
   // (which reads as a bug), draw a calm baseline polygon — a small, evenly
@@ -48,10 +83,20 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
   // Data vertices — a small floor so a studied-but-weak skill still shows a dot.
   const dataPts = SKILLS.map((s, i) => {
     const score = Math.max(0, Math.min(1, profile[s.key] || 0));
-    const r = (anyStudied ? Math.max(score, 0.06) : BASELINE) * R;
-    return vertex(i, r, cx, cy);
+    const eased = anyStudied ? Math.max(easeRadius(score), 0.08) : BASELINE;
+    return vertex(i, eased * R, cx, cy);
   });
   const dataStr = dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  // Strongest vertex (already computed for the caption/legend) — anchor for the
+  // soft accent glow.
+  const strongestIdx = SKILLS.findIndex(s => s.key === strongestKey);
+  const strongestColor = strongestIdx >= 0 ? SKILLS[strongestIdx].color : 'var(--mn-tint)';
+  const strongestPt = strongestIdx >= 0 ? dataPts[strongestIdx] : null;
+
+  // A soft glow radius scaled to the SVG so it stays proportional at both the
+  // Home (~208px) and Stats (~280px) sizes.
+  const glowR = size * 0.11;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)' }}>
@@ -63,9 +108,25 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
         aria-label="Skill proficiency radar across the six skills"
       >
         <defs>
-          <radialGradient id="mn-radar-fill" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" style={{ stopColor: 'var(--mn-tint)', stopOpacity: 0.32 }} />
-            <stop offset="100%" style={{ stopColor: 'var(--mn-tint)', stopOpacity: 0.06 }} />
+          {/* Soft skill-tinted gradient for the data polygon. Blends the six
+              skill accents around the shape via a diagonal linear gradient
+              sampling four of them, kept at low opacity so the grid stays
+              legible beneath. A radial gradient alone would read as one flat
+              tint; this makes the fill feel like a jewel that carries the
+              skill palette. Colours reference the same --mn-skill-* tokens the
+              vertices use, so light/dark both stay correct. */}
+          <linearGradient id={fillId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%"   stopColor="var(--mn-skill-recall)"     stopOpacity="0.30" />
+            <stop offset="33%"  stopColor="var(--mn-skill-listening)"  stopOpacity="0.24" />
+            <stop offset="66%"  stopColor="var(--mn-skill-phonetics)"  stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--mn-skill-production)" stopOpacity="0.28" />
+          </linearGradient>
+          {/* Radial glow used behind the strongest vertex, in that skill's
+              accent, fading to transparent. */}
+          <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stopColor={strongestColor} stopOpacity="0.55" />
+            <stop offset="45%"  stopColor={strongestColor} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={strongestColor} stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -105,28 +166,56 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
           />
         )}
 
-        {/* Data shape — scales in on mount */}
+        {/* Data shape — grows in from centre once on mount (CSS class). The
+            transform-origin is the SVG centre so it scales from the middle. */}
         <g
+          className={mounted ? 'mn-radar-shape' : undefined}
           style={{
             transformOrigin: `${cx}px ${cy}px`,
-            transform: grown ? 'scale(1)' : 'scale(0.4)',
-            opacity: grown ? 1 : 0,
-            transition: 'transform 620ms cubic-bezier(.2,.7,.2,1), opacity 380ms ease',
+            // Before the animation class attaches (first synchronous paint),
+            // keep the shape invisible so it doesn't flash at full size, then
+            // grow in. Reduced-motion resolves the class to the final state.
+            opacity: mounted ? undefined : 0,
           }}
         >
+          {/* Soft strongest-vertex glow, behind the polygon fill so the vertex
+              dot still sits crisply on top. Fades in just after the grow. */}
+          {anyStudied && strongestPt && (
+            <circle
+              className="mn-radar-glow"
+              cx={strongestPt.x}
+              cy={strongestPt.y}
+              r={glowR}
+              fill={`url(#${glowId})`}
+            />
+          )}
           <polygon
             points={dataStr}
-            fill="url(#mn-radar-fill)"
+            fill={`url(#${fillId})`}
             style={{ stroke: 'var(--mn-tint)', opacity: anyStudied ? 1 : 0.85 }}
             strokeWidth="2"
             strokeLinejoin="round"
           />
           {/* Colour dot on every spoke — present even before the first rep so the
               six skills feel alive (and the baseline reads as a designed shape,
-              not a collapsed point). */}
-          {dataPts.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={anyStudied ? 3.5 : 4} style={{ fill: SKILLS[i].color }} />
-          ))}
+              not a collapsed point). The strongest gets a slightly larger dot
+              with a soft halo ring to anchor the glow. */}
+          {dataPts.map((p, i) => {
+            const isStrongest = anyStudied && SKILLS[i].key === strongestKey;
+            return (
+              <g key={i}>
+                {isStrongest && (
+                  <circle cx={p.x} cy={p.y} r={5.5} style={{ fill: SKILLS[i].color, opacity: 0.25 }} />
+                )}
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={isStrongest ? 4 : (anyStudied ? 3.5 : 4)}
+                  style={{ fill: SKILLS[i].color }}
+                />
+              </g>
+            );
+          })}
         </g>
 
         {/* Skill glyph labels at each vertex, in skill colour */}
