@@ -451,6 +451,79 @@
   .mn-result-in { opacity: 1 !important; }
 }
 
+/* ── Answer-feedback beat on graded MC option tiles ───────────────────
+   Grading a self-graded multiple-choice tile should feel physical, not a
+   flat 200ms colour swap. This treatment lands ONCE here and is shared by
+   every MC drill (phonetics, antonym, synonym, measure-word, context,
+   collocation, word-family, look-alikes, char-pick, spot-radical,
+   component-build, …): the card render just flips a class from
+   optFeedbackClass(). The colour swap (border/background) still comes from
+   the tile's own inline styles — this layer adds the *motion*: a calm scale
+   pop + check badge on the correct pick, a gentle desaturating sink on a
+   wrong pick. One confident beat, calm not bouncy.
+
+   `.mn-opt` establishes the positioning context so the correct tile's check
+   badge (a ::after, no per-drill JSX) can sit in the corner. */
+.mn-opt { position: relative; }
+
+/* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
+@keyframes mn-opt-pop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+.mn-opt-correct {
+  animation: mn-opt-pop 320ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+/* The check badge draws in on the correct tile after the pop is underway.
+   currentColor is the tile text colour, so it stays legible in dark mode; the
+   disc itself is success-tinted. Rendered as a ::after so no drill forks JSX. */
+.mn-opt-correct::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mn-success);
+  /* A crisp white check drawn with two gradients — no font/icon dependency. */
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--mn-success) 45%, transparent);
+  background-image:
+    linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 58%, #fff 58%, #fff 66%, transparent 66%);
+  background-size: 11px 7px, 7px 11px;
+  background-position: 6px 9px, 6px 5px;
+  background-repeat: no-repeat;
+  transform-origin: center;
+  animation: mn-badge-pop 300ms cubic-bezier(.2,.9,.3,1.2) 90ms both;
+}
+@keyframes mn-badge-pop {
+  0%   { opacity: 0; transform: scale(.4); }
+  70%  { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Wrong pick: a gentle settle — a small sink + a brief desaturation, nothing
+   punishing (no shake). The correct option still reveals via its own class. */
+@keyframes mn-opt-sink {
+  0%   { transform: translateY(0);    filter: saturate(1); }
+  40%  { transform: translateY(2px);  filter: saturate(.55); }
+  100% { transform: translateY(0);    filter: saturate(.72); opacity: .85; }
+}
+.mn-opt-wrong {
+  animation: mn-opt-sink 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No scale/spring/sink; snap straight to the readable end state. The badge
+     must still be fully visible (the win cue is informational, not decorative). */
+  .mn-opt-correct { animation: none !important; }
+  .mn-opt-correct::after { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .mn-opt-wrong { animation: none !important; opacity: .9 !important; filter: saturate(.72); }
+}
+
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
 @keyframes mn-page-in {
   from { opacity: 0; transform: translateY(4px); }

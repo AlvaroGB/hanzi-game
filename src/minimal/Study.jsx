@@ -1150,6 +1150,7 @@ function ListenChoiceCard({ word, onDone }) {
               key={opt.word.id}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1250,6 +1251,31 @@ function useAdvanceOnKey(active, advance) {
   }, [active]);
 }
 
+// A short, feature-detected haptic tap fired the instant a graded MC option is
+// locked in — the physical half of the answer-feedback beat (the visual half is
+// the .mn-opt-* pop/sink in tokens.css). Silently no-ops where vibration is
+// unsupported (desktop, iOS Safari). ~12ms: a single confident tick, not a buzz.
+// No settings gate exists yet for haptics; a brief tap is unobtrusive enough to
+// run always-on. Purely presentational — never affects grading or advance.
+function hapticTap() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch { /* vibrate can throw in some embedded webviews — ignore */ }
+}
+
+// The shared motion class for a graded MC option tile. Every MC drill computes
+// showCorrect / showWrong the same way (post-answer: the correct option, or the
+// wrong one the learner picked); this maps those booleans to the single shared
+// feedback treatment so the pop/sink/check-badge lands ONCE (tokens.css) rather
+// than being forked per drill. The colour swap stays in each tile's inline
+// style; this only adds the physical beat. `.mn-opt` is always on so the badge
+// has a positioning context.
+function optFeedbackClass(showCorrect, showWrong) {
+  return 'mn-opt' + (showCorrect ? ' mn-opt-correct' : showWrong ? ' mn-opt-wrong' : '');
+}
+
 // Shared answer pacing for the self-grading multiple-choice drills. The learner
 // taps an option; the answer reveals immediately and STAYS up until they tap
 // Continue (or press Enter/Space on desktop). This replaces the old fixed
@@ -1263,6 +1289,7 @@ function useGradedAdvance(onDone, options) {
     if (picked != null) return;
     setPicked(id);
     resultRef.current = !!correct;
+    hapticTap();
   };
   const advance = () => onDone(resultRef.current);
   useAdvanceOnKey(picked != null, advance);
@@ -1294,6 +1321,7 @@ function useGradedAdvance(onDone, options) {
       pickedRef.current = id; // guard against key-mash before the re-render lands
       setPicked(id);
       resultRef.current = !!opt.correct;
+      hapticTap();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1429,7 +1457,7 @@ function PhoneticsCard({ word, onDone }) {
               key={opt.key + opt.text}
               onClick={() => pick(opt.key)}
               disabled={!!picked}
-              className="mn-mono"
+              className={'mn-mono ' + optFeedbackClass(showCorrect, showWrong)}
               style={{
                 padding: '18px 16px',
                 borderRadius: 14,
@@ -1520,6 +1548,7 @@ function AntonymCard({ word, onDone }) {
               key={opt.word.id}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1635,6 +1664,7 @@ function SynonymCard({ word, onDone }) {
               key={opt.word.id}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1844,6 +1874,7 @@ function MeasureWordCard({ word, onDone }) {
               key={opt.key}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1928,6 +1959,7 @@ function InContextCard({ word, onDone }) {
               key={opt.text + i}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 padding: '14px 16px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2001,6 +2033,7 @@ function CollocationCard({ word, onDone }) {
               key={opt.hanzi}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2161,6 +2194,7 @@ function SpotRadicalCard({ word, onDone }) {
               key={opt.glyph + i}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 padding: '14px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2236,6 +2270,7 @@ function WordFamilyCard({ word, onDone }) {
               key={opt.word.id}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 padding: '16px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2323,6 +2358,7 @@ function LookAlikesCard({ word, onDone }) {
               key={opt.hanzi + i}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 flex: 1, padding: '20px 12px', borderRadius: 16, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2414,6 +2450,7 @@ function PickCharacterCard({ word, onDone }) {
               key={opt.word.id}
               onClick={() => pick(i)}
               disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
                 padding: '16px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',

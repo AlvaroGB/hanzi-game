@@ -62,6 +62,13 @@ The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'
 `var(--mn-success)`/`var(--mn-danger)` and bg `color-mix(in oklab, var(--mn-success|danger) 14%, var(--mn-surface-2))`,
 with `transition:'border-color 200ms ease, background 200ms ease'`.
 
+Also apply the shared **feedback beat**: `className={optFeedbackClass(showCorrect, showWrong)}` on each
+option button (spring pop + check badge on the correct tile, desaturating sink on the wrong pick —
+keyframes live in `tokens.css` under `.mn-opt*`). The badge lands correctly only if the booleans keep
+the shared shape: `showCorrect = picked != null && opt.correct` (correct tile reveals on ANY pick) and
+`showWrong = picked === i && !opt.correct`. `useGradedAdvance` already fires the ~12ms `hapticTap()`
+on grade — don't add per-drill haptics; if a haptics setting is ever added, gate it inside `hapticTap`.
+
 ## Renderability gating (every drill is conditional)
 
 Most words can't host most drills (no antonym, no measure word, no curated radical…). Each drill
