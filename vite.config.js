@@ -106,6 +106,8 @@ function teaHouseDevApi() {
 // https://vite.dev/config/
 export default defineConfig({
   define: { '__BUILD_HASH__': JSON.stringify(gitHash) },
+  // Honor an externally-assigned port (e.g. preview harness autoPort); default 5174.
+  server: { port: process.env.PORT ? Number(process.env.PORT) : 5174 },
   test: {
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],
     exclude: ['**/.claude/**', '**/node_modules/**', '**/dist/**'],
