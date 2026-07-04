@@ -575,6 +575,23 @@
 @keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
 
+/* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
+   in, the panel scales from 98% while fading. Exit is instant (closing a
+   palette is an urgent action, so no unmount animation). */
+@keyframes mn-cmdk-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mn-cmdk-panel {
+  from { opacity: 0; transform: scale(.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.mn-cmdk-backdrop { animation: mn-cmdk-backdrop 180ms ease-out both; }
+.mn-cmdk-panel    { animation: mn-cmdk-panel 200ms cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mn-cmdk-backdrop, .mn-cmdk-panel { animation: none; }
+}
+/* Footer keyboard hints are meaningless on touch — desktop-only (≥900px). */
+.mn-cmdk-footer { display: none; }
+@media (min-width: 900px) { .mn-cmdk-footer { display: flex; } }
+
 /* Rank-up celebration: a confident pop-in for the card and a soft pulsing
    halo behind the rank glyph. */
 @keyframes mn-pop {

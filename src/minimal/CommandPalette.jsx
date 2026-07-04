@@ -32,19 +32,22 @@ export default function CommandPalette({
     }
   }, [open]);
 
+  // Each action carries an accent (a skill-palette token, so the chips stay
+  // consistent with the rest of the app) and an `accentHint` flag for glyphs
+  // that read as symbols rather than hanzi (so we don't force the hanzi font).
   const ACTIONS = useMemo(() => ([
-    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', icon: '◐' },
+    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', icon: '◐', accent: 'var(--mn-tint)', symbol: true },
     ...(weakCount > 0
-      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!' }]
+      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
       : []),
-    { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长' },
-    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字' },
-    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书' },
-    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶' },
-    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔' },
-    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙' },
+    { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
+    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字', accent: 'var(--mn-skill-reading)' },
+    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶', accent: 'var(--mn-skill-listening)' },
+    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔', accent: 'var(--mn-tint)', symbol: true },
+    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },
     ...(isAdmin
-      ? [{ key: 'teacher', label: 'Teacher mode', hint: 'Manage your classes and students', icon: '师' }]
+      ? [{ key: 'teacher', label: 'Teacher mode', hint: 'Manage your classes and students', icon: '师', accent: 'var(--mn-skill-writing)' }]
       : []),
   ]), [weakCount, isAdmin]);
 
@@ -119,18 +122,21 @@ export default function CommandPalette({
   let runningIndex = 0;
   return (
     <div
+      className="mn-cmdk-backdrop"
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 50,
-        background: 'rgba(0,0,0,0.42)',
-        backdropFilter: 'blur(4px)',
-        WebkitBackdropFilter: 'blur(4px)',
+        // Plain dim is the fallback; the blur layers on where supported. A
+        // slightly darker base keeps the palette floating even without blur.
+        background: 'rgba(0,0,0,0.44)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
         padding: 'min(15vh, 120px) 16px 16px',
-        animation: 'mn-fade-up 160ms ease-out',
       }}
     >
       <div
+        className="mn-cmdk-panel"
         onClick={e => e.stopPropagation()}
         onKeyDown={onKeyDown}
         style={{
@@ -139,7 +145,7 @@ export default function CommandPalette({
           borderRadius: 16,
           boxShadow: 'var(--mn-shadow-3)',
           overflow: 'hidden',
-          animation: 'mn-fade-up 220ms cubic-bezier(.2,.7,.2,1)',
+          transformOrigin: 'center top',
           maxHeight: '70vh', display: 'flex', flexDirection: 'column',
         }}
       >
@@ -174,15 +180,16 @@ export default function CommandPalette({
                     key={a.key}
                     dataI={i}
                     active={i === hover}
+                    accent={a.accent}
                     onClick={() => choose({ type: 'action', value: a })}
                     onMouseEnter={() => setHover(i)}
                     icon={<div style={{
                       width: 28, height: 28, borderRadius: 7,
-                      background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
-                      color: 'var(--mn-tint)',
+                      background: `color-mix(in oklab, ${a.accent} 15%, transparent)`,
+                      color: a.accent,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 14, fontWeight: 500,
-                      fontFamily: a.icon === '⚙' ? 'inherit' : 'var(--mn-font-hanzi)',
+                      fontSize: 14, fontWeight: 500, flexShrink: 0,
+                      fontFamily: a.symbol ? 'inherit' : 'var(--mn-font-hanzi)',
                     }}>{a.icon}</div>}
                     title={a.label}
                     sub={a.hint}
@@ -202,9 +209,14 @@ export default function CommandPalette({
                     key={w.id}
                     dataI={i}
                     active={i === hover}
+                    accent="var(--mn-tint)"
                     onClick={() => choose({ type: 'word', value: w })}
                     onMouseEnter={() => setHover(i)}
-                    icon={<span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, minWidth: 28, textAlign: 'center' }}>{w.hanzi}</span>}
+                    icon={<span className="mn-hanzi" style={{
+                      fontSize: 22, lineHeight: '28px', height: 28,
+                      minWidth: 28, textAlign: 'center', flexShrink: 0,
+                      display: 'inline-block',
+                    }}>{w.hanzi}</span>}
                     title={<>
                       <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)', marginRight: 8 }}>
                         <Highlight text={w.pinyin} q={q} />
@@ -235,11 +247,11 @@ export default function CommandPalette({
           )}
         </div>
 
-        {/* Footer hint bar */}
-        <div style={{
+        {/* Footer hint bar — keyboard-only affordances, so desktop-only */}
+        <div className="mn-cmdk-footer" style={{
           padding: '8px 18px',
           borderTop: '0.5px solid var(--mn-divider)',
-          display: 'flex', gap: 14, alignItems: 'center',
+          gap: 14, alignItems: 'center',
           fontSize: 12, color: 'var(--mn-text-3)',
         }}>
           <span><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
@@ -283,28 +295,46 @@ function Section({ title, children }) {
   );
 }
 
-function Row({ icon, title, sub, trailing, active, onClick, onMouseEnter, dataI }) {
+function Row({ icon, title, sub, trailing, active, accent = 'var(--mn-tint)', onClick, onMouseEnter, dataI }) {
+  // A div (not a <button>) so the trailing HSK/play control — itself a real
+  // <button> — can nest without an invalid-DOM warning. Keyboard nav lives on
+  // the panel, so the row only needs pointer + role semantics.
   return (
-    <button
+    <div
+      role="button"
       data-i={dataI}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       style={{
+        position: 'relative',
         display: 'flex', alignItems: 'center', gap: 12,
         padding: '8px 18px', width: '100%',
-        background: active ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' : 'transparent',
+        background: active ? `color-mix(in oklab, ${accent} 13%, transparent)` : 'transparent',
         color: 'var(--mn-text)',
-        textAlign: 'left',
-        transition: 'background 80ms ease',
+        textAlign: 'left', cursor: 'pointer',
+        transition: 'background 100ms ease',
       }}
     >
+      {/* Leading accent bar — absolutely positioned so it never shifts the row */}
+      <span
+        aria-hidden
+        style={{
+          position: 'absolute', left: 0, top: 6, bottom: 6, width: 3,
+          borderRadius: '0 3px 3px 0',
+          background: accent,
+          opacity: active ? 1 : 0,
+          transform: active ? 'scaleY(1)' : 'scaleY(0.4)',
+          transformOrigin: 'center',
+          transition: 'opacity 100ms ease, transform 100ms ease',
+        }}
+      />
       {icon}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
         {sub && <div className="mn-caption" style={{ fontSize: 12 }}>{sub}</div>}
       </div>
       {trailing}
-    </button>
+    </div>
   );
 }
 
