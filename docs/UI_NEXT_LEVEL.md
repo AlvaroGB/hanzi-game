@@ -29,6 +29,11 @@ light and dark.
 
 ---
 
+> **Status 2026-07-04:** #1–#5 LANDED on dev (52cfbbf8 Results, 34e1f163 feedback
+> beat, 5eb33c24 session stage, 8064b848 ink-brush brand, db502f75 sealed tales) —
+> each qa-reviewer PASS. Next up: #6. Note: tales actually unlock at 80% known
+> words (`UNLOCK_THRESHOLD` in utils/tales.js), not the ~60% assumed below.
+
 ## Ranked roadmap (impact-per-effort)
 
 ### ★ DO FIRST — #1. Session-complete screen that feels earned

@@ -33,7 +33,7 @@ stabilization commits. Surfaces are free to claim again.
 | `src/minimal/Stats.jsx` | `word-lifecycle` | ✅ released |
 | `src/minimal/Library.jsx` | `word-lifecycle` (filters) | ✅ released |
 | `src/minimal/TeaHouse.jsx` | `tales-teahouse` | ✅ released |
-| `src/minimal/Tales.jsx` | **`ui-next-level` (CLAIMED 2026-07-04 — locked-card visuals only; `tales-teahouse` is paused, corpus work in stories.json unaffected)** | 🔒 claimed |
+| `src/minimal/Tales.jsx` | `ui-next-level` (sealed-scroll cards, landed 2026-07-04) | ✅ released |
 | `src/constants/confusables*` | `confusables` | ✅ released |
 
 ---
@@ -44,7 +44,7 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer
 - **owned-surfaces:** released (re-claim per iteration)
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 5 — roadmap #5 (Tales locked-state: sealed-scroll covers + unlock-progress hint; claims `Tales.jsx` visuals while `tales-teahouse` is paused). Landed: it1 #1 Results (52cfbbf8); it2 #2 feedback beat (34e1f163); it3 #3 session stage (5eb33c24); it4 #4 ink-brush brand (8064b848). All qa PASS, 293 tests, 0 new lint each. Side-chip: --mn-skill-recognition (task_9779f8a3).
+- **next-action:** iteration 6 — roadmap #6 (SkillRadar: filled gradient polygon + draw-in + strongest-skill glow; claims `SkillRadar.jsx`). **Roadmap top-5 all landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 (every iteration qa PASS, 293 tests, 0 new lint). Side-chip: --mn-skill-recognition (task_9779f8a3).
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
