@@ -44,7 +44,7 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer
 - **owned-surfaces:** released (re-claim per iteration)
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 12 — roadmap #14 (⌘K command palette polish: entry animation, row iconography, kbd-nav highlight, backdrop; claims `CommandPalette.jsx`). Then #15 (Onboarding) → wind-down recap. #10 (display font) + #16 (sound layer) HELD for user decision. **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (score^0.7 easing — user may veto) · #7 d2b49123 · #8 fa1fdf22 · #9 15de7f59 · #11+#13 32ea21b2 · #12 07b2f7db (follow-up idea: roving tabindex on heatmap). Side-chip: --mn-skill-recognition (task_9779f8a3).
+- **next-action:** iteration 13 (FINAL queued) — roadmap #15 (Onboarding first 10 seconds: animated ink-stroke brand moment; claims `Onboarding.jsx`). Then wind-down recap. #10 (display font) + #16 (sound layer) HELD for user decision; follow-up ideas parked: roving tabindex on heatmap, aria-activedescendant on palette. **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (score^0.7 easing — user may veto) · #7 d2b49123 · #8 fa1fdf22 · #9 15de7f59 · #11+#13 32ea21b2 · #12 07b2f7db · #14 411ce8e9. Side-chip: --mn-skill-recognition (task_9779f8a3).
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
