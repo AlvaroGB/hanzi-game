@@ -1360,3 +1360,89 @@
   .mn-radar-shape { opacity: 1 !important; transform: scale(1) !important; }
   .mn-radar-glow { opacity: 1 !important; }
 }
+
+/* ── Streak flame — a living treatment on the Home streak number ──────────
+   A streak is the retention lever, so the number earns a faint warmth once
+   it's real (7+), a livelier heat at 30+, and a restrained shimmer at 100+.
+   Deliberately embers, not fire: this sits on a screen users see every day,
+   so every animation is slow (6–9s) and low-amplitude — ambient, never a
+   distraction. Warmth is carried by a soft text-shadow glow that breathes;
+   the number keeps its --mn-warn colour (set inline). All three tiers layer
+   the same base glow and add on top of it. */
+.mn-streak-flame {
+  position: relative;
+  display: inline-block;
+  /* Base warmth, static — a gentle ember tint under the digits so even the
+     reduced-motion / lowest tier reads as "alight," not flat. */
+  text-shadow: 0 0 7px color-mix(in oklab, var(--mn-warn) 26%, transparent);
+}
+/* Tier 1 (7+): a slow, shallow glow breathe — the ember catching. */
+.mn-streak-flame-1 { animation: mn-flame-glow 8.5s ease-in-out infinite; }
+/* Tier 2 (30+): warmer and a touch livelier — a stronger, slightly faster
+   breathe. */
+.mn-streak-flame-2 { animation: mn-flame-glow-warm 6.5s ease-in-out infinite; }
+/* Tier 3 (100+): the warm breathe plus a restrained shimmer sweep that
+   passes across the digits every ~7s — a highlight, gone before you fixate. */
+.mn-streak-flame-3 {
+  animation: mn-flame-glow-warm 6s ease-in-out infinite;
+  background: linear-gradient(
+    100deg,
+    var(--mn-warn) 0%, var(--mn-warn) 38%,
+    color-mix(in oklab, var(--mn-warn) 55%, #fff) 50%,
+    var(--mn-warn) 62%, var(--mn-warn) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    mn-flame-glow-warm 6s ease-in-out infinite,
+    mn-flame-shimmer 7s ease-in-out infinite;
+}
+/* One-time soft glow pulse the day a milestone is hit exactly (7/30/100) —
+   a single confident beat on mount, then it settles into the tier's ambient
+   breathe. Layered before the looping glow so it plays once and hands off. */
+.mn-streak-flame-milestone { animation: mn-flame-pulse 1400ms cubic-bezier(.2,.7,.2,1) 1; }
+.mn-streak-flame-milestone.mn-streak-flame-1 {
+  animation: mn-flame-pulse 1400ms cubic-bezier(.2,.7,.2,1) 1, mn-flame-glow 8.5s ease-in-out 1400ms infinite;
+}
+.mn-streak-flame-milestone.mn-streak-flame-2 {
+  animation: mn-flame-pulse 1400ms cubic-bezier(.2,.7,.2,1) 1, mn-flame-glow-warm 6.5s ease-in-out 1400ms infinite;
+}
+.mn-streak-flame-milestone.mn-streak-flame-3 {
+  animation:
+    mn-flame-pulse 1400ms cubic-bezier(.2,.7,.2,1) 1,
+    mn-flame-glow-warm 6s ease-in-out 1400ms infinite,
+    mn-flame-shimmer 7s ease-in-out 1400ms infinite;
+}
+@keyframes mn-flame-glow {
+  0%, 100% { text-shadow: 0 0 6px color-mix(in oklab, var(--mn-warn) 22%, transparent); }
+  50%      { text-shadow: 0 0 11px color-mix(in oklab, var(--mn-warn) 42%, transparent); }
+}
+@keyframes mn-flame-glow-warm {
+  0%, 100% { text-shadow: 0 0 8px color-mix(in oklab, var(--mn-warn) 34%, transparent); }
+  50%      { text-shadow: 0 0 15px color-mix(in oklab, var(--mn-warn) 60%, transparent),
+                          0 0 4px color-mix(in oklab, var(--mn-warn) 40%, transparent); }
+}
+@keyframes mn-flame-shimmer {
+  0%, 100% { background-position: 120% 0; }
+  50%      { background-position: -20% 0; }
+}
+@keyframes mn-flame-pulse {
+  0%   { text-shadow: 0 0 4px color-mix(in oklab, var(--mn-warn) 20%, transparent); }
+  35%  { text-shadow: 0 0 20px color-mix(in oklab, var(--mn-warn) 80%, transparent),
+                      0 0 6px color-mix(in oklab, var(--mn-warn) 55%, transparent); }
+  100% { text-shadow: 0 0 9px color-mix(in oklab, var(--mn-warn) 34%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Static warm tint only — no breathe, no shimmer, no pulse. The shimmer
+     tier keeps its solid colour (drop the text-clip transparency) so the
+     number never renders blank. */
+  .mn-streak-flame-1, .mn-streak-flame-2, .mn-streak-flame-3,
+  .mn-streak-flame-milestone { animation: none !important; }
+  .mn-streak-flame-3 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0 0 8px color-mix(in oklab, var(--mn-warn) 34%, transparent);
+  }
+}

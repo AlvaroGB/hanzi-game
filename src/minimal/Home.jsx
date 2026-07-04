@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dueCount } from './data.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
@@ -17,20 +17,27 @@ const NOTIF_DISPLAY = 6;
 // When `complete` (goal met), the ring closes into a full, glowing band of the
 // tier colour and the centre gains a small check badge — so the ring itself
 // unmistakably reads "goal reached" at a glance, no separate label needed.
-function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false }) {
+function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false, swept = true }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = complete ? 1 : (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
-  const off = c * (1 - v);
+  // On the first paint (`swept` false) the fill sits at 0; once the parent has
+  // mounted it flips to the real offset, and the .mn-ring-fill CSS transition
+  // (stroke-dashoffset 600ms) sweeps today's progress in. Gated once per mount
+  // by the parent, so a data refresh never restarts the sweep. If the goal is
+  // met, the seal (mn-ring-complete) is likewise held until after the sweep so
+  // the closing band lands into the arriving fill rather than popping at 0.
+  const off = swept ? c * (1 - v) : c;
+  const sealed = complete && swept;
   // Badge scales gently with the ring so it stays proportional on mobile (132) vs desktop (144).
   const badge = Math.round(size * 0.2);
   return (
     <div style={{ position: 'relative', width: size, height: size, '--mn-ring-glow': color || 'var(--mn-success)' }}>
-      <svg className={complete ? 'mn-ring mn-ring-complete' : 'mn-ring'} width={size} height={size}>
-        <circle className={complete ? 'mn-ring-track mn-ring-track-met' : 'mn-ring-track'}
+      <svg className={sealed ? 'mn-ring mn-ring-complete' : 'mn-ring'} width={size} height={size}>
+        <circle className={sealed ? 'mn-ring-track mn-ring-track-met' : 'mn-ring-track'}
                 cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
         <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none"
-                strokeWidth={complete ? stroke + 1 : stroke}
+                strokeWidth={sealed ? stroke + 1 : stroke}
                 strokeLinecap="round"
                 strokeDasharray={c}
                 strokeDashoffset={off}
@@ -43,7 +50,7 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, compl
         <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>{label}</div>
         {sub && <div className="mn-caption" style={{ marginTop: 2, color: color || undefined }}>{sub}</div>}
       </div>
-      {complete && (
+      {sealed && (
         // Check seal anchored to the ring's top edge — a small earned mark, not
         // a sticker. Tier-coloured fill, surface-coloured glyph for crisp legibility.
         <div
@@ -218,6 +225,44 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
     return 'Good evening';
   }, []);
 
+  // Sweep the hero ring in on mount so returning users see today's progress
+  // *arrive*. Same discipline as the skill radar: an rAF-gated `swept` flag
+  // that flips once on first paint, so React re-renders from a data refresh
+  // never restart the sweep. The .mn-ring-fill stroke-dashoffset transition
+  // does the actual 0→fill motion. Under prefers-reduced-motion the ring
+  // starts already-swept (no 0-state flash) — the global transition reset
+  // then keeps the fill instant.
+  const reduceMotion = useMemo(() => (
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  ), []);
+  const [ringSwept, setRingSwept] = useState(reduceMotion);
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const t = requestAnimationFrame(() => setRingSwept(true));
+    return () => cancelAnimationFrame(t);
+  }, [reduceMotion]);
+
+  // Living streak flame tier — presentational only, derived from the streak
+  // count already in the snapshot. Warmth scales with commitment:
+  //   1 → 7+ days  (a faint ember glow),
+  //   2 → 30+ days (warmer, livelier breathe),
+  //   3 → 100+ days (adds a restrained shimmer sweep).
+  // Below 7 there's no treatment (the plain warn-tinted number). On the exact
+  // milestone days (7/30/100 — the visual set within STREAK_MILESTONES) a
+  // one-time soft pulse plays on mount, then settles into the tier's ambient
+  // breathe. mount-once so it doesn't re-fire on every Home re-render.
+  const streakCount = streak.count || 0;
+  const flameLevel = streakCount >= 100 ? 3 : streakCount >= 30 ? 2 : streakCount >= 7 ? 1 : 0;
+  // Pulse once when the count *equals* a visual milestone (7/30/100 — the day
+  // it's crossed). Captured once at mount via lazy init so it's stable for the
+  // life of this mount: the class stays applied and the one-shot (1-iteration)
+  // pulse keyframe plays exactly once, then hands off to the ambient breathe.
+  // A snapshot data refresh re-renders Home without remounting, so the value
+  // (and thus the pulse) never re-fires; only a fresh mount re-evaluates it.
+  const [flameMilestone] = useState(() => [7, 30, 100].includes(streak.count || 0));
+
   return (
     <div className="mn-enter">
       {/* Header */}
@@ -259,6 +304,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
               size={isDesktop ? 144 : 132}
               color={heroColor}
               complete={tier.goalMet}
+              swept={ringSwept}
               label={`${daily.current}`}
               sub={tier.current ? tier.current.hanzi : `of ${daily.goal}`}
             />
@@ -356,6 +402,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           }}>
             <Stat label="Streak" value={streak.count}
               accent={streak.count > 0 ? 'var(--mn-warn)' : undefined}
+              flameLevel={flameLevel} flameMilestone={flameMilestone}
               help="Consecutive days you've studied. Streaks build the daily habit that makes a language stick — miss a day and it resets to zero." />
             {/* Due is the actionable number (it drives the CTA), so it's the one
                 stat that lights up when there's work waiting. */}
@@ -585,10 +632,17 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   );
 }
 
-function Stat({ label, value, help, accent, emphasise }) {
+function Stat({ label, value, help, accent, emphasise, flameLevel = 0, flameMilestone = false }) {
+  // The number gets the "living flame" treatment on high streaks. The class
+  // carries the warm glow (all styling in tokens.css); the warn colour comes
+  // from `accent`. flameMilestone adds a one-time pulse on the milestone day.
+  const flameClass = flameLevel > 0
+    ? ['mn-streak-flame', `mn-streak-flame-${flameLevel}`, flameMilestone ? 'mn-streak-flame-milestone' : '']
+        .filter(Boolean).join(' ')
+    : '';
   return (
     <div style={{ minWidth: 0 }}>
-      <div className="mn-mono" style={{
+      <div className={['mn-mono', flameClass].filter(Boolean).join(' ')} style={{
         fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1,
         color: accent || 'var(--mn-text)',
       }}>{value}</div>
