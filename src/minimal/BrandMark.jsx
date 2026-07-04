@@ -9,10 +9,16 @@
 //
 // `size` sets the --brand-size CSS var; the glyph and splash scale from it, so
 // the same component serves the 28px sidebar chip and the 96px onboarding hero.
-export default function BrandMark({ size = 28, style }) {
+//
+// `animated` (opt-in, default off) plays the one-shot "brushed on" entrance used
+// on the first onboarding screen: the ink-splash blooms, the glyph strokes in,
+// and the drip lands last (~1050ms total, once). Every existing call site omits
+// the prop, so the static mark is byte-for-byte unchanged. Under
+// prefers-reduced-motion the mark composes instantly (see tokens.css).
+export default function BrandMark({ size = 28, style, animated = false }) {
   return (
     <span
-      className="mn-brand-mark"
+      className={`mn-brand-mark${animated ? ' is-animated' : ''}`}
       style={{ '--brand-size': `${size}px`, ...style }}
       aria-hidden="true"
     >

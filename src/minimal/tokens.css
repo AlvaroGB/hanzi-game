@@ -1073,6 +1073,52 @@
  * "brush," kept faint so the mark still reads clean at 28px. */
 .mn-brand-mark svg circle { fill: currentColor; opacity: 0.55; }
 
+/* ── Opt-in brand entrance (onboarding welcome) ───────────────────────────
+ * A one-shot "brushed on" compose, played only when BrandMark gets `animated`
+ * (never on the 28px sidebar chip). Three beats, ~1050ms total:
+ *   1. the ink-splash blooms — scales from 92% and fades in (0 → 360ms)
+ *   2. the 字 glyph brushes on — rises a touch, sharpens from a soft blur so it
+ *      reads as ink settling onto paper (180 → 780ms)
+ *   3. the drip lands last — a small pop after the glyph is set (760 → 1050ms)
+ * Each piece ENDS at its resting state (fill: both), so the reduced-motion
+ * reset — which collapses durations to ~0 — leaves the mark fully composed,
+ * never blank. */
+@keyframes mn-brand-splash-in {
+  from { opacity: 0; transform: rotate(-4deg) scale(0.92); }
+  to   { opacity: 1; transform: rotate(-4deg) scale(1); }
+}
+@keyframes mn-brand-glyph-in {
+  from { opacity: 0; transform: translateY(4%); filter: blur(3px); }
+  60%  { opacity: 1; }
+  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes mn-brand-drip-in {
+  from { opacity: 0; transform: scale(0.3) translate(-6px, -6px); }
+  70%  { opacity: 0.7; transform: scale(1.15); }
+  to   { opacity: 0.55; transform: scale(1); }
+}
+.mn-brand-mark.is-animated::before {
+  animation: mn-brand-splash-in 360ms cubic-bezier(.2,.7,.2,1) both;
+}
+.mn-brand-mark.is-animated svg text {
+  animation: mn-brand-glyph-in 600ms cubic-bezier(.2,.7,.2,1) 180ms both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mn-brand-mark.is-animated svg circle {
+  animation: mn-brand-drip-in 290ms cubic-bezier(.34,1.4,.5,1) 760ms both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Belt-and-braces: the .mn-root universal reset already collapses these to
+   * ~0ms, but pin the end states so a soft blur / scaled drip can never linger
+   * mid-entrance if the reset is ever missed. */
+  .mn-brand-mark.is-animated::before { opacity: 1 !important; transform: rotate(-4deg) scale(1) !important; }
+  .mn-brand-mark.is-animated svg text { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .mn-brand-mark.is-animated svg circle { opacity: 0.55 !important; transform: none !important; }
+}
+
 .mn-sidebar-item {
   display: flex; align-items: center; gap: 12px;
   padding: 9px 12px; border-radius: 8px;

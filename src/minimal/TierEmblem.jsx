@@ -33,7 +33,7 @@ const darker = (c) => `color-mix(in oklab, ${c} 52%, #0c0c0c)`;
  *    at large sizes) and defaults off, so every existing call site — the Home
  *    hero chip, the Results chip, the ladder — is byte-for-byte unchanged.
  */
-export default function TierEmblem({ id, size = 48, active = false, grand = false }) {
+export default function TierEmblem({ id, size = 48, active = false, grand = false, style }) {
   const Crest = CRESTS[id] || CRESTS._locked;
   const color = TIER_COLOR[id] || LOCKED_COLOR;
   // Only dress the crest when it's big enough to carry it — the celebration
@@ -48,7 +48,7 @@ export default function TierEmblem({ id, size = 48, active = false, grand = fals
       fill="none"
       role="img"
       aria-hidden="true"
-      style={{ display: 'block', overflow: 'visible' }}
+      style={{ display: 'block', overflow: 'visible', ...style }}
     >
       {dressed && (
         <>

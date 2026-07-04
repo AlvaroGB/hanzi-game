@@ -4,6 +4,8 @@ import { SKILLS } from './data.js';
 import { useViewport } from './useViewport.js';
 import vocabAll from '../hsk-vocabulary.json';
 import BrandMark from './BrandMark.jsx';
+import TierEmblem from './TierEmblem.jsx';
+import { DAILY_TIERS } from './dailyTiers.js';
 
 // Real per-level counts from the vocab data, so the first-run copy matches
 // what Settings and Library show (was hardcoded ~150/~300/~600).
@@ -84,8 +86,13 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
         {step === 3 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} />}
       </div>
 
-      {/* Footer */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* Footer — on the welcome step it lands last, after the brand entrance
+          and the ladder glimpse, closing the soft stagger. */}
+      <div
+        key={step === 0 ? 'foot-welcome' : 'foot'}
+        className={step === 0 ? 'mn-result-in' : undefined}
+        style={{ display: 'flex', flexDirection: 'column', gap: 12, ...(step === 0 ? { '--mn-stagger': '1020ms' } : null) }}
+      >
         <button
           className="mn-cta"
           onClick={advance}
@@ -112,13 +119,44 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
 }
 
 function WelcomeStep() {
+  // The first impression: the brand brushes itself on, then title, subtitle and
+  // a quiet glimpse of the rank ladder land in a soft stagger (the .mn-result-in
+  // pattern, delays via --mn-stagger). Under reduced motion everything is
+  // composed instantly by the .mn-root reset — nothing is left invisible.
   return (
-    <div className="mn-enter" style={{ textAlign: 'center' }}>
-      <BrandMark size={104} style={{ margin: '0 auto 24px' }} />
-      <div className="mn-display" style={{ marginBottom: 4, letterSpacing: '-0.02em' }}>Hanzi Samurai</div>
-      <div className="mn-callout" style={{ color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
+    <div style={{ textAlign: 'center' }}>
+      <BrandMark animated size={104} style={{ margin: '0 auto 24px' }} />
+      <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>Hanzi Samurai</div>
+      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
+      <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
         A calm, focused way to learn Chinese characters — built around how memory actually works.
+      </div>
+      <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 26 }}>
+        <RankLadderGlimpse />
+      </div>
+    </div>
+  );
+}
+
+// A single quiet row of the daily-rank emblems (蛇 → 龙, left to right) with one
+// line of copy — a glimpse of the journey before the learner has any progress.
+// Opacity climbs toward the apex so the eye is drawn rightward to the gold dragon.
+function RankLadderGlimpse() {
+  const last = DAILY_TIERS.length - 1;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {DAILY_TIERS.map((t, i) => (
+          <TierEmblem
+            key={t.id}
+            id={t.id}
+            size={26}
+            style={{ opacity: i === last ? 1 : 0.42 + (i / last) * 0.4 }}
+          />
+        ))}
+      </div>
+      <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 300 }}>
+        Climb from 蛇 Snake to 龙 Dragon every day you study.
       </div>
     </div>
   );
