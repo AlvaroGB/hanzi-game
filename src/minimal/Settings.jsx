@@ -288,7 +288,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div className="mn-section-head" style={{ padding: '0 4px' }}>Admin</div>
             <div className="mn-list" style={{ marginBottom: 24 }}>
               <button
-                className="mn-row mn-row-tap"
+                className="mn-row mn-row-tap mn-pressable"
                 onClick={() => onOpenTeacher?.()}
                 style={{ width: '100%' }}
               >
@@ -328,7 +328,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             return (
               <button
                 key={opt.level}
-                className="mn-row mn-row-tap"
+                className="mn-row mn-row-tap mn-pressable"
                 onClick={() => toggle(opt.level)}
                 style={{ width: '100%' }}
               >
@@ -396,7 +396,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                   <button
                     key={n}
                     onClick={() => setSessionAndSave(n)}
-                    className="mn-pill mn-mono"
+                    className="mn-pill mn-mono mn-pressable"
                     aria-pressed={on}
                     style={{
                       minWidth: 40, justifyContent: 'center',
@@ -418,7 +418,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             return (
               <button
                 key={opt.key}
-                className="mn-row mn-row-tap"
+                className="mn-row mn-row-tap mn-pressable"
                 onClick={() => onThemeChange?.(opt.key)}
                 style={{ width: '100%' }}
                 aria-pressed={on}

@@ -238,6 +238,58 @@
 }
 .mn-row-tap:active { background: var(--mn-surface-2); }
 
+/* ── Shared press treatment (roadmap #11) ─────────────────────────────────
+   ONE token-driven press/hover feedback applied across every tappable surface
+   whose feedback was previously inconsistent or absent (list rows, filter/
+   related chips, skill tiles, DrillPicker + Settings rows, Practice rows).
+   It contributes a single subtle beat so the whole app feels equally
+   responsive to touch:
+     • :active  → a gentle scale settle (0.985) so any tap feels physical.
+     • hover    → a faint background lift, gated behind a real pointer so it
+                  never sticks on touch. Only added where the surface doesn't
+                  already carry its own bg feedback (see the :not() guard) so
+                  we never stack bg-on-bg or double a considered :active.
+     • focus    → a minimal tint tint-fill for keyboard users on surfaces that
+                  otherwise had no visible focus affordance (the global
+                  :focus-visible outline still draws on top).
+   Deliberately does NOT redefine transform on .mn-cta / .mn-opt / sealed tales
+   / .mn-practice-hero — those own a considered press already; .mn-pressable is
+   never added to them. Scale is a transform, so it changes no layout. */
+.mn-pressable {
+  transition: transform 120ms ease, background-color 120ms ease, filter 120ms ease;
+}
+/* .mn-pill declares its own transition under `.mn-app.is-desktop .mn-pill`
+   (specificity 0,2,1), which would otherwise drop the transform from the press
+   transition and make the scale snap. Re-assert the full transition on the
+   pill+pressable combo (specificity 0,3,1) so it wins regardless of source
+   order and the press eases everywhere. */
+.mn-app.is-desktop .mn-pill.mn-pressable {
+  transition: transform 120ms ease, background-color 120ms ease, color 120ms ease, filter 120ms ease;
+}
+.mn-pressable:active { transform: scale(0.985); }
+/* Background lift only where the element has no bg feedback of its own. Row-tap
+   rows already swap bg on :active/:hover; skip them so we don't double up. */
+.mn-pressable:not(.mn-row-tap):not(.mn-row):active {
+  background-color: color-mix(in oklab, var(--mn-text) 6%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-pressable:not(.mn-row-tap):not(.mn-row):hover {
+    background-color: color-mix(in oklab, var(--mn-text) 4%, transparent);
+  }
+}
+/* Minimal keyboard focus tint for pressable surfaces that had none. The global
+   .mn-root :focus-visible outline still applies on top; this just tints the fill
+   so the target reads as active before the ring is noticed. */
+.mn-pressable:focus-visible {
+  background-color: color-mix(in oklab, var(--mn-tint) 8%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The universal reset already collapses the transition; be explicit that the
+     :active scale must not strand a transform (there's no mid-state to freeze,
+     but keep it unambiguous). */
+  .mn-pressable:active { transform: none; }
+}
+
 /* Primary action button */
 .mn-cta {
   display: flex;
@@ -251,10 +303,34 @@
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  box-shadow: 0 1px 2px rgba(10,132,255,.20);
-  transition: transform 120ms ease, opacity 120ms ease;
+  /* Depth (roadmap #13): a crisp tinted drop-shadow lifts the pill off the
+     surface, and a 1px inner top-highlight + faint bottom inner-shadow give it a
+     tactile, slightly-domed edge — the colour/size read identically at a glance,
+     just more physical. The inset light edge is white at low alpha so it works
+     over the system-blue fill in both light and dark. */
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 0 rgba(0,0,0,.10),
+    0 2px 5px rgba(10,132,255,.28),
+    0 1px 2px rgba(10,132,255,.20);
+  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
-.mn-cta:active { transform: scale(0.985); opacity: 0.92; }
+/* Press physics: sink slightly (0.97) and compress the shadow so the button
+   reads as pushed into the surface, not just faded. */
+.mn-cta:active {
+  transform: scale(0.97);
+  opacity: 0.94;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.18),
+    inset 0 1px 3px 0 rgba(0,0,0,.16),
+    0 1px 2px rgba(10,132,255,.20);
+}
+/* The tonal (ghost) variant has no fill to dome — it stays flat (box-shadow:
+   none is set on its base rule below) but honours the same press sink. */
+.mn-cta.mn-cta-tonal:active {
+  box-shadow: none;
+  transform: scale(0.97);
+}
 .mn-cta.mn-cta-tonal {
   /* --mn-rate carries the per-button accent, falling back to the system tint.
      A dedicated var (not --mn-tint) lets the Easy button reference the tint

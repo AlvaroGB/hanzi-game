@@ -268,6 +268,7 @@ function Journey({ studiedCount, isDesktop, onStudy }) {
             <button
               type="button"
               onClick={() => onStudy && onStudy()}
+              className="mn-pressable"
               style={{
                 display: 'flex', alignItems: 'center', gap: 14, width: '100%',
                 background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left',

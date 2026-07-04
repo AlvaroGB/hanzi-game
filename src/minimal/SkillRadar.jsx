@@ -265,7 +265,7 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
               <Tag
                 key={s.key}
                 onClick={onSelectSkill ? () => onSelectSkill(s.key) : undefined}
-                className={onSelectSkill ? 'mn-row-tap' : undefined}
+                className={onSelectSkill ? 'mn-row-tap mn-pressable' : undefined}
                 aria-label={onSelectSkill ? `Practice ${s.label}` : undefined}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)',

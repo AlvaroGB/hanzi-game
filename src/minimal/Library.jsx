@@ -325,7 +325,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           <button
             key={f.key}
             onClick={() => setHsk(f.key)}
-            className="mn-pill"
+            className="mn-pill mn-pressable"
             style={hsk === f.key ? {
               background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
               color: 'var(--mn-tint)',
@@ -347,7 +347,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <button
               key={f.key}
               onClick={() => setStatus(f.key)}
-              className="mn-pill"
+              className="mn-pill mn-pressable"
               style={on ? {
                 background: `color-mix(in oklab, ${accent} 16%, transparent)`,
                 color: accent,
@@ -408,7 +408,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                   <button
                     key={w.id}
                     data-row-id={w.id}
-                    className="mn-row mn-row-tap"
+                    className="mn-row mn-row-tap mn-pressable"
                     style={{
                       width: '100%', textAlign: 'left',
                       background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
@@ -905,7 +905,7 @@ function MeasureWords({ word }) {
 function RelatedChip({ word, accent, onSelectWord }) {
   return (
     <button
-      className="mn-row-tap"
+      className="mn-row-tap mn-pressable"
       onClick={() => onSelectWord?.(word)}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,

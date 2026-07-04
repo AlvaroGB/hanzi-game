@@ -218,7 +218,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
           <button
             key={f.key}
             onClick={() => setHsk(f.key)}
-            className="mn-pill"
+            className="mn-pill mn-pressable"
             style={hsk === f.key ? {
               background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
               color: 'var(--mn-tint)',
@@ -235,7 +235,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
           <button
             key={f.key}
             onClick={() => setSize(f.key)}
-            className="mn-pill"
+            className="mn-pill mn-pressable"
             style={size === f.key ? {
               background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
               color: 'var(--mn-tint)',
@@ -301,7 +301,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
               key={s.id}
               onClick={() => openStory(s)}
               disabled={!openable}
-              className="mn-card"
+              className={openable ? 'mn-card mn-pressable' : 'mn-card'}
               style={{
                 textAlign: 'left',
                 padding: 0,
@@ -521,7 +521,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
     <div className="mn-enter" style={isDesktop ? { maxWidth: 680, margin: '0 auto' } : undefined}>
       <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
         <div>
-          <button onClick={onClose} className="mn-pill" style={{ marginBottom: 8 }}>‹ All tales</button>
+          <button onClick={onClose} className="mn-pill mn-pressable" style={{ marginBottom: 8 }}>‹ All tales</button>
           <div className="mn-display mn-hanzi" style={{ fontWeight: 400 }}>{story.title}</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{story.titleEn}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
@@ -534,7 +534,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         </div>
         <button
           onClick={() => setPinyin(p => !p)}
-          className="mn-pill"
+          className="mn-pill mn-pressable"
           style={pinyin
             ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
             : {}}
@@ -552,7 +552,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
       <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
         <button
           onClick={togglePlayAll}
-          className="mn-pill"
+          className="mn-pill mn-pressable"
           aria-pressed={playingAll}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600,
@@ -566,7 +566,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         </button>
         <button
           onClick={() => setSlow(s => !s)}
-          className="mn-pill"
+          className="mn-pill mn-pressable"
           aria-pressed={slow}
           title="Play more slowly"
           style={slow

@@ -99,7 +99,7 @@ function NotificationRow({ note, onClick, showTime = true }) {
   return (
     <button
       className={[
-        clickable ? 'mn-row mn-row-tap' : 'mn-row',
+        clickable ? 'mn-row mn-row-tap mn-pressable' : 'mn-row',
         unread ? 'mn-notif-row-unread' : '',
       ].filter(Boolean).join(' ')}
       style={{ width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.7 : 1 }}
@@ -275,6 +275,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           <button
             onClick={onOpenSettings}
             aria-label="Settings"
+            className="mn-pressable"
             style={{
               width: 36, height: 36, borderRadius: 999,
               background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
@@ -490,7 +491,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
 
         <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
           {forgottenCount > 0 && (
-            <button className="mn-row mn-row-tap" style={{ width: '100%' }}
+            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
                     onClick={() => onStudy(null, { refreshOnly: true })}>
               <IconCircle color="var(--mn-warn)" symbol="↻" />
               <div style={{ flex: 1, textAlign: 'left' }}>
@@ -503,7 +504,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
             </button>
           )}
           {onBloom && (
-            <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onBloom}>
+            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={onBloom}>
               <IconHanzi glyph="长" color="var(--mn-skill-production)" />
               <div style={{ flex: 1, textAlign: 'left' }}>
                 <div style={{ fontSize: 16, fontWeight: 500 }}>Sentence Bloom</div>
@@ -516,7 +517,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
               <Chevron />
             </button>
           )}
-          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={() => setPickerOpen(true)}>
+          <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => setPickerOpen(true)}>
             <IconCircle color="var(--mn-text-2)" symbol="⊞" />
             <div style={{ flex: 1, textAlign: 'left' }}>
               <div style={{ fontSize: 16, fontWeight: 500 }}>All drills</div>

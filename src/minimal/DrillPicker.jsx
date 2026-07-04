@@ -199,7 +199,7 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, h
   return (
     <div>
       <button
-        className="mn-row mn-row-tap"
+        className="mn-row mn-row-tap mn-pressable"
         style={{ width: '100%' }}
         onClick={onToggle}
         aria-expanded={open}
@@ -268,7 +268,7 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
   return (
     <button
       ref={ref}
-      className={disabled ? 'mn-row' : 'mn-row mn-row-tap'}
+      className={disabled ? 'mn-row' : 'mn-row mn-row-tap mn-pressable'}
       style={{
         width: '100%', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'default' : 'pointer',
         ...(highlight ? {
@@ -321,7 +321,7 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
 
 function Row({ glyph, color, hanzi, title, sub, badge = null, onClick }) {
   return (
-    <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onClick}>
+    <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={onClick}>
       <Glyph glyph={glyph} color={color} hanzi={hanzi} badge={badge} />
       <div style={{ flex: 1, textAlign: 'left' }}>
         <div style={{ fontSize: 16, fontWeight: 500 }}>{title}</div>
