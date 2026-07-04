@@ -25,7 +25,7 @@ stabilization commits. Surfaces are free to claim again.
 | Surface | Last owner (loop) | Released? |
 |---|---|---|
 | `src/minimal/Study.jsx` | `ui-next-level` (ink hairline, landed 2026-07-04) | ✅ released |
-| `src/minimal/MinimalApp.jsx` | `ui-next-level` (brand mark, landed 2026-07-04) | ✅ released |
+| `src/minimal/MinimalApp.jsx` | **`ui-next-level` (CLAIMED 2026-07-04 — tab/sidebar transition indicator only)** | 🔒 claimed |
 | `src/minimal/Home.jsx` | `daily-rank` / `word-lifecycle` | ✅ released |
 | `src/minimal/data.js` | `word-lifecycle` | ✅ released |
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
@@ -44,7 +44,7 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer
 - **owned-surfaces:** released (re-claim per iteration)
 - **gate:** test + build + preview (visual, light+dark, mobile+desktop)
-- **next-action:** iteration 6 — roadmap #6 (SkillRadar: filled gradient polygon + draw-in + strongest-skill glow; claims `SkillRadar.jsx`). **Roadmap top-5 all landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 (every iteration qa PASS, 293 tests, 0 new lint). Side-chip: --mn-skill-recognition (task_9779f8a3).
+- **next-action:** iteration 7 — roadmap #7 (page/tab transitions with spatial continuity: directional slide + gliding tab indicator; claims `MinimalApp.jsx`). **Landed 2026-07-04:** #1 52cfbbf8 · #2 34e1f163 · #3 5eb33c24 · #4 8064b848 · #5 db502f75 · #6 f4b46c1e (radar jewel incl. score^0.7 low-progress easing — user may veto easing). Side-chip: --mn-skill-recognition (task_9779f8a3).
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
