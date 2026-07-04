@@ -408,6 +408,49 @@
   .mn-enter { animation: none; }
 }
 
+/* ── Session-complete ("earned") moment ──────────────────────────────
+   The Results screen seals a ring around a checkmark, then lands the
+   summary + by-skill numbers in a calm stagger. One confident beat, no
+   confetti. All of these must END fully visible (opacity:1) so the
+   reduced-motion universal reset — which collapses durations to ~0 —
+   leaves the screen in its final, readable state rather than frozen at
+   an entrance keyframe. */
+
+/* The ring stroke draws itself closed (dashoffset animated inline via the
+   element's own stroke-dasharray). Paired with the existing mn-ring-complete
+   glow/seal for the "band snaps shut" feel. */
+@keyframes mn-ring-draw {
+  from { stroke-dashoffset: var(--mn-ring-len, 200); }
+  to   { stroke-dashoffset: 0; }
+}
+.mn-result-ring {
+  animation: mn-ring-draw 640ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+/* The checkmark strokes in after the ring is most of the way closed. */
+@keyframes mn-check-draw {
+  from { stroke-dashoffset: var(--mn-check-len, 48); }
+  to   { stroke-dashoffset: 0; }
+}
+.mn-result-check {
+  animation: mn-check-draw 340ms cubic-bezier(.2,.7,.2,1) 380ms both;
+}
+
+/* Soft staggered landing for the summary line, rank line and each by-skill
+   figure. Delay is set inline per element (--mn-stagger). */
+.mn-result-in {
+  opacity: 0;
+  animation: mn-fade-up 420ms cubic-bezier(.2,.7,.2,1) both;
+  animation-delay: var(--mn-stagger, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Belt-and-braces: guarantee the end state even if the global reset misses
+     these (SVG dash animations can otherwise leave the ring/check hidden). */
+  .mn-result-ring, .mn-result-check { stroke-dashoffset: 0 !important; }
+  .mn-result-in { opacity: 1 !important; }
+}
+
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
 @keyframes mn-page-in {
   from { opacity: 0; transform: translateY(4px); }

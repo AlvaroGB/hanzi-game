@@ -6,7 +6,7 @@ import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones } from './pinyinTone.js';
-import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied } from './data.js';
+import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } from './drills.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
@@ -14,6 +14,9 @@ import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import HelpTip from './HelpTip.jsx';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
+import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
+import TierEmblem from './TierEmblem.jsx';
+import { getDailyWordProgress } from '../utils/streak.js';
 
 // The reading-skill drills whose antonym/synonym variants Smart Mix folds in —
 // each must be unlocked before it can surface, so a beginner's Smart Mix sticks
@@ -1656,38 +1659,142 @@ function SynonymCard({ word, onDone }) {
   );
 }
 
+// True when the OS asks for reduced motion — animations must snap to their
+// final state rather than run. Read live (not memoised) so it's correct even if
+// the setting changes between sessions.
+function prefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch { return false; }
+}
+
+// Count a number up from 0 → `target` over `duration` with an ease-out curve.
+// Snaps straight to `target` when the user prefers reduced motion (no ticking).
+// Returns the current integer value to render.
+function useCountUp(target, duration = 700) {
+  const [val, setVal] = useState(() => (prefersReducedMotion() ? target : 0));
+  useEffect(() => {
+    if (prefersReducedMotion() || target === 0) { setVal(target); return; }
+    let raf, start;
+    const ease = (t) => 1 - Math.pow(1 - t, 3); // cubic ease-out
+    const tick = (now) => {
+      if (start == null) start = now;
+      const p = Math.min(1, (now - start) / duration);
+      setVal(Math.round(ease(p) * target));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
+
+// The sealed-ring checkmark — a ring that draws closed, then the tick strokes
+// in. The ring carries the daily-tier accent (via inline stroke colour) so the
+// completion mark and the rank line below share one colour story. Reuses the
+// mn-ring-complete glow/seal vocabulary from the Home hero.
+function ResultSeal({ color }) {
+  const R = 34;
+  const CIRC = 2 * Math.PI * R; // ring dash length
+  const CHECK = 40;             // check path dash length (approx)
+  return (
+    <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="Session complete"
+      style={{ display: 'block', margin: '0 auto 18px' }}>
+      {/* faint full track so the ring reads as a closed band once sealed */}
+      <circle cx="44" cy="44" r={R} fill="none" strokeWidth="4"
+        stroke="color-mix(in oklab, var(--mn-text) 8%, transparent)" />
+      {/* the sealing ring */}
+      <circle className="mn-result-ring" cx="44" cy="44" r={R} fill="none"
+        stroke={color} strokeWidth="4" strokeLinecap="round"
+        transform="rotate(-90 44 44)"
+        style={{ strokeDasharray: CIRC, '--mn-ring-len': CIRC,
+          filter: `drop-shadow(0 0 6px color-mix(in oklab, ${color} 45%, transparent))` }} />
+      {/* the checkmark */}
+      <path className="mn-result-check" d="M30 45 L40 55 L59 33" fill="none"
+        stroke={color} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"
+        style={{ strokeDasharray: CHECK, '--mn-check-len': CHECK }} />
+    </svg>
+  );
+}
+
 function Results({ stats, onExit }) {
   const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
+  const pct = Math.round((correct / Math.max(1, total)) * 100);
+  const pctShown = useCountUp(pct, 700);
+
+  // Live daily rank at session end (same data the Home hero uses). Read fresh
+  // from the day counter so the "N words to <tier>" line reflects work just done.
+  const rank = useMemo(() => {
+    const daily = getDailyWordProgress();
+    const goal = getDailyGoal();
+    return getDailyTier(daily.count || 0, goal > 0 ? goal : 20);
+    // Compute once on mount — the session is over, the count won't change here.
+  }, []);
+
+  const bySkill = [
+    { label: 'Recall',    n: stats.recall,    color: 'var(--mn-skill-recall)' },
+    { label: 'Reading',   n: stats.reading,   color: 'var(--mn-skill-reading)' },
+    { label: 'Listening', n: stats.listening, color: 'var(--mn-skill-listening)' },
+    { label: 'Phonetics', n: stats.phonetics || 0, color: 'var(--mn-skill-phonetics)' },
+    { label: 'Writing',    n: stats.writing    || 0, color: 'var(--mn-skill-writing)' },
+    { label: 'Production', n: stats.production || 0, color: 'var(--mn-skill-production)' },
+  ].filter(b => b.n > 0);
+
+  // The accent for the seal + rank chip: today's tier colour, or the goal
+  // tier's when nothing's ranked yet, so the mark is never a dead grey.
+  const accent = rank.current ? rank.current.color : GOAL_TIER.color;
+
   return (
     <div className="mn-enter" style={{ padding: 32, textAlign: 'center', minHeight: '80vh',
       display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 480, margin: '0 auto' }}>
-      <div style={{ fontSize: 64, lineHeight: 1, marginBottom: 12 }}>✓</div>
-      <div className="mn-display" style={{ marginBottom: 6 }}>Nice session</div>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 28 }}>
-        {correct}/{total} cards · {Math.round((correct / Math.max(1, total)) * 100)}% on the first try
+      <ResultSeal color={accent} />
+
+      <div className="mn-display mn-result-in" style={{ marginBottom: 6, '--mn-stagger': '360ms' }}>Nice session</div>
+      <div className="mn-body mn-result-in" style={{ color: 'var(--mn-text-2)', marginBottom: 24, '--mn-stagger': '440ms' }}>
+        {correct}/{total} cards · <span className="mn-mono">{pctShown}%</span> on the first try
       </div>
 
-      <div className="mn-card-lg" style={{ padding: 20, marginBottom: 18 }}>
-        <div className="mn-eyebrow">By skill</div>
-        <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 14, flexWrap: 'wrap', gap: 12 }}>
-          {[
-            { label: 'Recall',    n: stats.recall,    color: 'var(--mn-skill-recall)' },
-            { label: 'Reading',   n: stats.reading,   color: 'var(--mn-skill-reading)' },
-            { label: 'Listening', n: stats.listening, color: 'var(--mn-skill-listening)' },
-            { label: 'Phonetics', n: stats.phonetics || 0, color: 'var(--mn-skill-phonetics)' },
-            { label: 'Writing',    n: stats.writing    || 0, color: 'var(--mn-skill-writing)' },
-            { label: 'Production', n: stats.production || 0, color: 'var(--mn-skill-production)' },
-          ].filter(b => b.n > 0).map(b => (
-            <div key={b.label} style={{ textAlign: 'center' }}>
-              <div className="mn-mono" style={{ fontSize: 24, fontWeight: 700, color: b.color }}>{b.n}</div>
-              <div className="mn-caption" style={{ fontSize: 12 }}>{b.label}</div>
+      {/* Daily rank tie-in — mirrors the Home hero's ladder so finishing a
+          session lands on the same "how's my day going" story. */}
+      <div className="mn-card-lg mn-result-in" style={{ padding: 16, marginBottom: 14,
+        display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', '--mn-stagger': '520ms' }}>
+        <TierEmblem id={rank.current ? rank.current.id : GOAL_TIER.id} size={40} active />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {rank.current ? (
+            <>
+              <div className="mn-body" style={{ fontWeight: 600 }}>
+                {rank.current.hanzi} {rank.current.en}
+                <span className="mn-caption" style={{ marginLeft: 6, color: 'var(--mn-text-2)' }}>· today's rank</span>
+              </div>
+              <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)', marginTop: 2 }}>
+                {rank.atApex
+                  ? 'Apex reached — the dragon is yours today'
+                  : <>{rank.toNext} more {rank.toNext === 1 ? 'word' : 'words'} to {rank.next.hanzi} {rank.next.en}</>}
+              </div>
+            </>
+          ) : (
+            <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+              Keep going to earn today's first rank, {GOAL_TIER.hanzi} {GOAL_TIER.en}
             </div>
-          ))}
+          )}
         </div>
       </div>
 
-      <button className="mn-cta" onClick={onExit}>Done</button>
+      {bySkill.length > 0 && (
+        <div className="mn-card-lg mn-result-in" style={{ padding: 20, marginBottom: 18, '--mn-stagger': '600ms' }}>
+          <div className="mn-eyebrow">By skill</div>
+          <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 14, flexWrap: 'wrap', gap: 12 }}>
+            {bySkill.map((b, i) => (
+              <div key={b.label} className="mn-result-in" style={{ textAlign: 'center', '--mn-stagger': `${680 + i * 70}ms` }}>
+                <div className="mn-mono" style={{ fontSize: 24, fontWeight: 700, color: b.color }}>{b.n}</div>
+                <div className="mn-caption" style={{ fontSize: 12 }}>{b.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <button className="mn-cta mn-result-in" style={{ '--mn-stagger': '760ms' }} onClick={onExit}>Done</button>
     </div>
   );
 }
