@@ -2,15 +2,23 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { clearAllProgress, clearOnSignOut, PROGRESS_KEYS, ACCOUNT_KEYS } from './progressReset.js';
 
 // In-memory localStorage (vitest runs in node, which has no localStorage).
+// Modelled so `Object.keys(localStorage)` returns the STORED keys — matching the
+// real browser, where entries live as enumerable own properties — because the
+// prefix-aware clear iterates `Object.keys(localStorage)`. Stored values live on
+// a backing `data` object; the API methods are served by the Proxy's `get` so
+// they never show up as enumerable keys.
 beforeEach(() => {
-  const store = new Map();
-  globalThis.localStorage = {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-    clear: () => store.clear(),
-    get _store() { return store; },
+  const data = Object.create(null);
+  const api = {
+    getItem: (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+    clear: () => { for (const k of Object.keys(data)) delete data[k]; },
   };
+  globalThis.localStorage = new Proxy(data, {
+    get: (target, prop) => (prop in api ? api[prop] : target[prop]),
+    has: (target, prop) => prop in api || prop in target,
+  });
 });
 
 describe('clearAllProgress', () => {
@@ -68,10 +76,71 @@ describe('clearAllProgress', () => {
     ACCOUNT_KEYS.forEach(k => expect(PROGRESS_KEYS).not.toContain(k));
   });
 
+  it('removes per-account SCOPED variants of progress keys', () => {
+    // Regression guard for the 2026-07-07 bug: saveLoad.js / streak.js write some
+    // progress under `${base}__${saveKey}` (getScopedStorageKey) and yunMemory.js
+    // writes Tea House memory under `${base}__${uid}` (uid falls back to 'local').
+    // Clearing only the base names left these per-account variants behind, so a
+    // fresh account on the same device inherited them.
+    const scoped = [
+      'hanziSamurai_streak__abc',
+      'hanziSamurai_studyActivity__u1',
+      'hanziSamurai_daily_words__u1',
+      'hanziSamurai_save__u1',
+      'hanzi_yun_facts_v1__uid123',
+      'hanzi_yun_chat_v1__local',
+      'hanzi_yun_events_v1__uid123',
+    ];
+    scoped.forEach(k => localStorage.setItem(k, 'x'));
+    clearAllProgress();
+    scoped.forEach(k => expect(localStorage.getItem(k)).toBeNull());
+  });
+
+  it('lists the current per-user Tea House memory keys, not just the retired one', () => {
+    // The old single-key `hanzi_yun_memory` was already listed; the live `_v1`
+    // per-user keys (facts / chat / events) were missing entirely.
+    ['hanzi_yun_facts_v1', 'hanzi_yun_chat_v1', 'hanzi_yun_events_v1']
+      .forEach(k => expect(PROGRESS_KEYS).toContain(k));
+  });
+
+  it('preserves settings that merely SHARE a prefix without the __ separator', () => {
+    // The `__` separator is load-bearing: a bare startsWith(base) would also wipe
+    // the daily-goal setting and its own scoped variant, which must survive.
+    localStorage.setItem('hanzi_daily_goal_minutes', 'keep');
+    localStorage.setItem('hanzi_daily_goal_minutes__u1', 'keep');
+    // A key that shares text with a listed base but has no `__` child boundary
+    // (e.g. the DAILY base `hanzi_daily` vs. this longer, unlisted key).
+    localStorage.setItem('hanzi_daily_goal_whatever', 'keep');
+    localStorage.setItem('hanziSamurai_save', 'progress');
+    clearAllProgress();
+    expect(localStorage.getItem('hanzi_daily_goal_minutes')).toBe('keep');
+    expect(localStorage.getItem('hanzi_daily_goal_minutes__u1')).toBe('keep');
+    expect(localStorage.getItem('hanzi_daily_goal_whatever')).toBe('keep');
+    expect(localStorage.getItem('hanziSamurai_save')).toBeNull();
+  });
+
+  it('leaves scoped ACCOUNT_KEYS variants alone (Pro survives a progress reset)', () => {
+    // clearAllProgress must not touch account identity, scoped or not.
+    localStorage.setItem('hanzi_plan__u1', 'keep');
+    localStorage.setItem('hanziSamurai_save', 'progress');
+    clearAllProgress();
+    expect(localStorage.getItem('hanzi_plan__u1')).toBe('keep');
+    expect(localStorage.getItem('hanziSamurai_save')).toBeNull();
+  });
+
   it('never throws when storage rejects', () => {
     globalThis.localStorage = {
       removeItem: () => { throw new Error('storage disabled'); },
     };
+    expect(() => clearAllProgress()).not.toThrow();
+  });
+
+  it('never throws when reading the key list is unavailable', () => {
+    // Object.keys(localStorage) itself can throw when storage is disabled.
+    globalThis.localStorage = new Proxy({}, {
+      ownKeys() { throw new Error('storage disabled'); },
+      getOwnPropertyDescriptor() { throw new Error('storage disabled'); },
+    });
     expect(() => clearAllProgress()).not.toThrow();
   });
 });

@@ -7,6 +7,19 @@
 // never drift apart. The reported bug — signing out left the previous account's
 // "words learnt" on screen, and a fresh Google account inherited stale local
 // progress — traced back to these keys surviving when they shouldn't have.
+//
+// SCOPED VARIANTS: several of these keys are ALSO written per-account, under the
+// pattern `${baseKey}__${saveKey}` (getScopedStorageKey in saveLoad.js, used by
+// saveLoad.js and streak.js; yunMemory.js does the same with `__${uid}`). So a
+// single base like `hanziSamurai_streak` can exist alongside
+// `hanziSamurai_streak__<saveKey>` in storage. Clearing only the base names left
+// those per-account variants behind, so they survived a reset and reappeared for
+// the next account. The clear is therefore PREFIX-AWARE: for each listed base we
+// remove the exact key AND any key starting with `${base}__`. The double-
+// underscore separator is load-bearing — matching a bare `startsWith(base)`
+// would also delete preserved settings like `hanzi_daily_goal_minutes` (and its
+// scoped variants), so only keys that are exactly a listed base or a `${base}__`
+// scoped child are removed.
 
 // SRS / words learnt. Mirrors SAVE_KEY in saveLoad.js.
 const SAVE = 'hanziSamurai_save';
@@ -54,7 +67,14 @@ const FEATURES = [
   'hanzi_tales_last_unlock',   // ms timestamp of the last tale release
   'hanzi_tales_unseen',
   'hanzi_tales_card_dismissed',
-  'hanzi_yun_memory',
+  'hanzi_yun_memory',          // retired single-key Tea House memory
+  // Current Tea House memory, written per-user as `${base}__${uid}` (uid falls
+  // back to 'local') by yunMemory.js — facts, chat transcript, queued events.
+  // Same rationale as hanzi_yun_memory above: it is the Tea House's memory of
+  // the student, so it must not survive a reset and greet the next account.
+  'hanzi_yun_facts_v1',
+  'hanzi_yun_chat_v1',
+  'hanzi_yun_events_v1',
 ];
 
 // Notification announce-once / log state. These decide whether a milestone
@@ -91,20 +111,37 @@ export const ACCOUNT_KEYS = [
   'hanzi_class_id',
 ];
 
-// Remove every progress key. Best-effort and never throws — a failure on one
-// key (e.g. storage disabled) must not leave the rest behind.
-export const clearAllProgress = () => {
-  for (const k of PROGRESS_KEYS) {
-    try { localStorage.removeItem(k); } catch { /* ignore */ }
+// Remove every localStorage key that is exactly one of `bases`, or a per-account
+// scoped child of one (`${base}__…`). See the SCOPED VARIANTS note at the top:
+// the `__` separator is required so we never match a preserved setting that
+// merely shares a base's text prefix.
+//
+// Best-effort and never throws — reading the key list and each removeItem are
+// wrapped so a failure on one key (or storage disabled entirely) can't abort the
+// rest or bubble out. Exported so any caller that clears these families (e.g. a
+// "Delete My Data" flow) can share the scoped-variant rule instead of looping
+// over the base arrays and re-introducing the bug.
+export const clearKeysWithScopedVariants = (bases) => {
+  const baseSet = new Set(bases);
+  let keys;
+  try { keys = Object.keys(localStorage); } catch { return; }
+  for (const k of keys) {
+    const sep = k.indexOf('__');
+    const isMatch = baseSet.has(k) || (sep !== -1 && baseSet.has(k.slice(0, sep)));
+    if (isMatch) {
+      try { localStorage.removeItem(k); } catch { /* ignore */ }
+    }
   }
 };
 
-// Sign-out wipe: progress plus account-scoped identity. Use this on sign-out;
-// use clearAllProgress alone for in-session progress resets that should keep
-// the current account's entitlement intact.
+// Remove every progress key (and its per-account scoped variants).
+export const clearAllProgress = () => {
+  clearKeysWithScopedVariants(PROGRESS_KEYS);
+};
+
+// Sign-out wipe: progress plus account-scoped identity (and their scoped
+// variants). Use this on sign-out; use clearAllProgress alone for in-session
+// progress resets that should keep the current account's entitlement intact.
 export const clearOnSignOut = () => {
-  clearAllProgress();
-  for (const k of ACCOUNT_KEYS) {
-    try { localStorage.removeItem(k); } catch { /* ignore */ }
-  }
+  clearKeysWithScopedVariants([...PROGRESS_KEYS, ...ACCOUNT_KEYS]);
 };
