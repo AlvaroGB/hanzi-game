@@ -25,24 +25,47 @@ const DAILY_AND_STREAK = [
 ];
 
 // Drill-unlock ladder (items-studied counter) and its announce/pending state.
+// Both the current (words-based) and retired (reps-based) counter keys are
+// listed: `hanzi_words_studied` is the live high-water mark the ladder rides on
+// (STUDIED_KEY in data.js) — leaving it behind let a fresh account on the same
+// device inherit the previous user's studied count, so every drill showed
+// unlocked. `hanzi_items_studied` is its retired predecessor, kept so it can
+// never linger either.
 const DRILLS = [
-  'hanzi_items_studied',
+  'hanzi_words_studied',       // current drill-unlock high-water counter
+  'hanzi_items_studied',       // retired reps-based predecessor
   'hanzi_drills_announced',
   'hanzi_drills_pending',
   'hanzi_drills_dismissed',
+  'hanzi_drills_new',          // unlocked-but-not-yet-practised drill ids (nav badge)
 ];
 
-// Feature progress: Sentence Bloom history, grammar SRS, Tales unlock state,
-// and the Tea House's memory of the student.
+// Feature progress: Sentence Bloom history, grammar SRS, Tales unlock/read
+// state, and the Tea House's memory of the student. The full Tales key family
+// is listed (unlocked / read / read_at / last_unlock / unseen / card_dismissed)
+// so no per-story progress survives a reset and reappears for the next account.
 const FEATURES = [
   'hanzi_blooms',
   'hanzi_samurai_grammar_srs',
   'hanzi_grammar_seen',
   'hanzi_tales_read',
+  'hanzi_tales_read_at',       // { [id]: lastOpenedTimestamp }
   'hanzi_tales_unlocked',
+  'hanzi_tales_last_unlock',   // ms timestamp of the last tale release
   'hanzi_tales_unseen',
   'hanzi_tales_card_dismissed',
   'hanzi_yun_memory',
+];
+
+// Notification announce-once / log state. These decide whether a milestone
+// celebration ever fires again. If they survive a reset/sign-out, a fresh
+// account either re-fires the previous user's milestones or (for announce-once
+// sets) suppresses its own first ones. The drill-unlock announce keys live in
+// DRILLS above; this covers the streak/HSK/tales-rusty siblings and the log.
+const NOTIFICATIONS = [
+  'hanzi_hsk_beaten_announced', // HSK levels ever announced as beaten
+  'hanzi_tales_rusty',          // per-tale re-read nudge state
+  'hanzi_notif_log',            // persistent notification log
 ];
 
 // Adaptive-drill memory: legacy confusion-pair tracking (ErrorPatternEngine,
@@ -54,7 +77,7 @@ const ADAPTIVE = [
   'hanzi_milestones',
 ];
 
-export const PROGRESS_KEYS = [SAVE, ...DAILY_AND_STREAK, ...DRILLS, ...FEATURES, ...ADAPTIVE];
+export const PROGRESS_KEYS = [SAVE, ...DAILY_AND_STREAK, ...DRILLS, ...FEATURES, ...NOTIFICATIONS, ...ADAPTIVE];
 
 // Account-scoped keys: entitlement (Pro) cache and institutional role/class.
 // These are NOT learning progress, so resetting progress ("Start New Game",
