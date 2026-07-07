@@ -9,6 +9,7 @@ import {
   MARKETING_CONSENT_STATUSES,
   buildInitialAccessProfile,
   getLegacyAccessPlanForTier,
+  isEntitledAccessStatus,
   normalizeAccessProfile,
 } from '../../src/utils/access.js';
 import { adminDb, FieldValue } from './firebaseAdmin.js';
@@ -250,24 +251,35 @@ export async function syncSubscriptionToUser({
   cancelAtPeriodEnd = false,
 }) {
   const userRef = adminDb.collection('users').doc(uid);
-  const accessTier = accessPlan === ACCESS_PLANS.BUSINESS
+  // A canceled/unpaid subscription still carries the paid price lookup_key, so
+  // `accessPlan` stays PRO_*. Self-heal the stored doc: when the billing status
+  // no longer entitles access, persist accessTier/plan FREE so the doc can't
+  // leak paid access even if a stale reader skips the resolver. A later
+  // reactivation (customer.subscription.updated → active) re-derives the paid
+  // tier from the still-present plan below, so this is safe to reverse.
+  const entitled = isEntitledAccessStatus(accessStatus);
+  const derivedTier = accessPlan === ACCESS_PLANS.BUSINESS
     ? ACCESS_TIERS.BUSINESS
     : accessPlan === ACCESS_PLANS.PRO_TEACHER
       ? ACCESS_TIERS.TEACHER
       : accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL
         ? ACCESS_TIERS.INDIVIDUAL
         : ACCESS_TIERS.FREE;
+  const accessTier = entitled ? derivedTier : ACCESS_TIERS.FREE;
   const grantSource = accessStatus === ACCESS_STATUSES.TRIALING
     ? ACCESS_GRANT_SOURCES.TRIAL
     : accessTier === ACCESS_TIERS.FREE
       ? ACCESS_GRANT_SOURCES.FREE
       : ACCESS_GRANT_SOURCES.BILLING;
+  const persistedPlan = entitled
+    ? (accessPlan || ACCESS_PLANS.FREE)
+    : getLegacyAccessPlanForTier(accessTier, accessStatus || ACCESS_STATUSES.FREE);
   const updates = {
     billingCustomerId: customerId || null,
     subscriptionId: subscriptionId || null,
     accessTier,
     grantSource,
-    accessPlan: accessPlan || ACCESS_PLANS.FREE,
+    accessPlan: persistedPlan,
     accessStatus: accessStatus || ACCESS_STATUSES.FREE,
     trialEndsAt: trialEndsAt || null,
     subscriptionCurrentPeriodEnd: currentPeriodEnd || null,

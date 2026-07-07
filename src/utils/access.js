@@ -392,6 +392,18 @@ export function isTrialActive(profile, now = Date.now()) {
     && profile.trialEndsAt > now;
 }
 
+// Which access statuses grant a paid tier. ACTIVE and TRIALING obviously do;
+// PAST_DUE does too because Stripe's dunning window IS the grace period (we keep
+// access while Stripe retries the card). FREE and CANCELED do NOT — CANCELED
+// means the subscription is gone, and Stripe's `unpaid` (dunning exhausted) is
+// remapped to CANCELED by the webhook. Both code paths in getResolvedAccessTier
+// must agree on this set so a stored paid tier can't outlive the entitlement.
+export function isEntitledAccessStatus(accessStatus) {
+  return accessStatus === ACCESS_STATUSES.ACTIVE
+    || accessStatus === ACCESS_STATUSES.TRIALING
+    || accessStatus === ACCESS_STATUSES.PAST_DUE;
+}
+
 export function getAccessGrantSource(profile, now = Date.now()) {
   if (!profile) return ACCESS_GRANT_SOURCES.FREE;
   const hasActiveEntitlement = profile.accessStatus === ACCESS_STATUSES.ACTIVE
@@ -421,13 +433,16 @@ export function getResolvedAccessTier(profile, role = null, now = Date.now()) {
     && Object.values(ACCESS_TIERS).includes(profile.accessTier)
     && !(profile.accessTier === ACCESS_TIERS.FREE && profile.accessStatus === ACCESS_STATUSES.ACTIVE && derivedTierFromPlan !== ACCESS_TIERS.FREE)
   ) {
-    if (profile.accessStatus === ACCESS_STATUSES.FREE) return ACCESS_TIERS.FREE;
+    // A stored paid tier only counts while the billing status still entitles it.
+    // Without this, a CANCELED/unpaid subscriber kept their stored Pro tier
+    // forever because the doc still carried accessTier: individual/teacher.
+    if (!isEntitledAccessStatus(profile.accessStatus)) return ACCESS_TIERS.FREE;
     return profile.accessTier;
   }
   if (isTrialActive(profile, now)) {
     return role === 'teacher' ? ACCESS_TIERS.TEACHER : ACCESS_TIERS.INDIVIDUAL;
   }
-  if (profile.accessStatus !== ACCESS_STATUSES.ACTIVE) return ACCESS_TIERS.FREE;
+  if (!isEntitledAccessStatus(profile.accessStatus)) return ACCESS_TIERS.FREE;
   return derivedTierFromPlan;
 }
 

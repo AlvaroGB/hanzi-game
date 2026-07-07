@@ -23,8 +23,11 @@ async function findUserByCustomerId(customerId) {
 function mapStripeStatus(status) {
   if (status === 'trialing') return ACCESS_STATUSES.TRIALING;
   if (status === 'active') return ACCESS_STATUSES.ACTIVE;
-  if (status === 'past_due' || status === 'unpaid') return ACCESS_STATUSES.PAST_DUE;
-  if (status === 'canceled' || status === 'incomplete_expired') return ACCESS_STATUSES.CANCELED;
+  // `past_due` = Stripe is still dunning/retrying — that window IS our grace
+  // period, so keep paid access. `unpaid` = dunning exhausted, so treat it like
+  // a cancellation and drop access (resolves to FREE via isEntitledAccessStatus).
+  if (status === 'past_due') return ACCESS_STATUSES.PAST_DUE;
+  if (status === 'unpaid' || status === 'canceled' || status === 'incomplete_expired') return ACCESS_STATUSES.CANCELED;
   return ACCESS_STATUSES.FREE;
 }
 

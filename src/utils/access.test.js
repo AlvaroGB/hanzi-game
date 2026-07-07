@@ -7,8 +7,12 @@ import {
   ACCESS_TIERS,
   buildFreeAccessProfile,
   LAUNCH_GIFT_CUSTOMER_ACCESS,
+  getAccessLabel,
+  getResolvedAccessTier,
   getSupportedGrantSourcesForTier,
   getSupportedAccessTiersForRole,
+  hasPaidAccess,
+  isEntitledAccessStatus,
   isSupportedAccessAssignment,
   normalizeAccessAssignment,
   normalizeAccessProfile,
@@ -156,5 +160,127 @@ describe('resolveAccessCapabilities', () => {
       accessTier: ACCESS_TIERS.BUSINESS,
       grantSource: ACCESS_GRANT_SOURCES.BILLING,
     });
+  });
+});
+
+// Billing-status gating for a STORED paid tier. These profiles are passed raw
+// (unnormalized) — the same shape getResolvedAccessTier / hasPaidAccess see when
+// a Firestore doc still carries accessTier: individual/teacher after the Stripe
+// webhook writes a non-active status. See the LAUNCH_GIFT_CUSTOMER_ACCESS note
+// below for why we use role: 'teacher' when normalization is involved.
+describe('getResolvedAccessTier billing-status gating', () => {
+  it('isEntitledAccessStatus grants ACTIVE, TRIALING, PAST_DUE and denies FREE, CANCELED', () => {
+    expect(isEntitledAccessStatus(ACCESS_STATUSES.ACTIVE)).toBe(true);
+    expect(isEntitledAccessStatus(ACCESS_STATUSES.TRIALING)).toBe(true);
+    expect(isEntitledAccessStatus(ACCESS_STATUSES.PAST_DUE)).toBe(true);
+    expect(isEntitledAccessStatus(ACCESS_STATUSES.FREE)).toBe(false);
+    expect(isEntitledAccessStatus(ACCESS_STATUSES.CANCELED)).toBe(false);
+  });
+
+  it('drops a stored individual tier to FREE once the subscription is canceled', () => {
+    const profile = {
+      role: 'teacher', // avoid launch-gift force so we exercise the real path
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.CANCELED,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+      subscriptionId: 'sub_123',
+    };
+
+    expect(getResolvedAccessTier(profile)).toBe(ACCESS_TIERS.FREE);
+    expect(hasPaidAccess(profile)).toBe(false);
+    expect(getAccessLabel(profile)).toBe('Free');
+  });
+
+  it('keeps a stored tier while PAST_DUE (Stripe dunning = grace period)', () => {
+    const profile = {
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.PAST_DUE,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+      subscriptionId: 'sub_123',
+    };
+
+    expect(getResolvedAccessTier(profile)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(profile)).toBe(true);
+    // Label stays informative — the user should see there's a billing problem.
+    expect(getAccessLabel(profile)).toBe('Billing issue');
+  });
+
+  it('drops a stored teacher tier to FREE once canceled', () => {
+    const profile = {
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.TEACHER,
+      accessPlan: ACCESS_PLANS.PRO_TEACHER,
+      accessStatus: ACCESS_STATUSES.CANCELED,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+      subscriptionId: 'sub_456',
+    };
+
+    expect(getResolvedAccessTier(profile)).toBe(ACCESS_TIERS.FREE);
+    expect(hasPaidAccess(profile)).toBe(false);
+  });
+
+  it('denies entitlement (hasPaidAccess=false) via the normalized profile the AI gate reads', () => {
+    // api/_ai/entitlement.js normalizes the raw doc, then checks hasPaidAccess.
+    // A teacher role is required so LAUNCH_GIFT_CUSTOMER_ACCESS does not force
+    // the doc to gift/ACTIVE/Pro (that force only masks non-teacher docs today).
+    const canceled = normalizeAccessProfile({
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.TEACHER,
+      accessPlan: ACCESS_PLANS.PRO_TEACHER,
+      accessStatus: ACCESS_STATUSES.CANCELED,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+      subscriptionId: 'sub_789',
+    });
+    expect(hasPaidAccess(canceled)).toBe(false);
+
+    const pastDue = normalizeAccessProfile({
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.TEACHER,
+      accessPlan: ACCESS_PLANS.PRO_TEACHER,
+      accessStatus: ACCESS_STATUSES.PAST_DUE,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+      subscriptionId: 'sub_789',
+    });
+    expect(hasPaidAccess(pastDue)).toBe(true);
+  });
+
+  // Mirrors api/webhooks/stripe.js mapStripeStatus (unexported, behind
+  // firebase-admin/stripe imports, so we can't import it under the src-only
+  // vitest include). If that mapping changes, keep this table in sync — it
+  // documents the Stripe-status -> entitlement contract the webhook writes.
+  it('maps every Stripe subscription status to the right entitlement outcome', () => {
+    const mapStripeStatus = (status) => {
+      if (status === 'trialing') return ACCESS_STATUSES.TRIALING;
+      if (status === 'active') return ACCESS_STATUSES.ACTIVE;
+      if (status === 'past_due') return ACCESS_STATUSES.PAST_DUE;
+      if (status === 'unpaid' || status === 'canceled' || status === 'incomplete_expired') return ACCESS_STATUSES.CANCELED;
+      return ACCESS_STATUSES.FREE;
+    };
+    const grants = {
+      active: true,
+      trialing: true, // grace/dunning window still open
+      past_due: true, // Stripe still retrying -> keep access
+      unpaid: false, // dunning exhausted -> drop access
+      canceled: false,
+      incomplete_expired: false,
+    };
+    for (const [stripeStatus, shouldGrant] of Object.entries(grants)) {
+      // A stored teacher tier (real-world post-cancellation doc shape), status
+      // set from the webhook mapping. Teacher role dodges the launch-gift force.
+      const profile = {
+        role: 'teacher',
+        accessTier: ACCESS_TIERS.TEACHER,
+        accessPlan: ACCESS_PLANS.PRO_TEACHER,
+        accessStatus: mapStripeStatus(stripeStatus),
+        grantSource: ACCESS_GRANT_SOURCES.BILLING,
+        subscriptionId: 'sub_map',
+        // trialing needs a live trialEndsAt to resolve as paid
+        trialEndsAt: Date.now() + 3 * 24 * 60 * 60 * 1000,
+      };
+      expect(hasPaidAccess(profile), `stripe status ${stripeStatus}`).toBe(shouldGrant);
+    }
   });
 });
