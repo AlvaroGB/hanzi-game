@@ -3,7 +3,7 @@
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import {
   getStreak, getDailyWordProgress, getHeatmapData,
-  recordStudyActivity, incrementDailyWordCount,
+  incrementDailyWordCount,
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
 import { updateSrsSkill, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
@@ -108,8 +108,10 @@ export function rateWord(vocabId, skill, ratingKey, options = {}) {
   saveGame(srsMap, stats, save.hskLevels);
   // Daily progress + heatmap (only on successful grades — failures shouldn't count toward goal)
   if (quality >= 3) {
+    // incrementDailyWordCount already calls recordStudyActivity(amount) internally,
+    // so this single call bumps BOTH the daily word counter and the heatmap by one.
+    // (A second recordStudyActivity here would double-count the heatmap.)
     incrementDailyWordCount(1);
-    recordStudyActivity(1);
     // The drill-unlock ladder (see drills.js) rides on DISTINCT studied words, not
     // a per-grade tally, so there's nothing to bump here: getItemsStudied derives
     // the count straight from the SRS map (a word newly crossing into "studied"

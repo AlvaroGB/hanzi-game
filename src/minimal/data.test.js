@@ -361,6 +361,58 @@ describe('getItemsStudied — distinct studied words, monotonic', () => {
   });
 });
 
+import { rateWord } from './data.js';
+import { getStudyActivity, getDailyWordProgress } from '../utils/streak.js';
+
+// ── rateWord counts each successful grade ONCE in the heatmap (regression) ────
+// incrementDailyWordCount already records study activity internally; rateWord must
+// NOT also call recordStudyActivity, or every correct card would inflate the
+// heatmap by 2 while the daily word goal advances by 1 (double-count bug).
+describe('rateWord — one successful grade counts once', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    };
+  });
+
+  const anInScopeId = () => Object.keys(VOCAB_BY_ID).find(
+    (k) => VOCAB_BY_ID[k].hsk >= 1 && VOCAB_BY_ID[k].hsk <= 3,
+  );
+  const todayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  it('increments study activity and daily word count by exactly one on a correct grade', () => {
+    const id = anInScopeId();
+    rateWord(id, 'recall', 'good'); // quality 4 → a successful grade
+
+    expect(getStudyActivity()[todayStr()]).toBe(1); // heatmap: +1, not +2
+    expect(getDailyWordProgress().count).toBe(1);    // daily goal: +1
+  });
+
+  it('does not count failed grades (quality < 3) toward activity or goal', () => {
+    const id = anInScopeId();
+    rateWord(id, 'recall', 'again'); // quality 1 → a lapse
+
+    expect(getStudyActivity()[todayStr()]).toBeUndefined();
+    expect(getDailyWordProgress().count).toBe(0);
+  });
+
+  it('two correct grades add exactly two, never four', () => {
+    const id = anInScopeId();
+    rateWord(id, 'recall', 'good');
+    rateWord(id, 'reading', 'easy');
+
+    expect(getStudyActivity()[todayStr()]).toBe(2);
+    expect(getDailyWordProgress().count).toBe(2);
+  });
+});
+
 import { markTaleStorySeen, markSeen } from './data.js';
 import * as saveLoad from '../utils/saveLoad.js';
 
