@@ -8,6 +8,7 @@ import Study from './Study.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import CommandPalette from './CommandPalette.jsx';
+import { planPaletteAction } from './paletteActions.js';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
 import RankUpCelebration from './RankUpCelebration.jsx';
@@ -474,9 +475,12 @@ export default function MinimalApp() {
   useEffect(() => { logEvent('tab_view', { tab }); }, [tab]);
   useEffect(() => { if (paywallFor) logEvent('paywall_view', { feature: paywallFor }); }, [paywallFor]);
 
-  // Global ⌘K / Ctrl+K — opens command palette (desktop only)
+  // Global ⌘K / Ctrl+K — opens command palette (desktop only). Skip while
+  // onboarding is up: the palette isn't rendered there, so toggling its state
+  // would leave it flagged open and it would appear pre-opened on the first
+  // Home render once onboarding finishes.
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop || needsOnboarding) return;
     const onKey = (e) => {
       const meta = e.metaKey || e.ctrlKey;
       if (meta && (e.key === 'k' || e.key === 'K')) {
@@ -486,7 +490,7 @@ export default function MinimalApp() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop]);
+  }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
     beginSessionRankWatch();
@@ -546,6 +550,17 @@ export default function MinimalApp() {
   const openSettings = () => setSettingsOpen(true);
 
   const handlePaletteAction = (key) => {
+    // Enforce the single-mode invariant: any palette action that leaves — or
+    // re-enters — a study/bloom session must first run that mode's normal
+    // teardown, so its streak/rank/refresh bookkeeping fires exactly once and we
+    // never have both `studying` and `blooming` true (or a session restarting
+    // itself under a stale `sessionStartWordsRef`). `beginSessionRankWatch` in
+    // goStudy/goBloom then re-baselines cleanly on the fresh session. The planner
+    // (paletteActions.js) decides the teardown; it's pure so it's unit-tested.
+    const { exit } = planPaletteAction(key, { studying, blooming });
+    if (exit === 'study') exitStudy();
+    else if (exit === 'bloom') exitBloom();
+
     if (key === 'study') goStudy();
     else if (key === 'weak') goStudy(null, { weakOnly: true });
     else if (key === 'bloom') goBloom();

@@ -84,7 +84,12 @@ export default function CommandPalette({
     return arr;
   }, [results]);
 
-  useEffect(() => { setHover(0); }, [flatItems.length]);
+  // Reset the keyboard highlight whenever the result set changes — not just when
+  // its length changes. Two different queries can yield the same number of
+  // results, and keeping a stale hover index there lets Enter open an item the
+  // user isn't visibly hovering. `flatItems` is memoised on the results, so its
+  // identity changes exactly when the visible list does.
+  useEffect(() => { setHover(0); }, [q, flatItems]);
 
   const choose = (item) => {
     if (!item) return;
