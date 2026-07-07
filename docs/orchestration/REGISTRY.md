@@ -25,8 +25,8 @@ stabilization commits. Surfaces are free to claim again.
 | Surface | Last owner (loop) | Released? |
 |---|---|---|
 | `src/minimal/Study.jsx` | `ui-next-level` (ink hairline, landed 2026-07-04) | ✅ released |
-| `src/minimal/MinimalApp.jsx` | `ui-next-level` (gliding indicators, landed 2026-07-04) | ✅ released |
-| `src/minimal/Home.jsx` | `ui-next-level` (ring sweep + streak flame, landed 2026-07-04) | ✅ released |
+| `src/minimal/MinimalApp.jsx` | `bug-hunt` fix #6/#15/#16 (palette session teardown, landed 2026-07-07) | ✅ released |
+| `src/minimal/Home.jsx` | `today-dashboard` (claimed 2026-07-07) | 🔒 claimed |
 | `src/minimal/data.js` | `word-lifecycle` | ✅ released |
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
 | `src/utils/saveLoad.js` | `word-lifecycle` (everCorrect merge) | ✅ released |
@@ -50,12 +50,28 @@ stabilization commits. Surfaces are free to claim again.
 - **last-verified:** 2026-07-04 · **blocked-by:** —
 - ref: user /loop 2026-07-04 "take the UI to the next level"; predecessor loops `[[minimal-ui-refine-loop]]`, `[[mobile-refine-loop]]` (bug/polish passes, wound down)
 
+### `today-dashboard` — refine the Today dashboard + value-adding additions
+- **status:** active · **owner:** frontend-engineer (+ tech-lead for additions ideation)
+- **owned-surfaces:** `src/minimal/Home.jsx`
+- **gate:** test + build + preview (light+dark, mobile+desktop)
+- **next-action:** iteration 2 — build top additions unless user re-ranks: (a) "N due tomorrow" forecast line (drill-designer forecast selector + frontend display), then (b) "Next up" hanzi preview row on Smart Mix hero. Full ranked list (7 proposals) delivered 2026-07-07; #3/#4 routed to `daily-rank`, #7 to `llm-leverage`/`confusables` P3. Iteration 1 landed as 1d288c71 (Smart Mix top-align + Mark-all-read hardening, qa PASS). DEFERRED ~17:10: concurrent session has large uncommitted in-flight edits (srs.js +345, tokens.css, and a notif-rail hunk on Home.jsx — note Home.jsx is locked by this loop; hunk looks benign but flagging the lock bypass). Resume forecast build when the tree settles.
+- **last-verified:** 2026-07-07 (293 tests, build clean) · **blocked-by:** concurrent in-flight tree edits (srs.js/Home.jsx/tokens.css)
+- ref: user /loop 2026-07-07 "refine the today dashboard and come up with potential additions that add value to the user"
+
+### `bug-hunt` — find bugs in the app (recurring sweep)
+- **status:** active · **owner:** qa-reviewer (+ domain specialists for verification)
+- **owned-surfaces:** none (read-only; findings reported, fixes routed to owning loops/specialists)
+- **gate:** n/a (reports only; any fix it spawns goes through the normal qa gate)
+- **next-action:** iteration 2 — adversarially verify top findings (entitlement leak, heatmap double-count, reset key, ASR double-grade), then sweep uncovered domains (audio, Tea House/LLM client, content JSON, PWA). Iteration 1 done: 19 findings (6 high-confidence) in `docs/orchestration/reports/2026-07-07-bug-hunt-iter1.md`; gates green (293 tests, build); task chips filed for the 6 high-confidence bugs. Fixes route to owners: #1/#2 backend (`prod-readiness` surfaces; #1 landed 50e0e5d6), #3/#4/#5 drill-designer, #6 frontend (✅ landed 14635218 with #15/#16, qa PASS).
+- **last-verified:** 2026-07-07 · **blocked-by:** —
+- ref: user /loop 2026-07-07 "find bugs in the app" · report: `docs/orchestration/reports/2026-07-07-bug-hunt-iter1.md`
+
 ### `prod-readiness` — ship minimal UI to prod
 - **status:** active · **owner:** backend-engineer (+ tech-lead for sequencing)
 - **owned-surfaces:** `saveLoad.js`, `firebase.js`, `firestore.rules`, `api/*`
 - **gate:** test+build+deploy; respects 12-fn cap
 - **next-action:** Stripe checkout wiring (workstream D); E (compliance) + F (CI) pending
-- **last-verified:** 2026-06-18 · **blocked-by:** —
+- **last-verified:** 2026-07-07 (bug-hunt #1 entitlement-leak fix landed on dev as 50e0e5d6: canceled/unpaid subs no longer resolve to paid; past_due = grace; qa SHIP, 307 tests + build green) · **blocked-by:** —
 - ref: `docs/PROD_READINESS_ROADMAP.md`, `[[prod-readiness-loop]]`, `[[paywall-prod-readiness]]`
 
 ### `word-lifecycle` — Discovered→Studied→Mastered→To-refresh funnel

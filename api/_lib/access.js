@@ -67,6 +67,7 @@ function buildAccessGrantUpdates({
   role = null,
   accessTier = ACCESS_TIERS.FREE,
   grantSource = ACCESS_GRANT_SOURCES.FREE,
+  accessExpiresAt = null,
   assignedBy = null,
   previousLifecycleFlags = {},
 }) {
@@ -80,6 +81,9 @@ function buildAccessGrantUpdates({
     grantSource,
     accessPlan,
     accessStatus,
+    // Time-boxed gift/license expiry (epoch-ms) or null for forever. Only a
+    // gift grant may carry a real value; FREE/revoke forces it null below.
+    accessExpiresAt: typeof accessExpiresAt === 'number' ? accessExpiresAt : null,
     trialStartedAt: null,
     trialEndsAt: null,
     lastAdminAccessUpdateAt: Date.now(),
@@ -89,6 +93,12 @@ function buildAccessGrantUpdates({
       adminAccessAssignedBy: assignedBy,
     },
   };
+
+  // A free tier or a free grant (revoke) never carries an expiry — always null.
+  // Gifts keep the passed accessExpiresAt (forever = null, or a real timestamp).
+  if (accessTier === ACCESS_TIERS.FREE || grantSource === ACCESS_GRANT_SOURCES.FREE) {
+    updates.accessExpiresAt = null;
+  }
 
   if (accessTier === ACCESS_TIERS.FREE || grantSource === ACCESS_GRANT_SOURCES.GIFT) {
     updates.billingCustomerId = null;
@@ -121,6 +131,7 @@ export async function upsertPendingAccessGrant({
   role = null,
   accessTier = ACCESS_TIERS.FREE,
   grantSource = ACCESS_GRANT_SOURCES.FREE,
+  accessExpiresAt = null,
   assignedBy = null,
 }) {
   const normalizedEmail = normalizeGrantEmail(email);
@@ -137,6 +148,7 @@ export async function upsertPendingAccessGrant({
     role,
     accessTier,
     grantSource,
+    accessExpiresAt,
     assignedBy,
     previousLifecycleFlags: existing?.lifecycleFlags,
   });

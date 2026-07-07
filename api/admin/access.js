@@ -4,6 +4,9 @@ import {
   ACCESS_GRANT_SOURCES,
   ACCESS_STATUSES,
   ACCESS_TIERS,
+  getAccessGrantSource,
+  getAccessLabel,
+  getResolvedAccessTier,
   isSupportedAccessAssignment,
   normalizeAccessAssignment,
   normalizeAccessProfile,
@@ -32,6 +35,16 @@ const ALLOWED_GRANT_VALUES = new Set([
   ACCESS_GRANT_SOURCES.BILLING,
 ]);
 const ALLOWED_RECORDING_TYPES = new Set(['word', 'sentence']);
+const USER_LIST_LIMIT = 1000;
+
+// Coerce a timestamp-ish value (epoch millis number, or a Firestore Timestamp)
+// into epoch millis, or null when absent/unparseable. Keeps the response shape
+// a plain number|null the frontend can rely on.
+function coerceMillis(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  return null;
+}
 
 function assertAdminEmail(email) {
   if (!isAdminEmail(email)) {
@@ -44,6 +57,22 @@ function assertAdminEmail(email) {
 function normalizeRequestedRole(role) {
   if (role === 'customer' || role === '' || role === undefined) return null;
   return role;
+}
+
+// Parse the optional `durationMonths` for a time-boxed gift/license grant.
+// null / absent / 0 / 'forever' / '' → 0 (forever, no expiry). Otherwise a
+// positive integer 1..60 months; anything else is a 400. Returns a month count.
+function parseDurationMonths(value) {
+  if (value === null || value === undefined || value === '' || value === 0 || value === '0' || value === 'forever') {
+    return 0;
+  }
+  const months = Number(value);
+  if (!Number.isInteger(months) || months < 1 || months > 60) {
+    const error = new Error('Unsupported duration');
+    error.statusCode = 400;
+    throw error;
+  }
+  return months;
 }
 
 function normalizeString(value, maxLength = 400) {
@@ -120,6 +149,8 @@ function buildResponseTarget({ userRecord, profile }) {
     grantSource: normalized.grantSource,
     accessPlan: normalized.accessPlan,
     accessStatus: normalized.accessStatus,
+    accessExpiresAt: coerceMillis(normalized.accessExpiresAt),
+    accessLabel: getAccessLabel(normalized),
     organizationId: normalized.organizationId || null,
     seatLimit: normalized.seatLimit || null,
     hasSignedIn: Boolean(userRecord?.uid),
@@ -256,6 +287,22 @@ export default async function handler(req, res) {
         grantSource: requestedGrantSource,
       });
 
+      // Optional expiry for a time-boxed gift/license. Rejected (400) if invalid.
+      // Only a Pro gift grant carries a real expiry; FREE/revoke stays forever
+      // (null). Offset is a calendar-month add from now — Date is fine in a
+      // normal serverless handler (this is not a workflow/replay context).
+      const durationMonths = parseDurationMonths(body.durationMonths);
+      let accessExpiresAt = null;
+      if (
+        durationMonths > 0
+        && normalizedAssignment.grantSource === ACCESS_GRANT_SOURCES.GIFT
+        && normalizedAssignment.accessTier !== ACCESS_TIERS.FREE
+      ) {
+        const d = new Date();
+        d.setMonth(d.getMonth() + durationMonths);
+        accessExpiresAt = d.getTime();
+      }
+
       const { userRecord: targetRecord, ref } = await lookupTargetByEmail(body.email);
       const assignedBy = userRecord.email || userRecord.uid;
 
@@ -265,6 +312,7 @@ export default async function handler(req, res) {
           role: normalizedAssignment.role,
           accessTier: normalizedAssignment.accessTier,
           grantSource: normalizedAssignment.grantSource,
+          accessExpiresAt,
           assignedBy,
         });
         return sendJson(res, 200, {
@@ -282,6 +330,7 @@ export default async function handler(req, res) {
         role: normalizedAssignment.role,
         accessTier: normalizedAssignment.accessTier,
         grantSource: normalizedAssignment.grantSource,
+        accessExpiresAt,
         assignedBy,
       });
 
@@ -291,6 +340,7 @@ export default async function handler(req, res) {
         grantSource: grant.grantSource,
         accessPlan: grant.accessPlan,
         accessStatus: grant.accessStatus,
+        accessExpiresAt: grant.accessExpiresAt ?? null,
         trialStartedAt: null,
         trialEndsAt: null,
         billingCustomerId: grant.billingCustomerId ?? null,
@@ -311,6 +361,43 @@ export default async function handler(req, res) {
           profile: updatedSnap.exists ? updatedSnap.data() : grant,
         }),
       });
+    }
+
+    if (action === 'list') {
+      const snapshot = await adminDb.collection('users').limit(USER_LIST_LIMIT).get();
+      const truncated = snapshot.size >= USER_LIST_LIMIT;
+
+      const users = snapshot.docs.map((snap) => {
+        const data = snap.data() || {};
+        const profile = normalizeAccessProfile(data, {
+          email: data.email || null,
+          displayName: data.displayName || null,
+        });
+        const role = profile.role ?? null;
+
+        return {
+          uid: snap.id,
+          email: profile.email || data.email || null,
+          displayName: profile.displayName || null,
+          role,
+          accessTier: getResolvedAccessTier(profile, role),
+          grantSource: getAccessGrantSource(profile),
+          accessPlan: profile.accessPlan,
+          accessStatus: profile.accessStatus,
+          accessExpiresAt: coerceMillis(profile.accessExpiresAt),
+          accessLabel: getAccessLabel(profile),
+          trialEndsAt: coerceMillis(profile.trialEndsAt),
+          lastActiveAt: coerceMillis(profile.lastActiveAt),
+          createdAt: coerceMillis(data.createdAt),
+        };
+      });
+
+      // Firestore orderBy silently drops docs missing the sort field, so sort
+      // in-memory instead: most-recently-active first, docs with no
+      // lastActiveAt sorted last.
+      users.sort((a, b) => (b.lastActiveAt ?? -Infinity) - (a.lastActiveAt ?? -Infinity));
+
+      return sendJson(res, 200, { ok: true, users, count: users.length, truncated });
     }
 
     return sendJson(res, 400, { error: 'Unsupported action' });

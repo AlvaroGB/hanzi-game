@@ -54,6 +54,7 @@ import SlotCounter from './components/SlotCounter.jsx';
 import RatingButtons from './components/RatingButtons.jsx';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, selectFocusedSession, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
+import { preloadSentenceVocab } from './utils/sentenceVocab.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard, { getPhoneticsHeaderLines } from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -107,6 +108,12 @@ const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
 const SMART_TRAIN_SESSION_CAP = 20;
 const DAILY_GOAL_STORAGE_KEY = 'hanzi_daily_goal_minutes';
+
+// Kick off the comprehensible-input index load as soon as this (lazy) chunk
+// mounts, so the sentence-pool scorer in srs.js has a live sync index by the
+// time the learner reaches a sentence drill. Fire-and-forget: until it resolves,
+// the scorer degrades to today's length-based ordering (never starves a drill).
+preloadSentenceVocab().catch(() => {});
 const UI_LANGUAGE_STORAGE_KEY = 'hanzi_ui_language';
 const USER_ROLE_STORAGE_KEY = 'hanzi_user_role';
 const CLASS_ID_STORAGE_KEY = 'hanzi_class_id';
@@ -5255,7 +5262,13 @@ export default function HanziSamurai() {
 
       // Apply cross-word relationship bonus on successful review
       if (rating >= 3) {
-        Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
+        Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, {
+          vocabById: VOCAB_BY_ID,
+          hanziToIds: HANZI_TO_IDS,
+          wordBreakdown: WORD_BREAKDOWN,
+          getRadicalsForChar,
+          radicalDefs: RADICAL_DEFS,
+        }));
       }
       // Check if mastery level increased → trigger mastery celebration + skill flash
       const masteryBefore = getDisplayMastery(entryBefore);

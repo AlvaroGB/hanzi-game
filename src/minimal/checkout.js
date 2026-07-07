@@ -15,7 +15,7 @@
 
 import { authHeaders, onUserProfile } from '../firebase';
 import { ACCESS_PLANS } from '../utils/access.js';
-import { setLocalPlan, planFromProfile } from './plan.js';
+import { setLocalPlan, planFromProfile, markEntitlementVerified } from './plan.js';
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -82,6 +82,10 @@ export function subscribeEntitlement(uid, onChange) {
   return onUserProfile(uid, (profile) => {
     const plan = planFromProfile(profile);
     setLocalPlan(plan);
+    // The live profile just confirmed the entitlement — mark the session
+    // verified and stamp the cache so getPlan() trusts a paid plan without
+    // needing the listener again until the offline grace lapses.
+    markEntitlementVerified();
     onChange?.(plan);
   });
 }

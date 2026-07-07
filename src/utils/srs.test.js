@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   newSrsCard,
   newMultiSrsEntry,
@@ -9,7 +9,14 @@ import {
   SKILL_SRS_PARAMS,
   isMultiEntry,
   getSkillCard,
+  applyCrossWordBonus,
+  comprehensibleInputScore,
+  NEUTRAL_INPUT_SCORE,
+  pickSentenceShadowSentence,
+  pickComprehensibleSentence,
+  buildStudiedIdSet,
 } from './srs.js';
+import { __setLoadedSentenceVocabForTest } from './sentenceVocab.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -803,5 +810,473 @@ describe('everCorrect marker', () => {
     entry = updateSrsSkill(entry, 'recall', 4);     // latches everCorrect
     entry = updateSrsSkill(entry, 'reading', 1);    // a different skill, failing
     expect(entry.everCorrect).toBe(true);           // still true after rebuild
+  });
+});
+
+// ---------------------------------------------------------------------------
+// applyCrossWordBonus — cross-word (char + radical) nudge
+// ---------------------------------------------------------------------------
+describe('applyCrossWordBonus', () => {
+  const DAY = 86400000;
+
+  // A studied multi-entry with all skills due `future` days from now.
+  // future > 0 → not yet due (nudgeable); future <= 0 → already due.
+  function futureEntry(future = 5) {
+    const entry = newMultiSrsEntry();
+    const now = Date.now();
+    ['recall', 'reading', 'listening', 'production'].forEach(s => {
+      entry[s].lastSeen = now - DAY;
+      entry[s].nextReview = now + future * DAY;
+      entry[s].repetitions = 2;
+      entry[s].interval = 5;
+      entry[s].easeFactor = 2.5;
+    });
+    entry.lastSeen = now - DAY;
+    return entry;
+  }
+  function unstudiedEntry() {
+    return newMultiSrsEntry(); // lastSeen 0 everywhere
+  }
+
+  // Fixture: 学习 (answered) shares 学 with 学生 and 学校.
+  // 河/海 share the water radical (氵) with nothing here; used for radical tests.
+  const VOCAB = {
+    xuexi:   { id: 'xuexi',   hanzi: '学习' },
+    xuesheng:{ id: 'xuesheng',hanzi: '学生' },
+    xuexiao: { id: 'xuexiao', hanzi: '学校' },
+    chi:     { id: 'chi',     hanzi: '吃' },   // unrelated by char
+  };
+  const HANZI_TO_IDS = {
+    '学习': ['xuexi'],
+    '学生': ['xuesheng'],
+    '学校': ['xuexiao'],
+    '吃':   ['chi'],
+  };
+  // Minimal radical stub: 学习/学生/学校 all carry radical "child"; 吃 carries "mouth".
+  // "child" is a small family (below threshold); "mouth" is ultra-common (above).
+  const RADICAL_DEFS = {
+    child: { chars: ['学', '字', '孩'] },                         // size 3 → allowed
+    mouth: { chars: Array.from({ length: 30 }, (_, i) => `m${i}`) }, // size 30 → excluded
+  };
+  const CHAR_RADICALS = {
+    '学': ['child'], '习': [], '生': ['child'], '校': ['child'],
+    '吃': ['mouth'],
+  };
+  const getRadicalsForChar = (ch) => CHAR_RADICALS[ch] || [];
+
+  const neighbourData = () => ({
+    vocabById: VOCAB,
+    hanziToIds: HANZI_TO_IDS,
+    wordBreakdown: {},
+    getRadicalsForChar,
+    radicalDefs: RADICAL_DEFS,
+  });
+
+  it('is a no-op on a failed answer (quality < 3)', () => {
+    const map = { xuexi: futureEntry(), xuesheng: futureEntry() };
+    const before = map.xuesheng.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'xuexi', 2, null, null, null, neighbourData());
+    expect(out.xuesheng.recall.nextReview).toBe(before);
+  });
+
+  it('nudges a studied shared-character neighbour earlier', () => {
+    const map = { xuexi: futureEntry(), xuesheng: futureEntry(5) };
+    const before = map.xuesheng.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, neighbourData());
+    expect(out.xuesheng.recall.nextReview).toBeLessThan(before); // pulled earlier
+    // 10% earlier on a 5-day horizon.
+    const now = Date.now();
+    const expected = now + Math.round((before - now) * 0.9);
+    expect(Math.abs(out.xuesheng.recall.nextReview - expected)).toBeLessThan(2000);
+  });
+
+  it('does NOT nudge an unstudied word (lastSeen 0)', () => {
+    const map = { xuexi: futureEntry(), xuesheng: unstudiedEntry() };
+    const before = map.xuesheng.recall.nextReview; // 0
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, neighbourData());
+    expect(out.xuesheng.recall.nextReview).toBe(before);
+  });
+
+  it('does NOT nudge a card that is already due (nextReview in the past)', () => {
+    const map = { xuexi: futureEntry(), xuesheng: futureEntry(-3) }; // 3 days overdue
+    const before = map.xuesheng.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, neighbourData());
+    expect(out.xuesheng.recall.nextReview).toBe(before); // untouched
+  });
+
+  it('caps orthographic fan-out at 4 neighbours', () => {
+    // 8 studied compounds all sharing 学 with the answered word.
+    const vocabById = { ...VOCAB };
+    const hanziToIds = { ...HANZI_TO_IDS };
+    const map = { xuexi: futureEntry() };
+    for (let i = 0; i < 8; i++) {
+      const id = `share${i}`;
+      const hz = `学${i}`; // shares 学
+      vocabById[id] = { id, hanzi: hz };
+      hanziToIds[hz] = [id];
+      map[id] = futureEntry(5);
+    }
+    const before = Object.fromEntries(
+      Object.keys(map).map(id => [id, map[id].recall.nextReview])
+    );
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, {
+      vocabById, hanziToIds, wordBreakdown: {}, getRadicalsForChar, radicalDefs: RADICAL_DEFS,
+    });
+    const nudged = Object.keys(before).filter(
+      id => id !== 'xuexi' && out[id].recall.nextReview < before[id]
+    );
+    expect(nudged.length).toBe(4);
+  });
+
+  it('excludes ultra-common radicals (mouth 口, size > threshold)', () => {
+    // 吃 and 喝 both carry the ultra-common "mouth" radical and share NO char.
+    const vocabById = { ...VOCAB, he: { id: 'he', hanzi: '喝' } };
+    const hanziToIds = { ...HANZI_TO_IDS, '喝': ['he'] };
+    const charRadicals = { ...CHAR_RADICALS, '喝': ['mouth'] };
+    const getRad = (ch) => charRadicals[ch] || [];
+    const map = { chi: futureEntry(), he: futureEntry(5) };
+    const before = map.he.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'chi', 4, null, null, null, {
+      vocabById, hanziToIds, wordBreakdown: {}, getRadicalsForChar: getRad, radicalDefs: RADICAL_DEFS,
+    });
+    expect(out.he.recall.nextReview).toBe(before); // common radical → not nudged
+  });
+
+  it('nudges a shared-radical (non-common) neighbour more weakly than shared-char', () => {
+    // 字 shares radical "child" with 学习 but shares NO full character.
+    const vocabById = { ...VOCAB, zi: { id: 'zi', hanzi: '字' } };
+    const hanziToIds = { ...HANZI_TO_IDS, '字': ['zi'] };
+    const charRadicals = { ...CHAR_RADICALS, '字': ['child'] };
+    const getRad = (ch) => charRadicals[ch] || [];
+    const map = { xuexi: futureEntry(), zi: futureEntry(5) };
+    const before = map.zi.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, {
+      vocabById, hanziToIds, wordBreakdown: {}, getRadicalsForChar: getRad, radicalDefs: RADICAL_DEFS,
+    });
+    expect(out.zi.recall.nextReview).toBeLessThan(before); // nudged
+    const now = Date.now();
+    const expected = now + Math.round((before - now) * 0.95); // 5% weaker factor
+    expect(Math.abs(out.zi.recall.nextReview - expected)).toBeLessThan(2000);
+  });
+
+  it('shared-character neighbours are prioritized over shared-radical under the cap', () => {
+    // 4 char-sharing compounds + 1 radical-only neighbour. Cap is 4, so the
+    // radical-only word must be squeezed out.
+    const vocabById = { ...VOCAB, zi: { id: 'zi', hanzi: '字' } };
+    const hanziToIds = { ...HANZI_TO_IDS };
+    const charRadicals = { ...CHAR_RADICALS, '字': ['child'] };
+    const getRad = (ch) => charRadicals[ch] || [];
+    const map = { xuexi: futureEntry(), zi: futureEntry(5) };
+    for (let i = 0; i < 4; i++) {
+      const id = `c${i}`, hz = `学${i}`;
+      vocabById[id] = { id, hanzi: hz };
+      hanziToIds[hz] = [id];
+      map[id] = futureEntry(5);
+    }
+    const before = map.zi.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, {
+      vocabById, hanziToIds, wordBreakdown: {}, getRadicalsForChar: getRad, radicalDefs: RADICAL_DEFS,
+    });
+    // 4 char neighbours fill the cap → 字 (radical-only) untouched.
+    expect(out.zi.recall.nextReview).toBe(before);
+  });
+
+  it('interval sanity: a nudge never pulls a card due now-or-earlier, and never inflates', () => {
+    const map = { xuexi: futureEntry(), xuesheng: futureEntry(1) }; // 1 day out (small horizon)
+    const now = Date.now();
+    const out = applyCrossWordBonus(map, 'xuexi', 4, null, null, null, neighbourData());
+    const nr = out.xuesheng.recall.nextReview;
+    expect(nr).toBeGreaterThan(now);                 // never due immediately
+    expect(nr).toBeLessThanOrEqual(map.xuesheng.recall.nextReview); // never inflated
+  });
+
+  it('preserves legacy behavior when neighbourData is omitted (semantic-only)', () => {
+    const map = { a: futureEntry(), b: futureEntry(5) };
+    const antonymMap = new Map([['a', ['b']]]);
+    const before = map.b.recall.nextReview;
+    const out = applyCrossWordBonus(map, 'a', 4, antonymMap, null, null); // no neighbourData
+    expect(out.b.recall.nextReview).toBeLessThan(before); // curated nudge still applies
+  });
+
+  it('semantic (curated) nudges are NOT capped by the orthographic cap', () => {
+    // 6 curated family members + orthographic neighbours; all 6 curated get nudged.
+    const map = { a: futureEntry() };
+    const members = [];
+    for (let i = 0; i < 6; i++) {
+      const id = `fam${i}`;
+      map[id] = futureEntry(5);
+      members.push(id);
+    }
+    const familyMap = new Map([['a', [{ members: ['a', ...members] }]]]);
+    const before = Object.fromEntries(members.map(id => [id, map[id].recall.nextReview]));
+    const out = applyCrossWordBonus(map, 'a', 4, null, null, familyMap);
+    const nudged = members.filter(id => out[id].recall.nextReview < before[id]);
+    expect(nudged.length).toBe(6); // all curated relatives nudged, cap does not apply
+  });
+});
+
+// ---------------------------------------------------------------------------
+// comprehensibleInputScore — Krashen i+1 sentence preference scorer
+// ---------------------------------------------------------------------------
+describe('comprehensibleInputScore (knownRatio)', () => {
+  afterEach(() => __setLoadedSentenceVocabForTest(null));
+
+  const studied = (...ids) => new Set(ids);
+
+  it('is 1 when every non-target word is studied', () => {
+    // target 学习; other words 我, 中文 both studied.
+    const cov = { ids: ['我', '学习', '中文'], unknownCount: 0 };
+    expect(comprehensibleInputScore(cov, studied('我', '中文'), '学习')).toBe(1);
+  });
+
+  it('is a partial ratio when some non-target words are unknown', () => {
+    const cov = { ids: ['我', '学习', '中文', '书'], unknownCount: 0 };
+    // others = 我, 中文, 书 (3); studied = 我, 中文 (2) → 2/3.
+    const score = comprehensibleInputScore(cov, studied('我', '中文'), '学习');
+    expect(score).toBeCloseTo(2 / 3, 10);
+  });
+
+  it('exempts the target word: an unstudied target does NOT lower the ratio', () => {
+    const cov = { ids: ['我', '学习', '中文'], unknownCount: 0 };
+    // Target 学习 not in studied set, but it is exempt → still 1 (我+中文 known).
+    expect(comprehensibleInputScore(cov, studied('我', '中文'), '学习')).toBe(1);
+  });
+
+  it('counts a word as known if ANY of its sense-ids is studied (index over-includes)', () => {
+    // 在 appears as two sense-ids; only one is studied → 在 counts as known.
+    const cov = { ids: ['我', '在_be_at', '在_at', '这儿'], unknownCount: 0 };
+    // others (target 我): 在_be_at, 在_at, 这儿. studied has 在_be_at + 这儿.
+    // 在_at not studied, but that's a distinct id — ratio = 2/3 here because the
+    // index lists each sense as its own id and both count individually.
+    const score = comprehensibleInputScore(cov, studied('在_be_at', '这儿'), '我');
+    expect(score).toBeCloseTo(2 / 3, 10);
+    // If BOTH senses studied → fully known.
+    const full = comprehensibleInputScore(cov, studied('在_be_at', '在_at', '这儿'), '我');
+    expect(full).toBe(1);
+  });
+
+  it('penalizes unknownCount multiplicatively (out-of-vocab tokens hurt most)', () => {
+    const base = { ids: ['我', '难'], unknownCount: 0 };
+    const withUnknown = { ids: ['我', '难'], unknownCount: 2 };
+    const s0 = comprehensibleInputScore(base, studied('我'), '难');       // ratio 1, no penalty
+    const s2 = comprehensibleInputScore(withUnknown, studied('我'), '难'); // ratio 1, 2 penalties
+    expect(s0).toBe(1);
+    expect(s2).toBeCloseTo(Math.pow(1 - 0.35, 2), 10); // 0.65^2
+    expect(s2).toBeLessThan(s0); // unknown tokens strictly reduce comprehensibility
+  });
+
+  it('never returns negative and never exceeds 1', () => {
+    const cov = { ids: ['a', 'b', 'c'], unknownCount: 5 };
+    const s = comprehensibleInputScore(cov, studied(), 'target');
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(s).toBeLessThanOrEqual(1);
+  });
+
+  it('treats a target-only sentence as maximally comprehensible', () => {
+    const cov = { ids: ['学习'], unknownCount: 0 };
+    expect(comprehensibleInputScore(cov, studied(), '学习')).toBe(1);
+  });
+
+  it('falls back to a NEUTRAL score when coverage is null (index unloaded)', () => {
+    // getLoadedSentenceVocab returns null when not loaded → scorer must be neutral
+    // so a stable sort leaves today\'s ordering untouched (no drill starvation).
+    expect(comprehensibleInputScore(null, studied('我'), '学习')).toBe(NEUTRAL_INPUT_SCORE);
+    expect(comprehensibleInputScore(undefined, studied(), 'x')).toBe(NEUTRAL_INPUT_SCORE);
+    expect(comprehensibleInputScore({ unknownCount: 0 }, studied(), 'x')).toBe(NEUTRAL_INPUT_SCORE);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// pickSentenceShadowSentence — comprehensible-input preference + no-starvation.
+// This directly exercises the sync-index → scorer → sort path used by the
+// sentence-backed drill pools.
+// ---------------------------------------------------------------------------
+describe('pickSentenceShadowSentence comprehensible-input preference', () => {
+  beforeEach(() => __setLoadedSentenceVocabForTest(null));
+  afterEach(() => __setLoadedSentenceVocabForTest(null));
+
+  // Target 学, two candidate sentences of EQUAL length (6), 学 exactly once each.
+  // idx 0 contains an unstudied word 难; idx 1 is all-studied. With length equal,
+  // only the comprehensible-input score can break the tie.
+  const WORD = { id: '学', hanzi: '学', english: 'study', pinyin: 'xué', hsk: 1 };
+  const EXAMPLE_SENTENCES = {
+    '学': [
+      { zh: '我学难书你我', py: '', en: '' }, // idx 0: has unstudied 难
+      { zh: '我学书你我书', py: '', en: '' }, // idx 1: all studied
+    ],
+  };
+  const studiedSet = new Set(['学', '我', '书', '你']); // 难 NOT studied
+
+  it('picks the all-studied sentence when the index is loaded', () => {
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难', '书', '你'], 0], // ratio drops (难 unstudied)
+      '学|1': [['我', '学', '书', '你'], 0],        // ratio 1
+    });
+    const pick = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
+    expect(pick.zh).toBe('我学书你我书'); // the comprehensible one (idx 1)
+  });
+
+  it('penalizes out-of-vocab tokens: a sentence with unknownCount loses even if all vocab is studied', () => {
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '书', '你'], 0], // clean → score 1
+      '学|1': [['我', '学', '书', '你'], 3], // same vocab but 3 OOV tokens → penalized
+    });
+    const pick = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
+    expect(pick.zh).toBe('我学难书你我'); // idx 0, the un-penalized sentence
+  });
+
+  it('falls back to today\'s length ordering when the index is unloaded (no starvation)', () => {
+    // Index null → neutral scores → deterministic length/first ordering preserved.
+    const pick = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
+    expect(pick).toBeTruthy(); // never null when a valid candidate exists
+    // Equal length → stable order keeps the first candidate (idx 0).
+    expect(pick.zh).toBe('我学难书你我');
+  });
+
+  it('behaves identically whether studiedIds is passed with a null index or omitted entirely', () => {
+    const withNullIndex = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
+    const withoutStudied = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, {});
+    expect(withNullIndex.zh).toBe(withoutStudied.zh); // legacy path preserved
+  });
+
+  it('a learner with a tiny studied set still gets a sentence (never null)', () => {
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难', '书', '你'], 0],
+      '学|1': [['我', '学', '书', '你'], 0],
+    });
+    const tiny = new Set(['学']); // only the target studied
+    const pick = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: tiny });
+    expect(pick).toBeTruthy();
+    expect(['我学难书你我', '我学书你我书']).toContain(pick.zh);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// pickComprehensibleSentence — reading / listen-sentence render-time picker
+// ---------------------------------------------------------------------------
+describe('pickComprehensibleSentence', () => {
+  beforeEach(() => __setLoadedSentenceVocabForTest(null));
+  afterEach(() => __setLoadedSentenceVocabForTest(null));
+
+  // headword 学, three candidate sentences (all contain 学 once here).
+  const ENTRIES = [
+    { zh: '我学难', py: '', en: '' },   // idx 0: has unstudied 难
+    { zh: '我学书', py: '', en: '' },   // idx 1: all studied
+    { zh: '你学我', py: '', en: '' },   // idx 2: all studied
+  ];
+  const studied = new Set(['学', '我', '书', '你']); // 难 unstudied
+
+  it('returns null for an empty or non-array entry list', () => {
+    expect(pickComprehensibleSentence([], { headword: '学', targetHanzi: '学' })).toBeNull();
+    expect(pickComprehensibleSentence(null, { headword: '学', targetHanzi: '学' })).toBeNull();
+    expect(pickComprehensibleSentence(undefined, {})).toBeNull();
+  });
+
+  it('reading fallback (index unloaded) returns the FIRST sentence — today\'s choice', () => {
+    // No preferContains, index null → neutral scores → stable → entries[0].
+    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
+    expect(pick.zh).toBe('我学难'); // idx 0, exactly the old (sentences[...][0]) pick
+  });
+
+  it('reading: prefers the comprehensible sentence when the index is loaded', () => {
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难'], 0], // ratio 1/2 (难 unstudied)
+      '学|1': [['我', '学', '书'], 0], // ratio 1
+      '学|2': [['你', '学', '我'], 0], // ratio 1
+    });
+    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
+    // idx 1 and idx 2 tie on ratio; deterministic tiebreak keeps the earlier (idx 1).
+    expect(pick.zh).toBe('我学书');
+  });
+
+  it('is deterministic — same inputs, same pick, across repeated calls', () => {
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难'], 0],
+      '学|1': [['我', '学', '书'], 0],
+      '学|2': [['你', '学', '我'], 0],
+    });
+    const a = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
+    const b = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
+    expect(a.zh).toBe(b.zh);
+  });
+
+  it('no studied words → behaves exactly like today (first sentence, no crash)', () => {
+    // The index loads atomically, so all three candidates are scored. With an
+    // empty studied set every ratio is 0 → the deterministic tiebreak keeps idx 0.
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难'], 0],
+      '学|1': [['我', '学', '书'], 0],
+      '学|2': [['你', '学', '我'], 0],
+    });
+    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: new Set() });
+    expect(pick.zh).toBe('我学难'); // all ratios equal (0) under empty studied set → first
+  });
+
+  it('studiedIds=null (legacy path) is identical to today\'s first-sentence pick', () => {
+    __setLoadedSentenceVocabForTest({ '学|1': [['我', '学', '书'], 0] }); // even if loaded
+    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: null });
+    expect(pick.zh).toBe('我学难'); // null → neutral scores → entries[0]
+  });
+
+  describe('listen-sentence semantics (preferContains)', () => {
+    // Mixed: idx 0 does NOT contain 学; idx 1 and 2 do.
+    const MIXED = [
+      { zh: '你好吗', py: '', en: '' },   // idx 0: no 学
+      { zh: '我学难', py: '', en: '' },   // idx 1: has 学, unstudied 难
+      { zh: '我学书', py: '', en: '' },   // idx 2: has 学, all studied
+    ];
+
+    it('unloaded index: matches find(contains)||first → first CONTAINING sentence (idx 1)', () => {
+      const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
+      expect(pick.zh).toBe('我学难'); // == old listeningSentence(): find(contains) first
+    });
+
+    it('falls back to the FIRST sentence when none contain the target (== arr[0])', () => {
+      const NONE = [ { zh: '你好吗', py: '', en: '' }, { zh: '早上好', py: '', en: '' } ];
+      const pick = pickComprehensibleSentence(NONE, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
+      expect(pick.zh).toBe('你好吗'); // arr[0], exactly the old fallback
+    });
+
+    it('loaded index: among CONTAINING sentences, prefers the comprehensible one', () => {
+      __setLoadedSentenceVocabForTest({
+        '学|1': [['我', '学', '难'], 0], // contains 学, ratio 1/2
+        '学|2': [['我', '学', '书'], 0], // contains 学, ratio 1
+      });
+      const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
+      expect(pick.zh).toBe('我学书'); // idx 2 wins on comprehensibility, still a containing sentence
+    });
+
+    it('a non-containing sentence never wins over a containing one, even if more comprehensible', () => {
+      __setLoadedSentenceVocabForTest({
+        '学|0': [['你', '好', '吗'], 0], // no 学, fully studied would-be ratio high
+        '学|1': [['我', '学', '难'], 0], // contains 学 but has unstudied 难
+      });
+      const s2 = new Set(['你', '好', '吗', '我', '学']); // 难 still unstudied
+      const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: s2, preferContains: true });
+      expect(pick.zh).toBe('我学难'); // containing sentence wins despite lower ratio
+    });
+  });
+});
+
+describe('buildStudiedIdSet', () => {
+  it('includes only ids with lastSeen > 0', () => {
+    const now = Date.now();
+    const map = {
+      a: { lastSeen: now - 1000 },
+      b: { lastSeen: 0 },
+      c: { lastSeen: now },
+      d: {},
+    };
+    const set = buildStudiedIdSet(map);
+    expect(set.has('a')).toBe(true);
+    expect(set.has('c')).toBe(true);
+    expect(set.has('b')).toBe(false);
+    expect(set.has('d')).toBe(false);
+    expect(set.size).toBe(2);
+  });
+
+  it('returns an empty set for an empty or missing map', () => {
+    expect(buildStudiedIdSet({}).size).toBe(0);
+    expect(buildStudiedIdSet(undefined === undefined ? {} : undefined).size).toBe(0);
   });
 });

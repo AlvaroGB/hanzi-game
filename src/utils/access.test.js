@@ -6,7 +6,10 @@ import {
   ACCESS_STATUSES,
   ACCESS_TIERS,
   buildFreeAccessProfile,
+  buildInitialAccessProfile,
   LAUNCH_GIFT_CUSTOMER_ACCESS,
+  TRIAL_LENGTH_DAYS,
+  getAccessGrantSource,
   getAccessLabel,
   getResolvedAccessTier,
   getSupportedGrantSourcesForTier,
@@ -17,18 +20,40 @@ import {
   normalizeAccessAssignment,
   normalizeAccessProfile,
   resolveAccessCapabilities,
+  shouldForceGiftCustomerAccess,
 } from './access.js';
 
 describe('resolveAccessCapabilities', () => {
-  it('defaults launch customers to gifted paid access', () => {
-    expect(LAUNCH_GIFT_CUSTOMER_ACCESS).toBe(true);
+  it('defaults a new consumer sign-up to the 7-day trial instead of gifted Pro', () => {
+    expect(LAUNCH_GIFT_CUSTOMER_ACCESS).toBe(false);
+    // Consumers (role !== 'teacher') are no longer force-gifted permanent Pro.
+    expect(shouldForceGiftCustomerAccess(null)).toBe(false);
 
-    const profile = buildFreeAccessProfile();
+    const now = Date.now();
+    const profile = buildInitialAccessProfile({ now });
 
-    expect(profile.accessTier).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(profile.accessStatus).toBe(ACCESS_STATUSES.TRIALING);
+    expect(profile.grantSource).toBe(ACCESS_GRANT_SOURCES.TRIAL);
+    expect(profile.accessTier).toBe(ACCESS_TIERS.FREE);
+    expect(profile.accessPlan).toBe(ACCESS_PLANS.FREE);
+    expect(profile.trialStartedAt).toBe(now);
+    expect(profile.trialEndsAt).toBe(now + TRIAL_LENGTH_DAYS * 24 * 60 * 60 * 1000);
+    // A live trial still resolves to full (individual) access.
+    expect(getResolvedAccessTier(profile, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(profile, now)).toBe(true);
+  });
+
+  it('still grants gifted teachers full teacher access (gift path preserved)', () => {
+    const profile = normalizeAccessProfile({
+      role: 'teacher',
+      accessPlan: ACCESS_PLANS.GIFT,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+    });
+
     expect(profile.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
-    expect(profile.accessStatus).toBe(ACCESS_STATUSES.ACTIVE);
-    expect(profile.accessPlan).toBe(ACCESS_PLANS.PRO_INDIVIDUAL);
+    expect(profile.accessTier).toBe(ACCESS_TIERS.TEACHER);
+    expect(getResolvedAccessTier(profile, 'teacher')).toBe(ACCESS_TIERS.TEACHER);
+    expect(hasPaidAccess(profile)).toBe(true);
   });
 
   it('treats gifted customers as individual paid access with support CTA eligibility', () => {
@@ -107,7 +132,7 @@ describe('resolveAccessCapabilities', () => {
     expect(normalized.accessPlan).toBe(ACCESS_PLANS.PRO_TEACHER);
   });
 
-  it('upgrades legacy free customer records into launch gift access', () => {
+  it('leaves legacy free customer records on the free tier (no launch-gift upgrade)', () => {
     const normalized = normalizeAccessProfile({
       accessTier: ACCESS_TIERS.FREE,
       grantSource: ACCESS_GRANT_SOURCES.FREE,
@@ -115,10 +140,11 @@ describe('resolveAccessCapabilities', () => {
       accessStatus: ACCESS_STATUSES.FREE,
     });
 
-    expect(normalized.accessTier).toBe(ACCESS_TIERS.INDIVIDUAL);
-    expect(normalized.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
-    expect(normalized.accessPlan).toBe(ACCESS_PLANS.PRO_INDIVIDUAL);
-    expect(normalized.accessStatus).toBe(ACCESS_STATUSES.ACTIVE);
+    expect(normalized.accessTier).toBe(ACCESS_TIERS.FREE);
+    expect(normalized.grantSource).toBe(ACCESS_GRANT_SOURCES.FREE);
+    expect(normalized.accessPlan).toBe(ACCESS_PLANS.FREE);
+    expect(normalized.accessStatus).toBe(ACCESS_STATUSES.FREE);
+    expect(hasPaidAccess(normalized)).toBe(false);
   });
 
   it('limits free tier to free grant only', () => {
@@ -190,6 +216,29 @@ describe('getResolvedAccessTier billing-status gating', () => {
     expect(getResolvedAccessTier(profile)).toBe(ACCESS_TIERS.FREE);
     expect(hasPaidAccess(profile)).toBe(false);
     expect(getAccessLabel(profile)).toBe('Free');
+  });
+
+  it('resolves an active trial to a paid tier even when the stored accessTier is FREE', () => {
+    // The shape buildInitialAccessProfile writes for a fresh sign-up: FREE tier,
+    // TRIALING status, live trialEndsAt. The trial must grant Pro, not FREE.
+    const now = Date.now();
+    const trial = {
+      accessTier: ACCESS_TIERS.FREE,
+      accessPlan: ACCESS_PLANS.FREE,
+      accessStatus: ACCESS_STATUSES.TRIALING,
+      grantSource: ACCESS_GRANT_SOURCES.TRIAL,
+      trialStartedAt: now,
+      trialEndsAt: now + TRIAL_LENGTH_DAYS * 24 * 60 * 60 * 1000,
+    };
+
+    expect(getResolvedAccessTier(trial, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(getResolvedAccessTier(trial, 'teacher', now)).toBe(ACCESS_TIERS.TEACHER);
+    expect(hasPaidAccess(trial, now)).toBe(true);
+
+    // Once the trial clock has expired, it drops back to FREE.
+    const expired = now + (TRIAL_LENGTH_DAYS + 1) * 24 * 60 * 60 * 1000;
+    expect(getResolvedAccessTier(trial, null, expired)).toBe(ACCESS_TIERS.FREE);
+    expect(hasPaidAccess(trial, expired)).toBe(false);
   });
 
   it('keeps a stored tier while PAST_DUE (Stripe dunning = grace period)', () => {
@@ -282,5 +331,89 @@ describe('getResolvedAccessTier billing-status gating', () => {
       };
       expect(hasPaidAccess(profile), `stripe status ${stripeStatus}`).toBe(shouldGrant);
     }
+  });
+});
+
+// Time-boxed admin gift/license grants carry accessExpiresAt (epoch-ms | null).
+// A future expiry still entitles; a past expiry resolves to FREE; null = forever.
+// The 7-day trial (trialEndsAt) and Stripe billing (accessStatus) must be
+// unaffected — they always store accessExpiresAt: null.
+describe('getResolvedAccessTier accessExpiresAt (time-boxed gift) gating', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  function giftProfile(accessExpiresAt) {
+    // Real post-grant doc shape written by api/_lib/access.js for a Pro gift.
+    return {
+      role: null,
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+      accessExpiresAt,
+    };
+  }
+
+  it('a gift with a future expiry still resolves to Pro (individual)', () => {
+    const now = Date.now();
+    const profile = giftProfile(now + 30 * DAY);
+    expect(getResolvedAccessTier(profile, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(profile, now)).toBe(true);
+    expect(getAccessGrantSource(profile, now)).toBe(ACCESS_GRANT_SOURCES.GIFT);
+  });
+
+  it('the same gift with a past expiry resolves to FREE and reads as free', () => {
+    const now = Date.now();
+    const profile = giftProfile(now - 1000);
+    expect(getResolvedAccessTier(profile, null, now)).toBe(ACCESS_TIERS.FREE);
+    expect(hasPaidAccess(profile, now)).toBe(false);
+    expect(getAccessLabel(profile, now)).toBe('Free');
+    expect(getAccessGrantSource(profile, now)).toBe(ACCESS_GRANT_SOURCES.FREE);
+  });
+
+  it('a gift with accessExpiresAt: null is forever (still Pro)', () => {
+    const now = Date.now();
+    const profile = giftProfile(null);
+    expect(getResolvedAccessTier(profile, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(profile, now)).toBe(true);
+    expect(getAccessLabel(profile, now)).toBe('Gift');
+  });
+
+  it('an active trial is unaffected by a null/absent accessExpiresAt', () => {
+    const now = Date.now();
+    // Fresh trial shape; no accessExpiresAt at all.
+    const trial = {
+      accessTier: ACCESS_TIERS.FREE,
+      accessPlan: ACCESS_PLANS.FREE,
+      accessStatus: ACCESS_STATUSES.TRIALING,
+      grantSource: ACCESS_GRANT_SOURCES.TRIAL,
+      trialStartedAt: now,
+      trialEndsAt: now + TRIAL_LENGTH_DAYS * DAY,
+    };
+    expect(getResolvedAccessTier(trial, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(trial, now)).toBe(true);
+    // Even an explicit null accessExpiresAt must not gate an active trial.
+    const trialWithNull = { ...trial, accessExpiresAt: null };
+    expect(getResolvedAccessTier(trialWithNull, null, now)).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(hasPaidAccess(trialWithNull, now)).toBe(true);
+  });
+
+  it('survives a normalize round-trip as number|null', () => {
+    const now = Date.now();
+    const normalizedFuture = normalizeAccessProfile(giftProfile(now + 10 * DAY));
+    expect(normalizedFuture.accessExpiresAt).toBe(now + 10 * DAY);
+    expect(hasPaidAccess(normalizedFuture, now)).toBe(true);
+
+    const normalizedForever = normalizeAccessProfile(giftProfile(null));
+    expect(normalizedForever.accessExpiresAt).toBe(null);
+
+    // A doc that never had the field normalizes to null (field always exists).
+    const legacy = normalizeAccessProfile({
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.TEACHER,
+      accessPlan: ACCESS_PLANS.PRO_TEACHER,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+    });
+    expect(legacy.accessExpiresAt).toBe(null);
   });
 });

@@ -17,6 +17,14 @@ import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
+import { pickComprehensibleSentence, buildStudiedIdSet } from '../utils/srs.js';
+import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
+
+// Kick off the comprehensible-input index load when the study module mounts so
+// the reading / listen-sentence pickers below have a live sync index by the time
+// the learner reaches those cards. Fire-and-forget: until it resolves the
+// pickers fall back to today's first-sentence choice (never starve a card).
+preloadSentenceVocab().catch(() => {});
 
 // The reading-skill drills whose antonym/synonym variants Smart Mix folds in —
 // each must be unlocked before it can surface, so a beginner's Smart Mix sticks
@@ -766,6 +774,117 @@ function seenWordsContaining(char, focusWord, srsMap) {
   return out.concat(others);
 }
 
+// ── Teach-card connective tissue ─────────────────────────────────────────────
+// A first encounter is where encoding strength is set, so the teach card anchors
+// the new word to structure the learner already has: (A) an encoding hook —
+// component breakdown or a radical mnemonic — and (B) a known-word anchor: a
+// word they've already studied that shares a character. Both helpers are pure and
+// degrade to null (never an empty block).
+
+// (A) The encoding hook for a new word. Prefers a per-character component
+// breakdown (multi-char words in WORD_BREAKDOWN); falls back to the first
+// hand-written radical mnemonic on any character; null when neither exists.
+// Shape: { kind: 'breakdown', parts: [{char, meaning}] } | { kind: 'radical', char, def } | null
+function encodingHookFor(word) {
+  const parts = WORD_BREAKDOWN[word.hanzi];
+  if (parts && parts.length >= 2) return { kind: 'breakdown', parts };
+  const r = radicalForWord(word);
+  if (r && r.def && r.def.mnemonic) return { kind: 'radical', ...r };
+  return null;
+}
+
+// (B) The single best already-studied word that shares a character with the new
+// word — "You already know 学 from 学生". Scans each character of the new word for
+// sibling vocab the learner has met (lastSeen>0 in the frozen session snapshot),
+// excluding same-hanzi sense-siblings (that's the "new meaning" framing, handled
+// separately). Ranks by review depth (summed repetitions across skill tracks,
+// then recency) and returns the strongest anchor, or null when there's no studied
+// neighbour. Shape: { char, word } | null
+function knownWordAnchor(word, srsMap) {
+  if (!srsMap) return null;
+  const chars = [...(word.hanzi || '')];
+  if (!chars.length) return null;
+  const seenChars = new Set();
+  let best = null;
+  let bestScore = -1;
+  for (const ch of chars) {
+    if (seenChars.has(ch)) continue;
+    seenChars.add(ch);
+    for (const v of vocab) {
+      if (v.id === word.id) continue;
+      if (v.hanzi === word.hanzi) continue; // same hanzi = a sense-sibling, not an anchor
+      if (![...v.hanzi].includes(ch)) continue;
+      const e = srsMap[v.id];
+      if (!e || !((e.lastSeen || 0) > 0)) continue; // must be studied
+      const reps = (e.recall?.repetitions || 0) + (e.reading?.repetitions || 0)
+        + (e.listening?.repetitions || 0) + (e.production?.repetitions || 0)
+        + (e.writing?.repetitions || 0);
+      // Rank by review depth first, then recency; shorter words win ties (a bare
+      // 学生 anchors 学 better than a longer compound that merely contains it).
+      const score = reps * 1e13 + (e.lastSeen || 0) - [...v.hanzi].length;
+      if (score > bestScore) { bestScore = score; best = { char: ch, word: v }; }
+    }
+  }
+  return best;
+}
+
+// The secondary "connective" block on the teach card: encoding hook + known-word
+// anchor, rendered small and muted below the hanzi/pinyin/meaning stars. Renders
+// nothing at all when neither piece is available (graceful degradation — never an
+// empty frame or placeholder).
+function TeachConnect({ word, srsMap }) {
+  const hook = encodingHookFor(word);
+  const anchor = knownWordAnchor(word, srsMap);
+  if (!hook && !anchor) return null;
+
+  const tint = 'var(--mn-skill-recall)';
+  const tokenBg = `color-mix(in oklab, ${tint} 12%, var(--mn-surface-2))`;
+
+  return (
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {hook && (
+        <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--mn-surface-2)',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <div className="mn-eyebrow">Why it means this</div>
+          {hook.kind === 'breakdown' ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              {hook.parts.map((p, i) => (
+                <span key={i} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 5 }}>
+                  {i > 0 && <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>+</span>}
+                  <span className="mn-hanzi" style={{ fontSize: 20, lineHeight: 1,
+                    padding: '2px 7px', borderRadius: 7, background: tokenBg, color: 'var(--mn-text)' }}>
+                    {p.char}
+                  </span>
+                  <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>{p.meaning}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
+              <span className="mn-hanzi" style={{ fontSize: 20, lineHeight: 1,
+                padding: '2px 7px', borderRadius: 7, background: tokenBg, color: 'var(--mn-text)', flexShrink: 0 }}>
+                {hook.def.form || hook.def.hz}
+              </span>
+              <span className="mn-caption" style={{ color: 'var(--mn-text-2)', lineHeight: 1.45, textAlign: 'center' }}>
+                {hook.def.mnemonic}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+      {anchor && (
+        <div className="mn-caption" style={{ color: 'var(--mn-text-2)', textAlign: 'center', lineHeight: 1.45 }}>
+          You already know{' '}
+          <span className="mn-hanzi" style={{ fontSize: 15, color: tint, fontWeight: 500 }}>{anchor.char}</span>
+          {' '}from{' '}
+          <span className="mn-hanzi" style={{ fontSize: 15, color: 'var(--mn-text)' }}>{anchor.word.hanzi}</span>
+          {' '}({anchor.word.english}).
+        </div>
+      )}
+    </div>
+  );
+}
+
 // First-ever encounter with a word: a teach card, not a test. Shows the hanzi,
 // then reveals meaning + pinyin + an example so the learner *meets* the word
 // instead of being cold-tested on it. There are no Again/Hard/Good/Easy buttons —
@@ -778,7 +897,7 @@ function seenWordsContaining(char, focusWord, srsMap) {
 // already met. When present this is not a brand-new character but a NEW MEANING of
 // a familiar one, so the heading and instruction say so explicitly — anchoring the
 // new sense to the one they know rather than pretending it's all fresh.
-function IntroCard({ word, revealed, prior }) {
+function IntroCard({ word, revealed, prior, srsMap }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
@@ -797,7 +916,15 @@ function IntroCard({ word, revealed, prior }) {
         />
         <WordMeta word={word} />
       </div>
-      {revealed && <Reveal word={word} sample={sample} />}
+      {revealed && (
+        <>
+          <Reveal word={word} sample={sample} />
+          {/* Connective tissue — component/radical hook + a known-word anchor —
+              stays secondary to the stars above (smaller, muted). Renders nothing
+              when the word has neither, so the card stays calm. */}
+          <TeachConnect word={word} srsMap={srsMap} />
+        </>
+      )}
     </div>
   );
 }
@@ -1009,8 +1136,18 @@ function highlight(zh, target) {
 // then reveal the sentence with the target word highlighted, its pinyin and
 // English. Trains comprehension of connected speech beyond the isolated-word
 // listening card → graded on listening. Gated to words that have a sentence.
-function SentenceListeningCard({ word, revealed }) {
-  const sample = listeningSentence(word);
+function SentenceListeningCard({ word, revealed, studiedIds = null }) {
+  // Prefer a sentence the learner mostly knows (i+1) among those containing the
+  // target word; falls back to today's find-or-first when the index is unloaded
+  // or nothing scores higher. Memoized on word.id so the async index can't swap
+  // the played sentence out mid-card (the card is key={word.id}).
+  const sample = useMemo(() => {
+    const byId = sentences[word.id];
+    const entries = byId || sentences[word.hanzi] || [];
+    const headword = byId ? word.id : word.hanzi;
+    return pickComprehensibleSentence(entries, { headword, targetHanzi: word.hanzi, studiedIds, preferContains: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
   const zh = sample?.zh;
   const playedRef = useRef(false);
   useEffect(() => {
@@ -1177,8 +1314,19 @@ function ListenChoiceCard({ word, onDone }) {
   );
 }
 
-function ReadingCard({ word, revealed }) {
-  const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+function ReadingCard({ word, revealed, studiedIds = null }) {
+  // Prefer the sentence the learner can most comprehend (i+1); falls back to the
+  // first sentence (today's choice) when the index is unloaded or nothing scores
+  // higher. Memoized on word.id so the pick is fixed for this card's lifetime —
+  // an async index arriving mid-card can't swap the sentence out (the card is
+  // key={word.id}, so this instance keeps its already-chosen sentence).
+  const sample = useMemo(() => {
+    const byId = sentences[word.id];
+    const entries = byId || sentences[word.hanzi] || [];
+    const headword = byId ? word.id : word.hanzi;
+    return pickComprehensibleSentence(entries, { headword, targetHanzi: word.hanzi, studiedIds });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
   // R / S replay the sentence the learner is reading.
   useCardReplay(
     sample?.zh ? () => speakSentence(sample.zh) : null,
@@ -2831,6 +2979,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // session-start snapshot and stay fixed for the whole session.
   const sessionSnapshot = useRef(snapshot);
   const startSnapshot = sessionSnapshot.current;
+  // Studied-word set frozen from the session snapshot — drives the reading /
+  // listen-sentence comprehensible-input preference. Stable for the session, so
+  // a card's sentence choice can't shift under the learner mid-session.
+  const studiedIds = useMemo(
+    () => buildStudiedIdSet(startSnapshot.srsMap || {}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
   const pool = useMemo(
     () => pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly),
     // startSnapshot is captured once at mount, so this resolves to a stable pool
@@ -2840,6 +2996,16 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   );
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // Words TAUGHT during this session (their teach card already shown + advanced).
+  // introducedAtStart is frozen at mount, so a word that's "seen" via tale reading
+  // (lastSeen>0) but never taught (introduced!==true) stays outside it for the
+  // whole session. Without this set, EVERY card for such a word would render as an
+  // ungraded teach card — all 3-4 modes of a single-word "Study this word" session,
+  // or a word that appears more than once in a multi-word session. Recording the id
+  // the moment its teach card advances makes only the FIRST encounter a teach card;
+  // subsequent cards for the same word grade normally. A ref suffices: every advance
+  // also calls setIdx, which re-renders and re-reads this for the next card.
+  const locallyTaught = useRef(new Set());
   // The drill the current card belongs to, when it's freshly unlocked and not
   // yet practised — drives a one-time celebratory "New" banner. Captured per
   // card so it persists across reveals; practising it spends the novelty.
@@ -2920,14 +3086,22 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
       // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
-      if (!introducedAtStart.has(card.word.id)) {
+      // Combined gate: a word taught earlier THIS session (locallyTaught) is no
+      // longer an intro even though introducedAtStart is frozen — so its later
+      // cards grade like any other (fixes multi-teach-card for tale-seen words).
+      if (!introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id)) {
         if (!revealed && e.key === ' ') { e.preventDefault(); setRevealed(true); return; }
         if (revealed && (e.key === ' ' || e.key === 'Enter')) {
           e.preventDefault();
           // Persist the new word now, not just on mount — quitting mid-round
           // must not lose it. markSeen is idempotent so a double-call is safe.
           markSeen(card.word.id, 'recall');
+          // Remember it's now taught so its remaining cards this session grade.
+          locallyTaught.current.add(card.word.id);
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+          // Reset reveal SYNCHRONOUSLY with the advance so the next card never
+          // renders for a frame carrying this card's revealed UI (answer flash).
+          setRevealed(false);
           setIdx(i => i + 1);
         }
         return;
@@ -2946,6 +3120,8 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           try { rateWord(card.word.id, skill, key); } catch { /* non-fatal: keep advancing */ }
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
           if (key === 'good' || key === 'easy') statsRef.current.correct += 1;
+          // Reset reveal synchronously with the advance (no cross-card answer flash).
+          setRevealed(false);
           setIdx(i => i + 1);
         }
       }
@@ -2980,9 +3156,13 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   const card = pool[idx];
   const word = card.word;
   const mode = card.mode;
-  // First-ever encounter → teach card, no grading (see IntroCard). Fixed for the
-  // session via the session-start snapshot, so it can't flip mid-session.
-  const isIntro = !introducedAtStart.has(word.id);
+  // First-ever encounter → teach card, no grading (see IntroCard). A word is an
+  // intro only if it was neither taught before this session (introducedAtStart,
+  // frozen at mount) NOR taught earlier IN this session (locallyTaught). The latter
+  // is what stops a tale-seen word — outside introducedAtStart all session — from
+  // re-showing a teach card on each of its cards; after its first teach card
+  // advances, the rest grade normally.
+  const isIntro = !introducedAtStart.has(word.id) && !locallyTaught.current.has(word.id);
   // For an intro card: has the learner already met a DIFFERENT sense of this same
   // character? If so the teach card frames it as a new meaning, anchored to the
   // one they know. Read from the frozen start snapshot so it stays stable mid-session.
@@ -2993,6 +3173,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     try { rateWord(word.id, skill, ratingKey, options); } catch (e) { console.warn('rate failed', e); }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
     if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
+    // Reset reveal SYNCHRONOUSLY with the advance so the next card can't render for
+    // a frame still showing this card's revealed answer/grading UI (answer flash).
+    setRevealed(false);
     setIdx(i => i + 1);
   };
 
@@ -3002,7 +3185,12 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     // Persist the new word now, not just on mount — quitting mid-round must not
     // lose it. markSeen is idempotent so a double-call is safe.
     markSeen(word.id, 'recall');
+    // Remember it's now taught so its remaining cards this session grade normally
+    // (a tale-seen word stays outside introducedAtStart for the whole session).
+    locallyTaught.current.add(word.id);
     statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+    // Reset reveal synchronously with the advance (no cross-card answer flash).
+    setRevealed(false);
     setIdx(i => i + 1);
   };
 
@@ -3011,12 +3199,12 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
   let cardBody;
-  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} prior={priorMeaning} />;
+  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} prior={priorMeaning} srsMap={startSnapshot.srsMap} />;
   else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
   else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
   else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'synonym')    cardBody = <SynonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;

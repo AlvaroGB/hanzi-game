@@ -5,7 +5,7 @@ import { clearAllProgress } from '../utils/progressReset.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import { firebaseConfigured } from '../firebase';
-import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
+import { paywallEnabled, isPro, isTrialing, trialDaysLeft, isHskLevelLocked } from './plan.js';
 import vocabAll from '../hsk-vocabulary.json';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -45,7 +45,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -177,8 +177,24 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 <div style={{ fontSize: 15, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {user.displayName || 'Signed in'}
                 </div>
-                <div className="mn-caption" style={{ marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {user.email} · syncing to cloud
+                <div className="mn-caption" style={{ marginTop: 1, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                    {user.email}
+                  </span>
+                  <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>·</span>
+                  {cloudSettled ? (
+                    <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-success)' }}>
+                      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}>
+                        <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Synced
+                    </span>
+                  ) : (
+                    <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-text-3)' }}>
+                      <MiniSpinner />
+                      Syncing…
+                    </span>
+                  )}
                 </div>
               </div>
               <button onClick={onSignOut} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>
@@ -289,6 +305,17 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div className="mn-list" style={{ marginBottom: 24 }}>
               <button
                 className="mn-row mn-row-tap mn-pressable"
+                onClick={() => onOpenAdmin?.()}
+                style={{ width: '100%' }}
+              >
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>Admin dashboard</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>Users and licenses</div>
+                </div>
+                <span className="mn-caption" aria-hidden="true">›</span>
+              </button>
+              <button
+                className="mn-row mn-row-tap mn-pressable"
                 onClick={() => onOpenTeacher?.()}
                 style={{ width: '100%' }}
               >
@@ -325,20 +352,36 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div className="mn-list" style={{ marginBottom: 24 }}>
           {HSK_OPTIONS.map(opt => {
             const on = hsk.has(opt.level);
+            // HSK 2/3 are Pro. For a free user (paywall live) the toggle would
+            // silently select a level they can't actually study, so instead show
+            // a Pro lock and route the tap to the paywall — no confusing no-op.
+            const proLocked = isHskLevelLocked(opt.level);
             return (
               <button
                 key={opt.level}
                 className="mn-row mn-row-tap mn-pressable"
-                onClick={() => toggle(opt.level)}
+                onClick={() => proLocked ? onUpgrade?.(opt.level >= 3 ? 'hsk3' : 'hsk2') : toggle(opt.level)}
+                aria-label={proLocked ? `${opt.label} — unlock with Pro` : undefined}
                 style={{ width: '100%' }}
               >
                 <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
+                  <div style={{ fontSize: 16, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
+                    {opt.label}
+                    {proLocked && (
+                      <span className="mn-pill" style={{
+                        height: 19, fontSize: 11, fontWeight: 600, padding: '0 7px',
+                        background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
+                        color: 'var(--mn-tint)',
+                      }}>Pro</span>
+                    )}
+                  </div>
                   <div className="mn-caption" style={{ marginTop: 2 }}>
                     {opt.tier} · {(HSK_COUNTS[opt.level] || 0).toLocaleString()} words
                   </div>
                 </div>
-                <ToggleSwitch on={on} />
+                {proLocked
+                  ? <span className="mn-caption" aria-hidden="true" style={{ color: 'var(--mn-text-3)' }}>›</span>
+                  : <ToggleSwitch on={on} />}
               </button>
             );
           })}
@@ -564,6 +607,16 @@ function GoogleMark() {
 function Spinner() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite' }}>
+      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+      <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// Smaller spinner tuned for the inline "Syncing…" trust signal in the account row.
+function MiniSpinner() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', flexShrink: 0 }}>
       <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
       <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>

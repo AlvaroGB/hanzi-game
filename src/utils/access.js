@@ -40,7 +40,7 @@ export const TRIAL_LENGTH_DAYS = 7;
 export const FREE_SMART_TRAINING_LIMIT = 1;
 export const DEFAULT_POLICY_VERSION = '2026-04-13';
 export const DEFAULT_TEACHER_SEAT_LIMIT = 30;
-export const LAUNCH_GIFT_CUSTOMER_ACCESS = true;
+export const LAUNCH_GIFT_CUSTOMER_ACCESS = false;
 
 export const PRICE_LOOKUP_KEYS = {
   pro_individual_monthly: 'pro_individual_monthly',
@@ -57,15 +57,15 @@ export const DISPLAY_PRICES = {
     note: 'Radar free practice locked',
   },
   pro_individual_monthly: {
-    amount: '€8.99',
+    amount: '$9.99',
     cadence: '/month',
     note: 'Unlimited smart training',
   },
   pro_individual_yearly: {
-    amount: '€69.99',
+    amount: '$79.99',
     cadence: '/year',
-    equivalent: '€5.83/mo billed yearly',
-    savings: 'Save 35%',
+    equivalent: '$6.67/mo billed yearly',
+    savings: 'Save 33%',
   },
   pro_teacher_monthly: {
     amount: '€24.99',
@@ -201,6 +201,7 @@ export function buildInitialAccessProfile({
       grantSource: ACCESS_GRANT_SOURCES.GIFT,
       accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
       accessStatus: ACCESS_STATUSES.ACTIVE,
+      accessExpiresAt: null,
       trialStartedAt: null,
       trialEndsAt: null,
       billingCustomerId: null,
@@ -229,6 +230,7 @@ export function buildInitialAccessProfile({
     grantSource: ACCESS_GRANT_SOURCES.TRIAL,
     accessPlan: ACCESS_PLANS.FREE,
     accessStatus: ACCESS_STATUSES.TRIALING,
+    accessExpiresAt: null,
     trialStartedAt: now,
     trialEndsAt: addDays(now, TRIAL_LENGTH_DAYS),
     billingCustomerId: null,
@@ -336,6 +338,7 @@ export function normalizeAccessProfile(data = {}, defaults = {}) {
       grantSource: ACCESS_GRANT_SOURCES.GIFT,
       accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
       accessStatus: ACCESS_STATUSES.ACTIVE,
+      accessExpiresAt: null,
       trialStartedAt: null,
       trialEndsAt: null,
       billingCustomerId: null,
@@ -371,6 +374,7 @@ export function normalizeAccessProfile(data = {}, defaults = {}) {
     grantSource,
     accessPlan,
     accessStatus,
+    accessExpiresAt: typeof base.accessExpiresAt === 'number' ? base.accessExpiresAt : null,
     trialStartedAt: base.trialStartedAt || null,
     trialEndsAt: base.trialEndsAt || null,
     billingCustomerId: base.billingCustomerId || null,
@@ -404,8 +408,20 @@ export function isEntitledAccessStatus(accessStatus) {
     || accessStatus === ACCESS_STATUSES.PAST_DUE;
 }
 
+// A time-boxed admin gift/license grant carries an `accessExpiresAt` epoch-ms.
+// Once that moment passes the grant no longer entitles and resolves to FREE.
+// `null`/absent means no expiry (forever). This applies ONLY to admin
+// gift/license grants — the 7-day trial is governed by trialEndsAt and Stripe
+// billing by accessStatus, both of which store accessExpiresAt: null.
+export function isAccessExpired(profile, now = Date.now()) {
+  return typeof profile?.accessExpiresAt === 'number' && profile.accessExpiresAt <= now;
+}
+
 export function getAccessGrantSource(profile, now = Date.now()) {
   if (!profile) return ACCESS_GRANT_SOURCES.FREE;
+  // An expired time-boxed gift reads as free (not "gift"). Trials carry
+  // accessExpiresAt: null so they're never caught here.
+  if (isAccessExpired(profile, now)) return ACCESS_GRANT_SOURCES.FREE;
   const hasActiveEntitlement = profile.accessStatus === ACCESS_STATUSES.ACTIVE
     && getAccessTierFromPlan(profile.accessPlan, profile.role ?? null) !== ACCESS_TIERS.FREE;
   if (
@@ -432,17 +448,27 @@ export function getResolvedAccessTier(profile, role = null, now = Date.now()) {
     profile.accessTier
     && Object.values(ACCESS_TIERS).includes(profile.accessTier)
     && !(profile.accessTier === ACCESS_TIERS.FREE && profile.accessStatus === ACCESS_STATUSES.ACTIVE && derivedTierFromPlan !== ACCESS_TIERS.FREE)
+    // A fresh trial profile is stored with accessTier FREE + status TRIALING
+    // (see buildInitialAccessProfile). Don't let that stored FREE tier swallow
+    // the trial: fall through to the isTrialActive branch below, which derives
+    // the real trial tier (individual/teacher). Without this a trialing user
+    // resolves to FREE and gets none of the Pro features the trial promises.
+    && !(profile.accessTier === ACCESS_TIERS.FREE && isTrialActive(profile, now))
   ) {
     // A stored paid tier only counts while the billing status still entitles it.
     // Without this, a CANCELED/unpaid subscriber kept their stored Pro tier
     // forever because the doc still carried accessTier: individual/teacher.
     if (!isEntitledAccessStatus(profile.accessStatus)) return ACCESS_TIERS.FREE;
+    // A time-boxed admin gift/license expires by the clock even while its
+    // (ACTIVE) status still "entitles" — an expired gift resolves to FREE.
+    if (isAccessExpired(profile, now)) return ACCESS_TIERS.FREE;
     return profile.accessTier;
   }
   if (isTrialActive(profile, now)) {
     return role === 'teacher' ? ACCESS_TIERS.TEACHER : ACCESS_TIERS.INDIVIDUAL;
   }
   if (!isEntitledAccessStatus(profile.accessStatus)) return ACCESS_TIERS.FREE;
+  if (isAccessExpired(profile, now)) return ACCESS_TIERS.FREE;
   return derivedTierFromPlan;
 }
 
@@ -467,6 +493,8 @@ export function getTrialDaysRemaining(profile, now = Date.now()) {
 export function getAccessLabel(profile, now = Date.now()) {
   if (!profile) return 'Free';
   if (isTrialActive(profile, now)) return `Trial: ${getTrialDaysRemaining(profile, now)} day${getTrialDaysRemaining(profile, now) === 1 ? '' : 's'} left`;
+  // An expired time-boxed gift renders as Free, not "Gift"/"Pro".
+  if (isAccessExpired(profile, now)) return 'Free';
   const tier = getResolvedAccessTier(profile, profile.role ?? null, now);
   const grantSource = getAccessGrantSource(profile, now);
   if (grantSource === ACCESS_GRANT_SOURCES.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Gift';

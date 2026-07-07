@@ -3,7 +3,7 @@
 // ============================================================
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
-import { upsertHskGoalHistory } from './hskGoalProgress.js';
+import { normalizeHskGoalHistory, upsertHskGoalHistory } from './hskGoalProgress.js';
 import { isMultiEntry } from './srs.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
@@ -642,6 +642,37 @@ export const unionYunFacts = (a, b) => {
   return out.slice(-MAX_YUN_FACTS);
 };
 
+// Union two HSK-goal history maps (phone + laptop each snapshot the day's stable
+// counts under a YYYY-MM-DD key). Two devices can hold a snapshot for the same
+// date; picking one whole side would drop the other's days AND lose the higher
+// stable count on a shared date. So we merge per date, and per level keep the
+// MAX stable (progress only ever climbs) and MAX total. normalizeHskGoalHistory
+// drops malformed keys/entries. Empty → {} (matches upsertHskGoalHistory seed).
+const unionHskGoalHistory = (a, b) => {
+  const ah = normalizeHskGoalHistory(a);
+  const bh = normalizeHskGoalHistory(b);
+  const out = {};
+  for (const dateKey of new Set([...Object.keys(ah), ...Object.keys(bh)])) {
+    const ea = ah[dateKey];
+    const eb = bh[dateKey];
+    if (!ea) { out[dateKey] = eb; continue; }
+    if (!eb) { out[dateKey] = ea; continue; }
+    out[dateKey] = {
+      stable: {
+        1: Math.max(ea.stable[1] || 0, eb.stable[1] || 0),
+        2: Math.max(ea.stable[2] || 0, eb.stable[2] || 0),
+        3: Math.max(ea.stable[3] || 0, eb.stable[3] || 0),
+      },
+      total: {
+        1: Math.max(ea.total[1] || 0, eb.total[1] || 0),
+        2: Math.max(ea.total[2] || 0, eb.total[2] || 0),
+        3: Math.max(ea.total[3] || 0, eb.total[3] || 0),
+      },
+    };
+  }
+  return out;
+};
+
 // Union two save blobs into one (then reconcile orphaned ids — fixes stale keys
 // in cloud saves that were already at v9 and so never re-ran reconcileSrsIds).
 export const mergeSaves = (local, cloud) => {
@@ -650,6 +681,7 @@ export const mergeSaves = (local, cloud) => {
   const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
   const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
+  const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
   return {
     version: SAVE_VERSION,
     srsMap,
@@ -657,6 +689,14 @@ export const mergeSaves = (local, cloud) => {
     chatStats: mergeCounters(local?.chatStats, cloud?.chatStats),
     grammarMap: { ...(cloud?.grammarMap || {}), ...(local?.grammarMap || {}) },
     hskLevels: unionLevels.length ? unionLevels : (local?.hskLevels || cloud?.hskLevels || null),
+    // firstSmartTrainingCompleted is a monotonic "ever done a smart session"
+    // flag — sticky like introduced/everCorrect. If either device has it, keep
+    // it so a merge-reload never re-locks a feature the learner already unlocked.
+    firstSmartTrainingCompleted:
+      local?.firstSmartTrainingCompleted === true || cloud?.firstSmartTrainingCompleted === true,
+    // hskGoalHistory: per-date, per-level MAX union so neither device's progress
+    // forecast points are dropped (see unionHskGoalHistory).
+    ...(Object.keys(hskGoalHistory).length ? { hskGoalHistory } : {}),
     ...(yunFacts.length ? { yunFacts } : {}),
     timestamp: Math.max(local?.timestamp || 0, cloud?.timestamp || 0),
   };

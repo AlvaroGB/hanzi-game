@@ -122,8 +122,13 @@ Give a word, student says the antonym. Example: "反义词！\n【大】" → st
 
 export function buildSystemPrompt(vocabContext, gameMode) {
   const {
-    knownWords, weakWords, recentWords, hskLevel, studiedCount, studentFacts,
-    productionReady, recognizeNotProduce, listeningLabel, knownBySkill,
+    knownWords, weakWords, recentWords, todaysWords, hskLevel, studiedCount, studentFacts,
+    productionReady, recognizeNotProduce, listeningLabel,
+    // Note: vocabContext also carries knownBySkill (per-skill mature *counts*),
+    // but the prompt already exposes the actionable derivations of those counts —
+    // listeningLabel, productionReady, recognizeNotProduce (see dimBlock). Raw
+    // counts add tokens without giving the model anything it can act on beyond
+    // those labels/lists, so we deliberately don't destructure or emit them here.
   } = vocabContext;
   const factsBlock = studentFacts && studentFacts.length > 0
     ? `\n\nSTUDENT MEMORY (from previous conversations — reference naturally, don't list them back):\n${studentFacts.map(f => `- ${f}`).join('\n')}`
@@ -141,6 +146,13 @@ SKILL-DIMENSION AWARENESS (calibrate challenge, don't announce it):
 - Recognises but can't yet produce (EXPOSE these in your speech; invite but never demand them): ${(recognizeNotProduce || []).join('、') || 'none yet'}
 - The right challenge is i+1: mostly comfortable, with one small stretch per turn. Never overwhelm — if the learner is quiet or struggling, drop back to production-ready vocabulary.` : '';
 
+  // Studied-today words are the freshest retrieval targets — reusing one right
+  // after the learner drilled it is the strongest "this app follows my journey"
+  // signal. Omit the whole block when nothing was studied today (graceful empty).
+  const todayBlock = (todaysWords && todaysWords.length > 0) ? `
+
+STUDIED TODAY (the learner just practised these — when it fits naturally, weave ONE or TWO into your reply so they meet them again in a fresh context; never force one in or break character, and stay within their HSK 1–3 level): ${todaysWords.join('、')}` : '';
+
   let prompt = `${SYSTEM_PROMPT}
 
 STUDENT VOCABULARY CONTEXT:
@@ -148,7 +160,7 @@ STUDENT VOCABULARY CONTEXT:
 - Total studied words: ${studiedCount}
 - Known words: ${knownWords.join('、')}
 - Weak words (need reinforcement — weave these into YOUR speech): ${weakWords.join('、') || 'none yet'}
-- Recently learned (last 20): ${recentWords.join('、')}${dimBlock}${factsBlock}`;
+- Recently learned (last 20): ${recentWords.join('、')}${todayBlock}${dimBlock}${factsBlock}`;
 
   if (gameMode && GAME_PROMPTS[gameMode]) {
     prompt += `\n\n${GAME_PROMPTS[gameMode]}

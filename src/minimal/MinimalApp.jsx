@@ -20,11 +20,16 @@ import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import SentenceBloom from './SentenceBloom.jsx';
 import TeacherMode from './TeacherMode.jsx';
+import Admin from './Admin.jsx';
 import { isAdmin } from './admin.js';
 import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled } from './plan.js';
 import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
-import { loadGame, saveGame, SAVE_KEY, mergeSaves, srsSignature, isForeignSave } from '../utils/saveLoad.js';
+import {
+  loadGame, saveGame, mergeSaves, srsSignature, isForeignSave,
+  setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
+  readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
+} from '../utils/saveLoad.js';
 import { clearOnSignOut } from '../utils/progressReset.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
 import {
@@ -48,6 +53,25 @@ import { applyClassLevel, resetClassCap } from './classCap.js';
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
 // can never silently throw a returning user back into the intro.
 const ONBOARDED_KEY = 'hanzi_onboarded';
+
+// Decide whether to show the first-run intro, reading the CURRENTLY-active save
+// scope (setActiveSaveScope must have run for the right identity first). Treat an
+// explicit onboarded flag OR any pre-existing progress/levels as already-
+// onboarded; only a truly fresh slate triggers the intro. Called at mount (guest
+// scope) and re-run after the signed-in cloud merge settles (user scope).
+function computeNeedsOnboarding() {
+  let onboarded = false;
+  // Accept both '1' (minimal) and the legacy 'true' (OnboardingFlow) so a user
+  // who onboarded in the legacy UI isn't shown the intro again in minimal.
+  try {
+    const flag = localStorage.getItem(ONBOARDED_KEY);
+    onboarded = flag === '1' || flag === 'true';
+  } catch {}
+  const save = loadGame();
+  const hasProgress = !!(save && save.srsMap && Object.keys(save.srsMap).length > 0);
+  const hasLevels = !!(save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0);
+  return !onboarded && !hasProgress && !hasLevels;
+}
 
 const TABS = [
   { key: 'home',     label: 'Today',     icon: '◐', glyph: '日' },
@@ -101,6 +125,13 @@ export default function MinimalApp() {
   const [paywallFor, setPaywallFor] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState(null);
+  // Has the signed-in user's Pro entitlement been resolved this session (server
+  // bootstrap done + first live profile read)? Until it has, we must not render a
+  // paywall verdict for a signed-in user: a brand-new account's 7-day trial
+  // profile is still being seeded, so gating off the empty cache would flash the
+  // paywall before their trial (which unlocks everything) lands. Guests and the
+  // dormant-paywall build have nothing to wait for — see the effect below.
+  const [entitlementReady, setEntitlementReady] = useState(false);
   // Until the first onAuthChange fires we don't know if the user is signed in.
   // Settings reads this to avoid flashing "signed out" for a returning user.
   const [authResolved, setAuthResolved] = useState(!firebaseConfigured);
@@ -161,7 +192,17 @@ export default function MinimalApp() {
   // survives the popup-blocked redirect path, which reloads the page with
   // Settings closed.
   useEffect(() => {
-    const unsub = onAuthChange((u) => { setUser(u); setAuthResolved(true); });
+    const unsub = onAuthChange((u) => {
+      // Point the scoped save system at this identity SYNCHRONOUSLY, before any
+      // load/merge or snapshot refresh runs for this user. Every study write and
+      // every scoped counter (streaks, daily words via getScopedStorageKey) keys
+      // off the active save key; if we let it stay at the guest default here, a
+      // signed-in user would read/write the guest slate and multiple accounts on
+      // one device would share it. Guest scope on sign-out (u === null).
+      setActiveSaveScope(u?.uid ? { uid: u.uid } : {});
+      setUser(u);
+      setAuthResolved(true);
+    });
     return unsub;
   }, []);
 
@@ -177,47 +218,80 @@ export default function MinimalApp() {
     if (mergedUidRef.current === user.uid) return;
     mergedUidRef.current = user.uid;
     setCloudSettled(false);
+    const userSaveKey = getUserSaveKey(user.uid);
+    // Block saveGame's cloud writes while the cloud load is in flight, so a
+    // saveGame() firing from another effect (entitlement refresh, class-cap seed,
+    // a study rating landing mid-load) can't upload a half-merged blob. Cleared
+    // in `finally`. saveGame still writes localStorage during this window; we
+    // re-read that fresh disk right before we persist, so nothing is lost.
+    setCloudLoadInProgress(true);
     (async () => {
       try {
         const cloud = await loadFromCloud(user.uid);
-        let local = null;
-        try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
 
-        // Shared-device guard: a local save owned by a *different* account (someone
-        // signed in here before and didn't sign out) must never be merged into or
-        // uploaded to this account's cloud. Drop it and treat local as empty.
-        // Guest/unowned saves (ownerUid null) still belong to whoever is here now.
+        // Read this account's local slate from its OWN scoped key. allowLegacy
+        // adopts a pre-scoping save (raw SAVE_KEY) into the user key on first
+        // read — the migration path for users whose minimal-UI progress was
+        // never scoped. A user studying signed-in before this fix wrote to the
+        // GUEST key, so also consider the guest save for first-sign-in adoption.
+        let local = loadGame({ key: userSaveKey, allowLegacy: true });
         if (isForeignSave(local, user.uid)) {
-          try { localStorage.removeItem(SAVE_KEY); } catch {}
+          clearSave({ key: userSaveKey, deleteCloud: false });
           local = null;
         }
-
-        // Cloud has nothing to contribute → just push local up (saveGame
-        // auto-syncs now that currentUser is set).
-        if (!cloud?.srsMap || Object.keys(cloud.srsMap).length === 0) {
-          if (local?.srsMap) saveGame(local.srsMap, local.stats, local.hskLevels);
-          refresh();
-          setCloudSettled(true);
-          return;
+        // First sign-in adoption: if this account has no scoped save yet, claim
+        // the guest slate (the words studied before signing in) — unless it's a
+        // different account's leftover on a shared device.
+        if (!local?.srsMap || Object.keys(local.srsMap).length === 0) {
+          const guestKey = getGuestSaveKey();
+          const guest = loadGame({ key: guestKey });
+          if (guest?.srsMap && Object.keys(guest.srsMap).length > 0 && !isForeignSave(guest, user.uid)) {
+            local = guest;
+            writeLocalSaveData({ ...guest, ownerUid: user.uid }, { key: userSaveKey });
+            clearSave({ key: guestKey, deleteCloud: false });
+          }
         }
 
+        // Always union both sides — never a whole-blob winner. mergeSaves handles
+        // null sides fine, so even an empty cloud srsMap still carries cloud-only
+        // metadata (hskLevels, yunFacts, chatStats, grammarMap, hskGoalHistory…).
         const merged = mergeSaves(local, cloud);
-        // Did the merge actually bring in studied progress we didn't have?
+
+        // Did the merge bring in studied progress we didn't already have locally?
+        // Only then do we need the reload pass. srsSignature ignores metadata, so
+        // a metadata-only change takes the no-reload branch below (which still
+        // persists it) — that keeps a no-op sign-in from bouncing the page.
         if (srsSignature(merged) !== srsSignature(local)) {
-          // Stamp ownership so the reloaded pass doesn't treat this as a guest save.
-          localStorage.setItem(SAVE_KEY, JSON.stringify({ ...merged, ownerUid: user.uid }));
-          window.location.reload(); // let loadGame() finalize; next pass pushes merged to cloud
+          // Re-read disk NOW (a rating may have landed while the cloud load was in
+          // flight) and fold it back in, so the reload can't clobber it. Stamp
+          // ownership so the reloaded pass treats it as this account's save.
+          const fresh = readLocalSaveData({ key: userSaveKey });
+          const finalMerged = fresh ? mergeSaves(fresh, merged) : merged;
+          writeLocalSaveData({ ...finalMerged, ownerUid: user.uid }, { key: userSaveKey });
+          window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
           return;
         }
-        // Local already holds everything cloud had → push it up so the cloud
-        // converges on the union too (covers reconciled ids / extra local words,
-        // and Yun's facts merged from the other device).
-        saveGame(merged.srsMap, merged.stats, merged.hskLevels, { yunFacts: merged.yunFacts });
+
+        // No new studied progress from cloud. Persist the merged result (metadata
+        // included) through saveGame, which re-unions srsMap against fresh disk
+        // (clobber guard) and — now that the guard is about to clear — syncs the
+        // converged union up to the cloud (reconciled ids, extra local words,
+        // Yun's facts + goal history from the other device).
+        setCloudLoadInProgress(false);
+        saveGame(merged.srsMap, merged.stats, merged.hskLevels, {
+          ownerUid: user.uid,
+          chatStats: merged.chatStats,
+          grammarMap: merged.grammarMap,
+          hskGoalHistory: merged.hskGoalHistory,
+          ...(merged.yunFacts ? { yunFacts: merged.yunFacts } : {}),
+        });
         refresh();
         setCloudSettled(true);
       } catch {
         setAuthError('Signed in, but cloud sync failed. Progress stays local.');
         setCloudSettled(true);
+      } finally {
+        setCloudLoadInProgress(false);
       }
     })();
   }, [user]);
@@ -228,17 +302,31 @@ export default function MinimalApp() {
   // lands — no polling, no manual refresh. No-op while the paywall is dormant
   // (the default), so a stock build makes zero Firestore/Stripe calls.
   useEffect(() => {
-    if (!user || !paywallEnabled()) return undefined;
-    // Server seeds the profile + 7-day trial (Admin SDK, under rules the client
-    // can't forge); then we live-subscribe to the result. A post-checkout upgrade
-    // unlocks the UI the moment the Stripe webhook writes the profile.
-    bootstrapAccount();
-    const unsub = subscribeEntitlement(user.uid, (plan) => {
-      refresh();
-      // Becoming Pro (trial started or subscription active) clears any open gate.
-      if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
-    });
-    return unsub;
+    // Dormant paywall or a guest: nothing to seed or wait for, so the entitlement
+    // verdict is "ready" immediately (a guest evaluates Pro gates at once — a
+    // guest tapping a Pro feature should get the trial prompt without delay).
+    if (!paywallEnabled() || !user) { setEntitlementReady(true); return undefined; }
+    // Signed in: hold the verdict until the trial profile is seeded and read.
+    setEntitlementReady(false);
+    let cancelled = false;
+    let unsub = () => {};
+    (async () => {
+      // Server seeds the profile + 7-day trial (Admin SDK, under rules the client
+      // can't forge). Await it BEFORE subscribing so the listener's first read
+      // already reflects the trial — otherwise it would fire with an empty
+      // profile (pro:false) and the gate would flash the paywall for a brand-new
+      // trial user. bootstrapAccount() swallows its own errors (returns null), so
+      // this never rejects; if the profile already exists it's a cheap no-op.
+      await bootstrapAccount();
+      if (cancelled) return;
+      unsub = subscribeEntitlement(user.uid, (plan) => {
+        setEntitlementReady(true); // first live profile settled → gates may evaluate
+        refresh();
+        // Becoming Pro (trial started or subscription active) clears any open gate.
+        if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
+      });
+    })();
+    return () => { cancelled = true; unsub(); };
   }, [user]);
 
   // Curriculum soft-cap: steer an enrolled student's study toward their class's
@@ -310,22 +398,18 @@ export default function MinimalApp() {
     clearOnSignOut();
     window.location.reload();
   };
-  const [needsOnboarding, setNeedsOnboarding] = useState(() => {
-    let onboarded = false;
-    // Accept both '1' (minimal) and the legacy 'true' (OnboardingFlow) so a user
-    // who onboarded in the legacy UI isn't shown the intro again in minimal.
-    try {
-      const flag = localStorage.getItem(ONBOARDED_KEY);
-      onboarded = flag === '1' || flag === 'true';
-    } catch {}
-    const save = loadGame();
-    // Treat an explicit flag OR pre-existing progress (returning user whose
-    // levels got dropped) as already-onboarded; only a truly fresh slate
-    // triggers the intro.
-    const hasProgress = !!(save && save.srsMap && Object.keys(save.srsMap).length > 0);
-    const hasLevels = !!(save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0);
-    return !onboarded && !hasProgress && !hasLevels;
-  });
+  const [needsOnboarding, setNeedsOnboarding] = useState(computeNeedsOnboarding);
+  // Re-evaluate once the signed-in cloud merge settles. At mount `loadGame()`
+  // reads the guest scope (auth hasn't resolved yet), so a returning signed-in
+  // user whose progress lives under their user-scoped key initializes as
+  // needsOnboarding=true. After the merge adopts/loads their real save we must
+  // recompute against the now-correct scope, or they'd be shown the intro again.
+  // Only ever flips onboarding OFF (never re-triggers it mid-session).
+  useEffect(() => {
+    if (!cloudSettled) return;
+    if (needsOnboarding && !computeNeedsOnboarding()) setNeedsOnboarding(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudSettled]);
   // Reload the snapshot and, in the same pass, detect any tales that just
   // crossed the unlock threshold (study sessions feed this). collectNewlyUnlocked
   // is idempotent — it only ever returns a given story once — so calling it on
@@ -412,6 +496,13 @@ export default function MinimalApp() {
   const admin = isAdmin(user);
   const yunOwnerBypass = admin;
 
+  // Suppress Pro gates while a signed-in user's entitlement is still resolving,
+  // so a just-created trial user never sees a paywall flash before their trial
+  // profile lands (the dominant new-user case is trialing → fully entitled). The
+  // listener flips `entitlementReady` within a second and any real gate applies
+  // then. Guests / dormant paywall have entitlementReady=true, so this is false.
+  const proGatePending = paywallEnabled() && !!user && !entitlementReady;
+
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
   const setTab = (t) => {
@@ -419,7 +510,7 @@ export default function MinimalApp() {
     // shouldn't be dropped into open conversation before they've got HSK 1 to
     // lean on. When still study-locked we let the tab open and render the lock
     // screen (below) — only once HSK 1 is done does the Pro paywall apply.
-    if (t === 'teahouse' && !yunOwnerBypass && snapshot.hsk1Complete && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
+    if (t === 'teahouse' && !yunOwnerBypass && snapshot.hsk1Complete && !proGatePending && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
     if (t === 'tales') {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
@@ -510,7 +601,7 @@ export default function MinimalApp() {
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   const goBloom = (seed = null) => {
-    if (isLocked('bloom')) { setPaywallFor('bloom'); return; }
+    if (!proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
@@ -570,6 +661,7 @@ export default function MinimalApp() {
     else if (key === 'stats') setTab('stats');
     else if (key === 'settings') openSettings();
     else if (key === 'teacher') setTeacherOpen(true);
+    else if (key === 'admin') setTab('admin');
   };
   const handlePaletteWord = (word) => {
     setTab('library');
@@ -596,6 +688,13 @@ export default function MinimalApp() {
       onConsumePreselect={() => setPendingWord(null)}
       onStudyWord={(w) => goStudy(null, { wordId: w.id })}
       onBloomWord={(w) => goBloom(w)}
+      // HSK 2/3 are Pro. When a free user reaches for that (locked) content, open
+      // the paywall instead of silently filtering it away. No-op while dormant.
+      onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
+      // Suppress Library's desktop arrow-key row navigation while any modal
+      // overlay sits on top of it (command palette, Settings, paywall, teacher,
+      // celebration) — otherwise arrows move the hidden list behind the overlay.
+      overlayOpen={paletteOpen || settingsOpen || !!paywallFor || teacherOpen || !!celebrate}
     />;
   } else if (tab === 'tales') {
     body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
@@ -604,8 +703,36 @@ export default function MinimalApp() {
     body = (snapshot.hsk1Complete || yunOwnerBypass)
       ? <TeaHouse isDesktop={isDesktop} />
       : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
+  } else if (tab === 'admin') {
+    // Owner-only. isAdmin also gates the entry points; if a non-admin ever lands
+    // on this tab (stale state), fall back to home rather than render the screen.
+    body = admin
+      ? <Admin user={user} onClose={() => setTab('home')} />
+      : <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
+              onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+              notifications={notifLog}
+              onOpenNotification={openNotification}
+              onMarkAllRead={markAllNotificationsReadNow} />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} onStudy={goStudy} />;
+  }
+
+  // Onboarding must not decide first-run off a still-empty slate. For a signed-in
+  // user we wait for auth to resolve AND the post-sign-in cloud merge to settle —
+  // otherwise a returning user with cleared localStorage flashes onboarding and
+  // pushes default HSK levels to the cloud before their real save lands. The
+  // signed-out path needs no wait (cloudSettled starts true w/o Firebase, and a
+  // resolved-but-signed-out user has nothing to merge), so it stays instant.
+  const onboardingGateReady = authResolved && (user ? cloudSettled : true);
+  if (needsOnboarding && !onboardingGateReady) {
+    // Brief hold while we settle identity/cloud — a blank canvas, no flash of the
+    // intro and no premature default-level write. Resolves in a tick for the
+    // signed-out path; a short cloud round-trip for a signed-in returning user.
+    return (
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`} />
+      </div>
+    );
   }
 
   if (needsOnboarding) {
@@ -731,10 +858,12 @@ export default function MinimalApp() {
             onSignOut={handleSignOut}
             signingIn={signingIn}
             authResolved={authResolved}
-            onUpgrade={() => { setSettingsOpen(false); setUpgradeError(null); setPaywallFor('pro'); }}
+            cloudSettled={cloudSettled}
+            onUpgrade={(feature) => { setSettingsOpen(false); setUpgradeError(null); setPaywallFor(typeof feature === 'string' ? feature : 'pro'); }}
             onManageSubscription={() => { openCustomerPortal().catch(() => {}); }}
             isAdmin={admin}
             onOpenTeacher={() => { setSettingsOpen(false); setTeacherOpen(true); }}
+            onOpenAdmin={() => { setSettingsOpen(false); setTab('admin'); }}
           />
         )}
 

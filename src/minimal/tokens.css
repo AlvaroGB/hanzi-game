@@ -1180,15 +1180,16 @@
 .mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
 .mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
 
-/* Home wide layout. Columns size to their own content and align to the top —
-   the screen reads as a snug grid of contained cards, not two stretched rails.
-   The Notifications rail is bounded (see below) so it never extends the right
-   column downward into an endless list. */
+/* Home wide layout. Both columns stretch to the same row height so the screen
+   reads as one balanced composition: the taller column (usually Hero + Skills)
+   sets the height, and the Notifications log absorbs the other column's
+   leftover space and scrolls INSIDE (see .mn-home-notif-section below) — it
+   never extends the right column downward into an endless list. */
 .mn-app.is-desktop .mn-home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: var(--mn-sp-6);
-  align-items: start;
+  align-items: stretch;
 }
 /* On desktop the cards have a touch more interior room. */
 .mn-app.is-desktop { --mn-card-pad: 24px; }
@@ -1204,12 +1205,20 @@
 }
 .mn-app.is-desktop .mn-home-col > .mn-section { margin-top: 0; }
 
-/* Notifications rail = a self-contained, roughly-square card. It caps to about
-   one viewport minus the header + Hero/Practice stack sitting above it, so the
-   right column stays snug (no page-stretching) and a long log scrolls INSIDE
-   the card. A min-height keeps it card-shaped when there are only a few rows. */
+/* Notifications = the right column's flexible section. The section soaks up
+   exactly the height left over after Practice, so the right column always ends
+   flush with the left column's bottom edge — a long log scrolls INSIDE the
+   card instead of spreading the page downward, on any monitor height. The rail
+   itself shrinks to fit that space but never grows past its content (no empty
+   card tail); a min-height keeps it card-shaped when there are only a few rows. */
+.mn-app.is-desktop .mn-home-notif-section {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .mn-app.is-desktop .mn-home-notif-rail {
-  max-height: calc(100dvh - 420px);
+  flex: 0 1 auto;
   min-height: 220px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

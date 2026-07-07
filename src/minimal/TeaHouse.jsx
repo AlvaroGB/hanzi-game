@@ -195,6 +195,11 @@ export default function TeaHouse({ isDesktop }) {
   const inputRef = useRef(null);
   const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
   const recognitionRef = useRef(null);
+  // True while this instance is mounted. requestReply's fetch + retry chain can
+  // resolve after the learner leaves the Tea House; once we're unmounted we must
+  // not setState (React warning), append a stray reply, or speak over another tab.
+  const mountedRef = useRef(true);
+  useEffect(() => () => { mountedRef.current = false; }, []);
 
   // The hanzi the learner has actually studied — used to tag which words in Yun's
   // replies are genuinely new to them (consistent with Sentence Bloom).
@@ -273,11 +278,15 @@ export default function TeaHouse({ isDesktop }) {
           lastErr = e;
           if (attempt < REPLY_MAX_ATTEMPTS && e.retryable) {
             await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS));
+            if (!mountedRef.current) return; // left the Tea House mid-backoff — bail
             continue;
           }
           break;
         }
       }
+      // Bailed out after leaving the Tea House: don't touch state or speak. (The
+      // learner's turn is already persisted; a fresh mount can retry cleanly.)
+      if (!mountedRef.current) return;
       if (lastErr || !data) {
         const msg = lastErr?.name === 'AbortError' ? 'Yun took too long to reply' : (lastErr?.message || 'Could not reach Yun');
         setError(msg);
@@ -319,8 +328,10 @@ export default function TeaHouse({ isDesktop }) {
         speakYun(reply.content);
       }
     } finally {
-      setLoading(false);
-      inputRef.current?.focus();
+      if (mountedRef.current) {
+        setLoading(false);
+        inputRef.current?.focus();
+      }
     }
   };
 

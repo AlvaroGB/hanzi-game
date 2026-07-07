@@ -71,6 +71,62 @@ describe('buildVocabContext', () => {
     expect(ctx.studentFacts).toEqual(['lives in Madrid']);
     expect(ctx.studiedCount).toBe(0);
   });
+
+  describe('todaysWords', () => {
+    const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const twoDaysAgo = now - 2 * 86400000;
+
+    // An entry studied `seen` ms ago with `reps` successful reps on every track.
+    const entryAt = (seen, reps) => {
+      const c = { interval: 5, repetitions: reps, easeFactor: 2.5, nextReview: seen, lastSeen: seen };
+      return {
+        recall: { ...c }, reading: { ...c }, listening: { ...c },
+        production: { ...c }, phonetics: { ...c }, writing: { ...c }, lastSeen: seen,
+      };
+    };
+
+    it('includes words studied today and excludes older ones', () => {
+      const hao = idOf('好'), ni = idOf('你');
+      const ctx = buildVocabContext({
+        [hao]: entryAt(startOfToday() + 60000, 3),   // today
+        [ni]: entryAt(twoDaysAgo, 3),                // two days ago
+      });
+      expect(ctx.todaysWords).toContain('好');
+      expect(ctx.todaysWords).not.toContain('你');
+    });
+
+    it('ranks freshly-introduced (fewer reps) ahead of merely-reviewed today', () => {
+      const hao = idOf('好'), ni = idOf('你'), chi = idOf('吃');
+      const t = startOfToday() + 60000;
+      const ctx = buildVocabContext({
+        [hao]: entryAt(t, 12),  // reviewed today, mature (many reps)
+        [ni]: entryAt(t, 1),    // introduced today (fewest reps) → should sort first
+        [chi]: entryAt(t, 5),   // middle
+      });
+      expect(ctx.todaysWords[0]).toBe('你');
+      expect(ctx.todaysWords.indexOf('吃')).toBeLessThan(ctx.todaysWords.indexOf('好'));
+    });
+
+    it('caps the slice at 10 words', () => {
+      const t = startOfToday() + 60000;
+      // Take the first 12 real vocab ids and mark them all studied today.
+      const ids = Object.keys(VOCAB_BY_ID).slice(0, 12);
+      const srsMap = {};
+      ids.forEach((id, i) => { srsMap[id] = entryAt(t, i + 1); });
+      const ctx = buildVocabContext(srsMap);
+      expect(ctx.todaysWords.length).toBe(10);
+    });
+
+    it('is an empty array when nothing was studied today', () => {
+      const hao = idOf('好');
+      const ctx = buildVocabContext({ [hao]: entryAt(twoDaysAgo, 4) });
+      expect(ctx.todaysWords).toEqual([]);
+    });
+
+    it('is empty for a learner with no study history', () => {
+      expect(buildVocabContext({}).todaysWords).toEqual([]);
+    });
+  });
 });
 
 describe('detectProducedWords', () => {

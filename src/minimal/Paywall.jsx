@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { useViewport } from './useViewport.js';
-import { PRO_PRICES, TRIAL_DAYS } from './plan.js';
+import { KOFI_URL, TRIAL_DAYS } from './plan.js';
 
 // Pro upgrade surface. Shown when a not-Pro user opens a Pro feature (pass
 // `feature`) or as an upgrade sheet from Settings (no `feature`).
@@ -8,8 +7,10 @@ import { PRO_PRICES, TRIAL_DAYS } from './plan.js';
 // Two CTAs depending on sign-in state:
 //   • Guest → "Start your 7-day free trial" = sign in. A new account lands in
 //     the trial automatically (no card), so signing in IS starting it.
-//   • Signed-in but not Pro (trial spent) → pick Monthly/Annual and subscribe
-//     via Stripe Checkout.
+//   • Signed-in but not Pro (trial spent) → join the monthly membership on
+//     Ko-fi. Prototype billing is manual: the subscriber is granted Pro by email
+//     from the admin console within ~24h, and the entitlement listener unlocks
+//     the app automatically once that lands.
 
 const PRO_PERKS = [
   { glyph: '茶', title: 'Tea House', body: 'Unlimited chat with Yun — your patient Chinese friend.' },
@@ -19,17 +20,14 @@ const PRO_PERKS = [
 ];
 
 export default function Paywall({
-  feature, onClose, onStartTrial, onSubscribe, busy = false, user, error,
+  feature, onClose, onStartTrial, busy = false, user, error,
 }) {
   const { isDesktop } = useViewport();
-  const [interval, setInterval] = useState('annual'); // nudge toward annual
 
   const heading = feature === 'teahouse' ? 'Tea House is a Pro feature'
     : feature === 'bloom' ? 'Sentence Bloom is a Pro feature'
     : feature && feature.startsWith('hsk') ? 'Higher HSK levels are Pro'
     : 'Go Pro';
-
-  const price = PRO_PRICES[interval];
 
   return (
     <div
@@ -93,52 +91,26 @@ export default function Paywall({
         </div>
 
         {user ? (
-          // Signed in, trial spent → choose a plan and subscribe.
+          // Signed in, trial spent → join the monthly membership on Ko-fi. Billing
+          // is manual in this prototype: after subscribing, the account is granted
+          // Pro by email from the admin console within ~24h and the app unlocks
+          // itself once that grant lands.
           <>
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              {['annual', 'monthly'].map(key => {
-                const p = PRO_PRICES[key];
-                const selected = interval === key;
-                return (
-                  <button
-                    key={key}
-                    onClick={() => setInterval(key)}
-                    aria-pressed={selected}
-                    className="mn-card"
-                    style={{
-                      flex: 1, textAlign: 'left', padding: '12px 14px', position: 'relative',
-                      cursor: 'pointer',
-                      borderColor: selected ? 'var(--mn-tint)' : undefined,
-                      boxShadow: selected ? '0 0 0 1px var(--mn-tint)' : undefined,
-                    }}
-                  >
-                    {p.badge && (
-                      <span className="mn-pill" style={{
-                        position: 'absolute', top: -10, right: 10, fontSize: 11, height: 20, padding: '0 8px',
-                        background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
-                      }}>{p.badge}</span>
-                    )}
-                    <div style={{ fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 600 }}>{p.label}</div>
-                    <div style={{ fontSize: 19, fontWeight: 700, marginTop: 2 }}>
-                      {p.amount}<span style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)' }}>{p.cadence}</span>
-                    </div>
-                    {p.sub && <div className="mn-caption" style={{ marginTop: 2, fontSize: 11 }}>{p.sub}</div>}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
+            <a
               className="mn-cta"
-              onClick={() => onSubscribe?.(interval)}
-              disabled={busy}
-              aria-busy={busy}
-              style={{ opacity: busy ? 0.6 : 1 }}
+              href={KOFI_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
             >
-              {busy ? 'Opening checkout…' : `Subscribe — ${price.amount}${price.cadence}`}
-            </button>
-            <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
-              Cancel anytime · billed in your local currency
+              Join the monthly membership on Ko-fi
+            </a>
+            <div className="mn-callout" style={{ marginTop: 12, padding: '12px 14px' }}>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>How it works</div>
+              <div className="mn-caption" style={{ lineHeight: 1.5 }}>
+                Subscribe on Ko-fi{user?.email ? <> using <strong>{user.email}</strong></> : ' with the email you signed in with'},
+                and I’ll unlock your Pro access within 24 hours.
+              </div>
             </div>
           </>
         ) : (
@@ -154,7 +126,7 @@ export default function Paywall({
               {busy ? 'Starting…' : `Start your ${TRIAL_DAYS}-day free trial`}
             </button>
             <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
-              No card needed. After the trial, {PRO_PRICES.monthly.amount}/mo or {PRO_PRICES.annual.amount}/yr — cancel anytime.
+              No card needed. After the trial, keep Pro with a monthly membership on Ko-fi.
             </div>
           </>
         )}

@@ -6,7 +6,7 @@ import { isStruggling } from '../utils/srs.js';
 import { saveBloom, loadBlooms } from '../utils/blooms.js';
 import { creditBloomPractice, isStudied } from './data.js';
 import { segmentSentence, readingStats } from '../utils/segment.js';
-import { speak } from './audio.js';
+import { speak, stopSpeaking } from './audio.js';
 import { authHeaders } from '../firebase';
 import HelpTip from './HelpTip.jsx';
 import DrillHeading from './DrillHeading.jsx';
@@ -50,14 +50,17 @@ const typeLabel = (v) => TYPE_ABBR[v?.type] || v?.type || '';
 //                 they've touched is findable by search. Kept at the meaning
 //                 level (not collapsed by hanzi) and disambiguated by type, so
 //                 休息's verb and noun show as two clear cards, not a repeat.
-//   • suggested — a short shortlist: struggling words first (they need the
-//                 practice), then freshest. Deduped by id and held out of the
-//                 browse list below, so the same entry never appears twice.
+//   • suggested — a short shortlist: words studied TODAY first (spaced retrieval
+//                 right after drilling is the strongest "this app knows my
+//                 journey" moment), then struggling words, then freshest. Deduped
+//                 by id and held out of the browse list, so no entry appears twice.
 //   • weak      — ids currently struggling, for the "needs work" tag.
 //   • isFallback— nothing studied yet; offer sturdy HSK-1 starters instead.
 function pickSeeds(srsMap) {
   const studied = [];
   const weak = new Set();
+  // Start of the current local day — words touched since are "studied today".
+  const dayStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); })();
   for (const id in (srsMap || {})) {
     const v = VOCAB_BY_ID[id];
     const e = srsMap[id];
@@ -73,10 +76,12 @@ function pickSeeds(srsMap) {
     return { suggested: all.slice(0, SUGGESTED_MAX), all, weak, isFallback: true };
   }
 
-  // Weakest words first, then freshest — each id only once.
+  // Studied-today words first (freshest retrieval, already lastSeen-desc), then
+  // weakest, then everything freshest — each id only once.
+  const today = studied.filter(s => (s.lastSeen || 0) >= dayStart);
   const suggested = [];
   const taken = new Set();
-  for (const s of [...studied.filter(s => weak.has(s.v.id)), ...studied]) {
+  for (const s of [...today, ...studied.filter(s => weak.has(s.v.id)), ...studied]) {
     if (taken.has(s.v.id)) continue;
     taken.add(s.v.id);
     suggested.push(s.v);
@@ -139,6 +144,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const [bloomKey, setBloomKey] = useState(0);     // remounts the added span to replay its animation
   const [picked, setPicked] = useState(null);      // tapped word → inline gloss (token.start as key)
   const animateRef = useRef(false);                // only the freshly-generated step blooms
+  // True while mounted. generateArc's fetch can resolve after the learner leaves
+  // Bloom; once unmounted we must not setState or fire TTS over Home/other tabs.
+  const mountedRef = useRef(true);
+  useEffect(() => () => { mountedRef.current = false; stopSpeaking(); }, []);
 
   // Generate the WHOLE arc in one call, then reveal one level per tap with no
   // further latency. The model plans simple→ornate as a deliberate progression
@@ -170,6 +179,9 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
         throw new Error(m);
       }
       const data = await resp.json();
+      // Left Bloom while the request was in flight: drop the result silently —
+      // no state writes, no TTS bleeding over the next screen.
+      if (!mountedRef.current) return;
       if (data.error) throw new Error(data.error);
       const arc = Array.isArray(data.steps) ? data.steps : [];
       if (arc.length === 0) throw new Error('The garden came back empty — try again');
@@ -181,9 +193,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       // Auto-play the seed sentence so the learner hears the target.
       speak(arc[0].hanzi);
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e.message || 'Could not reach the sentence garden');
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   };
 

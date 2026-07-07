@@ -43,19 +43,27 @@ FIELD SPEC:
 - "added": the EXACT substring of "hanzi" that is NEW versus the previous sentence — i.e. the text that grew this step. It MUST be a verbatim contiguous substring of "hanzi". For the very first step (no previous sentence), "added" equals the entire "hanzi".
 - "newWords": words used in "added" that are NOT in the learner's known list. Each {zh, py, en}. Often empty []. Max 2.`;
 
+// Learner-context block shared by the single-step and whole-arc prompt builders.
+// "Studied today" words are surfaced separately and marked as the preferred
+// material to lean on — reusing what the learner just drilled makes the bloom
+// feel tied to their session. Omitted entirely when nothing was studied today.
+function learnerContext(vocabContext) {
+  const { knownWords = [], weakWords = [], todaysWords = [], hskLevel = 1, studiedCount = 0 } = vocabContext || {};
+  const known = knownWords.slice(0, 200).join('、') || '(none yet — use only the most basic HSK 1 words)';
+  const weak = weakWords.slice(0, 30).join('、');
+  const today = (todaysWords || []).slice(0, 10).join('、');
+  return `LEARNER CONTEXT:
+- HSK level: ${hskLevel}
+- Words studied: ${studiedCount}
+- Known words (PREFER these): ${known}${weak ? `\n- Weak words (nice to reinforce): ${weak}` : ''}${today ? `\n- Studied TODAY (favour weaving these known words into the growth when they fit naturally): ${today}` : ''}`;
+}
+
 function buildExpandPrompt({ vocabContext, seed, sentence, step, maxSteps }) {
-  const { knownWords = [], weakWords = [], hskLevel = 1, studiedCount = 0 } = vocabContext || {};
   const seedLine = seed
     ? `SEED WORD (must appear in every step): ${seed.hanzi}${seed.pinyin ? ` (${seed.pinyin}` : ''}${seed.english ? ` — ${seed.english})` : seed.pinyin ? ')' : ''}`
     : 'SEED WORD: (none — pick a simple common word)';
 
-  const known = knownWords.slice(0, 200).join('、') || '(none yet — use only the most basic HSK 1 words)';
-  const weak = weakWords.slice(0, 30).join('、');
-
-  const ctx = `LEARNER CONTEXT:
-- HSK level: ${hskLevel}
-- Words studied: ${studiedCount}
-- Known words (PREFER these): ${known}${weak ? `\n- Weak words (nice to reinforce): ${weak}` : ''}`;
+  const ctx = learnerContext(vocabContext);
 
   if (!sentence || step === 0) {
     return `${ctx}
@@ -105,18 +113,11 @@ FIELD SPEC (per step):
 - "newWords": words used in this step's "added" that are NOT in the learner's known list. Each {zh, py, en}. SHOULD usually be empty []. Max 2 per step, and at most 3 across the whole arc — if you would exceed that, rewrite the step to use known words instead.`;
 
 function buildSequencePrompt({ vocabContext, seed, maxSteps }) {
-  const { knownWords = [], weakWords = [], hskLevel = 1, studiedCount = 0 } = vocabContext || {};
   const seedLine = seed
     ? `SEED WORD (must appear in every step): ${seed.hanzi}${seed.pinyin ? ` (${seed.pinyin}` : ''}${seed.english ? ` — ${seed.english})` : seed.pinyin ? ')' : ''}`
     : 'SEED WORD: (none — pick a simple common word)';
 
-  const known = knownWords.slice(0, 200).join('、') || '(none yet — use only the most basic HSK 1 words)';
-  const weak = weakWords.slice(0, 30).join('、');
-
-  const ctx = `LEARNER CONTEXT:
-- HSK level: ${hskLevel}
-- Words studied: ${studiedCount}
-- Known words (PREFER these): ${known}${weak ? `\n- Weak words (nice to reinforce): ${weak}` : ''}`;
+  const ctx = learnerContext(vocabContext);
 
   return `${ctx}
 

@@ -75,20 +75,23 @@ export const rateCard = (srsMap, card, rating, responseTimeMs, drillType) => {
     confusedWithId = card._foilVocab.id;
   }
 
-  // Apply the SRS update
-  newMap[card.id] = updateSrsSkill(newMap[card.id], skill, rating, {
-    isContext: drillType === 'context',
-    responseTimeMs: responseTimeMs || undefined,
-    confusedWithId,
-  });
+  // Apply the SRS update ONCE. updateSrsSkillWithSiblings updates the primary
+  // entry itself (see src/utils/srs.js) before fanning out to siblings — so this
+  // is the single source of the primary card's SM-2 rating. Calling updateSrsSkill
+  // separately first (as this used to) double-applied the rating to the primary.
+  // confusedWithId is deliberately NOT threaded through here: it's specific to the
+  // primary card, and these shared options also reach the siblings — recordConfusion
+  // below handles the primary's confusedWith map on its own.
+  newMap = updateSrsSkillWithSiblings(
+    newMap, card.id, skill, rating,
+    { isContext: drillType === 'context', responseTimeMs: responseTimeMs || undefined },
+    ALL_VOCAB, HANZI_TO_IDS,
+  );
 
-  // Track confusion in the word's confusedWith map
+  // Track confusion in the word's confusedWith map (primary card only)
   if (confusedWithId) {
     newMap = recordConfusion(newMap, card.id, confusedWithId, rating);
   }
-
-  // Sibling sharing: update related words (same hanzi for reading, same pinyin for listening/phonetics)
-  newMap = updateSrsSkillWithSiblings(newMap, card.id, skill, rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS);
 
   return { newSrsMap: newMap, confusedWithId };
 };

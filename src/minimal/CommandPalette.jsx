@@ -47,7 +47,10 @@ export default function CommandPalette({
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔', accent: 'var(--mn-tint)', symbol: true },
     { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },
     ...(isAdmin
-      ? [{ key: 'teacher', label: 'Teacher mode', hint: 'Manage your classes and students', icon: '师', accent: 'var(--mn-skill-writing)' }]
+      ? [
+          { key: 'admin', label: 'Admin dashboard', hint: 'Users and licenses', icon: '管', accent: 'var(--mn-skill-production)' },
+          { key: 'teacher', label: 'Teacher mode', hint: 'Manage your classes and students', icon: '师', accent: 'var(--mn-skill-writing)' },
+        ]
       : []),
   ]), [weakCount, isAdmin]);
 

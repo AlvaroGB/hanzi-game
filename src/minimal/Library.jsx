@@ -160,7 +160,7 @@ function masteryFor(card) {
 }
 
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord, onProGate, overlayOpen = false }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
@@ -254,9 +254,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // On desktop, default-select the first row so the right pane isn't empty
   const detailWord = isDesktop ? (selected || filtered[0] || null) : selected;
 
-  // Arrow-key navigation (desktop). Skips events that originate from inputs.
+  // Arrow-key navigation (desktop). Skips events that originate from inputs, and
+  // stands down entirely while a modal overlay (command palette / Settings / etc.)
+  // is open on top of the Library — otherwise arrows would drive the list hidden
+  // behind the overlay, and the palette's own ↑↓ selection would fight it.
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop || overlayOpen) return;
     const onKey = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -278,7 +281,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, filtered, detailWord]);
+  }, [isDesktop, filtered, detailWord, overlayOpen]);
 
   return (
     <div className="mn-enter">
@@ -321,19 +324,31 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           last one ("Strong") looked cut off. For a filter, seeing every option
           at once beats a hidden horizontal scroll. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, rowGap: 8, alignItems: 'center', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }}>
-        {HSK_FILTERS.map(f => (
-          <button
-            key={f.key}
-            onClick={() => setHsk(f.key)}
-            className="mn-pill mn-pressable"
-            style={hsk === f.key ? {
-              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-              color: 'var(--mn-tint)',
-            } : {}}
-          >
-            {f.label}
-          </button>
-        ))}
+        {HSK_FILTERS.map(f => {
+          // HSK 2/3 are Pro. For a free user (paywall live) the level chip is a
+          // gentle upsell: it shows a small lock and, on tap, opens the paywall
+          // instead of filtering to content they can't yet browse.
+          const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
+          const on = hsk === f.key;
+          return (
+            <button
+              key={f.key}
+              onClick={() => proLocked ? onProGate?.(f.key) : setHsk(f.key)}
+              aria-label={proLocked ? `${f.label} — unlock with Pro` : undefined}
+              className="mn-pill mn-pressable"
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                ...(on ? {
+                  background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                  color: 'var(--mn-tint)',
+                } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
+              }}
+            >
+              {f.label}
+              {proLocked && <LockGlyph />}
+            </button>
+          );
+        })}
         <span style={{ width: 1, alignSelf: 'stretch', margin: '2px 4px',
           background: 'var(--mn-divider)', flexShrink: 0 }} aria-hidden="true" />
         {STATUS_FILTERS.map(f => {
@@ -507,6 +522,20 @@ function LibSelect({ value, onChange, options, active, prefix = '' }) {
         {options.map(o => <option key={o.key} value={o.key}>{prefix}{o.label}</option>)}
       </select>
     </div>
+  );
+}
+
+// Small monochrome padlock for the Pro-locked HSK filter chips — matches the
+// stroke line-icon system (currentColor) rather than the platform 🔒 emoji, so
+// it inherits the chip's muted text colour.
+function LockGlyph({ size = 10 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+         aria-hidden="true" style={{ flexShrink: 0 }}>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
   );
 }
 

@@ -21,6 +21,21 @@ const SPEAK_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics
 const card = (entry, skill) => (entry && typeof entry[skill] === 'object' ? entry[skill] : null);
 const studied = (entry) => !!entry && entry.lastSeen > 0;
 
+const DAY_MS = 86400000;
+// Start-of-today in the caller's local time. Words touched at/after this instant
+// are "studied today" — the freshest possible retrieval targets. Kept as a helper
+// so tests can reason about the boundary without re-deriving it.
+const startOfToday = (nowMs = Date.now()) => {
+  const d = new Date(nowMs);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+// Total successful reps across every skill track — a cheap proxy for maturity.
+// A word freshly introduced today has very few reps; one merely reviewed today
+// (learned long ago) has many. Used only to *order* today's words, not gate them.
+const totalReps = (entry) =>
+  SPEAK_SKILLS.reduce((n, sk) => n + (card(entry, sk)?.repetitions || 0), 0);
+
 // Maturity per skill card, mirroring the design doc's thresholds.
 const isMature = (c) => !!c && c.lastSeen > 0 && (c.interval ?? 0) >= 7;
 const isWeak = (c) => !!c && c.lastSeen > 0 && ((c.easeFactor ?? 2.5) < 2.0 || (c.interval ?? 0) < 3);
@@ -35,6 +50,7 @@ const isProductionReady = (entry) => isMature(card(entry, 'recall')) && (card(en
  * @param {object} [opts]
  * @param {string[]} [opts.studentFacts]  durable facts about the learner
  * @param {number} [opts.maxKnown=240]    cap on knownWords list (token budget)
+ * @param {number} [opts.now]             override for "now" (ms) — tests only; defaults to Date.now()
  * @returns {object} vocabContext consumed by /api/chat.js
  */
 export function buildVocabContext(srsMap, opts = {}) {
@@ -72,6 +88,23 @@ export function buildVocabContext(srsMap, opts = {}) {
 
   const recentWords = entries.slice(0, 20).map(e => e.vocab.hanzi);
 
+  // Today's words — the strongest "the app knows my journey" signal. Words the
+  // learner studied in THIS calendar day (or, if they haven't studied yet today,
+  // nothing — the section is simply omitted downstream). Freshly-introduced words
+  // rank ahead of ones merely reviewed today (lower total reps ≈ newer), so Yun /
+  // Bloom preferentially spiral back the vocabulary that's most in need of a first
+  // retrieval. Capped for a tight token budget.
+  const dayStart = startOfToday(opts.now);
+  const todaysWords = entries
+    .filter(e => (e.entry.lastSeen || 0) >= dayStart)
+    .sort((a, b) => {
+      const ra = totalReps(a.entry), rb = totalReps(b.entry);
+      if (ra !== rb) return ra - rb;                         // newest (fewest reps) first
+      return (b.entry.lastSeen || 0) - (a.entry.lastSeen || 0); // then most recent
+    })
+    .slice(0, 10)
+    .map(e => e.vocab.hanzi);
+
   // Per-dimension mature counts — lets the model see *how* the learner knows words.
   const knownBySkill = {};
   for (const sk of SPEAK_SKILLS) knownBySkill[sk] = entries.reduce((n, e) => n + (isMature(card(e.entry, sk)) ? 1 : 0), 0);
@@ -97,6 +130,7 @@ export function buildVocabContext(srsMap, opts = {}) {
     knownWords,
     weakWords,
     recentWords,
+    todaysWords,
     knownBySkill,
     productionReady,
     recognizeNotProduce,

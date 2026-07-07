@@ -20,6 +20,19 @@ async function findUserByCustomerId(customerId) {
   return { id: doc.id, ref: doc.ref, profile: doc.data() };
 }
 
+// Stripe's Basil release (2025-03-31) — and thus our pinned 2026-02-25.clover —
+// removed `current_period_end` from the top-level Subscription and moved it onto
+// each subscription item (`items.data[].current_period_end`). Reading only the
+// old top-level field silently yields null on clover, which nulls out
+// subscriptionCurrentPeriodEnd and the cancel-at-period-end email param. Read the
+// item first, fall back to the legacy top-level field so this survives across
+// API versions. Returns epoch-ms, or null when neither shape has it.
+function getSubscriptionCurrentPeriodEndMs(subscription) {
+  const itemPeriodEnd = subscription?.items?.data?.[0]?.current_period_end;
+  const periodEndSeconds = itemPeriodEnd ?? subscription?.current_period_end ?? null;
+  return periodEndSeconds ? periodEndSeconds * 1000 : null;
+}
+
 function mapStripeStatus(status) {
   if (status === 'trialing') return ACCESS_STATUSES.TRIALING;
   if (status === 'active') return ACCESS_STATUSES.ACTIVE;
@@ -76,7 +89,7 @@ export default async function handler(req, res) {
         accessPlan: mappedPlan.accessPlan,
         accessStatus: nextStatus,
         trialEndsAt: subscription.trial_end ? subscription.trial_end * 1000 : null,
-        currentPeriodEnd: subscription.current_period_end ? subscription.current_period_end * 1000 : null,
+        currentPeriodEnd: getSubscriptionCurrentPeriodEndMs(subscription),
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       });
 
@@ -124,7 +137,7 @@ export default async function handler(req, res) {
           kind: 'subscription_canceled',
           params: {
             accessPlan: mappedPlan.accessPlan,
-            currentPeriodEnd: subscription.current_period_end ? subscription.current_period_end * 1000 : '',
+            currentPeriodEnd: getSubscriptionCurrentPeriodEndMs(subscription) || '',
           },
         }).catch((err) => {
           console.warn('subscription_canceled email failed:', err.message);

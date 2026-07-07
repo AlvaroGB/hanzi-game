@@ -510,7 +510,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
                 <div style={{ fontSize: 16, fontWeight: 500 }}>Sentence Bloom</div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
                   {grownBlooms > 0
-                    ? `🌸 ${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
+                    ? `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
                     : 'Grow one word into a sentence · speak aloud'}
                 </div>
               </div>
@@ -531,9 +531,11 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       {/* Notifications — a compact, persistent log of every unlock and milestone.
           Each entry stays put (no dismiss): tapping one jumps straight to the
           newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
-          A passive log, so it sits last — under Skills in the right rail on
-          desktop, at the bottom of the page on mobile. See notifications.js. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
+          A passive log, so it sits last — filling the right rail's leftover
+          height on desktop (mn-home-notif-section caps it at the left column's
+          bottom edge; a long log scrolls inside), at the bottom of the page on
+          mobile. See notifications.js. */}
+      <div className="mn-section mn-home-notif-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             Notifications

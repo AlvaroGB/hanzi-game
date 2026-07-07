@@ -16,7 +16,7 @@ const RADICAL_DEFS = {
   water: {
     hz: '水', form: '氵', meaning: 'water / liquid',
     mnemonic: 'Three drops on the left = anything to do with water.',
-    chars: ['海', '河', '湖', '汉', '游', '泳', '洗', '法', '没', '活', '流', '深', '温', '清', '满', '油', '汤', '泡', '洗', '浪', '浮', '沙'],
+    chars: ['海', '河', '湖', '汉', '游', '泳', '洗', '法', '没', '活', '流', '深', '温', '清', '满', '油', '汤', '泡', '浪', '浮', '沙', '演', '酒', '渴', '派'],
   },
 
   // ── Fire ────────────────────────────────────────────────────
@@ -30,56 +30,56 @@ const RADICAL_DEFS = {
   wood: {
     hz: '木', form: null, meaning: 'wood / tree',
     mnemonic: 'A tree: trunk down the middle, roots below, branches left/right.',
-    chars: ['树', '桌', '椅', '果', '条', '机', '林', '森', '来', '末', '本', '根', '村', '校'],
+    chars: ['树', '桌', '椅', '果', '条', '机', '林', '森', '来', '末', '本', '根', '村', '校', '楼', '杯', '棒', '桥', '板'],
   },
 
   // ── Person ──────────────────────────────────────────────────
   person: {
     hz: '人', form: '亻', meaning: 'person',
     mnemonic: 'A person standing — two legs. On the left side = 亻.',
-    chars: ['你', '他', '们', '什', '位', '住', '做', '休', '但', '很', '件', '候', '借'],
+    chars: ['你', '他', '们', '什', '位', '住', '做', '休', '但', '很', '件', '候', '借', '人', '会', '从', '介', '今', '以', '众'],
   },
 
   // ── Woman / female ──────────────────────────────────────────
   woman: {
     hz: '女', form: null, meaning: 'woman / female',
     mnemonic: 'A figure with arms crossed — woman.',
-    chars: ['她', '妈', '姐', '妹', '好', '姓', '奶', '婆', '妻', '嫁', '媳'],
+    chars: ['她', '妈', '姐', '妹', '好', '姓', '奶', '婆', '妻', '嫁', '媳', '要', '安'],
   },
 
   // ── Mouth ───────────────────────────────────────────────────
   mouth: {
     hz: '口', form: null, meaning: 'mouth / opening',
     mnemonic: 'A square mouth — anything relating to speaking, eating, openings.',
-    chars: ['吃', '喝', '唱', '叫', '吗', '呢', '吧', '啊', '哦', '哈', '哪', '嗯', '哥', '品', '告', '只', '回', '员'],
+    chars: ['吃', '喝', '唱', '叫', '吗', '呢', '吧', '啊', '哦', '哈', '哪', '嗯', '哥', '品', '告', '只', '回', '员', '后', '和', '号', '听', '呀', '啦', '嘴', '喊'],
   },
 
   // ── Sun / day ───────────────────────────────────────────────
   sun: {
     hz: '日', form: null, meaning: 'sun / day',
     mnemonic: 'A box with a line through it = the sun.',
-    chars: ['明', '时', '早', '晚', '晴', '昨', '春', '星', '是', '景', '暖', '最', '映'],
+    chars: ['明', '时', '早', '晚', '晴', '昨', '春', '星', '是', '景', '暖', '最', '映', '旧', '量'],
   },
 
   // ── Moon / month ────────────────────────────────────────────
   moon: {
     hz: '月', form: null, meaning: 'moon / month',
-    mnemonic: 'The moon — curved, with lines for craters.',
-    chars: ['朋', '期', '月', '明', '服', '胖', '脸', '背', '肚', '胸', '脑', '肉'],
+    mnemonic: 'The moon — curved, with lines for craters. Also the "flesh" radical on body-part characters.',
+    chars: ['朋', '期', '月', '明', '服', '胖', '脸', '背', '肚', '胸', '脑', '肉', '有', '脚', '腿', '脏'],
   },
 
   // ── Heart / emotion ─────────────────────────────────────────
   heart: {
     hz: '心', form: '忄', meaning: 'heart / feeling',
     mnemonic: 'On the left (忄) or at the bottom (心) = emotion, thinking, mind.',
-    chars: ['想', '忘', '忙', '您', '怕', '快', '情', '思', '忽', '怀', '恨', '感', '慢', '惊', '意', '急'],
+    chars: ['想', '忘', '忙', '您', '怕', '快', '情', '思', '忽', '怀', '恨', '感', '慢', '惊', '意', '急', '念', '性', '懂'],
   },
 
   // ── Hand ────────────────────────────────────────────────────
   hand: {
     hz: '手', form: '扌', meaning: 'hand / action',
     mnemonic: 'The bent finger on the left (扌) = using your hands.',
-    chars: ['打', '找', '拿', '把', '提', '接', '推', '拉', '换', '挂', '搬', '掌', '握', '扔', '救'],
+    chars: ['打', '找', '拿', '把', '提', '接', '推', '拉', '换', '挂', '搬', '掌', '握', '扔', '救', '按', '排', '拍', '指', '抓', '掉'],
   },
 
   // ── Foot / walking ──────────────────────────────────────────
@@ -93,42 +93,42 @@ const RADICAL_DEFS = {
   speech: {
     hz: '言', form: '讠', meaning: 'speech / language',
     mnemonic: 'A mouth with words coming out — on the left in simplified Chinese.',
-    chars: ['说', '话', '语', '请', '谢', '读', '谁', '该', '认', '记', '议', '诉', '词', '评', '诗'],
+    chars: ['说', '话', '语', '请', '谢', '读', '谁', '该', '认', '记', '议', '诉', '词', '评', '诗', '课', '讲', '试', '让', '谈', '调', '证', '订'],
   },
 
   // ── Earth / ground ──────────────────────────────────────────
   earth: {
     hz: '土', form: null, meaning: 'earth / ground',
     mnemonic: 'A cross on a horizontal base = earth you can stand on.',
-    chars: ['地', '坐', '场', '城', '坏', '块', '坡', '基', '堂', '填', '增'],
+    chars: ['地', '坐', '场', '城', '坏', '块', '坡', '基', '堂', '填', '增', '在', '土', '墙', '脏'],
   },
 
   // ── Metal / money ───────────────────────────────────────────
   metal: {
     hz: '金', form: '钅', meaning: 'metal / gold / money',
     mnemonic: 'In simplified, looks like 钅 on the left — anything metallic or financial.',
-    chars: ['钱', '银', '钟', '铅', '错', '镜', '铁', '钢', '锁', '键'],
+    chars: ['钱', '银', '钟', '铅', '错', '镜', '铁', '钢', '锁', '键', '灯'],
   },
 
   // ── Thread / cloth ──────────────────────────────────────────
   thread: {
     hz: '糸', form: '纟', meaning: 'thread / silk / fabric',
     mnemonic: 'Twisted threads — related to cloth, color, connection.',
-    chars: ['红', '绿', '给', '经', '级', '系', '织', '结', '练', '终', '绿', '纸', '细'],
+    chars: ['红', '绿', '给', '经', '级', '系', '织', '结', '练', '终', '纸', '细', '组', '线', '约'],
   },
 
   // ── Plant / grass ───────────────────────────────────────────
   grass: {
     hz: '草', form: '艹', meaning: 'grass / plant',
     mnemonic: 'Two sprouts on top (艹) = anything from the plant kingdom.',
-    chars: ['花', '草', '菜', '茶', '药', '落', '著', '葡', '萄', '苦', '莫', '荒'],
+    chars: ['花', '草', '菜', '茶', '药', '落', '著', '葡', '萄', '苦', '莫', '荒', '蓝', '节'],
   },
 
   // ── Rain ────────────────────────────────────────────────────
   rain: {
     hz: '雨', form: null, meaning: 'rain / weather',
     mnemonic: 'A cloud with rain drops underneath.',
-    chars: ['雪', '雨', '云', '雷', '霜', '雾', '需', '露'],
+    chars: ['雪', '雨', '云', '雷', '霜', '雾', '需', '露', '零'],
   },
 
   // ── Eye / sight ─────────────────────────────────────────────
@@ -170,7 +170,7 @@ const RADICAL_DEFS = {
   child: {
     hz: '子', form: null, meaning: 'child / offspring',
     mnemonic: 'A small person with arms stretched wide.',
-    chars: ['孩', '字', '学', '孙', '孤', '存', '孟'],
+    chars: ['孩', '字', '学', '孙', '孤', '存', '孟', '教', '子'],
   },
 
   // ── Gate / door ─────────────────────────────────────────────
@@ -234,6 +234,76 @@ const RADICAL_DEFS = {
     hz: '力', form: null, meaning: 'strength / power / effort',
     mnemonic: 'An arm flexing — strength and exertion.',
     chars: ['男', '功', '加', '努', '劳', '助', '动', '务', '力', '办'],
+  },
+
+  // ── Movement / walking (walk radical) ───────────────────────
+  movement: {
+    hz: '辶', form: null, meaning: 'movement / go / walk',
+    mnemonic: 'A road sweeping along the bottom-left — anything you travel, cross, or pass.',
+    chars: ['送', '过', '还', '这', '远', '近', '连', '边', '道', '进', '运', '逛', '迎', '通', '速', '退', '追', '遍', '选', '适'],
+  },
+
+  // ── Jade / king ─────────────────────────────────────────────
+  jade: {
+    hz: '玉', form: '王', meaning: 'jade / precious',
+    mnemonic: 'Three jade discs strung on a cord — on the left (王) it means precious, polished things.',
+    chars: ['球', '班', '玩', '现', '理', '环'],
+  },
+
+  // ── Shelter / dwelling ──────────────────────────────────────
+  shelter: {
+    hz: '广', form: null, meaning: 'building / shelter',
+    mnemonic: 'A wide roof leaning against a wall — a building open on one side.',
+    chars: ['床', '店', '座', '应', '度', '庭', '康', '广', '底'],
+  },
+
+  // ── Strike / tap (rap radical) ──────────────────────────────
+  strike: {
+    hz: '攴', form: '攵', meaning: 'strike / action / cause',
+    mnemonic: 'A hand raising a stick on the right (攵) — tapping, teaching, making something happen.',
+    chars: ['放', '教', '收', '故', '数', '敢', '散', '改'],
+  },
+
+  // ── Grain / cereal ──────────────────────────────────────────
+  grain: {
+    hz: '禾', form: null, meaning: 'grain / cereal crop',
+    mnemonic: 'A stalk of grain drooping with a heavy ripe head — crops and harvest.',
+    chars: ['和', '秋', '种', '科', '程', '积', '香'],
+  },
+
+  // ── Yawn / lack (open-mouth radical) ────────────────────────
+  yawn: {
+    hz: '欠', form: null, meaning: 'lack / open mouth / breath',
+    mnemonic: 'A person leaning back with mouth wide open on the right — yawning, singing, wanting more.',
+    chars: ['歌', '欢', '次', '吹'],
+  },
+
+  // ── Wrap / bundle ───────────────────────────────────────────
+  wrap: {
+    hz: '勹', form: null, meaning: 'wrap / enclose',
+    mnemonic: 'An arm curving over to wrap something up.',
+    chars: ['包', '句', '够'],
+  },
+
+  // ── Spear / halberd ─────────────────────────────────────────
+  spear: {
+    hz: '戈', form: null, meaning: 'spear / halberd / weapon',
+    mnemonic: 'A long-handled blade with a slash — the ancient dagger-axe.',
+    chars: ['我', '或', '成', '找', '戏'],
+  },
+
+  // ── Wind ────────────────────────────────────────────────────
+  wind: {
+    hz: '风', form: null, meaning: 'wind',
+    mnemonic: 'Picture a gust curling round something small caught inside it — wind.',
+    chars: ['风'],
+  },
+
+  // ── Lid / top (tou radical) ─────────────────────────────────
+  lid: {
+    hz: '亠', form: null, meaning: 'lid / top marker',
+    mnemonic: 'A dot with a line under it, sitting like a lid on the head of a character.',
+    chars: ['六', '市', '高', '京', '交', '立', '商', '充', '亮'],
   },
 
 };

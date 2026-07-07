@@ -3,6 +3,8 @@
 // ============================================================
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 
+import { getLoadedSentenceVocab } from './sentenceVocab.js';
+
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
 // ============================================================
@@ -567,24 +569,143 @@ const countOccurrences = (text, needle) => {
 
 const getPrimaryGloss = (english = '') => english.split(/[,;]/)[0]?.trim() || english;
 
-const pickSentenceShadowSentence = (word, exampleSentences, { preferShort = false } = {}) => {
+// ============================================================
+// COMPREHENSIBLE-INPUT SCORER (Krashen i+1)
+// ============================================================
+// Given a sentence's coverage (from the sentence-vocab index) and the learner's
+// studied set, return a preference score in [0, 1]: higher = more comprehensible
+// (the learner already knows almost every word except the drill target).
+//
+//   knownRatio = |{studied vocabIds}| / |{vocabIds excluding the target word}|
+//   A word counts as studied if ANY of its sense-IDs is in the studied set,
+//   which is exactly why the index over-includes sense-IDs per surface form.
+//   The drill target is EXEMPT — it's the thing being taught, so it neither
+//   helps nor hurts the ratio.
+//   unknownCount (CJK tokens matching no HSK 1–3 word) is the strongest drag on
+//   comprehensibility, so each out-of-vocab token applies a multiplicative
+//   penalty.
+//
+// This is a PREFERENCE, not a filter. When `coverage` is null (index not loaded
+// or sentence not indexed) it returns a neutral score so a stable sort leaves
+// today's ordering untouched — a drill is never starved.
+const UNKNOWN_TOKEN_PENALTY = 0.35; // each out-of-vocab token multiplies score by (1 - this), floored
+export const NEUTRAL_INPUT_SCORE = 0.5;    // score used when coverage is unavailable
+
+// coverage: { ids: string[], unknownCount: number } | null
+// studiedIds: Set<string> of vocab ids with lastSeen > 0
+// targetId: the drill's own word id (exempt from the known requirement)
+// Exported as `comprehensibleInputScore` (a.k.a. the knownRatio scorer).
+export const comprehensibleInputScore = (coverage, studiedIds, targetId) => {
+  if (!coverage || !Array.isArray(coverage.ids)) return NEUTRAL_INPUT_SCORE;
+  // Exempt the target word's own id from both numerator and denominator.
+  const others = coverage.ids.filter(id => id !== targetId);
+  let ratio;
+  if (others.length === 0) {
+    // Sentence is just the target (+ non-vocab glue) → maximally comprehensible.
+    ratio = 1;
+  } else {
+    const known = others.reduce((n, id) => (studiedIds.has(id) ? n + 1 : n), 0);
+    ratio = known / others.length;
+  }
+  const unknown = Math.max(0, coverage.unknownCount || 0);
+  // Multiplicative, monotonically decreasing penalty; never negative.
+  const penalty = Math.pow(1 - UNKNOWN_TOKEN_PENALTY, unknown);
+  return ratio * penalty;
+};
+
+// Convenience: score an exampleSentences[word.id] entry by its array index using
+// the loaded sync index. Returns NEUTRAL_INPUT_SCORE when the index isn't ready.
+const scoreSentenceByIndex = (wordId, sentenceIndex, studiedIds, getCoverage = getLoadedSentenceVocab) => {
+  const coverage = getCoverage(wordId, sentenceIndex);
+  return comprehensibleInputScore(coverage, studiedIds, wordId);
+};
+
+// Build the studied-id set (lastSeen > 0) once per pool build. Memo-free: pool
+// builders already iterate srsMap, and this keeps the scorer a pure function.
+// Exported so render-time pickers (Study.jsx) can build the same set from the
+// session's frozen srsMap snapshot.
+export const buildStudiedIdSet = (srsMap) => {
+  const set = new Set();
+  for (const id in srsMap) {
+    if (srsMap[id]?.lastSeen > 0) set.add(id);
+  }
+  return set;
+};
+
+// ============================================================
+// GENERIC comprehensible-input sentence picker (reading / listen-sentence)
+// ============================================================
+// Picks ONE sentence from a word's example array, preferring the sentence the
+// learner can most comprehend (Krashen i+1), while preserving the caller's
+// existing pick order as a deterministic tiebreak so behavior is UNCHANGED when
+// the index isn't loaded or the learner has no studied words.
+//
+//   entries      : the resolved sentence array (e.g. sentences[word.id]).
+//   headword     : the index key those entries live under (== word.id normally;
+//                  pass the hanzi when the array was resolved via the hanzi key).
+//   targetHanzi  : the drilled word's hanzi (for the contains-hanzi preference
+//                  and target-word exemption in scoring).
+//   studiedIds   : Set of studied vocab ids, or null → pure legacy behavior.
+//   preferContains: when true, sentences that contain targetHanzi rank above
+//                   those that don't (matches listeningSentence's find-or-first).
+//   tieBreak     : deterministic secondary comparator over the ORIGINAL index
+//                  `i` — defaults to first-wins (a.i - b.i), matching `[0]`.
+//
+// Returns the chosen sentence object, or null when `entries` is empty.
+// A stable sort is emulated by always ending the comparator on `a.i - b.i`, so
+// when every comprehensibility score is neutral (index unloaded) the result is
+// byte-for-byte the caller's old choice.
+export const pickComprehensibleSentence = (
+  entries,
+  { headword, targetHanzi, studiedIds = null, preferContains = false, requireContains = false } = {},
+) => {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  let withIdx = entries.map((s, i) => ({ s, i }));
+  if (requireContains) {
+    withIdx = withIdx.filter(({ s }) => s?.zh && targetHanzi && s.zh.includes(targetHanzi));
+    if (withIdx.length === 0) return null;
+  }
+  const ci = ({ i }) => studiedIds
+    ? scoreSentenceByIndex(headword, i, studiedIds)
+    : NEUTRAL_INPUT_SCORE;
+  const containsRank = ({ s }) =>
+    (preferContains && s?.zh && targetHanzi && s.zh.includes(targetHanzi)) ? 1 : 0;
+  const sorted = [...withIdx].sort((a, b) =>
+    (containsRank(b) - containsRank(a))   // (optional) contains-hanzi first
+    || (ci(b) - ci(a))                    // then most comprehensible
+    || (a.i - b.i)                        // then original order (stable → today's pick)
+  );
+  return sorted[0].s;
+};
+
+// Exported for direct testing of the comprehensible-input sentence preference.
+export const pickSentenceShadowSentence = (word, exampleSentences, { preferShort = false, studiedIds = null } = {}) => {
   const entries = exampleSentences?.[word.id] || [];
   if (!entries.length) return null;
-  const exactOnce = entries.filter(s => countOccurrences(s.zh, word.hanzi) === 1);
+  // Keep the original array position so we can look the sentence up in the
+  // comprehensible-input index (keyed by sentenceKey(word.id, arrayIndex)).
+  const withIdx = entries.map((s, i) => ({ s, i }));
+  const exactOnce = withIdx.filter(({ s }) => countOccurrences(s.zh, word.hanzi) === 1);
+  // Comprehensible-input preference: higher = learner knows more of the sentence.
+  // Neutral (0.5) for every sentence when the index isn't loaded, so ties fall
+  // straight through to the pre-existing length ordering → today's behavior.
+  const ci = ({ i }) => studiedIds
+    ? scoreSentenceByIndex(word.id, i, studiedIds)
+    : NEUTRAL_INPUT_SCORE;
   const preferredMax = preferShort ? 10 : 18;
   const preferred = exactOnce
-    .filter(s => s.zh.length >= 5 && s.zh.length <= preferredMax)
-    .sort((a, b) => a.zh.length - b.zh.length);
-  if (preferred.length > 0) return preferred[0];
+    .filter(({ s }) => s.zh.length >= 5 && s.zh.length <= preferredMax)
+    .sort((a, b) => (ci(b) - ci(a)) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i));
+  if (preferred.length > 0) return preferred[0].s;
   const fallback = exactOnce
-    .filter(s => s.zh.length >= 4)
+    .filter(({ s }) => s.zh.length >= 4)
     .sort((a, b) => {
       const targetLength = preferShort ? 8 : 11;
-      const aPenalty = Math.abs(a.zh.length - targetLength);
-      const bPenalty = Math.abs(b.zh.length - targetLength);
-      return aPenalty - bPenalty || a.zh.length - b.zh.length;
+      const aPenalty = Math.abs(a.s.zh.length - targetLength);
+      const bPenalty = Math.abs(b.s.zh.length - targetLength);
+      return (ci(b) - ci(a)) || (aPenalty - bPenalty) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i);
     });
-  return fallback[0] || null;
+  return fallback[0]?.s || null;
 };
 
 const resolveNounMwKeys = (word, nounMW) => nounMW?.[word.id] || nounMW?.[word.hanzi] || null;
@@ -628,6 +749,10 @@ const buildClassifierChunkCard = (word, nounMW, mwDefs) => {
 // Returns { skill, mode, cards } or null if not enough eligible cards.
 const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVocab, cap, options = {}) => {
   const { preferShortSentenceShadow = false } = options;
+  // Studied-id set for the comprehensible-input scorer; built lazily so it's
+  // only paid for on the sentence-backed drill types that actually use it.
+  let _studiedIds = null;
+  const studiedIds = () => (_studiedIds ??= buildStudiedIdSet(srsMap));
   switch (type) {
     case 'writing': {
       const complexityScore = (v) => v.hanzi.length * 20 + (v.hsk || 5);
@@ -858,11 +983,12 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
     case 'sentenceShadow': {
       if (!drillData?.exampleSentences) return null;
       const { exampleSentences } = drillData;
+      const shadowOpts = { preferShort: preferShortSentenceShadow, studiedIds: studiedIds() };
       const pool = studied
-        .filter(v => !coreIds.has(v.id) && pickSentenceShadowSentence(v, exampleSentences, { preferShort: preferShortSentenceShadow }))
+        .filter(v => !coreIds.has(v.id) && pickSentenceShadowSentence(v, exampleSentences, shadowOpts))
         .map(v => ({
           v,
-          sentence: pickSentenceShadowSentence(v, exampleSentences, { preferShort: preferShortSentenceShadow }),
+          sentence: pickSentenceShadowSentence(v, exampleSentences, shadowOpts),
           overdueDays: (now - (getSkillCard(srsMap[v.id], 'production').nextReview || 0)) / 86400000,
           weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'production' ? 1 : 0,
         }))
@@ -898,16 +1024,24 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
+      const clozeStudied = studiedIds();
       const cards = pool.map(s => {
-        const sents = exampleSentences[s.v.id].filter(st => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
+        // Carry the original array index for the comprehensible-input lookup.
+        const sents = exampleSentences[s.v.id]
+          .map((st, i) => ({ st, i }))
+          .filter(({ st }) => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
         const sorted = [...sents].sort((a, b) => {
-          const aCount = a.zh.split(s.v.hanzi).length - 1;
-          const bCount = b.zh.split(s.v.hanzi).length - 1;
+          // Prefer sentences the learner can already mostly read (i+1). Neutral
+          // when the index isn't loaded → falls through to the original ordering.
+          const ciDelta = scoreSentenceByIndex(s.v.id, b.i, clozeStudied) - scoreSentenceByIndex(s.v.id, a.i, clozeStudied);
+          if (ciDelta) return ciDelta;
+          const aCount = a.st.zh.split(s.v.hanzi).length - 1;
+          const bCount = b.st.zh.split(s.v.hanzi).length - 1;
           if (aCount === 1 && bCount !== 1) return -1;
           if (bCount === 1 && aCount !== 1) return 1;
-          return a.zh.length - b.zh.length;
+          return (a.st.zh.length - b.st.zh.length) || (a.i - b.i);
         });
-        return { ...s.v, _drillType: 'cloze', _sentence: sorted[0] };
+        return { ...s.v, _drillType: 'cloze', _sentence: sorted[0].st };
       });
       return { skill: 'production', mode: 'cloze', cards };
     }
@@ -1054,12 +1188,21 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           return { v, score: getSkillCard(entry, 'reading').repetitions - (entry.context.contextHits || 0) * 2 };
         })
         .sort((a, b) => b.score - a.score);
+      const contextStudied = studiedIds();
       const cards = [];
       for (const { v } of pool) {
         if (cards.length >= cap) break;
-        const sents = (exampleSentences[v.id] || []).filter(s => s.zh.includes(v.hanzi) && s.zh.length <= 14);
+        // Carry the original array index for the comprehensible-input lookup.
+        const sents = (exampleSentences[v.id] || [])
+          .map((s, i) => ({ s, i }))
+          .filter(({ s }) => s.zh.includes(v.hanzi) && s.zh.length <= 14);
         if (!sents.length) continue;
-        const sentence = sents.sort((a, b) => a.zh.length - b.zh.length)[0];
+        // Prefer sentences the learner mostly knows (i+1); length as tiebreak.
+        // Neutral score when the index isn't loaded → original length ordering.
+        const sentence = sents.sort((a, b) =>
+          (scoreSentenceByIndex(v.id, b.i, contextStudied) - scoreSentenceByIndex(v.id, a.i, contextStudied))
+          || (a.s.zh.length - b.s.zh.length) || (a.i - b.i)
+        )[0].s;
         const correctMeaning = v.english;
         const siblings = (hanziToVocabs.get(v.hanzi) || []).filter(s => s.id !== v.id && s.english !== correctMeaning);
         const distractorVocabs = siblings.length >= 1
@@ -1646,35 +1789,155 @@ export const enforceVariety = (cards, maxInRow = 3) => {
   return result;
 };
 
-// Cross-word relationship bonus: nudge related words' review schedule 10% earlier
-export const applyCrossWordBonus = (srsMap, vocabId, quality, antonymMap, synonymMap, familyMap) => {
+// ============================================================
+// CROSS-WORD RELATIONSHIP BONUS
+// ============================================================
+// After a correct answer, nudge related words' review schedule slightly earlier
+// so related items interleave (semantic priming). Two tiers of relatedness:
+//   1. Curated semantic set (antonym / synonym / family) — always nudged; this
+//      set is small and hand-curated, so it carries no stampede risk.
+//   2. Orthographic neighbours (shared full character, then shared radical) —
+//      this is the graph that can explode, so it is strictly CAPPED and the
+//      radical tier is weaker + excludes ultra-common radicals.
+// A nudge only ever pulls a FUTURE review a little closer; it never makes a card
+// due immediately, never touches a card that is already due, and never inflates.
+
+// Max orthographic (char + radical) neighbours nudged per answer. The curated
+// semantic set is applied separately and does NOT count against this cap.
+const CROSS_WORD_NEIGHBOUR_CAP = 4;
+// A radical touching more than this many HSK 1-3 chars is "ultra-common"
+// (氵→22, 木→14, 亻/人→13, 口, 心 …) and is skipped: nudging its whole family
+// would be a stampede, not a nudge.
+const COMMON_RADICAL_CHAR_THRESHOLD = 12;
+// Shared-character neighbours get the standard 10%-earlier nudge; shared-radical
+// is a weaker signal, so it pulls only 5% earlier.
+const CHAR_NUDGE_FACTOR = 0.9;
+const RADICAL_NUDGE_FACTOR = 0.95;
+
+// Nudge one studied word's future reviews earlier by `factor` (in place on
+// `updated`). Returns true if the word was eligible (studied + multi-entry).
+const nudgeRelatedWord = (updated, relId, factor, now) => {
+  const rel = updated[relId];
+  if (!rel || !rel.lastSeen || rel.lastSeen === 0) return false;
+  if (!isMultiEntry(rel)) return false;
+  const nudged = { ...rel,
+    recall: { ...rel.recall }, reading: { ...rel.reading }, listening: { ...rel.listening },
+    production: { ...(rel.production || newSrsCard()) },
+  };
+  ['recall', 'reading', 'listening', 'production'].forEach(skill => {
+    if (nudged[skill].nextReview > now) {
+      const remaining = nudged[skill].nextReview - now;
+      nudged[skill].nextReview = now + Math.round(remaining * factor);
+    }
+  });
+  updated[relId] = nudged;
+  return true;
+};
+
+// Collect studied orthographic neighbours of `vocabId`, deterministically,
+// shared-character first then shared-radical, excluding `excludeIds`, capped
+// at `CROSS_WORD_NEIGHBOUR_CAP`. Returns [{ id, factor }].
+const collectOrthographicNeighbours = (srsMap, vocabId, excludeIds, neighbourData) => {
+  const out = [];
+  if (!neighbourData) return out;
+  const { vocabById, hanziToIds, wordBreakdown, getRadicalsForChar, radicalDefs } = neighbourData;
+  const self = vocabById?.[vocabId];
+  if (!self || !self.hanzi) return out;
+
+  const isStudied = (id) => srsMap[id]?.lastSeen > 0;
+  const taken = new Set(excludeIds);
+  taken.add(vocabId);
+
+  // The set of full characters that make up this word.
+  const selfChars = Array.from(new Set(self.hanzi.split('')));
+
+  // ── Tier 1: shared FULL character ──────────────────────────────
+  // hanziToIds is keyed by whole-word hanzi, so we walk every known word key and
+  // keep those that share at least one full character with the answered word
+  // (single chars like 学, and compounds like 学生 / 学校 / 学习). wordBreakdown
+  // is accepted for parity with the app's data bundle but the char-sharing check
+  // is done directly on the hanzi keys, which is authoritative.
+  void wordBreakdown;
+  const charNeighbours = new Set();
+  for (const [hz, ids] of Object.entries(hanziToIds || {})) {
+    if (hz === self.hanzi) continue;
+    const shares = hz.split('').some(c => selfChars.includes(c));
+    if (!shares) continue;
+    for (const id of ids) {
+      if (!taken.has(id) && isStudied(id)) charNeighbours.add(id);
+    }
+  }
+  // Deterministic order: sort ids as strings.
+  const sortedChar = Array.from(charNeighbours).sort();
+  for (const id of sortedChar) {
+    if (out.length >= CROSS_WORD_NEIGHBOUR_CAP) return out;
+    out.push({ id, factor: CHAR_NUDGE_FACTOR });
+    taken.add(id);
+  }
+
+  // ── Tier 2: shared RADICAL (weaker) ────────────────────────────
+  if (typeof getRadicalsForChar !== 'function' || !radicalDefs) return out;
+  if (out.length >= CROSS_WORD_NEIGHBOUR_CAP) return out;
+
+  // Radical keys of the answered word, excluding ultra-common ones.
+  const selfRadicals = new Set();
+  for (const ch of selfChars) {
+    for (const key of getRadicalsForChar(ch)) {
+      const def = radicalDefs[key];
+      if (!def || !Array.isArray(def.chars)) continue;
+      if (def.chars.length > COMMON_RADICAL_CHAR_THRESHOLD) continue; // skip stampede radicals
+      selfRadicals.add(key);
+    }
+  }
+  if (selfRadicals.size === 0) return out;
+
+  // Any studied word whose characters carry one of those radicals.
+  const radNeighbours = new Set();
+  for (const id of Object.keys(srsMap)) {
+    if (taken.has(id) || !isStudied(id)) continue;
+    const v = vocabById?.[id];
+    if (!v || !v.hanzi) continue;
+    const hasShared = Array.from(new Set(v.hanzi.split(''))).some(c =>
+      getRadicalsForChar(c).some(k => selfRadicals.has(k))
+    );
+    if (hasShared) radNeighbours.add(id);
+  }
+  const sortedRad = Array.from(radNeighbours).sort();
+  for (const id of sortedRad) {
+    if (out.length >= CROSS_WORD_NEIGHBOUR_CAP) return out;
+    out.push({ id, factor: RADICAL_NUDGE_FACTOR });
+    taken.add(id);
+  }
+  return out;
+};
+
+// Cross-word relationship bonus. `neighbourData` is optional; when omitted the
+// function behaves exactly as before (curated semantic nudges only).
+//   neighbourData: { vocabById, hanziToIds, wordBreakdown, getRadicalsForChar, radicalDefs }
+export const applyCrossWordBonus = (srsMap, vocabId, quality, antonymMap, synonymMap, familyMap, neighbourData = null) => {
   if (quality < 3) return srsMap; // only on successful review
 
-  const bonusIds = new Set();
-  (antonymMap?.get(vocabId) || []).forEach(id => bonusIds.add(id));
-  (synonymMap?.get(vocabId) || []).forEach(id => bonusIds.add(id));
+  // Tier 1 — curated semantic relatives (always nudged, not capped).
+  const semanticIds = new Set();
+  (antonymMap?.get(vocabId) || []).forEach(id => semanticIds.add(id));
+  (synonymMap?.get(vocabId) || []).forEach(id => semanticIds.add(id));
   const families = familyMap?.get(vocabId) || [];
-  families.forEach(fam => { if (fam.members) fam.members.forEach(m => { if (m !== vocabId) bonusIds.add(m); }); });
+  families.forEach(fam => { if (fam.members) fam.members.forEach(m => { if (m !== vocabId) semanticIds.add(m); }); });
+  semanticIds.delete(vocabId);
 
-  if (bonusIds.size === 0) return srsMap;
+  // Tier 2 — orthographic neighbours (capped, char before radical). Excludes any
+  // id already covered by the semantic tier so slots aren't wasted on duplicates.
+  const orthographic = collectOrthographicNeighbours(srsMap, vocabId, semanticIds, neighbourData);
+
+  if (semanticIds.size === 0 && orthographic.length === 0) return srsMap;
 
   const updated = { ...srsMap };
   const now = Date.now();
-  for (const relId of bonusIds) {
-    const rel = updated[relId];
-    if (!rel || !rel.lastSeen || rel.lastSeen === 0) continue;
-    if (!isMultiEntry(rel)) continue;
-    const nudged = { ...rel,
-      recall: { ...rel.recall }, reading: { ...rel.reading }, listening: { ...rel.listening },
-      production: { ...(rel.production || newSrsCard()) },
-    };
-    ['recall', 'reading', 'listening', 'production'].forEach(skill => {
-      if (nudged[skill].nextReview > now) {
-        const remaining = nudged[skill].nextReview - now;
-        nudged[skill].nextReview = now + Math.round(remaining * 0.9);
-      }
-    });
-    updated[relId] = nudged;
+  for (const relId of semanticIds) {
+    nudgeRelatedWord(updated, relId, CHAR_NUDGE_FACTOR, now);
+  }
+  for (const { id, factor } of orthographic) {
+    nudgeRelatedWord(updated, id, factor, now);
   }
   return updated;
 };

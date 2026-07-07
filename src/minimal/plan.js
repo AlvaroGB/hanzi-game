@@ -28,6 +28,52 @@ import {
 export const PLAN_KEY = 'hanzi_plan';
 const PAYWALL_FLAG_KEY = 'hanzi_paywall';
 
+// Offline grace for an unverified paid plan. A paid subscription caches with
+// `until: null` and leans on the live entitlement listener to revoke it when the
+// sub lapses (canceled/unpaid). If the listener never confirms this session
+// (offline, errored, or unmounted), we still trust a *recently* confirmed cache
+// so a legit Pro user briefly offline isn't locked out — but past this window an
+// unconfirmed paid cache is treated as unverified and stops granting Pro, so a
+// canceled sub can't serve stale Pro forever. Online, the listener re-verifies in
+// seconds and this window never comes into play.
+const VERIFY_GRACE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+// In-memory, per-page-load: has the live entitlement listener confirmed the
+// signed-in user's Firestore profile yet this session? Reset on every reload.
+let sessionVerified = false;
+
+// Called by the entitlement listener (checkout.js) after it mirrors a fresh
+// live profile into the cache. Marks this session verified and stamps the cached
+// paid plan with the confirmation time so the offline grace above can trust it on
+// a later, listener-less launch.
+export function markEntitlementVerified() {
+  sessionVerified = true;
+  try {
+    const raw = localStorage.getItem(PLAN_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p && p.pro) {
+      p.verifiedAt = Date.now();
+      localStorage.setItem(PLAN_KEY, JSON.stringify(p));
+    }
+  } catch {}
+}
+
+// Test/analytics seam: has the live profile been confirmed this session?
+export function isEntitlementVerified() {
+  return sessionVerified;
+}
+
+// Reset the session-verified flag. Exists for tests; also safe to call on
+// sign-out so a new identity re-verifies from scratch.
+export function resetEntitlementVerification() {
+  sessionVerified = false;
+}
+
+function verifiedRecently(verifiedAt) {
+  return typeof verifiedAt === 'number' && (Date.now() - verifiedAt) < VERIFY_GRACE_MS;
+}
+
 // Features reserved for Pro. Everything not listed here is always free.
 export const PRO_FEATURES = new Set(['teahouse', 'bloom', 'hsk2', 'hsk3']);
 
@@ -47,6 +93,12 @@ export const PRO_PRICES = {
 
 export const TRIAL_DAYS = 7;
 
+// Prototype checkout. Instead of automated Stripe billing, Pro is sold as a
+// monthly membership on Ko-fi and unlocked by hand: a subscriber is granted
+// access by email through the admin console (api/admin/access.js) within ~24h.
+// KOFI_URL is where the paywall sends a signed-in user once their trial is spent.
+export const KOFI_URL = 'https://ko-fi.com/alvarogarcia3724';
+
 export function paywallEnabled() {
   try {
     if (import.meta.env && import.meta.env.VITE_PAYWALL === '1') return true;
@@ -60,7 +112,19 @@ export function getPlan() {
     if (!raw) return { pro: false };
     const p = JSON.parse(raw);
     if (!p || !p.pro) return { pro: false };
+    // Trial (or any plan carrying a TTL) self-expires by the clock.
     if (p.until && Date.now() > p.until) return { pro: false, expired: true };
+    // Defensive re-verify for paid plans. A paid subscription caches with
+    // `until: null` and relies on the live listener to revoke it when the sub
+    // lapses; a canceled sub caches `{ pro:true, until:null }` and — if the
+    // listener never confirms this session — would otherwise serve Pro forever.
+    // So a paid, non-trial plan is trusted only while the listener has confirmed
+    // the live profile this session OR the last confirmation is within the
+    // offline grace window. Either way the listener re-verifies (and re-grants)
+    // the instant it connects, so a genuinely-offline Pro user isn't locked out.
+    if (!p.until && !p.trialing && !sessionVerified && !verifiedRecently(p.verifiedAt)) {
+      return { pro: false, unverified: true };
+    }
     return p;
   } catch { return { pro: false }; }
 }
@@ -90,7 +154,11 @@ export function planFromProfile(profile) {
     status: norm.accessStatus,
     plan: norm.accessPlan,
     cancelAtPeriodEnd: Boolean(norm.subscriptionCancelAtPeriodEnd),
-    until: trialing ? (norm.trialEndsAt || null) : null,
+    // A trial expires by its trialEndsAt clock; a time-boxed admin gift/license
+    // expires by its accessExpiresAt clock (so it self-revokes in the cache even
+    // offline, like a trial). A forever gift and a paid sub both leave until:null
+    // and lean on the live entitlement listener for downgrades.
+    until: trialing ? (norm.trialEndsAt || null) : (norm.accessExpiresAt || null),
   };
 }
 
