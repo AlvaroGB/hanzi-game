@@ -376,9 +376,18 @@ export const onDailyUsage = (uid, callback) => {
     return () => {};
   }
   const ref = doc(dbInstance, 'dailyUsage', getDailyUsageDocId(uid));
-  return onSnapshot(ref, (snap) => {
-    callback(snap.exists() ? (snap.data().smartTrainingSessionsStarted || 0) : 0);
-  });
+  return onSnapshot(
+    ref,
+    (snap) => {
+      callback(snap.exists() ? (snap.data().smartTrainingSessionsStarted || 0) : 0);
+    },
+    (err) => {
+      // Don't fail silently: surface the error and degrade to the safe default
+      // (0 sessions used) so the UI doesn't hang on stale state.
+      console.warn('onDailyUsage snapshot error', err);
+      callback(0);
+    },
+  );
 };
 
 export const recordSmartTrainingSession = (uid) =>

@@ -44,8 +44,20 @@ service cloud.firestore {
     match /saves/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+    // Per-user, per-day free-tier usage counter. The docId encodes ownership as
+    // `<uid>_<YYYYMMDD>` (see getDailyUsageDocId in src/utils/access.js), and
+    // Firebase Auth uids are alphanumeric — they never contain '_' — so the
+    // segment before the first '_' is exactly the owner uid. We gate on the
+    // docId (not just the payload) because request.resource is null on reads and
+    // a payload-only uid check lets any signed-in user forge a doc under another
+    // user's id. Writes additionally pin the stored uid field so it can't be
+    // spoofed either.
     match /dailyUsage/{docId} {
-      allow read, write: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow read: if request.auth != null
+                  && docId.split('_')[0] == request.auth.uid;
+      allow write: if request.auth != null
+                   && docId.split('_')[0] == request.auth.uid
+                   && request.resource.data.uid == request.auth.uid;
     }
     match /feedback/{docId} {
       allow create: if request.auth != null;
