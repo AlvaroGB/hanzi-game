@@ -37,9 +37,20 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
   const recRef = useRef(null);
   const autoGradedRef = useRef(false);
   const fakeTimerRef = useRef(null);
+  const autoGradeTimerRef = useRef(null);
 
-  // If the parent reveals (= user pressed Show answer), don't run recognition any more
-  useEffect(() => { if (revealed) stopRecognition(); }, [revealed]);
+  // If the parent reveals (= user pressed Show answer), stop recognition AND cancel any
+  // pending auto-grade. Revealing means the learner is about to self-rate (or already is);
+  // letting the 800 ms auto-grade timer fire too would grade the same card twice — SM-2
+  // advances two reps and the parent's setIdx skips the next card. Cancel it here so a
+  // manual grade always wins the race.
+  useEffect(() => {
+    if (revealed) {
+      stopRecognition();
+      clearTimeout(autoGradeTimerRef.current);
+      autoGradeTimerRef.current = null;
+    }
+  }, [revealed]);
 
   function stopRecognition() {
     try { recRef.current?.stop(); } catch {}
@@ -72,8 +83,10 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
         setStatus('heard');
         if (ok && !autoGradedRef.current) {
           autoGradedRef.current = true;
-          // Brief celebratory pause, then auto-grade good
-          setTimeout(() => onAutoGrade?.('good'), 800);
+          // Brief celebratory pause, then auto-grade good. Store the id so reveal /
+          // unmount can cancel it — otherwise a manual grade landing inside the 800 ms
+          // window lets this fire too and the card gets graded twice.
+          autoGradeTimerRef.current = setTimeout(() => onAutoGrade?.('good'), 800);
         }
       };
       rec.onerror = () => { setStatus('error'); };
@@ -91,7 +104,11 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
     }
   }
 
-  useEffect(() => () => { stopRecognition(); clearTimeout(fakeTimerRef.current); }, []);
+  useEffect(() => () => {
+    stopRecognition();
+    clearTimeout(fakeTimerRef.current);
+    clearTimeout(autoGradeTimerRef.current);
+  }, []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
