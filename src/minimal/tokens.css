@@ -1221,7 +1221,11 @@
 .mn-practice-hero {
   width: 100%;
   display: flex;
-  align-items: center;
+  /* Top-align the icon + due chip with the title row rather than the vertical
+     centre of the whole card: when the description wraps to 3 lines on a narrow
+     phone the card grows tall, and centring floated the 44px icon ~36px below
+     the "Smart Mix" title it belongs beside. Top alignment reads as one row. */
+  align-items: flex-start;
   gap: var(--mn-sp-4);
   padding: var(--mn-card-pad);
   text-align: left;

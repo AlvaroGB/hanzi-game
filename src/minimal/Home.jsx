@@ -552,7 +552,17 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           {unreadCount > 0 && onMarkAllRead && (
             <button
               onClick={onMarkAllRead}
-              style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)', background: 'transparent' }}
+              className="mn-pressable"
+              // nowrap + no-shrink so the label never collapses into a stacked
+              // "Mark / all / read" column when the header's left side (title +
+              // count badge + help) is wide; the -margin/padding keeps the
+              // visual position while lifting the tap target off the 12px text.
+              style={{
+                flexShrink: 0, whiteSpace: 'nowrap',
+                fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)',
+                background: 'transparent',
+                margin: '-8px -6px', padding: '8px 6px', borderRadius: 8,
+              }}
             >Mark all read</button>
           )}
         </div>
