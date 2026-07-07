@@ -601,6 +601,7 @@ export default function MinimalApp() {
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   const goBloom = (seed = null) => {
+    if (!user) { setPaywallFor('bloom'); return; }
     if (!proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
@@ -672,7 +673,7 @@ export default function MinimalApp() {
   if (studying) {
     body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
   } else if (blooming) {
-    body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} />;
+    body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (tab === 'home') {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}

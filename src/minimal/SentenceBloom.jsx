@@ -106,7 +106,7 @@ function glossDict() {
   return m;
 }
 
-export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed = null }) {
+export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed = null, user = null, onUpgrade }) {
   const srsMap = snapshot?.srsMap || {};
   const seeds = useMemo(() => pickSeeds(srsMap), [srsMap]);
   // The set of hanzi the learner has actually studied — used to tint words they
@@ -154,6 +154,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   // instead of six independent guesses, and the single wait reuses the
   // "Planting a sentence…" screen the learner already sees.
   const generateArc = async (chosenSeed) => {
+    // Signed-out learners can't hit the Pro-gated /api/expand endpoint (it 401s
+    // server-side). Route them to the paywall/sign-in flow up front rather than
+    // firing a doomed request and surfacing a raw error bubble.
+    if (!user) { onUpgrade?.(); return; }
     setLoading(true);
     setError(null);
     setSteps([]);
@@ -174,6 +178,16 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
         }),
       });
       if (!resp.ok) {
+        // 401 (not signed in) / 402 (signed in, not entitled) are the Pro gate.
+        // Don't surface the raw server string — show an on-brand nudge and open
+        // the paywall, which offers sign-in + the free trial.
+        if (resp.status === 401 || resp.status === 402) {
+          if (mountedRef.current) {
+            setError('Sentence Bloom is a Pro feature — sign in and start your free trial to grow sentences.');
+          }
+          onUpgrade?.();
+          return;
+        }
         let m = `API ${resp.status}`;
         try { const j = await resp.json(); if (j.error) m = j.error; } catch {}
         throw new Error(m);

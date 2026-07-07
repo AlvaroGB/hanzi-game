@@ -54,7 +54,7 @@ async function render() {
   // The deep-link effect calls generateArc, which awaits authHeaders() before
   // fetch — so flush microtasks inside act to let the fetch actually kick off.
   await act(async () => {
-    root.render(<SentenceBloom snapshot={{ srsMap: {} }} onExit={() => {}} initialSeed={SEED} />);
+    root.render(<SentenceBloom snapshot={{ srsMap: {} }} onExit={() => {}} initialSeed={SEED} user={{ uid: 'test' }} onUpgrade={() => {}} />);
     await Promise.resolve();
   });
 }
