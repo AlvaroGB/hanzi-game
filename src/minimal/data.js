@@ -613,3 +613,22 @@ export function forgottenIds(srsMap) {
   }
   return out;
 }
+
+// Forgotten words restricted to a set of HSK levels — the refresh session's
+// ACTUAL pool membership (pickPool intersects forgotten with allowedHskLevels).
+// Home's "to refresh" CTA count must use this with the learner's allowed
+// (paywall-aware) levels: forgottenCount alone is scoped to all of HSK 1–3, so a
+// forgotten word in a level the learner can't currently study (unselected, or
+// paywall-locked) would inflate the count yet never enter the session — the
+// "N words to refresh" → "nothing to refresh" mismatch.
+export function forgottenIdsInLevels(srsMap, levels) {
+  if (!srsMap) return [];
+  const allowed = new Set(levels || []);
+  const out = [];
+  for (const id of Object.keys(srsMap)) {
+    if (!isWordForgotten(srsMap[id])) continue;
+    const v = VOCAB_BY_ID[id];
+    if (v && allowed.has(v.hsk)) out.push(id);
+  }
+  return out;
+}

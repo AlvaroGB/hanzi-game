@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { dueCount } from './data.js';
+import { dueCount, forgottenIdsInLevels } from './data.js';
+import { allowedHskLevels } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
@@ -177,7 +178,12 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
   // lapsed word stays counted here and just surfaces as "to refresh" below.
   const studiedEverCount = snapshot.studiedEverCount ?? studiedCount;
-  const forgottenCount = snapshot.forgottenCount ?? 0;
+  // Count only forgotten words the learner can actually refresh right now
+  // (their allowed, paywall-aware HSK levels) so this CTA's number matches the
+  // session it opens — pickPool intersects the refresh pool with the same
+  // allowed levels. snapshot.forgottenCount spans all of HSK 1–3 and would
+  // otherwise promise words the session can't include ("nothing to refresh").
+  const forgottenCount = forgottenIdsInLevels(srsMap, allowedHskLevels(snapshot.hsk)).length;
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
