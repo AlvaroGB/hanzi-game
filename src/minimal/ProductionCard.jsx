@@ -180,14 +180,14 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <button
-            onClick={() => speak(word.hanzi)}
+            onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
             className="mn-hanzi"
             style={{ fontSize: 56, fontWeight: 300, lineHeight: 1, background: 'transparent' }}
           >
             {word.hanzi}
           </button>
           <button
-            onClick={() => speak(word.hanzi)}
+            onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
               color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500 }}
             className="mn-mono"

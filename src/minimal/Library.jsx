@@ -604,7 +604,7 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
     <>
       <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
         <button
-          onClick={() => speak(word.hanzi)}
+          onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
           aria-label={`Play ${word.hanzi}`}
           className="mn-hanzi"
           style={{ fontSize: 80, lineHeight: 1, fontWeight: 300, background: 'transparent' }}
@@ -612,7 +612,7 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
           {word.hanzi}
         </button>
         <button
-          onClick={() => speak(word.hanzi)}
+          onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
           className="mn-mono"
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,

@@ -650,7 +650,7 @@ function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22 }) {
 function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
   return (
     <button
-      onClick={onPlay || (() => speak(hanzi))}
+      onClick={onPlay || (() => speak(hanzi, { pinyin }))}
       aria-label={`Play pronunciation of ${hanzi}`}
       className="mn-mono"
       style={{ background: 'transparent', color: 'var(--mn-text-2)', fontSize, fontWeight: 500 }}
@@ -699,7 +699,7 @@ function Reveal({ word, sample, listening = false, hideSample = false }) {
       {listening && (
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
           hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
           glyphSize={20}
         />
@@ -726,7 +726,7 @@ function RecallCard({ word, revealed }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
@@ -911,7 +911,7 @@ function IntroCard({ word, revealed, prior, srsMap }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
@@ -953,7 +953,7 @@ function RecallProduceCard({ word, revealed }) {
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <HanziHero
             hanzi={word.hanzi}
-            onPlay={() => speak(word.hanzi)}
+            onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
             className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
           />
           <WordMeta word={word} />
@@ -1059,7 +1059,7 @@ function ClozeCard({ word, revealed }) {
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <button onClick={() => speak(word.hanzi)} className="mn-mono"
+          <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-mono"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
             <SpeakerGlyph />{word.pinyin}
           </button>
@@ -1077,7 +1077,7 @@ function ListeningCard({ word, revealed }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi, { pinyin: word.pinyin }), 220);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -1087,7 +1087,7 @@ function ListeningCard({ word, revealed }) {
       <DrillHeading label="Listening" color="var(--mn-skill-listening)"
         note="Listen, then choose what it means" />
       <button
-        onClick={() => speak(word.hanzi)}
+        onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
         aria-label="Play audio"
         style={{
           width: 132, height: 132, borderRadius: '50%',
@@ -1105,7 +1105,7 @@ function ListeningCard({ word, revealed }) {
       {!revealed ? (
         <>
           <button
-            onClick={() => speak(word.hanzi, { rate: 0.6 })}
+            onClick={() => speak(word.hanzi, { rate: 0.6, pinyin: word.pinyin })}
             className="mn-pill"
             style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                      color: 'var(--mn-skill-listening)' }}
@@ -1237,7 +1237,7 @@ function ListenChoiceCard({ word, onDone }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi, { pinyin: word.pinyin }), 220);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -1251,7 +1251,7 @@ function ListenChoiceCard({ word, onDone }) {
       <DrillHeading label="Which word" color="var(--mn-skill-listening)"
         note="Listen, then pick the word you heard" />
       <button
-        onClick={() => speak(word.hanzi)}
+        onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
         aria-label="Play audio"
         style={{
           width: 108, height: 108, borderRadius: '50%',
@@ -1267,7 +1267,7 @@ function ListenChoiceCard({ word, onDone }) {
         <SpeakerGlyph size={44} />
       </button>
       <button
-        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        onClick={() => speak(word.hanzi, { rate: 0.6, pinyin: word.pinyin })}
         className="mn-pill"
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
@@ -1365,7 +1365,7 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
       {!revealed ? null : (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
           <button
-            onClick={() => speak(word.hanzi)}
+            onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
               color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
             className="mn-mono"
@@ -1560,7 +1560,7 @@ function PhoneticsCard({ word, onDone }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi, { pinyin: word.pinyin }), 220);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -1574,7 +1574,7 @@ function PhoneticsCard({ word, onDone }) {
       <DrillHeading label="Phonetics" color="var(--mn-skill-phonetics)"
         note="Listen, then pick the tones you hear" />
       <button
-        onClick={() => speak(word.hanzi)}
+        onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
         aria-label="Play audio"
         style={{
           width: 108, height: 108, borderRadius: '50%',
@@ -1675,7 +1675,7 @@ function AntonymCard({ word, onDone }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
           hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
           glyphSize={18}
         />
@@ -1791,7 +1791,7 @@ function SynonymCard({ word, onDone }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={() => speak(word.hanzi, { pinyin: word.pinyin })}
           hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
           glyphSize={18}
         />
@@ -2004,7 +2004,7 @@ function MeasureWordCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Measure word" color="var(--mn-skill-recall)"
         note="Which measure word does this noun take?" />
-      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+      <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-hanzi"
               style={{ fontSize: 56, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {word.hanzi}
       </button>
@@ -2261,7 +2261,7 @@ function GrammarCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
       <DrillHeading label="Grammar" color="var(--mn-skill-reading)"
         note="Recall how this word works in a sentence" />
-      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+      <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-hanzi"
         style={{ fontSize: 76, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {word.hanzi}
       </button>
@@ -2489,7 +2489,7 @@ function LookAlikesCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Look-alikes" color="var(--mn-skill-reading)"
         note={`Which character means “${built.meaning}”?`} />
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+      <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
         <SpeakerGlyph /> {word.pinyin}
       </button>
@@ -2581,7 +2581,7 @@ function PickCharacterCard({ word, onDone }) {
       <DrillHeading label="Pick character" color="var(--mn-skill-writing)"
         note="Choose the character for this word" />
       <div className="mn-title-2">{word.english}</div>
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+      <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
         <SpeakerGlyph /> {word.pinyin}
       </button>
@@ -2669,7 +2669,7 @@ function ComponentBuildCard({ word, onDone }) {
       <DrillHeading label="Build the word" color="var(--mn-skill-writing)"
         note="Tap the characters in order to build the word" />
       <div className="mn-title-2">{word.english}</div>
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+      <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
         <SpeakerGlyph /> {word.pinyin}
       </button>
@@ -2747,7 +2747,7 @@ function DictationCard({ word, onDone }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi, { pinyin: word.pinyin }), 220);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -2782,7 +2782,7 @@ function DictationCard({ word, onDone }) {
       <DrillHeading label="Dictation" color="var(--mn-skill-listening)"
         note="Listen, then spell the word with the tiles" />
       <button
-        onClick={() => speak(word.hanzi)}
+        onClick={() => speak(word.hanzi, { pinyin: word.pinyin })}
         aria-label="Play audio"
         style={{
           width: 96, height: 96, borderRadius: '50%',
@@ -2798,7 +2798,7 @@ function DictationCard({ word, onDone }) {
         <SpeakerGlyph size={40} />
       </button>
       <button
-        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        onClick={() => speak(word.hanzi, { rate: 0.6, pinyin: word.pinyin })}
         className="mn-pill"
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
@@ -2853,7 +2853,7 @@ function DictationCard({ word, onDone }) {
 
       {result != null && (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <button onClick={() => speak(word.hanzi)} className="mn-mono"
+          <button onClick={() => speak(word.hanzi, { pinyin: word.pinyin })} className="mn-mono"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
             <SpeakerGlyph /> {word.hanzi} · {word.pinyin}
           </button>
@@ -2899,7 +2899,7 @@ function AdminAudioFlag({ user, word, sample }) {
 
   const rows = [
     { kind: 'word', text: word.hanzi, pinyin: word.pinyin, label: word.hanzi,
-      play: () => speak(word.hanzi),
+      play: () => speak(word.hanzi, { pinyin: word.pinyin }),
       entry: { kind: 'word', text: word.hanzi, pinyin: word.pinyin, wordId: word.id, hanzi: word.hanzi, english: word.english } },
     ...(sample?.zh ? [{ kind: 'sentence', text: sample.zh, pinyin: sample.py, label: sample.zh,
       play: () => speakSentence(sample.zh),
@@ -3075,13 +3075,13 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         if (replayRef.current?.replay) replayRef.current.replay();
-        else speak(card.word.hanzi);
+        else speak(card.word.hanzi, { pinyin: card.word.pinyin });
         return;
       }
       if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
         if (replayRef.current?.slow) replayRef.current.slow();
-        else speak(card.word.hanzi, { rate: 0.6 });
+        else speak(card.word.hanzi, { rate: 0.6, pinyin: card.word.pinyin });
         return;
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.

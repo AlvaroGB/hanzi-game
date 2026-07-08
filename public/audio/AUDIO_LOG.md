@@ -29,6 +29,16 @@ XAI_API_KEY=xxx npm run audio:bake-words               # bake missing words + co
 
 Multi-pronunciation collisions (`着_touch` → zháo, `重_again` → chóng, `少_young` → shào, `地_de` → de, `干_dry` → gān, …) are synthesized from their **pinyin**, not the hanzi, so Grok produces the correct non-default reading. That mapping lives in `scripts/reading-overrides.mjs` and is shared by both the ElevenLabs and Grok bakers. Each entry is voiced with the native zh-CN trio via the same per-text hash the client uses, and the request shape matches `api/_ai/tts.js`. As of this pipeline addition the word/reading bank was fully caught up (0 missing) — the baker fills the gap as content-curator adds vocabulary.
 
+## Runtime word fallback: unbaked words play via Grok (not the browser voice)
+
+`speak()` in `src/minimal/audio.js` resolves word audio in three tiers:
+
+1. **Stored MP3** from `manifest.words` (instant, free) — all currently-shipping words.
+2. **On-demand Grok TTS** (`/api/tts`, session-cached) — for any word NOT in the manifest. This means a newly-added vocabulary word plays in the Grok voice immediately, without waiting for a pre-bake.
+3. **Browser Web Speech** — last resort only, if the Grok endpoint fails (no key / billing / offline).
+
+Callers that render a specific meaning pass its pinyin (`speak(hanzi, { pinyin })`) so multi-reading words hit Grok with the correct syllable (`着_touch` → "zháo", not the default "zhe"); the pinyin is used as the spoken text on the on-demand path. **Cost note:** tier 2 is a billed on-demand Grok call per unbaked word (subject to `AI_DAILY_TTS_CAP`), amortized by the per-session `ttsCache`. Pre-baking with `audio:bake-words` moves a word to tier 1 and removes its per-play cost.
+
 ## How to Repair Missing or Broken Audio
 
 When the audit reports missing or broken recordings, run:
