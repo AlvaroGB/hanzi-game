@@ -15,7 +15,8 @@
 
 import { authHeaders, onUserProfile } from '../firebase';
 import { ACCESS_PLANS } from '../utils/access.js';
-import { setLocalPlan, planFromProfile, markEntitlementVerified } from './plan.js';
+import { setLocalPlan, resolvePlan, markEntitlementVerified } from './plan.js';
+import { isAdmin } from './admin.js';
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -73,14 +74,18 @@ export async function openCustomerPortal() {
 // cached plan. Returns an unsubscribe fn. `onChange` fires after each refresh so
 // the caller can re-render. Picking up a post-checkout upgrade is automatic: the
 // webhook writes the profile, the listener fires, the cache updates.
-export function subscribeEntitlement(uid, onChange) {
+export function subscribeEntitlement(uid, onChange, user = null) {
   if (!uid) {
     setLocalPlan({ pro: false });
     onChange?.({ pro: false });
     return () => {};
   }
+  // The owner account is always Pro client-side (see resolvePlan / ownerPlan),
+  // regardless of what its billing profile says — so the operator can't be locked
+  // out of their own Pro features.
+  const admin = isAdmin(user);
   return onUserProfile(uid, (profile) => {
-    const plan = planFromProfile(profile);
+    const plan = resolvePlan(profile, { isAdmin: admin });
     setLocalPlan(plan);
     // The live profile just confirmed the entitlement — mark the session
     // verified and stamp the cache so getPlan() trusts a paid plan without

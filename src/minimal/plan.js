@@ -162,6 +162,30 @@ export function planFromProfile(profile) {
   };
 }
 
+// The owner/admin account is always fully Pro on the client — mirrors the
+// server-side isAdminEmail bypass in api/_ai/entitlement.js so the operator is
+// never blocked by their own paywall on ANY surface (Bloom, Tea House, HSK 2–3,
+// locked Tales, the Settings badge). A "forever" plan: no trial clock, no TTL.
+export function ownerPlan() {
+  return {
+    pro: true,
+    trialing: false,
+    trialDaysLeft: 0,
+    status: 'active',
+    plan: 'pro_individual',
+    cancelAtPeriodEnd: false,
+    until: null,
+    owner: true,
+  };
+}
+
+// Resolve the cached plan for a signed-in user: the owner is unconditionally Pro;
+// everyone else derives from their Firestore access profile. Single seam so the
+// admin unlock lives in one place (checkout.js calls this from the live listener).
+export function resolvePlan(profile, { isAdmin = false } = {}) {
+  return isAdmin ? ownerPlan() : planFromProfile(profile);
+}
+
 // True while the user is on the free 7-day trial (not a paid subscriber).
 export function isTrialing() {
   const p = getPlan();

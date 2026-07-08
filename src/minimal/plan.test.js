@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   getPlan, isPro, isTrialing, setLocalPlan, planFromProfile,
+  ownerPlan, resolvePlan,
   markEntitlementVerified, resetEntitlementVerification, PLAN_KEY,
 } from './plan.js';
 import { buildInitialAccessProfile } from '../utils/access.js';
@@ -86,6 +87,35 @@ describe('planFromProfile', () => {
     const plan = planFromProfile(gift);
     expect(plan.pro).toBe(true);
     expect(plan.until).toBe(null);
+  });
+});
+
+describe('owner / admin plan (resolvePlan + ownerPlan)', () => {
+  it('ownerPlan is a forever Pro plan (no trial, no TTL) that getPlan trusts', () => {
+    const plan = ownerPlan();
+    expect(plan.pro).toBe(true);
+    expect(plan.trialing).toBe(false);
+    expect(plan.until).toBe(null);
+    // Cache it the way the listener does, then confirm isPro() reads true. A
+    // no-TTL paid plan needs the session marked verified or getPlan treats it as
+    // unverified — the listener calls markEntitlementVerified() right after.
+    setLocalPlan(plan);
+    markEntitlementVerified();
+    expect(isPro()).toBe(true);
+  });
+
+  it('resolvePlan forces Pro for the admin EVEN with a canceled billing profile', () => {
+    // The exact prod bug: owner whose Firestore doc is not paid was locked out.
+    expect(planFromProfile(canceledProfile).pro).toBe(false);
+    const plan = resolvePlan(canceledProfile, { isAdmin: true });
+    expect(plan.pro).toBe(true);
+    expect(plan.owner).toBe(true);
+  });
+
+  it('resolvePlan defers to the profile for a non-admin (no free Pro)', () => {
+    expect(resolvePlan(canceledProfile, { isAdmin: false }).pro).toBe(false);
+    expect(resolvePlan(paidProfile, { isAdmin: false }).pro).toBe(true);
+    expect(resolvePlan(canceledProfile).pro).toBe(false); // default isAdmin:false
   });
 });
 

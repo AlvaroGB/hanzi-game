@@ -389,12 +389,13 @@ export default function MinimalApp() {
       // this never rejects; if the profile already exists it's a cheap no-op.
       await bootstrapAccount();
       if (cancelled) return;
+      // Pass `user` so the owner account is forced Pro (isAdmin) inside the listener.
       unsub = subscribeEntitlement(user.uid, (plan) => {
         setEntitlementReady(true); // first live profile settled → gates may evaluate
         refresh();
         // Becoming Pro (trial started or subscription active) clears any open gate.
         if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
-      });
+      }, user);
     })();
     return () => { cancelled = true; unsub(); };
   }, [user]);
@@ -716,7 +717,9 @@ export default function MinimalApp() {
   };
   const goBloom = (seed = null) => {
     if (!user) { setPaywallFor('bloom'); return; }
-    if (!proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
+    // Owner always has access (like teahouse) — belt-and-suspenders over the
+    // forced-Pro plan cache so a listener timing edge can't wall the operator off.
+    if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
