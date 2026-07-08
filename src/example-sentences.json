@@ -31185,11 +31185,11 @@
   ],
   "过_pass": [
     {
-      "zh": "时间过得很快。",
-      "py": "Shíjiān guò de hěn kuài.",
-      "en": "Time passes very quickly.",
+      "zh": "过马路要小心。",
+      "py": "Guò mǎlù yào xiǎoxīn.",
+      "en": "Be careful when you cross the street.",
       "usage": "vt",
-      "spanish": "El tiempo pasa muy rápido."
+      "spanish": "Ten cuidado al cruzar la calle."
     },
     {
       "zh": "我们过了那座桥就到了。",
@@ -32653,11 +32653,11 @@
   ],
   "答应_respond": [
     {
-      "zh": "他答应了我的请求。",
-      "py": "Tā dāying le wǒ de qǐngqiú.",
-      "en": "He agreed to my request.",
-      "usage": "vt",
-      "spanish": "Estuvo de acuerdo con mi solicitud."
+      "zh": "我一叫，他就答应了。",
+      "py": "Wǒ yí jiào, tā jiù dāying le.",
+      "en": "As soon as I called, he answered.",
+      "usage": "vi",
+      "spanish": "En cuanto lo llamé, respondió."
     },
     {
       "zh": "妈妈答应明天带我去买东西。",
@@ -33689,10 +33689,10 @@
   ],
   "配_deserve": [
     {
-      "zh": "你应该得到这样的结果。",
-      "py": "Nǐ yīnggāi dédào zhèyàng de jiéguǒ.",
-      "en": "You deserve a result like this.",
-      "spanish": "Mereces un resultado así."
+      "zh": "他配得上这个奖。",
+      "py": "Tā pèi de shàng zhège jiǎng.",
+      "en": "He deserves this award.",
+      "spanish": "Merece este premio."
     },
     {
       "zh": "他觉得自己不配有这么好的工作。",
@@ -34434,11 +34434,11 @@
       "spanish": "Las dos empresas están negociando una asociación."
     },
     {
-      "zh": "他们谈了三天价格，终于同意了。",
-      "py": "Tāmen tán le sān tiān jiàgé, zhōngyú tóngyì le.",
-      "en": "They negotiated the price for three days and finally agreed.",
+      "zh": "他们谈判了三天，终于同意了。",
+      "py": "Tāmen tánpàn le sān tiān, zhōngyú tóngyì le.",
+      "en": "They negotiated for three days and finally agreed.",
       "usage": "vt",
-      "spanish": "Estuvieron tres días negociando el precio y finalmente se pusieron de acuerdo."
+      "spanish": "Negociaron durante tres días y finalmente se pusieron de acuerdo."
     },
     {
       "zh": "双方正在谈判。",
@@ -36041,11 +36041,11 @@
       "spanish": "Este método se puede aplicar en muchas áreas."
     },
     {
-      "zh": "这种新技术已经用得很多了。",
-      "py": "Zhè zhǒng xīn jìshù yǐjīng yòng de hěn duō le.",
-      "en": "This new technology is already widely used.",
+      "zh": "这种新技术已经应用得很多了。",
+      "py": "Zhè zhǒng xīn jìshù yǐjīng yìngyòng de hěn duō le.",
+      "en": "This new technology is already widely applied.",
       "usage": "vi",
-      "spanish": "Esta nueva tecnología ya se usa mucho."
+      "spanish": "Esta nueva tecnología ya se aplica mucho."
     },
     {
       "zh": "新技术已经开始应用了。",
@@ -36119,10 +36119,10 @@
       "spanish": "Esta pared es muy alta."
     },
     {
-      "zh": "墙上挂了一张照片。",
-      "py": "Qiáng shàng guà le yì zhāng zhàopiàn.",
-      "en": "A photo hangs on the wall.",
-      "spanish": "Hay una foto colgada en la pared."
+      "zh": "墙上挂着一面镜子。",
+      "py": "Qiáng shàng guà zhe yí miàn jìngzi.",
+      "en": "A mirror hangs on the wall.",
+      "spanish": "Hay un espejo colgado en la pared."
     }
   ],
   "过去_go_over": [
@@ -36353,30 +36353,30 @@
   ],
   "着_touch": [
     {
-      "zh": "火怎么也点不着。",
-      "py": "Huǒ zěnme yě diǎn bù zháo.",
-      "en": "The fire won't light no matter what.",
-      "spanish": "El fuego no se enciende pase lo que pase."
+      "zh": "他的脚着地了。",
+      "py": "Tā de jiǎo zháo dì le.",
+      "en": "His feet touched the ground.",
+      "spanish": "Sus pies tocaron el suelo."
     },
     {
-      "zh": "别让雨水打着你。",
-      "py": "Bié ràng yǔshuǐ dǎ zháo nǐ.",
-      "en": "Don't let the rain hit you.",
-      "spanish": "No dejes que la lluvia te dé."
+      "zh": "我够不着那本书。",
+      "py": "Wǒ gòu bù zháo nà běn shū.",
+      "en": "I can't reach that book.",
+      "spanish": "No alcanzo ese libro."
     }
   ],
   "爱_like_to": [
-    {
-      "zh": "他常常晚到，大家都习惯了。",
-      "py": "Tā chángcháng wǎn dào, dàjiā dōu xíguàn le.",
-      "en": "He is often late; everyone is used to it.",
-      "spanish": "A menudo llega tarde. Todo el mundo ya está acostumbrado."
-    },
     {
       "zh": "北京的春天爱下雨。",
       "py": "Běijīng de chūntiān ài xià yǔ.",
       "en": "Spring in Beijing tends to be rainy.",
       "spanish": "La primavera en Beijing tiende a ser lluviosa."
+    },
+    {
+      "zh": "他爱迟到。",
+      "py": "Tā ài chídào.",
+      "en": "He tends to be late.",
+      "spanish": "Suele llegar tarde."
     }
   ],
   "正_upright": [
@@ -38705,10 +38705,10 @@
   ],
   "步骤": [
     {
-      "zh": "第一步最重要。",
-      "py": "Dì yī bù zuì zhòng yào。",
-      "en": "The first step is the most important.",
-      "spanish": "El primer paso es el más importante."
+      "zh": "这个步骤很重要。",
+      "py": "Zhège bùzhòu hěn zhòngyào.",
+      "en": "This step is very important.",
+      "spanish": "Este paso es muy importante."
     },
     {
       "zh": "如果你按步骤慢慢来，这个过程其实没有那么难。",
