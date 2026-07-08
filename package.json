@@ -15,6 +15,7 @@
     "convert-vocab": "node scripts/convert-hsk-vocab.mjs",
     "index:sentence-vocab": "node scripts/index-sentence-vocab.mjs",
     "generate-audio": "node scripts/generate-audio.mjs",
+    "audio:bake-words": "node scripts/generate-word-audio-grok.mjs",
     "audio:bake-sentences": "node scripts/generate-sentence-audio-grok.mjs",
     "audio:check": "node scripts/ensure-audio.mjs",
     "audio:repair": "node scripts/ensure-audio.mjs --repair",

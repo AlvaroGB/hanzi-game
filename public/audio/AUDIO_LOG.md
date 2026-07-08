@@ -18,6 +18,17 @@ npm run audio:check
 
 The audit verifies that required recordings exist, that manifest paths resolve, and that suspiciously tiny files are flagged.
 
+## Pre-baking new words + readings (Grok / xAI — go-forward provider)
+
+New stored **word and reading** audio — the bank the runtime reads via `speak()` for the speaker icon on vocab cards — is generated with **Grok / xAI TTS**, not ElevenLabs. The original ElevenLabs word/reading clips still ship and are left untouched. The baker is incremental: it diffs `src/hsk-vocabulary.json` (and the shared reading-overrides collision map) against `manifest.json` and synthesizes only the entries that are missing.
+
+```bash
+node scripts/generate-word-audio-grok.mjs --dry-run   # report the diff, no writes
+XAI_API_KEY=xxx npm run audio:bake-words               # bake missing words + collision readings
+```
+
+Multi-pronunciation collisions (`着_touch` → zháo, `重_again` → chóng, `少_young` → shào, `地_de` → de, `干_dry` → gān, …) are synthesized from their **pinyin**, not the hanzi, so Grok produces the correct non-default reading. That mapping lives in `scripts/reading-overrides.mjs` and is shared by both the ElevenLabs and Grok bakers. Each entry is voiced with the native zh-CN trio via the same per-text hash the client uses, and the request shape matches `api/_ai/tts.js`. As of this pipeline addition the word/reading bank was fully caught up (0 missing) — the baker fills the gap as content-curator adds vocabulary.
+
 ## How to Repair Missing or Broken Audio
 
 When the audit reports missing or broken recordings, run:
@@ -26,11 +37,13 @@ When the audit reports missing or broken recordings, run:
 npm run audio:repair
 ```
 
-Or target specific words directly:
+Or force-rebake specific words/readings with Grok (go-forward), rotating voice automatically:
 
 ```bash
-ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"
+XAI_API_KEY=xxx node scripts/generate-word-audio-grok.mjs --fix "word1,着_touch"
 ```
+
+The legacy ElevenLabs path (`ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"`) still exists for reference.
 
 ## Example Sentences
 

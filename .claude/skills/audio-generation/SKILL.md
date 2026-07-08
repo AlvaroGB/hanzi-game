@@ -249,29 +249,72 @@ These editorial/QA standards carry over regardless of provider:
 - **Verify in preview, don't assume.** Confirm new clips actually play in the
   app before calling it done.
 
-## When adding new vocabulary
+## Pre-baking words + readings with Grok (go-forward, incremental)
+
+`scripts/generate-word-audio-grok.mjs` (npm: `audio:bake-words`) is the
+**go-forward pre-bake provider for the WORD + READING bank** — the bank the
+runtime actually reads from the manifest via `src/minimal/audio.js` `speak()`
+(the speaker icon on vocab cards, incl. the multi-reading "New meaning" cards).
+It is the word/reading counterpart to `generate-sentence-audio-grok.mjs` and
+behaves the same way:
+
+- **Incremental + idempotent.** It loads `src/hsk-vocabulary.json` (unique
+  `hanzi`) and the shared collision map, diffs against `manifest.words` /
+  `manifest.readings`, and synthesizes **only** entries missing from the
+  manifest. Existing ElevenLabs (or previously-baked Grok) clips keep their
+  manifest keys, so they are skipped and left byte-for-byte as-is. **No mass
+  regen.** A file that exists on disk but is unmapped is re-mapped (not
+  re-synthesized).
+- **Identical storage + manifest keying** to the ElevenLabs pipeline, so
+  `ensure-audio.mjs` and the client lookup are unchanged: word →
+  `words/<md5(hanzi).slice(0,12)>.mp3` at `manifest.words["<hanzi>"]`; collision
+  reading → `words/<md5(id).slice(0,12)>.mp3` at `manifest.readings["<id>"]`
+  (id e.g. `着_touch`). Written back with 2-space formatting (all top-level keys
+  preserved) so the git diff is pure additions.
+- **CRITICAL — multi-pronunciation collisions.** The disambiguation map lives in
+  `scripts/reading-overrides.mjs` (single source of truth, imported by BOTH the
+  ElevenLabs and Grok bakers). `collision: true` entries (`着_touch` → zháo,
+  `重_again` → chóng, `少_young` → shào, `地_de` → de, `干_dry` → gān, …) are
+  synthesized from the **pinyin `ttsText`, not the hanzi**, so Grok produces the
+  correct non-default reading. Non-collision overrides (`条` → tiáo, `血` → xiě,
+  …) route their `ttsText` for the word clip too, so a newly-added word bakes
+  with the right reading on the first pass (no separate fix step needed).
+- **Voice — rotate across the native trio, matching the client.** Each entry is
+  voiced with the exact voice `voiceForText` (`src/minimal/audio.js`) would pick:
+  a stable hash into `[jpi39icg Jian, d18jlf6v Hao, 33g9t0jl Xia]`. Per-word
+  variety, stable across re-bakes, consistent with the sentence baker, and all
+  three are native zh-CN (the skill's clarity requirement). Xia is the fallback
+  default, same as `api/_ai/tts.js`.
+- **Normalization.** Words are post-processed (shared denoise/normalize) by
+  default, matching the established word pipeline (`--no-normalize` to skip; a
+  missing ffmpeg only warns, it doesn't abort the bake).
+
+### When adding new vocabulary
 
 1. Add the word(s) to `src/hsk-vocabulary.json` first (coordinate with
    content-curator on which words need audio).
-2. Generate incrementally with Grok:
+2. See what would bake, then bake incrementally with Grok:
    ```bash
-   XAI_API_KEY=xxx node scripts/generate-audio.mjs --incremental --words-only
+   node scripts/generate-word-audio-grok.mjs --dry-run   # report the diff
+   XAI_API_KEY=xxx npm run audio:bake-words               # bake missing words + readings
    ```
 3. Verify the manifest was updated (`public/audio/manifest.json`).
 4. Run the QA suite and listen to the new clips (tone-3 pairs especially).
 5. Test playback in preview.
 6. Update `public/audio/AUDIO_LOG.md` and leave a one-line summary for qa-reviewer.
 
-## When fixing bad pronunciations
+### When fixing bad pronunciations
 
-Regenerate the specific word(s), rotating to a different native zh-CN voice, then
-listen to the result:
+Force re-bake specific hanzi or reading ids (the only way to replace an existing
+clip), rotating is automatic per the hash; then listen to the result:
 
 ```bash
-XAI_API_KEY=xxx node scripts/generate-audio.mjs --fix 你好,再见
+XAI_API_KEY=xxx node scripts/generate-word-audio-grok.mjs --fix "你好,着_touch"
 ```
 
-This overwrites the existing file and updates the manifest.
+This overwrites the existing file and updates the manifest. (The legacy
+ElevenLabs equivalents — `generate-audio.mjs --fix` / `--fix-readings` — still
+exist for reference but are no longer the go-forward path.)
 
 ## Common issues
 
