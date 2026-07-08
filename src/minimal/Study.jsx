@@ -122,6 +122,36 @@ function listeningSentence(word) {
   return arr.find(s => s.zh && s.zh.includes(word.hanzi)) || arr[0];
 }
 
+// Gates whether the current card shows the "E play sentence" hint: returns a
+// representative example for the mode, else null. It only decides HINT
+// VISIBILITY — the E key itself plays whatever sentence the card registered via
+// useCardAudio. For most modes that's the same sentence; for reading /
+// listen-sentence the card may display a comprehensibility-picked sentence that
+// differs from this arr[0], so treat the return value as "does an example exist
+// for this mode," not "the exact sentence E will play." Null when the card shows
+// no example (E is a no-op there). ONLY the modes whose cards register a sentence
+// return one here; every MC / writing / character card that shows no sentence
+// falls through to null so the E hint stays hidden.
+function cardExampleSentence(word, mode, isIntro) {
+  if (!word) return null;
+  if (isIntro) return sentences[word.id]?.[0] || sentences[word.hanzi]?.[0] || null;
+  switch (mode) {
+    case 'cloze':
+    case 'context':
+      return clozeSample(word);
+    case 'grammar':
+      return grammarInfoFor(word)?.examples?.[0] || null;
+    case 'recall':
+    case 'recall-produce':
+    case 'listening':
+    case 'listen-sentence':
+    case 'reading':
+      return sentences[word.id]?.[0] || sentences[word.hanzi]?.[0] || null;
+    default:
+      return null; // char-meaning and all MC/writing/production cards: no example
+  }
+}
+
 // Toneless base pinyin (letters only) for sound-similarity comparison.
 function tonelessPinyin(py) {
   return stripTones(py).replace(/[^a-zü]/g, '');
@@ -449,13 +479,29 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
     .filter(w => !srsMap[w.id])
     .sort(() => Math.random() - 0.5);
 
-  // 70% studied (due-first), 30% fresh
-  const studyTarget = Math.ceil(count * 0.7);
-  const studiedPart = studiedWithDue.slice(0, studyTarget).map(x => x.w);
-  const remainingSlots = count - studiedPart.length;
-  const freshPart = fresh.slice(0, Math.max(0, remainingSlots));
-
-  const merged = [...studiedPart, ...freshPart].slice(0, count);
+  // A drill picked explicitly from the All-drills list is AIMED practice: only
+  // words the learner has already been TAUGHT (introduced), drilled in that one
+  // mode. Never inject fresh vocabulary here — a first-encounter teach card would
+  // read as an unwanted "smart mix" rather than focused practice. Order due-first,
+  // then top up with introduced-but-not-yet-due words so a short aimed session
+  // still fills out; if too few words are introduced the session is simply shorter
+  // (or, rarely, empty). focusSkill / Mixed keep the 70/30 studied+fresh blend.
+  let merged;
+  if (focusDrill) {
+    merged = all
+      .filter(w => srsMap[w.id]?.introduced === true)
+      .map(w => ({ w, due: dueScore(w) }))
+      .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
+      .slice(0, count)
+      .map(x => x.w);
+  } else {
+    // 70% studied (due-first), 30% fresh
+    const studyTarget = Math.ceil(count * 0.7);
+    const studiedPart = studiedWithDue.slice(0, studyTarget).map(x => x.w);
+    const remainingSlots = count - studiedPart.length;
+    const freshPart = fresh.slice(0, Math.max(0, remainingSlots));
+    merged = [...studiedPart, ...freshPart].slice(0, count);
+  }
   // Light shuffle so we don't always lead with the most overdue
   const shuffled = [...merged].sort(() => Math.random() - 0.5);
 
@@ -620,13 +666,13 @@ function SpeakerGlyph({ size = 16 }) {
 // positioned so the hanzi itself stays optically centered in the card.  Pass the
 // usual `mn-hanzi-hero` sizing classes via `className`, or a custom `hanziStyle`
 // for the smaller (non-hero) variants. `glyphSize` scales the speaker.
-function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22 }) {
+function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22, speaking = false }) {
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
       <button
         onClick={onPlay}
         aria-label={`Play pronunciation of ${hanzi}`}
-        className={className}
+        className={`${className || ''}${speaking ? ' mn-speaking' : ''}`}
         style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', ...hanziStyle }}
       >
         {hanzi}
@@ -663,7 +709,7 @@ function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
 // An example-sentence line: the speaker sits before the HANZI (the line you
 // read), tapping it plays the WHOLE sentence; the pinyin is a plain caption
 // below. Speaker-before-hanzi is the house rule — never before the pinyin.
-function SentenceLine({ zh, py, hanziStyle, style }) {
+function SentenceLine({ zh, py, hanziStyle, style, onPlay, speaking = false }) {
   // Center the speaker against the hanzi's FIRST line (not the whole block, so a
   // wrapped sentence keeps the icon up top). Match the line box to the hanzi's
   // effective font size so the 26px/28px variants both stay centered.
@@ -672,7 +718,7 @@ function SentenceLine({ zh, py, hanziStyle, style }) {
   return (
     <div style={style}>
       <button
-        onClick={() => speakSentence(zh)}
+        onClick={onPlay || (() => speakSentence(zh))}
         aria-label="Play sentence"
         style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: 'transparent',
           textAlign: 'left', width: '100%' }}
@@ -681,7 +727,7 @@ function SentenceLine({ zh, py, hanziStyle, style }) {
           color: 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center' }}>
           <SpeakerGlyph size={16} />
         </span>
-        <span className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.45, ...hanziStyle }}>{zh}</span>
+        <span className={`mn-hanzi${speaking ? ' mn-speaking' : ''}`} style={{ fontSize: 28, lineHeight: 1.45, ...hanziStyle }}>{zh}</span>
       </button>
       {py && (
         <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{py}</div>
@@ -690,7 +736,8 @@ function SentenceLine({ zh, py, hanziStyle, style }) {
   );
 }
 
-function Reveal({ word, sample, listening = false, hideSample = false }) {
+function Reveal({ word, sample, listening = false, hideSample = false,
+  onPlayWord, speakingWord = false, onPlaySentence, speakingSentence = false }) {
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       {/* Listening reveal is the first place the hanzi appears, so the speaker
@@ -699,7 +746,8 @@ function Reveal({ word, sample, listening = false, hideSample = false }) {
       {listening && (
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={onPlayWord || (() => speak(word.hanzi))}
+          speaking={speakingWord}
           hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
           glyphSize={20}
         />
@@ -709,7 +757,8 @@ function Reveal({ word, sample, listening = false, hideSample = false }) {
       {sample && !hideSample && (
         <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
           background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }} />
+          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
+            onPlay={onPlaySentence} speaking={speakingSentence} />
           <div className="mn-gloss">{sample.en}</div>
         </div>
       )}
@@ -719,6 +768,14 @@ function Reveal({ word, sample, listening = false, hideSample = false }) {
 
 function RecallCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // R plays the word (the hero); E plays the example; S slows the word (the
+  // card's primary subject is the headword, not the sentence).
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Recall" color="var(--mn-skill-recall)"
@@ -726,12 +783,14 @@ function RecallCard({ word, revealed }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={audio.playWord}
+          speaking={audio.playing === 'word'}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
       </div>
-      {revealed && <Reveal word={word} sample={sample} />}
+      {revealed && <Reveal word={word} sample={sample}
+        onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />}
     </div>
   );
 }
@@ -899,6 +958,13 @@ function TeachConnect({ word, srsMap }) {
 // new sense to the one they know rather than pretending it's all fresh.
 function IntroCard({ word, revealed, prior, srsMap }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // The new word is the subject: R/S act on it, E plays the example.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       {prior ? (
@@ -911,14 +977,16 @@ function IntroCard({ word, revealed, prior, srsMap }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <HanziHero
           hanzi={word.hanzi}
-          onPlay={() => speak(word.hanzi)}
+          onPlay={audio.playWord}
+          speaking={audio.playing === 'word'}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
       </div>
       {revealed && (
         <>
-          <Reveal word={word} sample={sample} />
+          <Reveal word={word} sample={sample}
+            onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />
           {/* Connective tissue — component/radical hook + a known-word anchor —
               stays secondary to the stars above (smaller, muted). Renders nothing
               when the word has neither, so the card stays calm. */}
@@ -936,6 +1004,13 @@ function IntroCard({ word, revealed, prior, srsMap }) {
 // grades the recall skill alongside the recognition-direction card.
 function RecallProduceCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // The word being produced is the subject: R/S act on it, E plays the example.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Recall" color="var(--mn-skill-recall)"
@@ -953,7 +1028,8 @@ function RecallProduceCard({ word, revealed }) {
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <HanziHero
             hanzi={word.hanzi}
-            onPlay={() => speak(word.hanzi)}
+            onPlay={audio.playWord}
+            speaking={audio.playing === 'word'}
             className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
           />
           <WordMeta word={word} />
@@ -961,7 +1037,8 @@ function RecallProduceCard({ word, revealed }) {
           {sample && (
             <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }} />
+              <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
+                onPlay={audio.playSentence} speaking={audio.playing === 'sentence'} />
               <div className="mn-gloss">{sample.en}</div>
             </div>
           )}
@@ -976,6 +1053,15 @@ function RecallProduceCard({ word, revealed }) {
 // whole word so the learner connects the part to the compound it builds.
 function CharMeaningCard({ word, revealed }) {
   const t = charMeaningTarget(word);
+  // The on-screen hero is this card's target CHARACTER (which may be a component
+  // of a longer word), so R/S act on t.char — not word.hanzi. There's no example
+  // sentence here, so E no-ops. Hook called before the early return to keep hook
+  // order stable; the target falls back to the headword when t is absent.
+  const audio = useCardAudio({
+    word: () => speak(t?.char || word.hanzi, { wait: true }),
+    slow: () => speak(t?.char || word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   if (!t) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
@@ -984,7 +1070,8 @@ function CharMeaningCard({ word, revealed }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         <HanziHero
           hanzi={t.char}
-          onPlay={() => speak(t.char)}
+          onPlay={audio.playWord}
+          speaking={audio.playing === 'word'}
           className="mn-hanzi-hero mn-hanzi-hero-1"
         />
         {/* Only when the focus character IS the whole word does word.type
@@ -1023,11 +1110,21 @@ function CharMeaningCard({ word, revealed }) {
 // fills the blank and shows the word. Graded on reading.
 function ClozeCard({ word, revealed }) {
   const sample = clozeSample(word);
+  // The sentence is the subject: E plays it, S slows it (a deliberate audio
+  // hint), R plays the isolated answer word. Hook called before the early return
+  // to keep hook order stable across renders.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
   if (!sample) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   const idx = sample.zh.indexOf(word.hanzi);
   const before = sample.zh.slice(0, idx);
   const after = sample.zh.slice(idx + word.hanzi.length);
   const blank = '＿'.repeat(Math.max(1, word.hanzi.length));
+  const speakingSentence = audio.playing === 'sentence';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Cloze" color="var(--mn-skill-reading)"
@@ -1036,21 +1133,21 @@ function ClozeCard({ word, revealed }) {
         // Once revealed the blank is filled, so the line is a real sentence —
         // give it a leading speaker (house rule: speaker before the hanzi).
         <button
-          onClick={() => speakSentence(sample.zh)}
+          onClick={audio.playSentence}
           aria-label="Play sentence"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: 'transparent', maxWidth: 480 }}
         >
           <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
             <SpeakerGlyph size={20} />
           </span>
-          <span className="mn-hanzi" style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
+          <span className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
             {before}
             <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
             {after}
           </span>
         </button>
       ) : (
-        <div className="mn-hanzi" style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
+        <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
           {before}
           <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 400 }}>{blank}</span>
           {after}
@@ -1059,7 +1156,7 @@ function ClozeCard({ word, revealed }) {
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <button onClick={() => speak(word.hanzi)} className="mn-mono"
+          <button onClick={audio.playWord} className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
             <SpeakerGlyph />{word.pinyin}
           </button>
@@ -1073,13 +1170,22 @@ function ClozeCard({ word, revealed }) {
 
 function ListeningCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // The isolated WORD is this card's subject (not the sentence) — so R and S
+  // both act on the word; E plays the example sentence shown in the reveal.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   const playedRef = useRef(false);
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => audio.ref.current.playWord?.(), 220);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.hanzi]);
 
   return (
@@ -1087,8 +1193,9 @@ function ListeningCard({ word, revealed }) {
       <DrillHeading label="Listening" color="var(--mn-skill-listening)"
         note="Listen, then choose what it means" />
       <button
-        onClick={() => speak(word.hanzi)}
+        onClick={audio.playWord}
         aria-label="Play audio"
+        className={audio.playing === 'word' ? 'mn-speaking' : undefined}
         style={{
           width: 132, height: 132, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -1105,7 +1212,7 @@ function ListeningCard({ word, revealed }) {
       {!revealed ? (
         <>
           <button
-            onClick={() => speak(word.hanzi, { rate: 0.6 })}
+            onClick={audio.playSlow}
             className="mn-pill"
             style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                      color: 'var(--mn-skill-listening)' }}
@@ -1114,7 +1221,9 @@ function ListeningCard({ word, revealed }) {
           </button>
         </>
       ) : (
-        <Reveal word={word} sample={sample} listening />
+        <Reveal word={word} sample={sample} listening
+          onPlayWord={audio.playWord} speakingWord={audio.playing === 'word'}
+          onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />
       )}
     </div>
   );
@@ -1149,29 +1258,35 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.id]);
   const zh = sample?.zh;
+  // The whole sentence IS this card's subject, so E and S both act on it; R
+  // still plays the isolated headword for a targeted re-listen.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: zh ? () => speakSentence(zh, { wait: true }) : null,
+    slow: zh ? () => speakSentence(zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
   const playedRef = useRef(false);
   useEffect(() => {
     if (!zh || playedRef.current) return;
     playedRef.current = true;
-    const t = setTimeout(() => speakSentence(zh), 220);
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zh]);
-  // R / S replay the whole sentence (not just the headword).
-  useCardReplay(
-    zh ? () => speakSentence(zh) : null,
-    zh ? () => speakSentence(zh, { rate: 0.6 }) : null,
-  );
 
   if (!sample) return <ListeningCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   const parts = highlight(sample.zh, word.hanzi);
+  const speakingSentence = audio.playing === 'sentence';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Sentence" color="var(--mn-skill-listening)"
         note="Listen to the whole sentence, then check" />
       <button
-        onClick={() => speakSentence(sample.zh)}
+        onClick={audio.playSentence}
         aria-label="Play sentence"
+        className={speakingSentence ? 'mn-speaking' : undefined}
         style={{
           width: 132, height: 132, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -1187,7 +1302,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
       </button>
       {!revealed ? (
         <button
-          onClick={() => speakSentence(sample.zh, { rate: 0.6 })}
+          onClick={audio.playSlow}
           className="mn-pill"
           style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                    color: 'var(--mn-skill-listening)' }}
@@ -1196,7 +1311,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
         </button>
       ) : (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
-          <div className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
+          <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
             {parts.map((p, i) => p.hit ? (
               <span key={i} style={{
                 color: 'var(--mn-skill-listening)',
@@ -1327,11 +1442,14 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
     return pickComprehensibleSentence(entries, { headword, targetHanzi: word.hanzi, studiedIds });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.id]);
-  // R / S replay the sentence the learner is reading.
-  useCardReplay(
-    sample?.zh ? () => speakSentence(sample.zh) : null,
-    sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6 }) : null,
-  );
+  // The sentence being read is the subject: E plays it, S slows it. R plays the
+  // isolated headword.
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
   // No sample fallback handled by mode reassignment, but be defensive
   if (!sample) return <RecallCard word={word} revealed={revealed} />;
   const parts = highlight(sample.zh, word.hanzi);
@@ -1341,7 +1459,7 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
       <DrillHeading label="Reading" color="var(--mn-skill-reading)"
         note="Work out the highlighted word in the sentence" />
       <button
-        onClick={() => speakSentence(sample.zh)}
+        onClick={audio.playSentence}
         aria-label="Play sentence"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 12,
           background: 'transparent', maxWidth: 480, padding: '8px 0' }}
@@ -1349,7 +1467,7 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
         <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
           <SpeakerGlyph size={22} />
         </span>
-        <span className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, fontWeight: 400, textAlign: 'center' }}>
+        <span className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, fontWeight: 400, textAlign: 'center' }}>
           {parts.map((p, i) => p.hit ? (
             <span
               key={i}
@@ -1365,10 +1483,10 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
       {!revealed ? null : (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
           <button
-            onClick={() => speak(word.hanzi)}
+            onClick={audio.playWord}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
               color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
-            className="mn-mono"
+            className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
           >
             <SpeakerGlyph />
             {word.pinyin}
@@ -1506,22 +1624,57 @@ function useTileKeys() {
   return ref;
 }
 
-// Lets a card hand its own audio to the runner's R (replay) and S (slow-replay)
-// keys. Sentence-based drills register their SENTENCE here so R/S play the
-// sentence, not just the headword (the runner falls back to the word when no
-// card has registered). The value is a ref the runner owns and clears each
-// card; cards push { replay, slow } into it.
+// A card hands its own audio to the runner's three desktop keys — R (word),
+// E (example sentence), S (slow, its primary subject) — AND gets back the
+// transient "now playing" highlight. The keys are deconflated: R always speaks
+// the headword, E always plays the card's example (or no-ops when there is
+// none), and S slows whichever is the card's subject (`slowTarget`).
+//
+// Each play uses wait:true, so the promise resolves on playback END *and* on
+// interruption (a new speak/stopSpeaking pauses the audio, which the
+// wait-listener catches). That's what makes the `.mn-speaking` flag honest: it
+// clears on finish, when another play interrupts it, and on unmount.
+//
+// Cards pass the concrete plays they support (omit `sentence` and E no-ops) and
+// read back `playing` ('word' | 'sentence' | null) to class the matching line.
+// The play* helpers are the same actions wired for on-screen taps so a click
+// lights the line up exactly like the key. `ref` exposes the latest helpers for
+// auto-play effects that must not re-subscribe on every render.
 const CardReplayContext = createContext(null);
-function useCardReplay(replay, slow) {
-  const ref = useContext(CardReplayContext);
-  // No dep array: re-register every render so the closures (and the sentence
-  // they capture) stay current. Cleanup clears on unmount so a word-only card
-  // following a sentence card doesn't inherit a stale replay.
+function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {}) {
+  const ctxRef = useContext(CardReplayContext);
+  const [playing, setPlaying] = useState(null); // 'word' | 'sentence' | null
+  // A monotonic token guards against a stale finally() clearing a highlight that
+  // a newer play already re-lit; bumping it on unmount also invalidates any
+  // in-flight play so it can't setState on a gone card.
+  const seq = useRef(0);
+  useEffect(() => () => { seq.current += 1; }, []);
+
+  const play = (target, fn) => {
+    if (!fn) return;
+    const my = (seq.current += 1);
+    setPlaying(target);
+    Promise.resolve(fn()).catch(() => {}).finally(() => {
+      if (seq.current === my) setPlaying(null);
+    });
+  };
+  const playWord = word ? () => play('word', word) : undefined;
+  const playSentence = sentence ? () => play('sentence', sentence) : undefined;
+  const playSlow = slow ? () => play(slowTarget, slow) : undefined;
+
+  // Register the three actions behind the runner's R / E / S keys AND keep the
+  // latest helpers in a ref for auto-play effects (guarded by their own
+  // playedRef) to reach without an unstable dep. No dep array: re-register every
+  // render so the captured word/sentence stay current; clear on unmount so a
+  // word-only card after a sentence card can't inherit a stale example.
+  const ref = useRef({});
   useEffect(() => {
-    if (!ref) return undefined;
-    ref.current = { replay, slow };
-    return () => { ref.current = null; };
+    ref.current = { playWord, playSentence, playSlow };
+    if (ctxRef) ctxRef.current = { word: playWord || null, sentence: playSentence || null, slow: playSlow || null };
+    return () => { if (ctxRef) ctxRef.current = null; };
   });
+
+  return { playing, playWord, playSentence, playSlow, ref };
 }
 
 // The explicit "next card" control for self-grading drills. Sits below the
@@ -2074,6 +2227,16 @@ function InContextCard({ word, onDone }) {
 
   const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
+  // The sentence is the subject: E plays it, S slows it; R plays the isolated
+  // headword. Hook before the early return to keep hook order stable.
+  const bz = built?.sample?.zh;
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: bz ? () => speakSentence(bz, { wait: true }) : null,
+    slow: bz ? () => speakSentence(bz, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+
   if (!built) return <RecallCard word={word} revealed />;
 
   const { sample } = built;
@@ -2087,7 +2250,7 @@ function InContextCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="In context" color="var(--mn-skill-reading)"
         note="What does the highlighted word mean here?" />
-      <button onClick={() => speakSentence(sample.zh)} className="mn-hanzi"
+      <button onClick={audio.playSentence} className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
         style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
         {before}
         <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
@@ -2256,12 +2419,21 @@ function RadicalRecallCard({ word, revealed }) {
 // comprehension → graded on reading.
 function GrammarCard({ word, revealed }) {
   const g = grammarInfoFor(word);
+  // The headword is the subject (R/S). E plays the first worked example. Hook
+  // before the early return to keep hook order stable.
+  const ex0 = g?.examples?.[0];
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
+    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slowTarget: 'word',
+  });
   if (!g) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
       <DrillHeading label="Grammar" color="var(--mn-skill-reading)"
         note="Recall how this word works in a sentence" />
-      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+      <button onClick={audio.playWord} className={`mn-hanzi${audio.playing === 'word' ? ' mn-speaking' : ''}`}
         style={{ fontSize: 76, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {word.hanzi}
       </button>
@@ -2276,7 +2448,9 @@ function GrammarCard({ word, revealed }) {
           {(g.examples || []).slice(0, 2).map((ex, i) => (
             <div key={i} style={{ marginTop: 6, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }} />
+              <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
+                onPlay={i === 0 ? audio.playSentence : undefined}
+                speaking={i === 0 && audio.playing === 'sentence'} />
               <div className="mn-gloss">{ex.en}</div>
             </div>
           ))}
@@ -3011,8 +3185,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // card so it persists across reveals; practising it spends the novelty.
   const [newDrill, setNewDrill] = useState(null);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
-  // Current card's registered audio for the R (replay) / S (slow) keys; a card
-  // sets { replay, slow } via CardReplayContext, else these keys play the word.
+  // Current card's registered audio for the R (word) / E (example) / S (slow)
+  // keys; a card sets { word, sentence, slow } via CardReplayContext (through
+  // useCardAudio), else R/S fall back to the headword and E no-ops.
   const replayRef = useRef(null);
 
   useEffect(() => { setRevealed(false); }, [idx]);
@@ -3059,29 +3234,42 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     }
   }, [idx, pool]);
 
-  // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → replay audio; Esc → exit.
+  // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → word, E →
+  // example sentence, S → slow; Esc → exit.
   useEffect(() => {
     if (!isDesktop) return;
     const onKey = (e) => {
-      if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
+      // Never hijack browser/OS chords (Cmd/Ctrl+R reload, etc.) — the audio
+      // keys are bare letters only.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (idx >= pool.length) return;
       const card = pool[idx];
       const mode = card?.mode;
-      // R replays the card's audio (its sentence if it registered one, else the
-      // headword); S replays it at half speed. Lets listening drills be redone
-      // by ear without reaching for the Slow ½× button.
+      const audio = replayRef.current;
+      // The three audio keys are deconflated: R plays the WORD, E plays the
+      // card's EXAMPLE sentence (no-op when the card has none), S plays the
+      // SLOW version of the card's primary subject (the sentence for
+      // sentence/reading cards, the word otherwise). Cards register these via
+      // useCardAudio; the runner falls back to the headword when nothing is set.
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
-        if (replayRef.current?.replay) replayRef.current.replay();
-        else speak(card.word.hanzi);
+        if (audio?.word) audio.word();
+        else speak(card.word.hanzi, { wait: true });
+        return;
+      }
+      if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        audio?.sentence?.(); // no example on this card → nothing plays
         return;
       }
       if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        if (replayRef.current?.slow) replayRef.current.slow();
-        else speak(card.word.hanzi, { rate: 0.6 });
+        if (audio?.slow) audio.slow();
+        else speak(card.word.hanzi, { rate: 0.6, wait: true });
         return;
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
@@ -3167,6 +3355,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // character? If so the teach card frames it as a new meaning, anchored to the
   // one they know. Read from the frozen start snapshot so it stays stable mid-session.
   const priorMeaning = isIntro ? priorMeaningOf(word, startSnapshot.srsMap) : null;
+  // Does this card show a playable example sentence? Drives the contextual
+  // "E play sentence" desktop hint — same source the card's E key draws from.
+  const hasExample = !!cardExampleSentence(word, mode, isIntro);
 
   const rate = (ratingKey, options) => {
     const skill = modeToSkill(mode);
@@ -3341,7 +3532,8 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
             ) : (
               <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span></>
             )}
-            <span><Kbd>R</Kbd> replay</span>
+            <span><Kbd>R</Kbd> word</span>
+            {hasExample && <span><Kbd>E</Kbd> sentence</span>}
             <span><Kbd>S</Kbd> slow</span>
             <span><Kbd>Esc</Kbd> exit</span>
           </div>

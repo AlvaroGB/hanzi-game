@@ -843,6 +843,33 @@
   .mn-opt-wrong { animation: none !important; opacity: .9 !important; filter: saturate(.72); }
 }
 
+/* ─── "Now playing" line highlight ─────────────────────────────────────────
+   The word hero or example line carries `.mn-speaking` only while its audio is
+   audible: the card plays with wait:true, so the promise resolves on playback
+   END, on interruption (a new speak/stopSpeaking pauses the clip), and on
+   unmount — clearing the class naturally in every case (no per-syllable timing,
+   which Grok TTS can't provide). A soft --mn-tint wash + gentle glow that reads
+   in both light and dark; --mn-tint (not the skill colour) keeps it a
+   consistent "audio is playing" cue across every drill. On round speaker
+   buttons the inline background wins, so the glow ring alone signals playback.
+   Reduced-motion keeps the static tint/ring but drops the breathing pulse. */
+.mn-speaking {
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--mn-tint) 13%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  animation: mn-speaking-breathe 1.5s ease-in-out infinite;
+}
+@keyframes mn-speaking-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tint) 9%, transparent); }
+  50%      { box-shadow: 0 0 0 5px color-mix(in oklab, var(--mn-tint) 17%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-speaking {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  }
+}
+
 /* ─── Study "stage" (roadmap #3) ───────────────────────────────────────────
    Gives a Study session considered vertical rhythm and atmosphere instead of
    a card floating dead-centre in a large empty canvas. Three parts:
