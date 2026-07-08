@@ -69,13 +69,49 @@ function originHost(req) {
   try { return new URL(raw).host.toLowerCase(); } catch { return null; }
 }
 
-// Verify a Firebase ID token without the Admin SDK, via Google's public REST
-// endpoint. Returns { uid, email } on success, null otherwise. The email lets
-// downstream gates recognise the owner/admin account (see the AI entitlement
-// bypass). Uses the (public) web API key — set FIREBASE_API_KEY in the env.
+// Verify a Firebase ID token and return { uid, email } on success, null
+// otherwise (this function never throws). The email lets downstream gates
+// recognise the owner/admin account (see the AI entitlement bypass).
+//
+// PRIMARY: the Firebase Admin SDK. It verifies the JWT signature locally with
+// the service account / Google's public certs — no web API key, no HTTP
+// referrer. We made this primary because in production the REST path below was
+// failing server-side for EVERY signed-in user (repeated `POST /api/expand
+// 401` "Please sign in", not 402): the Google Cloud Web API key was either
+// absent from the serverless env or referrer-restricted, and referrer-less
+// server calls to accounts:lookup are rejected → verify returned null → 401 for
+// trial, Pro, and owner alike. Admin verification has no such dependency.
+//
+// FALLBACK: the legacy Identity Toolkit REST call. Kept only for dormant /
+// no-admin deploys — where firebaseAdmin.js throws at import because
+// FIREBASE_ADMIN_* creds aren't set. That configuration is also the free-for-
+// all one (REQUIRE_AUTH typically off), so the fallback preserves prior
+// behavior there while the admin path fixes authenticated prod.
 async function verifyIdToken(idToken) {
+  if (!idToken) return null;
+
+  // PRIMARY — Admin SDK. Lazy-import inside try so a deploy WITHOUT admin creds
+  // (firebaseAdmin.js throws at module load) doesn't crash this module's load.
+  let adminAuth = null;
+  try {
+    ({ adminAuth } = await import('./_lib/firebaseAdmin.js'));
+  } catch {
+    adminAuth = null; // no admin creds on this deploy → REST fallback below
+  }
+  if (adminAuth) {
+    try {
+      const decoded = await adminAuth.verifyIdToken(idToken);
+      return decoded?.uid ? { uid: decoded.uid, email: decoded.email || null } : null;
+    } catch {
+      // Admin is configured but rejected the token (expired/invalid/revoked).
+      // That's a definitive "not authenticated" — do NOT fall through to REST.
+      return null;
+    }
+  }
+
+  // FALLBACK — Google's public REST endpoint, using the (public) web API key.
   const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
-  if (!apiKey || !idToken) return null;
+  if (!apiKey) return null;
   try {
     const resp = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
