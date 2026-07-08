@@ -70,8 +70,9 @@ function originHost(req) {
 }
 
 // Verify a Firebase ID token without the Admin SDK, via Google's public REST
-// endpoint. Returns the uid on success, null otherwise. Uses the (public) web
-// API key — set FIREBASE_API_KEY in the serverless env.
+// endpoint. Returns { uid, email } on success, null otherwise. The email lets
+// downstream gates recognise the owner/admin account (see the AI entitlement
+// bypass). Uses the (public) web API key — set FIREBASE_API_KEY in the env.
 async function verifyIdToken(idToken) {
   const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
   if (!apiKey || !idToken) return null;
@@ -87,7 +88,8 @@ async function verifyIdToken(idToken) {
     if (!resp.ok) return null;
     const data = await resp.json();
     const u = data?.users?.[0];
-    return u?.localId || null;
+    if (!u?.localId) return null;
+    return { uid: u.localId, email: u.email || null };
   } catch {
     return null;
   }
@@ -119,7 +121,9 @@ export async function applyGuards(req, res, { limit = 20 } = {}) {
 
   // 3. Firebase auth (token always honored if present; required only when on)
   const bearer = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  const uid = bearer ? await verifyIdToken(bearer) : null;
+  const verified = bearer ? await verifyIdToken(bearer) : null;
+  const uid = verified?.uid || null;
+  const email = verified?.email || null;
   if (truthy(process.env.REQUIRE_AUTH) && !uid) {
     res.status(401).json({ error: 'Please sign in to use this feature.' });
     return { ok: false };
@@ -134,5 +138,5 @@ export async function applyGuards(req, res, { limit = 20 } = {}) {
     return { ok: false };
   }
 
-  return { ok: true, uid };
+  return { ok: true, uid, email };
 }

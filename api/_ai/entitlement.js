@@ -10,7 +10,12 @@
 // billing env vars (see the prod runbook). When enabled it:
 //   1. requires a verified Firebase uid (caller passes guard.uid),
 //   2. reads the user's access profile and requires hasPaidAccess (active
-//      subscription OR active 7-day trial),
+//      subscription OR active 7-day trial) — for the LLM ops (chat, expand)
+//      only. TTS is exempt from the Pro check: the study drills' sentence
+//      playback rides the same op, and gating it silently downgrades every
+//      free learner to the browser's Web Speech voice (src/minimal/audio.js
+//      falls back on any /api/tts error). TTS is cheap per call and still
+//      protected by sign-in, the per-minute rate limit, and the daily cap.
 //   3. enforces a per-user, per-UTC-day call cap per op so even an entitled
 //      account can't run the bill to the moon.
 //
@@ -42,11 +47,12 @@ function dayKey(now = Date.now()) {
 
 /**
  * @param {object} opts
- * @param {string|null} opts.uid  verified Firebase uid from the request guard
- * @param {string} opts.op        'chat' | 'expand' | 'tts'
+ * @param {string|null} opts.uid    verified Firebase uid from the request guard
+ * @param {string|null} opts.email  verified email from the guard (for admin bypass)
+ * @param {string} opts.op          'chat' | 'expand' | 'tts'
  * @returns {Promise<{ok:true}|{ok:false,status:number,error:string}>}
  */
-export async function checkAiEntitlement({ uid, op }) {
+export async function checkAiEntitlement({ uid, email, op }) {
   // Dormant: feature is free for everyone, no Firestore involved.
   if (!aiGatingEnabled()) return { ok: true };
 
@@ -58,9 +64,11 @@ export async function checkAiEntitlement({ uid, op }) {
   let FieldValue;
   let normalizeAccessProfile;
   let hasPaidAccess;
+  let isAdminEmail;
   try {
     ({ adminDb, FieldValue } = await import('../_lib/firebaseAdmin.js'));
     ({ normalizeAccessProfile, hasPaidAccess } = await import('../../src/utils/access.js'));
+    ({ isAdminEmail } = await import('../_lib/access.js'));
   } catch (err) {
     // Gating was explicitly turned on but the admin SDK can't initialise (missing
     // creds). Fail CLOSED — better to error than to give the paid tier away.
@@ -68,21 +76,32 @@ export async function checkAiEntitlement({ uid, op }) {
     return { ok: false, status: 503, error: 'Service temporarily unavailable. Please try again shortly.' };
   }
 
-  let profile;
-  try {
-    const snap = await adminDb.collection('users').doc(uid).get();
-    profile = normalizeAccessProfile(snap.exists ? snap.data() : {});
-  } catch (err) {
-    console.error('AI entitlement: profile read failed —', err?.message || err);
-    return { ok: false, status: 503, error: 'Service temporarily unavailable. Please try again shortly.' };
-  }
+  // Owner/admin accounts bypass the paywall entirely — the operator must never be
+  // locked out of their own Pro features regardless of their billing doc (mirrors
+  // the admin bypass in api/classes/create.js). Skips the Pro check AND the daily
+  // cap. isAdminEmail is a pure env/allow-list check (api/_lib/access.js).
+  if (isAdminEmail(email)) return { ok: true };
 
-  if (!hasPaidAccess(profile)) {
-    return {
-      ok: false,
-      status: 402,
-      error: 'This is a Pro feature. Start your free trial to unlock Tea House and Sentence Bloom.',
-    };
+  // Pro/trial requirement — LLM ops only. TTS stays available to every
+  // signed-in learner (see the header comment) and skips the profile read
+  // entirely (the daily-cap transaction below is its only Firestore traffic).
+  if (op !== 'tts') {
+    let profile;
+    try {
+      const snap = await adminDb.collection('users').doc(uid).get();
+      profile = normalizeAccessProfile(snap.exists ? snap.data() : {});
+    } catch (err) {
+      console.error('AI entitlement: profile read failed —', err?.message || err);
+      return { ok: false, status: 503, error: 'Service temporarily unavailable. Please try again shortly.' };
+    }
+
+    if (!hasPaidAccess(profile)) {
+      return {
+        ok: false,
+        status: 402,
+        error: 'This is a Pro feature. Start your free trial to unlock Tea House and Sentence Bloom.',
+      };
+    }
   }
 
   // Per-user daily cap, enforced atomically so concurrent calls can't overshoot.

@@ -43,7 +43,7 @@ export default async function handler(req, res) {
 
   // Pro/trial entitlement + per-user daily cap. No-op unless AI_REQUIRE_PRO is
   // set, so the dormant (free-for-all) deploy is unaffected.
-  const gate = await checkAiEntitlement({ uid: guard.uid, op });
+  const gate = await checkAiEntitlement({ uid: guard.uid, email: guard.email, op });
   if (!gate.ok) return res.status(gate.status).json({ error: gate.error });
 
   try {

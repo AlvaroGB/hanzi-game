@@ -121,7 +121,10 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
         audio.addEventListener('error', res, { once: true });
       });
     }
-  } catch {
+  } catch (err) {
+    // Surface the downgrade: a silent fallback here masked prod misconfig for
+    // weeks (users heard the Web Speech voice with no error anywhere).
+    console.warn(`Grok TTS failed (${err?.message || err}) — falling back to Web Speech`);
     if (fallback) await speak(text, { rate, wait });
   }
 }
