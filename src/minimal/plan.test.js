@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  getPlan, isPro, isTrialing, setLocalPlan, planFromProfile,
-  ownerPlan, resolvePlan,
+  getPlan, isPro, isTrialing, isTrialEnded, trialDaysLeft,
+  setLocalPlan, planFromProfile,
+  resolvePlan,
   markEntitlementVerified, resetEntitlementVerification, PLAN_KEY,
 } from './plan.js';
-import { buildInitialAccessProfile } from '../utils/access.js';
+import { buildInitialAccessProfile, buildFreeAccessProfile } from '../utils/access.js';
 
 // plan.js reads/writes localStorage and keeps an in-memory "verified this
 // session" flag. Node has neither, so we install a fresh in-memory store and
@@ -88,34 +89,90 @@ describe('planFromProfile', () => {
     expect(plan.pro).toBe(true);
     expect(plan.until).toBe(null);
   });
+
+  it('flags a spent trial as { pro:false, trialEnded:true }', () => {
+    // A trial that started 8 days ago: still status `trialing`, but its 7-day
+    // trialEndsAt clock has run out — no Pro, but we remember it was a trial.
+    const profile = buildInitialAccessProfile({ now: Date.now() - 8 * DAY });
+    const plan = planFromProfile(profile);
+    expect(plan.pro).toBe(false);
+    expect(plan.trialEnded).toBe(true);
+  });
+
+  it('does NOT flag a plain free account (never trialed) as trialEnded', () => {
+    const plan = planFromProfile(buildFreeAccessProfile({}));
+    expect(plan.pro).toBe(false);
+    expect(plan.trialEnded).toBeUndefined();
+  });
+
+  it('does NOT flag a canceled paid sub as trialEnded (it never trialed here)', () => {
+    expect(planFromProfile(canceledProfile).trialEnded).toBeUndefined();
+  });
 });
 
-describe('owner / admin plan (resolvePlan + ownerPlan)', () => {
-  it('ownerPlan is a forever Pro plan (no trial, no TTL) that getPlan trusts', () => {
-    const plan = ownerPlan();
-    expect(plan.pro).toBe(true);
-    expect(plan.trialing).toBe(false);
-    expect(plan.until).toBe(null);
-    // Cache it the way the listener does, then confirm isPro() reads true. A
-    // no-TTL paid plan needs the session marked verified or getPlan treats it as
-    // unverified — the listener calls markEntitlementVerified() right after.
-    setLocalPlan(plan);
-    markEntitlementVerified();
-    expect(isPro()).toBe(true);
+describe('isTrialEnded (spent-trial nudge)', () => {
+  it('is true when the cache holds a spent-trial plan (trialEnded:true)', () => {
+    setLocalPlan(planFromProfile(buildInitialAccessProfile({ now: Date.now() - 8 * DAY })));
+    expect(isTrialEnded()).toBe(true);
   });
 
-  it('resolvePlan forces Pro for the admin EVEN with a canceled billing profile', () => {
-    // The exact prod bug: owner whose Firestore doc is not paid was locked out.
-    expect(planFromProfile(canceledProfile).pro).toBe(false);
-    const plan = resolvePlan(canceledProfile, { isAdmin: true });
-    expect(plan.pro).toBe(true);
-    expect(plan.owner).toBe(true);
+  it('is true when a still-cached trialing plan has passed its until clock', () => {
+    // The listener hasn't re-mirrored yet, but the trial lapsed by the clock —
+    // the nudge should still show (getPlan() reports this plan expired).
+    setLocalPlan({ pro: true, trialing: true, until: Date.now() - 1000 });
+    expect(getPlan().pro).toBe(false);
+    expect(isTrialEnded()).toBe(true);
   });
 
-  it('resolvePlan defers to the profile for a non-admin (no free Pro)', () => {
-    expect(resolvePlan(canceledProfile, { isAdmin: false }).pro).toBe(false);
-    expect(resolvePlan(paidProfile, { isAdmin: false }).pro).toBe(true);
-    expect(resolvePlan(canceledProfile).pro).toBe(false); // default isAdmin:false
+  it('is false for an active trial', () => {
+    setLocalPlan({ pro: true, trialing: true, until: Date.now() + 3 * DAY });
+    expect(isTrialEnded()).toBe(false);
+  });
+
+  it('is false for a plain free plan and when there is no cache', () => {
+    setLocalPlan({ pro: false });
+    expect(isTrialEnded()).toBe(false);
+    localStorage.removeItem(PLAN_KEY);
+    expect(isTrialEnded()).toBe(false);
+  });
+});
+
+describe('trialDaysLeft (live, derived from until)', () => {
+  it('derives whole days left from `until`, ignoring the stale cached count', () => {
+    const now = Date.now();
+    setLocalPlan({ pro: true, trialing: true, until: now + 3 * DAY, trialDaysLeft: 99 });
+    expect(trialDaysLeft(now)).toBe(3);
+  });
+
+  it('ceils a partial day (1.2 days left → 2)', () => {
+    const now = Date.now();
+    setLocalPlan({ pro: true, trialing: true, until: now + Math.round(1.2 * DAY) });
+    expect(trialDaysLeft(now)).toBe(2);
+  });
+
+  it('floors at 1 while the trial is still active (a sliver of time left)', () => {
+    const now = Date.now();
+    setLocalPlan({ pro: true, trialing: true, until: now + 1000 });
+    expect(trialDaysLeft(now)).toBe(1);
+  });
+
+  it('falls back to the cached count when there is no `until`', () => {
+    setLocalPlan({ pro: true, trialing: true, trialDaysLeft: 4 });
+    expect(trialDaysLeft()).toBe(4);
+  });
+
+  it('is 0 when not trialing', () => {
+    setLocalPlan({ pro: true, trialing: false, until: null, verifiedAt: Date.now() });
+    expect(trialDaysLeft()).toBe(0);
+  });
+});
+
+describe('resolvePlan (single seam for the live entitlement listener)', () => {
+  it('defers entirely to the profile — no client-side free Pro for anyone', () => {
+    // The owner is no longer special-cased on the client: they hold a real
+    // Firestore entitlement, so resolvePlan is a pure pass-through to the profile.
+    expect(resolvePlan(canceledProfile).pro).toBe(false);
+    expect(resolvePlan(paidProfile).pro).toBe(true);
   });
 });
 

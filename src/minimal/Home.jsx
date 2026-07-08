@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dueCount, forgottenIdsInLevels } from './data.js';
-import { allowedHskLevels } from './plan.js';
+import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
@@ -180,7 +180,7 @@ function groupNotifications(list) {
 
 export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
-                               overlayOpen = false }) {
+                               onUpgrade, overlayOpen = false }) {
   const { streak, studiedCount, srsMap } = snapshot;
   // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
   // lapsed word stays counted here and just surfaces as "to refresh" below.
@@ -329,6 +329,11 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           </button>
         )}
       </div>
+
+      {/* Trial status / trial-ended nudge — a quiet strip above the grid, shown
+          only while the paywall is live. Opens the upgrade Paywall (which carries
+          the Ko-fi path + how-it-works); we never link Ko-fi from here directly. */}
+      <TrialBanner isDesktop={isDesktop} onUpgrade={onUpgrade} />
 
       <div className={isDesktop ? 'mn-home-grid' : ''}>
       <div className="mn-home-col">
@@ -682,6 +687,131 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           }}
         />
       )}
+    </div>
+  );
+}
+
+// Trial lifecycle strip above the Home grid. Three quiet states, all gated on
+// the paywall being live and read fresh each render (so the refresh() cycle that
+// follows an entitlement change re-evaluates them):
+//   • active trial, ≥3 days  → calm tint pill, whole thing taps to the Paywall.
+//   • active trial, ≤2 days   → warn tone + an explicit "Keep Pro" button.
+//   • trial ended (not Pro)   → quiet, dismissable "keep everything" nudge.
+// Every path opens the upgrade Paywall (setPaywallFor('pro') upstream) rather
+// than linking Ko-fi directly — the Paywall sheet explains the manual grant flow.
+const TRIAL_ENDED_DISMISS_KEY = 'hanzi_trial_ended_dismissed';
+
+function TrialBanner({ isDesktop, onUpgrade }) {
+  const paywallOn = paywallEnabled();
+  const trialing = paywallOn && isTrialing();
+  const ended = paywallOn && !trialing && isTrialEnded();
+  const [endedDismissed, setEndedDismissed] = useState(() => {
+    try { return localStorage.getItem(TRIAL_ENDED_DISMISS_KEY) === '1'; } catch { return false; }
+  });
+
+  if (!paywallOn) return null;
+  if (!trialing && !(ended && !endedDismissed)) return null;
+
+  const open = () => onUpgrade?.();
+  const dismiss = () => {
+    try { localStorage.setItem(TRIAL_ENDED_DISMISS_KEY, '1'); } catch {}
+    setEndedDismissed(true);
+  };
+  // Align the strip with the header + grid: a 20px gutter on phones, flush to
+  // the grid on desktop (the page's outer padding lives on .mn-scroll there).
+  const wrap = (child) => (
+    <div style={{ padding: isDesktop ? 0 : '0 20px', marginTop: isDesktop ? 0 : 'var(--mn-sp-4)' }}>
+      {child}
+    </div>
+  );
+  const chip = (color) => (
+    <div className="mn-hanzi" aria-hidden="true" style={{
+      width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: `color-mix(in oklab, ${color} 16%, transparent)`,
+      color, fontSize: 18, fontWeight: 500,
+    }}>侠</div>
+  );
+  const keepBtn = (color, label) => (
+    <button onClick={open} className="mn-pressable" style={{
+      flexShrink: 0, padding: '8px 14px', borderRadius: 999,
+      fontSize: 13, fontWeight: 600, color: '#fff', background: color, cursor: 'pointer',
+    }}>{label}</button>
+  );
+
+  if (trialing) {
+    const days = Math.max(1, trialDaysLeft());
+    const dayWord = days === 1 ? 'day' : 'days';
+    if (days <= 2) {
+      // Warning tone — the trial is nearly up. Explicit CTA (per spec).
+      return wrap(
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-3)', flexWrap: 'wrap',
+          padding: '12px 14px', borderRadius: 14,
+          background: 'color-mix(in oklab, var(--mn-warn) 12%, transparent)',
+          border: '0.5px solid color-mix(in oklab, var(--mn-warn) 30%, transparent)',
+        }}>
+          {chip('var(--mn-warn)')}
+          <div style={{ flex: 1, minWidth: 150 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
+              Only {days} {dayWord} left in your free trial
+            </div>
+            <div className="mn-caption" style={{ marginTop: 1 }}>
+              Keep Tea House, Sentence Bloom and HSK 2–3 with Pro.
+            </div>
+          </div>
+          {keepBtn('var(--mn-warn)', 'Keep Pro')}
+        </div>
+      );
+    }
+    // Calm state — the whole pill taps through to the Paywall.
+    return wrap(
+      <button onClick={open} className="mn-pressable" style={{
+        width: '100%', display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-3)',
+        padding: '10px 12px', borderRadius: 14, cursor: 'pointer', textAlign: 'left',
+        background: 'color-mix(in oklab, var(--mn-tint) 9%, transparent)',
+        border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
+      }}>
+        {chip('var(--mn-tint)')}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
+            Free trial — {days} {dayWord} left
+          </div>
+          <div className="mn-caption" style={{ marginTop: 1 }}>Everything unlocked</div>
+        </div>
+        <Chevron />
+      </button>
+    );
+  }
+
+  // Trial ended — a gentle, dismissable offer (core study stays free forever).
+  return wrap(
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-3)', flexWrap: 'wrap',
+      padding: '12px 14px', borderRadius: 14,
+      background: 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
+      border: '0.5px solid var(--mn-divider)',
+    }}>
+      {chip('var(--mn-text-2)')}
+      <div style={{ flex: 1, minWidth: 150 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
+          Your free trial has ended
+        </div>
+        <div className="mn-caption" style={{ marginTop: 1 }}>
+          HSK 1 and core study stay free forever.
+        </div>
+      </div>
+      {keepBtn('var(--mn-tint)', 'Keep everything with Pro')}
+      <button
+        onClick={dismiss}
+        aria-label="Dismiss"
+        className="mn-pressable"
+        style={{
+          flexShrink: 0, width: 28, height: 28, borderRadius: 999,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'var(--mn-text-3)', background: 'transparent', cursor: 'pointer', fontSize: 17, lineHeight: 1,
+        }}
+      >×</button>
     </div>
   );
 }

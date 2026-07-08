@@ -392,13 +392,12 @@ export default function MinimalApp() {
       // this never rejects; if the profile already exists it's a cheap no-op.
       await bootstrapAccount();
       if (cancelled) return;
-      // Pass `user` so the owner account is forced Pro (isAdmin) inside the listener.
       unsub = subscribeEntitlement(user.uid, (plan) => {
         setEntitlementReady(true); // first live profile settled → gates may evaluate
         refresh();
         // Becoming Pro (trial started or subscription active) clears any open gate.
         if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
-      }, user);
+      });
     })();
     return () => { cancelled = true; unsub(); };
   }, [user]);
@@ -608,11 +607,11 @@ export default function MinimalApp() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Owner override: the admin account always has full Tea House access, regardless
-  // of how many words have been studied (study gate) or Pro entitlement (paywall).
-  // Same allow-list that gates the admin-only Teacher mode (src/minimal/admin.js).
+  // Owner allow-list — gates the admin-only Teacher mode / Admin panel
+  // (src/minimal/admin.js) and lets the operator skip the Tea House *study* gate
+  // (HSK 1 complete). Pro entitlement is NOT special-cased here: the owner holds a
+  // real Firestore entitlement and clears every paywall via the normal isLocked().
   const admin = isAdmin(user);
-  const yunOwnerBypass = admin;
 
   // Suppress Pro gates while a signed-in user's entitlement is still resolving,
   // so a just-created trial user never sees a paywall flash before their trial
@@ -628,7 +627,7 @@ export default function MinimalApp() {
     // shouldn't be dropped into open conversation before they've got HSK 1 to
     // lean on. When still study-locked we let the tab open and render the lock
     // screen (below) — only once HSK 1 is done does the Pro paywall apply.
-    if (t === 'teahouse' && !yunOwnerBypass && snapshot.hsk1Complete && !proGatePending && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
+    if (t === 'teahouse' && snapshot.hsk1Complete && !proGatePending && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
     if (t === 'tales') {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
@@ -720,9 +719,7 @@ export default function MinimalApp() {
   };
   const goBloom = (seed = null) => {
     if (!user) { setPaywallFor('bloom'); return; }
-    // Owner always has access (like teahouse) — belt-and-suspenders over the
-    // forced-Pro plan cache so a listener timing edge can't wall the operator off.
-    if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
+    if (!proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
@@ -829,6 +826,7 @@ export default function MinimalApp() {
                  notifications={notifLog}
                  onOpenNotification={openNotification}
                  onMarkAllRead={markAllNotificationsReadNow}
+                 onUpgrade={() => { setUpgradeError(null); setPaywallFor('pro'); }}
                  overlayOpen={anyModalOpen} />;
   } else if (tab === 'library') {
     body = <Library
@@ -852,7 +850,7 @@ export default function MinimalApp() {
                   onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
                   overlayOpen={anyModalOpen} />;
   } else if (tab === 'teahouse') {
-    body = (snapshot.hsk1Complete || yunOwnerBypass)
+    body = (snapshot.hsk1Complete || admin)
       ? <TeaHouse isDesktop={isDesktop} />
       : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'admin') {
@@ -865,6 +863,7 @@ export default function MinimalApp() {
               notifications={notifLog}
               onOpenNotification={openNotification}
               onMarkAllRead={markAllNotificationsReadNow}
+              onUpgrade={() => { setUpgradeError(null); setPaywallFor('pro'); }}
               overlayOpen={anyModalOpen} />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} onStudy={goStudy} />;

@@ -23,9 +23,11 @@ import {
   hasPaidAccess,
   isTrialActive,
   getTrialDaysRemaining,
+  ACCESS_STATUSES,
 } from '../utils/access.js';
 
 export const PLAN_KEY = 'hanzi_plan';
+const DAY_MS = 24 * 60 * 60 * 1000;
 const PAYWALL_FLAG_KEY = 'hanzi_paywall';
 
 // Offline grace for an unverified paid plan. A paid subscription caches with
@@ -145,7 +147,17 @@ export function setLocalPlan(plan) {
 // paid sub it's left null and the live profile listener handles downgrades.
 export function planFromProfile(profile) {
   const norm = normalizeAccessProfile(profile || {});
-  if (!hasPaidAccess(norm)) return { pro: false };
+  if (!hasPaidAccess(norm)) {
+    // Preserve *why* there's no Pro so the UI can tell a spent trial ("your
+    // 7-day trial ended") apart from a plain free account that never trialed. A
+    // profile still flagged `trialing` whose trialEndsAt clock has run out is a
+    // spent trial — nothing server-side flips the status, the clock does.
+    if (norm.accessStatus === ACCESS_STATUSES.TRIALING
+        && typeof norm.trialEndsAt === 'number' && norm.trialEndsAt <= Date.now()) {
+      return { pro: false, trialEnded: true };
+    }
+    return { pro: false };
+  }
   const trialing = isTrialActive(norm);
   return {
     pro: true,
@@ -162,28 +174,13 @@ export function planFromProfile(profile) {
   };
 }
 
-// The owner/admin account is always fully Pro on the client — mirrors the
-// server-side isAdminEmail bypass in api/_ai/entitlement.js so the operator is
-// never blocked by their own paywall on ANY surface (Bloom, Tea House, HSK 2–3,
-// locked Tales, the Settings badge). A "forever" plan: no trial clock, no TTL.
-export function ownerPlan() {
-  return {
-    pro: true,
-    trialing: false,
-    trialDaysLeft: 0,
-    status: 'active',
-    plan: 'pro_individual',
-    cancelAtPeriodEnd: false,
-    until: null,
-    owner: true,
-  };
-}
-
-// Resolve the cached plan for a signed-in user: the owner is unconditionally Pro;
-// everyone else derives from their Firestore access profile. Single seam so the
-// admin unlock lives in one place (checkout.js calls this from the live listener).
-export function resolvePlan(profile, { isAdmin = false } = {}) {
-  return isAdmin ? ownerPlan() : planFromProfile(profile);
+// Resolve the cached plan for a signed-in user from their Firestore access
+// profile. Single seam the live entitlement listener (checkout.js) calls on each
+// profile update. The owner is Pro like anyone else — via a real Firestore
+// entitlement — with the server-side isAdminEmail bypass in api/_ai/entitlement.js
+// as the safety net; there is no client-side owner shortcut.
+export function resolvePlan(profile) {
+  return planFromProfile(profile);
 }
 
 // True while the user is on the free 7-day trial (not a paid subscriber).
@@ -192,10 +189,39 @@ export function isTrialing() {
   return Boolean(p.pro && p.trialing);
 }
 
-// Whole days left in the trial (0 if not trialing).
-export function trialDaysLeft() {
+// Whole days left in the trial (0 if not trialing). Derive from the trial-end
+// timestamp (`until`) so it stays live on a long session or a cached load —
+// the cached `trialDaysLeft` was computed when the profile was last read and
+// goes stale by the clock. Ceil of the ms remaining, floored at 1 while the
+// trial is still active (so an active trial never reads "0 days left"); fall
+// back to the cached count only if there's no `until` to compute from.
+export function trialDaysLeft(now = Date.now()) {
   const p = getPlan();
-  return p.pro && p.trialing ? (p.trialDaysLeft || 0) : 0;
+  if (!(p.pro && p.trialing)) return 0;
+  if (typeof p.until === 'number') {
+    const msLeft = p.until - now;
+    return msLeft > 0 ? Math.max(1, Math.ceil(msLeft / DAY_MS)) : 0;
+  }
+  return p.trialDaysLeft || 0;
+}
+
+// True when a signed-in trial has been spent (the 7-day clock ran out) and the
+// user hasn't upgraded — distinct from a plain free account that never trialed,
+// so the trial-ended nudge only shows to someone who actually had the trial.
+// Reads the raw cache directly: getPlan() collapses every non-Pro plan to
+// { pro:false } and would drop the trialEnded marker planFromProfile stamps.
+// Also treats a still-cached *trialing* plan whose `until` has passed as ended,
+// so the nudge appears the instant the trial lapses — before the entitlement
+// listener re-mirrors the profile into the cache.
+export function isTrialEnded(now = Date.now()) {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY);
+    if (!raw) return false;
+    const p = JSON.parse(raw);
+    if (!p) return false;
+    if (p.pro) return Boolean(p.trialing && typeof p.until === 'number' && now > p.until);
+    return p.trialEnded === true;
+  } catch { return false; }
 }
 
 export function clearPlan() {

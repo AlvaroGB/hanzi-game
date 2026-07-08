@@ -6,6 +6,7 @@ import BrandMark from './BrandMark.jsx';
 import TierEmblem from './TierEmblem.jsx';
 import { DAILY_TIERS } from './dailyTiers.js';
 import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
+import { paywallEnabled, isTrialing, TRIAL_DAYS } from './plan.js';
 
 const LAST_STEP = 2; // Welcome · Skills · Sync
 
@@ -168,6 +169,11 @@ function SkillsStep() {
 }
 
 function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true }) {
+  // When the paywall is live, signing in also starts the free 7-day trial (no
+  // card) — surface that so the sign-in step reads as a clear upside, not a
+  // chore. Caption-weight only; the step's layout is unchanged.
+  const paywallOn = paywallEnabled();
+  const trialActive = paywallOn && isTrialing();
   return (
     <div className="mn-enter" style={{ textAlign: 'center' }}>
       <div className="mn-hanzi" style={{
@@ -192,10 +198,20 @@ function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true })
           <div className="mn-caption" style={{ display: 'inline-flex' }}>
             <SyncStatus cloudSettled={cloudSettled} />
           </div>
+          {trialActive && (
+            <div className="mn-caption" style={{ color: 'var(--mn-tint)', lineHeight: 1.4 }}>
+              Your {TRIAL_DAYS}-day free trial of Pro is active — everything's unlocked.
+            </div>
+          )}
         </div>
       ) : (
         <>
           <SignInButton onClick={onSignIn} signingIn={signingIn} />
+          {paywallOn && (
+            <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-text-2)', maxWidth: 320, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.4 }}>
+              Signing in starts a free {TRIAL_DAYS}-day trial with everything unlocked — no card needed.
+            </div>
+          )}
           <TermsPrivacyNote style={{ marginTop: 12 }} />
           <div aria-live="polite">
             {authError && (
