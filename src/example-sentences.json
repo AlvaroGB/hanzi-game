@@ -32069,16 +32069,16 @@
   ],
   "度_measure": [
     {
-      "zh": "今天的气温是三十五度。",
-      "py": "Jīntiān de qìwēn shì sānshíwǔ dù.",
-      "en": "Today's temperature is 35 degrees.",
-      "spanish": "La temperatura de hoy es de 35 grados."
-    },
-    {
       "zh": "这是我第二度来北京旅游。",
       "py": "Zhè shì wǒ dì èr dù lái Běijīng lǚyóu.",
       "en": "This is the second time I've come to Beijing for tourism.",
       "spanish": "Esta es la segunda vez que vengo a Beijing por turismo."
+    },
+    {
+      "zh": "今天的气温是三十五度。",
+      "py": "Jīntiān de qìwēn shì sānshíwǔ dù.",
+      "en": "Today's temperature is 35 degrees.",
+      "spanish": "La temperatura de hoy es de 35 grados."
     }
   ],
   "才_only_then": [
@@ -33917,16 +33917,16 @@
   ],
   "录_record_n": [
     {
-      "zh": "这本书记录了很多以前的事。",
-      "py": "Zhè běn shū jìlù le hěn duō yǐqián de shì.",
-      "en": "This book records many past events.",
-      "spanish": "Este libro registra muchas cosas del pasado."
-    },
-    {
       "zh": "学校保存了每位学生的学习记录。",
       "py": "Xuéxiào bǎocún le měi wèi xuéshēng de xuéxí jìlù.",
       "en": "The school keeps a study record for every student.",
       "spanish": "La escuela mantiene un registro de estudio de cada estudiante."
+    },
+    {
+      "zh": "这本书记录了很多以前的事。",
+      "py": "Zhè běn shū jìlù le hěn duō yǐqián de shì.",
+      "en": "This book records many past events.",
+      "spanish": "Este libro registra muchas cosas del pasado."
     }
   ],
   "化_change": [
@@ -36027,18 +36027,18 @@
   ],
   "应用_apply": [
     {
-      "zh": "这个应用很好。",
-      "py": "Zhège yìngyòng hěn hǎo.",
-      "en": "This application is great.",
-      "usage": "vt",
-      "spanish": "Esta aplicación es genial."
-    },
-    {
       "zh": "这种方法可以应用到很多地方。",
       "py": "Zhè zhǒng fāngfǎ kěyǐ yìngyòng dào hěn duō dìfāng.",
       "en": "This method can be applied in many areas.",
       "usage": "vt",
       "spanish": "Este método se puede aplicar en muchas áreas."
+    },
+    {
+      "zh": "这个应用很好。",
+      "py": "Zhège yìngyòng hěn hǎo.",
+      "en": "This application is great.",
+      "usage": "vt",
+      "spanish": "Esta aplicación es genial."
     },
     {
       "zh": "这种新技术已经应用得很多了。",
