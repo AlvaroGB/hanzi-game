@@ -1428,10 +1428,11 @@
     "hanzi": "分",
     "pinyin": "fēn",
     "hsk": 1,
-    "english": "part",
-    "type": "noun",
+    "english": "to divide",
+    "type": "verb",
     "topics": [],
-    "spanish": "parte"
+    "transitivity": "vt",
+    "spanish": "dividir"
   },
   {
     "id": "一半",
@@ -5964,7 +5965,7 @@
     "hanzi": "半天",
     "pinyin": "bàntiān",
     "hsk": 1,
-    "english": "a long time",
+    "english": "half a day",
     "type": "noun",
     "topics": [
       "time"
@@ -9207,11 +9208,12 @@
     "pinyin": "chūkǒu",
     "hsk": 2,
     "english": "to export",
-    "type": "noun",
+    "type": "verb",
     "topics": [
       "money",
       "work"
     ],
+    "transitivity": "vt",
     "spanish": "exportar"
   },
   {
@@ -21298,11 +21300,11 @@
     "hanzi": "化",
     "pinyin": "huà",
     "hsk": 3,
-    "english": "to -ify (suffix)",
+    "english": "to melt",
     "type": "verb",
     "topics": [],
     "transitivity": "vi",
-    "spanish": "-ify [sufijo]"
+    "spanish": "derretirse"
   },
   {
     "id": "化_ize",
@@ -24669,12 +24671,12 @@
     "hanzi": "紧",
     "pinyin": "jǐn",
     "hsk": 3,
-    "english": "tight",
+    "english": "tight (of time)",
     "type": "adjective",
     "topics": [
       "descriptions"
     ],
-    "spanish": "apretado"
+    "spanish": "ajustado (de tiempo)"
   },
   {
     "id": "紧_tight",
@@ -26031,17 +26033,6 @@
     "type": "noun",
     "topics": [],
     "spanish": "alcance"
-  },
-  {
-    "id": "需求_demand_v",
-    "hanzi": "需求",
-    "pinyin": "xūqiú",
-    "hsk": 3,
-    "english": "to require",
-    "type": "verb",
-    "topics": [],
-    "transitivity": "vt",
-    "spanish": "demanda"
   },
   {
     "id": "需求_demand_n",
@@ -29306,20 +29297,6 @@
       "change"
     ],
     "spanish": "aumento"
-  },
-  {
-    "id": "经验_experience_v",
-    "hanzi": "经验",
-    "pinyin": "jīngyàn",
-    "hsk": 3,
-    "english": "to gain experience",
-    "type": "verb",
-    "topics": [
-      "ability",
-      "thinking"
-    ],
-    "transitivity": "vt",
-    "spanish": "ganar experiencia"
   },
   {
     "id": "经验_experience_n",

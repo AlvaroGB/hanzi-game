@@ -481,7 +481,6 @@ export const NOUN_MW = {
   '经理': ['ge', 'wei'],
   '经历_experience': ['ge'],
   '经验_experience_n': ['ge', 'ci'],
-  '经验_experience_v': ['ge', 'ci'],
   '精神': ['ge'],
   '景色': ['ge'],
   '警察': ['ge', 'wei'],

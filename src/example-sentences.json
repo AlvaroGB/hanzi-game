@@ -6013,12 +6013,14 @@
     {
       "zh": "我请了半天假。",
       "py": "Wǒ qǐng le bàntiān jià.",
-      "en": "I took half a day off."
+      "en": "I took half a day off.",
+      "spanish": "Me tomé medio día libre."
     },
     {
       "zh": "我们一天只上半天班。",
       "py": "Wǒmen yì tiān zhǐ shàng bàntiān bān.",
-      "en": "We work only half a day each day."
+      "en": "We work only half a day each day.",
+      "spanish": "Solo trabajamos medio día al día."
     }
   ],
   "半天_while": [
@@ -34911,20 +34913,6 @@
       "spanish": "Hizo una sugerencia muy útil y todos estuvieron de acuerdo."
     }
   ],
-  "需求_demand_v": [
-    {
-      "zh": "工作需求我们加班。",
-      "py": "Gōngzuò xūqiú wǒmen jiābān.",
-      "en": "The work requires us to work overtime.",
-      "spanish": "El trabajo nos obliga a trabajar horas extras."
-    },
-    {
-      "zh": "这个工作需求每个人都用上自己的特长。",
-      "py": "Zhège gōngzuò xūqiú měi ge rén dōu yòng shàng zìjǐ de tècháng.",
-      "en": "This job requires everyone to use their strengths.",
-      "spanish": "Este trabajo requiere que todos empleen sus puntos fuertes."
-    }
-  ],
   "需求_demand_n": [
     {
       "zh": "市场的需求很大。",
@@ -35533,20 +35521,6 @@
       "py": "Shànyì de pīpíng kěyǐ bāngzhù wǒmen jìnbù.",
       "en": "Well-intentioned criticism can help us improve.",
       "spanish": "Las críticas bien intencionadas pueden ayudarnos a mejorar."
-    }
-  ],
-  "经验_experience_v": [
-    {
-      "zh": "你经验过这样的事吗？",
-      "py": "Nǐ jīngyànguò zhèyàng de shì ma?",
-      "en": "Have you experienced something like this?",
-      "spanish": "¿Has experimentado algo como esto?"
-    },
-    {
-      "zh": "只有亲自经验过，才能真正理解其中的困难。",
-      "py": "Zhǐyǒu qīnzì jīngyànguò, cái néng zhēnzhèng lǐjiě qízhōng de kùnnan.",
-      "en": "Only by experiencing it yourself can you truly understand the difficulties involved.",
-      "spanish": "Sólo experimentándolo usted mismo podrá comprender verdaderamente las dificultades que implica."
     }
   ],
   "经验_experience_n": [
