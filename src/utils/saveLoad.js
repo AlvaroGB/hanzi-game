@@ -28,6 +28,20 @@ export const getScopedStorageKey = (baseKey, { key = getActiveSaveKey() } = {}) 
 let _cloudLoadInProgress = false;
 export const setCloudLoadInProgress = (v) => { _cloudLoadInProgress = v; };
 
+// ── Cloud push status ────────────────────────────────────────────────────────
+// Tracks the outcome of the most recent cloud writes so the sign-out flow can
+// tell the user "your latest progress hasn't finished syncing" instead of
+// silently dropping it. Purely additive: `inFlight` counts pushes that haven't
+// resolved yet, `lastPushOk` is false after a push rejects (reset to true on the
+// next success). See computeCloudSyncRisky for the sign-out gate that reads it.
+const _cloudSyncState = { inFlight: 0, lastPushOk: true, lastPushAt: 0 };
+export const getCloudSyncState = () => ({ ..._cloudSyncState });
+// Pure predicate (unit-tested): a push is in flight, or the last one failed.
+export const computeCloudSyncRisky = (state) => (
+  !!state && (state.inFlight > 0 || state.lastPushOk === false)
+);
+export const isCloudSyncRisky = () => computeCloudSyncRisky(_cloudSyncState);
+
 export const defaultStats = () => ({
   gamesPlayed: 0,
   timePlayed: 0,
@@ -290,10 +304,15 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
   if (auth.currentUser && !_cloudLoadInProgress) {
-    saveToCloud(auth.currentUser.uid, data).catch(e => {
-      console.warn('Cloud save failed:', e);
-      window.dispatchEvent(new CustomEvent('cloud-save-error'));
-    });
+    _cloudSyncState.inFlight += 1;
+    saveToCloud(auth.currentUser.uid, data)
+      .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
+      .catch(e => {
+        _cloudSyncState.lastPushOk = false;
+        console.warn('Cloud save failed:', e);
+        window.dispatchEvent(new CustomEvent('cloud-save-error'));
+      })
+      .finally(() => { _cloudSyncState.inFlight = Math.max(0, _cloudSyncState.inFlight - 1); });
   }
   return data;
 };

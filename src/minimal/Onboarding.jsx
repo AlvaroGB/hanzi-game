@@ -2,51 +2,31 @@ import { useState } from 'react';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { SKILLS } from './data.js';
 import { useViewport } from './useViewport.js';
-import vocabAll from '../hsk-vocabulary.json';
 import BrandMark from './BrandMark.jsx';
 import TierEmblem from './TierEmblem.jsx';
 import { DAILY_TIERS } from './dailyTiers.js';
+import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
 
-// Real per-level counts from the vocab data, so the first-run copy matches
-// what Settings and Library show (was hardcoded ~150/~300/~600).
-const HSK_COUNTS = vocabAll.reduce((m, v) => {
-  if (v.hsk >= 1 && v.hsk <= 3) m[v.hsk] = (m[v.hsk] || 0) + 1;
-  return m;
-}, {});
+const LAST_STEP = 2; // Welcome · Skills · Sync
 
-const HSK_OPTIONS = [
-  { level: 1, label: 'HSK 1', detail: 'Beginner',     note: 'essential words' },
-  { level: 2, label: 'HSK 2', detail: 'Elementary',   note: 'words for everyday life' },
-  { level: 3, label: 'HSK 3', detail: 'Intermediate', note: 'words for fuller sentences' },
-];
-
-const LAST_STEP = 3; // Welcome · Skills · Levels · Sync
-
-export default function Onboarding({ onDone, user, onSignIn, signingIn = false, authError }) {
+export default function Onboarding({ onDone, user, onSignIn, signingIn = false, authError, cloudSettled = true }) {
   const [step, setStep] = useState(0);
-  const [hsk, setHsk] = useState(new Set([1]));
   const { isDesktop } = useViewport();
 
-  const toggle = (level) => {
-    const next = new Set(hsk);
-    if (next.has(level)) {
-      if (next.size > 1) next.delete(level);
-    } else next.add(level);
-    setHsk(next);
-  };
-
-  // Persist the chosen levels before the (optional) sign-in step, so that if
-  // signing in triggers a cloud-merge reload mid-onboarding, the selection — and
-  // the "has levels" signal that suppresses re-onboarding — already survives.
-  const commitLevels = () => {
+  // Every solo learner starts on HSK 1 and earns higher levels by beating them
+  // (see nextUnlockedHskLevels in data.js) — there's no level choice to make here.
+  // We still persist [1] before the (optional) sign-in step, so that if signing in
+  // triggers a cloud-merge reload mid-onboarding, the "has levels" signal that
+  // suppresses re-onboarding already survives.
+  const commitDefaultLevel = () => {
     const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
-    saveGame(save.srsMap, save.stats, Array.from(hsk).sort());
+    saveGame(save.srsMap, save.stats, [1]);
   };
 
   const advance = () => {
-    if (step === 2) commitLevels();
+    if (step === 1) commitDefaultLevel(); // persist [1] before the sign-in step
     if (step < LAST_STEP) setStep(step + 1);
-    else { commitLevels(); onDone?.(); }
+    else { commitDefaultLevel(); onDone?.(); }
   };
 
   return (
@@ -70,7 +50,7 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
         aria-valuemin={1} aria-valuemax={LAST_STEP + 1} aria-valuenow={step + 1}
         aria-label={`Step ${step + 1} of ${LAST_STEP + 1}`}
       >
-        {[0, 1, 2, 3].map(i => (
+        {[0, 1, 2].map(i => (
           <div key={i} style={{
             width: i === step ? 24 : 8, height: 8, borderRadius: 999,
             background: i === step ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
@@ -82,8 +62,7 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {step === 0 && <WelcomeStep />}
         {step === 1 && <SkillsStep />}
-        {step === 2 && <LevelsStep hsk={hsk} toggle={toggle} />}
-        {step === 3 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} />}
+        {step === 2 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} cloudSettled={cloudSettled} />}
       </div>
 
       {/* Footer — on the welcome step it lands last, after the brand entrance
@@ -97,11 +76,9 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
           className="mn-cta"
           onClick={advance}
         >
-          {step === 2
-            ? `Start with ${hsk.size} level${hsk.size === 1 ? '' : 's'}`
-            : step === LAST_STEP
-              ? (user ? 'Start learning' : 'Skip for now')
-              : 'Continue'}
+          {step === LAST_STEP
+            ? (user ? 'Start learning' : 'Skip for now')
+            : 'Continue'}
         </button>
         {step > 0 && (
           <button
@@ -190,7 +167,7 @@ function SkillsStep() {
   );
 }
 
-function SyncStep({ user, onSignIn, signingIn, authError }) {
+function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true }) {
   return (
     <div className="mn-enter" style={{ textAlign: 'center' }}>
       <div className="mn-hanzi" style={{
@@ -206,28 +183,20 @@ function SyncStep({ user, onSignIn, signingIn, authError }) {
       </div>
 
       {user ? (
-        <div className="mn-card" style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <span style={{ color: 'var(--mn-success)' }}>✓</span>
-          <span style={{ fontWeight: 500 }}>Signed in as {user.displayName || user.email}</span>
+        <div className="mn-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <span style={{ color: 'var(--mn-success)' }}>✓</span>
+            <span style={{ fontWeight: 500 }}>Signed in as {user.displayName || user.email}</span>
+          </div>
+          {/* Same Synced / Syncing… trust signal as the Settings account row. */}
+          <div className="mn-caption" style={{ display: 'inline-flex' }}>
+            <SyncStatus cloudSettled={cloudSettled} />
+          </div>
         </div>
       ) : (
         <>
-          <button
-            onClick={onSignIn}
-            disabled={signingIn}
-            aria-busy={signingIn}
-            className="mn-cta"
-            style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1 }}
-          >
-            <GoogleMark />
-            {signingIn ? 'Signing in…' : 'Sign in with Google'}
-          </button>
-          <div className="mn-caption" style={{ marginTop: 12 }}>
-            By signing in you agree to our{' '}
-            <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Terms</a>
-            {' '}and{' '}
-            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Privacy Policy</a>.
-          </div>
+          <SignInButton onClick={onSignIn} signingIn={signingIn} />
+          <TermsPrivacyNote style={{ marginTop: 12 }} />
           <div aria-live="polite">
             {authError && (
               <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)' }}>{authError}</div>
@@ -239,69 +208,3 @@ function SyncStep({ user, onSignIn, signingIn, authError }) {
   );
 }
 
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
-      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
-      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
-      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
-    </svg>
-  );
-}
-
-function LevelsStep({ hsk, toggle }) {
-  return (
-    <div className="mn-enter">
-      <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Where to start?</div>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 28, maxWidth: 320, margin: '0 auto 28px' }}>
-        Pick one or more HSK levels — you can change this anytime in Settings.
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {HSK_OPTIONS.map(opt => {
-          const on = hsk.has(opt.level);
-          return (
-            <button
-              key={opt.level}
-              onClick={() => toggle(opt.level)}
-              aria-pressed={on}
-              className="mn-card"
-              style={{
-                padding: 16,
-                display: 'flex', alignItems: 'center', gap: 14,
-                border: `2px solid ${on ? 'var(--mn-tint)' : 'transparent'}`,
-                background: on
-                  ? 'color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface))'
-                  : 'var(--mn-surface)',
-                transition: 'border-color 160ms ease, background 160ms ease',
-              }}
-            >
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={{ fontSize: 18, fontWeight: 600 }}>{opt.label}</span>
-                  <span className="mn-caption">{opt.detail}</span>
-                </div>
-                <div className="mn-caption" style={{ marginTop: 4 }}>
-                  {(HSK_COUNTS[opt.level] || 0).toLocaleString()} {opt.note}
-                </div>
-              </div>
-              <div style={{
-                width: 26, height: 26, borderRadius: '50%',
-                border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
-                background: on ? 'var(--mn-tint)' : 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0, transition: 'all 160ms ease',
-              }}>
-                {on && (
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

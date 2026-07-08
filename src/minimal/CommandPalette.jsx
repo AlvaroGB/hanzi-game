@@ -45,7 +45,7 @@ export default function CommandPalette({
     { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书', accent: 'var(--mn-skill-phonetics)' },
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶', accent: 'var(--mn-skill-listening)' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔', accent: 'var(--mn-tint)', symbol: true },
-    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },
+    { key: 'settings', label: 'Settings',              hint: 'Theme, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },
     ...(isAdmin
       ? [
           { key: 'admin', label: 'Admin dashboard', hint: 'Users and licenses', icon: '管', accent: 'var(--mn-skill-production)' },

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './tokens.css';
-import { loadSnapshot, weakCount, HSK_TOTALS } from './data.js';
+import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels } from './data.js';
 import Home from './Home.jsx';
 import Library from './Library.jsx';
 import Stats from './Stats.jsx';
@@ -12,6 +12,8 @@ import { planPaletteAction } from './paletteActions.js';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
 import RankUpCelebration from './RankUpCelebration.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
+import Toast from './Toast.jsx';
 import BrandMark from './BrandMark.jsx';
 import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 
@@ -29,6 +31,7 @@ import {
   loadGame, saveGame, mergeSaves, srsSignature, isForeignSave,
   setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
   readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
+  isCloudSyncRisky,
 } from '../utils/saveLoad.js';
 import { clearOnSignOut } from '../utils/progressReset.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
@@ -46,13 +49,18 @@ import {
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { useViewport } from './useViewport.js';
-import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile } from '../firebase';
-import { applyClassLevel, resetClassCap } from './classCap.js';
+import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
+import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
 // can never silently throw a returning user back into the intro.
 const ONBOARDED_KEY = 'hanzi_onboarded';
+
+// A one-shot toast message stashed across a reload. Sign-out and the post-sign-in
+// cloud-merge both reload the page to reset derived state; a message written here
+// survives that reload and is shown once on the next boot (see flushPendingToast).
+const TOAST_PENDING_KEY = 'hanzi_toast_pending';
 
 // Decide whether to show the first-run intro, reading the CURRENTLY-active save
 // scope (setActiveSaveScope must have run for the right identity first). Treat an
@@ -121,6 +129,17 @@ export default function MinimalApp() {
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState(null);
   const [signingIn, setSigningIn] = useState(false);
+  // Sign-out confirmation. null = closed; { risky } = open, where `risky` picks
+  // the danger variant (unsynced progress may be lost).
+  const [signOutPrompt, setSignOutPrompt] = useState(null);
+  // Single transient toast message (null = none). Shown bottom-center.
+  const [toast, setToast] = useState(null);
+  // "Finishing sign-in…" hold after a redirect-based sign-in returns to a cold
+  // page load. Seeded from the redirect flag; cleared once auth resolves.
+  const [finishingSignIn, setFinishingSignIn] = useState(() => {
+    if (!firebaseConfigured) return false;
+    try { return sessionStorage.getItem(AUTH_REDIRECT_FLAG) === '1'; } catch { return false; }
+  });
   // Paywall: which Pro feature the user just bumped into (null = closed).
   const [paywallFor, setPaywallFor] = useState(null);
   const [upgrading, setUpgrading] = useState(false);
@@ -205,6 +224,57 @@ export default function MinimalApp() {
     });
     return unsub;
   }, []);
+
+  // ── Transient toasts ───────────────────────────────────────────────────────
+  // showToast displays one message now; flushPendingToast pulls a one-shot
+  // message that was stashed across a reload (sign-out, post-sign-in merge) and
+  // shows it exactly once. Both are safe to call repeatedly — flush removes the
+  // key so a message never double-fires.
+  const showToast = (message) => { if (message) setToast(message); };
+  const flushPendingToast = () => {
+    try {
+      const pending = sessionStorage.getItem(TOAST_PENDING_KEY);
+      if (pending) { sessionStorage.removeItem(TOAST_PENDING_KEY); showToast(pending); }
+    } catch { /* storage disabled */ }
+  };
+
+  // On boot, surface any message queued before a reload (the sign-out confirmation
+  // and the redirect-return sign-in both take this path).
+  useEffect(() => { flushPendingToast(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // When a signed-in session's cloud merge settles WITHOUT a reload (the no-new-
+  // progress branch), the queued sign-in toast is still in sessionStorage — flush
+  // it here so it shows in that path too.
+  useEffect(() => {
+    if (cloudSettled) flushPendingToast();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudSettled]);
+
+  // Redirect-based sign-in return: await the redirect result, clear the
+  // "Finishing sign-in…" flag/state, and queue a welcome toast for a fresh
+  // sign-in. Resolves to null when there was no pending redirect, so this always
+  // self-clears the flag and can never trap a returning user on the hold screen.
+  useEffect(() => {
+    let cancelled = false;
+    redirectResultReady.then((u) => {
+      if (cancelled) return;
+      try { sessionStorage.removeItem(AUTH_REDIRECT_FLAG); } catch {}
+      setFinishingSignIn(false);
+      if (u) {
+        const name = u.displayName || u.email || 'your account';
+        try { sessionStorage.setItem(TOAST_PENDING_KEY, `Signed in as ${name} — syncing your progress.`); } catch {}
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Safety net: the moment auth resolves (user or not), the redirect flag has done
+  // its job — drop the hold so a stale flag never traps anyone on the blank screen.
+  useEffect(() => {
+    if (!authResolved) return;
+    if (finishingSignIn) setFinishingSignIn(false);
+    try { sessionStorage.removeItem(AUTH_REDIRECT_FLAG); } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authResolved]);
 
   // Merge cloud save once per signed-in uid. We union the cloud and local blobs
   // per vocab id (and per skill track) so neither side's unique progress is ever
@@ -374,9 +444,16 @@ export default function MinimalApp() {
     setAuthError(null);
     setSigningIn(true);
     try {
-      await signInWithGoogle();
-      // Popup path resolves here → onAuthChange fires → merge effect runs.
-      // Redirect path navigates away and resumes after reload.
+      const cred = await signInWithGoogle();
+      // Popup path resolves here with a credential → queue the welcome toast, then
+      // onAuthChange fires and the merge effect runs (which may reload — the toast
+      // rides the sessionStorage hand-off across it). The redirect fallback
+      // navigates away instead and is greeted by the redirect-return effect.
+      const u = cred?.user;
+      if (u) {
+        const name = u.displayName || u.email || 'your account';
+        try { sessionStorage.setItem(TOAST_PENDING_KEY, `Signed in as ${name} — syncing your progress.`); } catch {}
+      }
     } catch (e) {
       const msg = friendlyAuthError(e); // null = benign (user closed popup)
       if (msg) setAuthError(msg);
@@ -385,15 +462,37 @@ export default function MinimalApp() {
     }
   };
 
-  // Sign out is a full local reset, not just a Firebase token drop. Signed-in
-  // progress is already mirrored to the cloud (saveGame auto-syncs and signing
-  // back in re-merges it), so wiping the device-global save + auxiliary keys is
-  // what stops the previous account's "words learnt" from lingering and stops a
-  // different Google account from inheriting stale local progress. Reloading is
-  // the simplest way to reset every derived bit of in-memory state (snapshot,
-  // tales/drill/streak cards, baselines) to a clean slate.
-  const handleSignOut = async () => {
+  // Sign out now asks first. The weak spot was signing out immediately and
+  // silently: it could destroy unsynced progress and gave zero feedback. We open
+  // a confirmation (danger variant when a cloud push is still in flight or failed)
+  // and only wipe on explicit confirm.
+  const handleSignOut = () => {
+    const risky = !cloudSettled || isCloudSyncRisky();
+    setSignOutPrompt({ risky });
+  };
+
+  // Confirmed sign-out is a full local reset, not just a Firebase token drop.
+  // Signed-in progress is already mirrored to the cloud (saveGame auto-syncs and
+  // signing back in re-merges it), so wiping the device-global save + auxiliary
+  // keys is what stops the previous account's "words learnt" from lingering and
+  // stops a different Google account from inheriting stale local progress. We
+  // (a) preserve the onboarded flag so the wiped guest slate can't bounce a
+  // returning user back into the intro, (b) hand a confirmation toast across the
+  // reload, then (c) reload to reset every derived bit of in-memory state.
+  const confirmSignOut = async () => {
+    const risky = !!signOutPrompt?.risky;
+    setSignOutPrompt(null);
     setAuthError(null);
+    // Never re-trigger onboarding: a user with a real account is not a first-run
+    // user, but clearOnSignOut wipes the levels/progress that computeNeedsOnboarding
+    // reads, so pin the flag explicitly before the wipe.
+    try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+    try {
+      sessionStorage.setItem(
+        TOAST_PENDING_KEY,
+        risky ? 'Signed out.' : 'Signed out — your progress is safe in your Google account.',
+      );
+    } catch {}
     try { await signOutUser(); } catch { /* sign out is best-effort */ }
     clearOnSignOut();
     window.location.reload();
@@ -415,6 +514,21 @@ export default function MinimalApp() {
   // is idempotent — it only ever returns a given story once — so calling it on
   // every refresh is safe and keeps the badge/card current.
   const refresh = () => {
+    // Solo learners climb the HSK ladder automatically: once they've beaten a
+    // level (≥90% mastered), the next one joins their study pool. Grow-only —
+    // it never drops a level. Enrolled students are skipped: the class-cap effect
+    // owns their levels, so the two mustn't churn against each other. This runs
+    // before loadSnapshot() so the fresh snapshot already reflects the new pool.
+    if (getClassLevel() == null) {
+      const save = loadGame();
+      if (save) {
+        const current = (Array.isArray(save.hskLevels) ? save.hskLevels : [1])
+          .slice().sort((a, b) => a - b);
+        const next = nextUnlockedHskLevels(current, save.srsMap); // ascending
+        const changed = next.length !== current.length || next.some((l, i) => l !== current[i]);
+        if (changed) saveGame(save.srsMap, save.stats, next);
+      }
+    }
     const snap = loadSnapshot();
     setSnapshot(snap);
     const freshTales = collectNewlyUnlocked(snap.srsMap);
@@ -724,6 +838,30 @@ export default function MinimalApp() {
   // pushes default HSK levels to the cloud before their real save lands. The
   // signed-out path needs no wait (cloudSettled starts true w/o Firebase, and a
   // resolved-but-signed-out user has nothing to merge), so it stays instant.
+  // Returning from a redirect-based sign-in: hold on a calm "Finishing sign-in…"
+  // screen until auth resolves, so the user sees progress instead of a blank flash
+  // or a premature signed-out Home. Self-clears the moment auth resolves (effect
+  // above), and can never trap — if auth never comes back it still drops to Home.
+  if (finishingSignIn && !authResolved) {
+    return (
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            gap: 14, background: 'var(--mn-bg)',
+          }}>
+            <svg width="26" height="26" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', color: 'var(--mn-tint)' }}>
+              <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
+              <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <div className="mn-callout" aria-live="polite" style={{ color: 'var(--mn-text-2)' }}>Finishing sign-in…</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const onboardingGateReady = authResolved && (user ? cloudSettled : true);
   if (needsOnboarding && !onboardingGateReady) {
     // Brief hold while we settle identity/cloud — a blank canvas, no flash of the
@@ -750,6 +888,7 @@ export default function MinimalApp() {
             onSignIn={handleSignIn}
             signingIn={signingIn}
             authError={authError}
+            cloudSettled={cloudSettled}
           />
         </div>
       </div>
@@ -890,6 +1029,28 @@ export default function MinimalApp() {
             crossedGoal={celebrate.crossedGoal}
             isDesktop={isDesktop}
             onClose={() => setCelebrate(null)}
+          />
+        )}
+
+        {signOutPrompt && (
+          <ConfirmDialog
+            title="Sign out?"
+            tone={signOutPrompt.risky ? 'danger' : 'neutral'}
+            body={signOutPrompt.risky
+              ? "Your latest progress hasn't finished syncing. If you sign out now it may be lost. Wait a moment, or sign out anyway?"
+              : "You'll be signed out. Your progress is saved to your Google account and comes back when you sign in on any device."}
+            confirmLabel={signOutPrompt.risky ? 'Sign out anyway' : 'Sign out'}
+            cancelLabel="Cancel"
+            onConfirm={confirmSignOut}
+            onCancel={() => setSignOutPrompt(null)}
+          />
+        )}
+
+        {toast && (
+          <Toast
+            message={toast}
+            onDismiss={() => setToast(null)}
+            bottom={!isDesktop && !studying && !blooming ? 84 : 24}
           />
         )}
 

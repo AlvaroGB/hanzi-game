@@ -64,17 +64,36 @@ export const db = dbInstance;
 
 const googleProvider = new GoogleAuthProvider();
 
+// SessionStorage flag set just before a redirect-based sign-in navigates away,
+// so the app can show a "Finishing sign-in…" affordance when the redirect lands
+// back on a cold page load. Read + cleared by the UI (see MinimalApp).
+export const AUTH_REDIRECT_FLAG = 'hanzi_auth_redirecting';
+const markRedirecting = () => {
+  try { sessionStorage.setItem(AUTH_REDIRECT_FLAG, '1'); } catch { /* storage disabled */ }
+};
+
 // Handle redirect result on page load (mobile auth flow)
-// Must be called early — resolving this unblocks onAuthStateChanged on some browsers
+// Must be called early — resolving this unblocks onAuthStateChanged on some browsers.
+// `redirectResultReady` lets the UI await the outcome (the returning user, or null
+// when there was no pending redirect) so it can clear the "Finishing sign-in…"
+// state and greet a fresh redirect sign-in. Resolves to null when Firebase is
+// unconfigured, so callers can always await it safely.
+let _resolveRedirect;
+export const redirectResultReady = authInstance
+  ? new Promise((resolve) => { _resolveRedirect = resolve; })
+  : Promise.resolve(null);
+
 if (authInstance) {
   getRedirectResult(authInstance).then((result) => {
     if (result?.user) {
       console.debug('Redirect sign-in successful:', result.user.displayName);
     }
+    _resolveRedirect?.(result?.user || null);
   }).catch((err) => {
     if (err.code !== 'auth/popup-closed-by-user') {
       console.warn('Redirect auth result error:', err.code, err.message);
     }
+    _resolveRedirect?.(null);
   });
 }
 
@@ -93,6 +112,7 @@ export const signInWithGoogle = () => {
   requireFirebase('sign in');
   // In installed shells (standalone/fullscreen/TWA), popups are unreliable — use redirect directly.
   if (isStandaloneShell()) {
+    markRedirecting();
     return signInWithRedirect(authInstance, googleProvider);
   }
   // Call synchronously — returns a promise, but the popup opens NOW
@@ -103,6 +123,7 @@ export const signInWithGoogle = () => {
       || err.code === 'auth/operation-not-supported-in-this-environment'
     ) {
       console.warn('Popup auth unavailable, falling back to redirect');
+      markRedirecting();
       return signInWithRedirect(authInstance, googleProvider);
     }
     throw err;

@@ -412,6 +412,21 @@ export function beatenHskLevels(srsMap) {
   return beaten;
 }
 
+// Given a save's current unlocked levels + srsMap, return the levels that SHOULD
+// be unlocked: HSK 1 always, plus one level above the highest beaten level (cap 3).
+// GROW-ONLY — never drops a level the learner already had. Returns a new ascending
+// array. Because the study pool is sequential (you can only beat HSK 1 while your
+// pool is [1]), `beaten` is contiguous from 1, so this yields [1] → [1,2] → [1,2,3].
+export function nextUnlockedHskLevels(current, srsMap) {
+  const beaten = beatenHskLevels(srsMap);           // ascending subset of [1,2,3]
+  const maxBeaten = beaten.length ? Math.max(...beaten) : 0;
+  const highest = Math.min(3, maxBeaten + 1);        // next level above highest beaten
+  const target = new Set([1]);
+  for (let l = 1; l <= highest; l++) target.add(l);
+  for (const l of (Array.isArray(current) ? current : [])) if (l >= 1 && l <= 3) target.add(l); // grow-only
+  return [...target].sort((a, b) => a - b);
+}
+
 export function loadSnapshot() {
   const save = loadGame();
   const srsMap = save?.srsMap || {};

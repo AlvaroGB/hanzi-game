@@ -1,35 +1,20 @@
 import { useState } from 'react';
-import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import { firebaseConfigured } from '../firebase';
-import { paywallEnabled, isPro, isTrialing, trialDaysLeft, isHskLevelLocked } from './plan.js';
-import vocabAll from '../hsk-vocabulary.json';
+import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
-import { getClassLevel, markClassLevelOverride } from './classCap.js';
+import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
 import { DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
-
-// Real per-level word counts within the app's HSK 1–3 scope, derived from the
-// vocab data so the subtitles never drift from what Library / Progress show.
-const HSK_COUNTS = vocabAll.reduce((m, v) => {
-  if (v.hsk >= 1 && v.hsk <= 3) m[v.hsk] = (m[v.hsk] || 0) + 1;
-  return m;
-}, {});
 
 const THEME_OPTIONS = [
   { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
   { key: 'light', label: 'Light', hint: '' },
   { key: 'dark',  label: 'Dark',  hint: '' },
-];
-
-const HSK_OPTIONS = [
-  { level: 1, label: 'HSK 1', tier: 'Beginner' },
-  { level: 2, label: 'HSK 2', tier: 'Elementary' },
-  { level: 3, label: 'HSK 3', tier: 'Intermediate' },
 ];
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
@@ -46,8 +31,6 @@ function writeGoal(n) {
 }
 
 export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin }) {
-  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
-  const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [clearConfirm, setClearConfirm] = useState(false);
@@ -56,27 +39,6 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const setSessionAndSave = (n) => {
     setSessionLen(n);
     setSessionLength(n);
-    onChanged?.();
-  };
-
-  // The student's enrolled class HSK level, if any (null = none / all levels).
-  // A non-null value means their study DEFAULTS to that level (the soft cap),
-  // surfaced as a gentle note below; the toggles still work freely.
-  const classLevel = getClassLevel();
-
-  const toggle = (level) => {
-    const next = new Set(hsk);
-    if (next.has(level)) {
-      if (next.size > 1) next.delete(level); // at least one level required
-    } else {
-      next.add(level);
-    }
-    setHsk(next);
-    const levels = Array.from(next).sort();
-    saveGame(save.srsMap, save.stats, levels);
-    // Choosing levels by hand is the override: from now on, the class default
-    // never re-seeds, so this choice sticks across reloads / profile re-reads.
-    if (classLevel != null) markClassLevelOverride();
     onChanged?.();
   };
 
@@ -182,19 +144,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                     {user.email}
                   </span>
                   <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>·</span>
-                  {cloudSettled ? (
-                    <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-success)' }}>
-                      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}>
-                        <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Synced
-                    </span>
-                  ) : (
-                    <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-text-3)' }}>
-                      <MiniSpinner />
-                      Syncing…
-                    </span>
-                  )}
+                  <SyncStatus cloudSettled={cloudSettled} />
                 </div>
               </div>
               <button onClick={onSignOut} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>
@@ -203,26 +153,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
           ) : (
             <>
-              <button
-                onClick={onSignIn}
-                disabled={signingIn}
-                aria-busy={signingIn}
-                className="mn-cta"
-                style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1 }}
-              >
-                {signingIn ? <Spinner /> : <GoogleMark />}
-                {signingIn ? 'Signing in…' : 'Sign in with Google'}
-              </button>
+              <SignInButton onClick={onSignIn} signingIn={signingIn} />
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
                 Sync your progress across devices. Optional — everything works
                 signed out, stored on this device.
               </div>
-              <div className="mn-caption" style={{ marginTop: 8, textAlign: 'center' }}>
-                By signing in you agree to our{' '}
-                <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Terms</a>
-                {' '}and{' '}
-                <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Privacy Policy</a>.
-              </div>
+              <TermsPrivacyNote style={{ marginTop: 8 }} />
             </>
           )}
           <div aria-live="polite">
@@ -328,64 +264,6 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
           </>
         )}
-
-        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
-          HSK levels
-          <HelpTip title="HSK levels">
-            HSK is China's official proficiency exam. Turning a level on adds its words to your study pool; turning it off keeps sessions focused. We cover HSK 1–3 — the ~600 most common words, enough for everyday conversation. Start with HSK 1 and add levels as you grow.
-          </HelpTip>
-        </div>
-        {classLevel != null && (
-          <div
-            className="mn-card"
-            style={{
-              padding: '10px 14px', marginBottom: 10,
-              background: 'color-mix(in oklab, var(--mn-tint) 8%, transparent)',
-              border: '1px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
-            }}
-          >
-            <div className="mn-caption" style={{ color: 'var(--mn-text)' }}>
-              Your class is focusing on HSK {classLevel}. You can still choose any level.
-            </div>
-          </div>
-        )}
-        <div className="mn-list" style={{ marginBottom: 24 }}>
-          {HSK_OPTIONS.map(opt => {
-            const on = hsk.has(opt.level);
-            // HSK 2/3 are Pro. For a free user (paywall live) the toggle would
-            // silently select a level they can't actually study, so instead show
-            // a Pro lock and route the tap to the paywall — no confusing no-op.
-            const proLocked = isHskLevelLocked(opt.level);
-            return (
-              <button
-                key={opt.level}
-                className="mn-row mn-row-tap mn-pressable"
-                onClick={() => proLocked ? onUpgrade?.(opt.level >= 3 ? 'hsk3' : 'hsk2') : toggle(opt.level)}
-                aria-label={proLocked ? `${opt.label} — unlock with Pro` : undefined}
-                style={{ width: '100%' }}
-              >
-                <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 7 }}>
-                    {opt.label}
-                    {proLocked && (
-                      <span className="mn-pill" style={{
-                        height: 19, fontSize: 11, fontWeight: 600, padding: '0 7px',
-                        background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
-                        color: 'var(--mn-tint)',
-                      }}>Pro</span>
-                    )}
-                  </div>
-                  <div className="mn-caption" style={{ marginTop: 2 }}>
-                    {opt.tier} · {(HSK_COUNTS[opt.level] || 0).toLocaleString()} words
-                  </div>
-                </div>
-                {proLocked
-                  ? <span className="mn-caption" aria-hidden="true" style={{ color: 'var(--mn-text-3)' }}>›</span>
-                  : <ToggleSwitch on={on} />}
-              </button>
-            );
-          })}
-        </div>
 
         {/* Join a class — student side, visible to ALL signed-in users (the
             admin-only Teacher mode above is the teacher side). */}
@@ -588,57 +466,6 @@ function DailyLadder({ goal }) {
           })}
         </div>
       </div>
-    </div>
-  );
-}
-
-function GoogleMark() {
-  // Google "G" — official four-colour mark.
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
-      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
-      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
-      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
-    </svg>
-  );
-}
-
-function Spinner() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite' }}>
-      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-      <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-// Smaller spinner tuned for the inline "Syncing…" trust signal in the account row.
-function MiniSpinner() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', flexShrink: 0 }}>
-      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-      <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ToggleSwitch({ on }) {
-  return (
-    <div style={{
-      width: 50, height: 30, borderRadius: 999,
-      background: on ? 'var(--mn-success)' : 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-      position: 'relative',
-      transition: 'background 200ms ease',
-      flexShrink: 0,
-    }}>
-      <div style={{
-        position: 'absolute', top: 2, left: on ? 22 : 2,
-        width: 26, height: 26, borderRadius: 999,
-        background: '#fff',
-        boxShadow: '0 1px 3px rgba(0,0,0,.2)',
-        transition: 'left 200ms cubic-bezier(.2,.7,.2,1)',
-      }} />
     </div>
   );
 }
