@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 import { speak } from './audio.js';
+import Kbd from './keyboard/Kbd.jsx';
 
 // Stay within the app's stated HSK 1–3 scope
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
@@ -16,6 +17,7 @@ export default function CommandPalette({
   onPickWord,       // (word) => void
   weakCount = 0,    // when > 0, surfaces a "Review weak words" action
   isAdmin = false,  // admin-only: surfaces the "Teacher mode" action
+  onShowShortcuts,  // opens the `?` keyboard-shortcuts overlay
 }) {
   const [q, setQ] = useState('');
   const [hover, setHover] = useState(0);
@@ -265,6 +267,16 @@ export default function CommandPalette({
           <span><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
           <span><Kbd>↵</Kbd> open</span>
           <span><Kbd>esc</Kbd> close</span>
+          {onShowShortcuts && (
+            <button
+              onClick={onShowShortcuts}
+              className="mn-pressable"
+              style={{
+                marginLeft: 'auto', display: 'inline-flex', alignItems: 'center',
+                background: 'transparent', color: 'var(--mn-text-3)', fontSize: 12,
+              }}
+            ><Kbd>?</Kbd> shortcuts</button>
+          )}
         </div>
       </div>
     </div>
@@ -346,15 +358,3 @@ function Row({ icon, title, sub, trailing, active, accent = 'var(--mn-tint)', on
   );
 }
 
-function Kbd({ children }) {
-  return (
-    <kbd style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      minWidth: 18, height: 18, padding: '0 5px', marginRight: 4,
-      borderRadius: 4,
-      background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-      fontFamily: 'var(--mn-font-mono)', fontSize: 11,
-      color: 'var(--mn-text-2)',
-    }}>{children}</kbd>
-  );
-}

@@ -12,6 +12,7 @@ import { getConfusablesForWord } from '../constants/confusables.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { speak } from './audio.js';
 import HelpTip from './HelpTip.jsx';
+import { useListNav } from './keyboard/useListNav.js';
 
 // "How to tell them apart" tip for a confusable pair. The tips file is keyed by
 // the two characters joined with "|" in sorted (code-point) order, so build that
@@ -254,34 +255,18 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // On desktop, default-select the first row so the right pane isn't empty
   const detailWord = isDesktop ? (selected || filtered[0] || null) : selected;
 
-  // Arrow-key navigation (desktop). Skips events that originate from inputs, and
-  // stands down entirely while a modal overlay (command palette / Settings / etc.)
-  // is open on top of the Library — otherwise arrows would drive the list hidden
-  // behind the overlay, and the palette's own ↑↓ selection would fight it.
-  useEffect(() => {
-    if (!isDesktop || overlayOpen) return;
-    const onKey = (e) => {
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-      if (filtered.length === 0) return;
-      e.preventDefault();
-      const curIdx = Math.max(0, filtered.findIndex(w => w.id === detailWord?.id));
-      let next = curIdx;
-      if (e.key === 'ArrowDown') next = Math.min(filtered.length - 1, curIdx + 1);
-      else if (e.key === 'ArrowUp') next = Math.max(0, curIdx - 1);
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = filtered.length - 1;
-      setSelected(filtered[next]);
-      // Scroll the newly selected row into view
-      requestAnimationFrame(() => {
-        const el = listRef.current?.querySelector(`[data-row-id="${filtered[next].id.replace(/"/g, '\\"')}"]`);
-        el?.scrollIntoView({ block: 'nearest' });
-      });
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, filtered, detailWord, overlayOpen]);
+  // Arrow-key row navigation (desktop) via the shared list-nav hook — ↑↓ / j k /
+  // Home / End move the selection; it stands down while a modal overlay sits on
+  // top of the Library (overlayOpen) so arrows never drive the hidden list, and
+  // ignores keys while the search input is focused (the hook's text-field guard).
+  const navIndex = Math.max(0, filtered.findIndex(w => w.id === detailWord?.id));
+  useListNav({
+    items: filtered,
+    index: navIndex,
+    setIndex: (i) => setSelected(filtered[i]),
+    enabled: isDesktop && !overlayOpen && filtered.length > 0,
+    getRowEl: (w) => listRef.current?.querySelector(`[data-row-id="${w.id.replace(/"/g, '\\"')}"]`),
+  });
 
   return (
     <div className="mn-enter">

@@ -1,0 +1,65 @@
+// ============================================================
+// KEYBOARD SHORTCUTS — the single source of truth
+// ------------------------------------------------------------
+// One registry that BOTH the key handlers (useGlobalKeys / useListNav) and the
+// `?` ShortcutsOverlay read from, so the keys that fire and the keys the overlay
+// advertises can never drift apart. Grouped by `context`:
+//   'global' — app-shell keys handled by useGlobalKeys (desktop only)
+//   'list'   — list-navigation keys handled by useListNav
+//   'drill'  — the drill runner's own keys (owned by Study.jsx). These are
+//              STATIC documentation entries only — Study.jsx implements them; we
+//              just describe them so the overlay can show the full picture.
+//
+// Each entry: { id, keys: string[], label, context, dynamic? }.
+//   keys    — display tokens (e.g. '⌘', 'K', '↑', 'Esc'), rendered as <Kbd>.
+//   dynamic — a hint the overlay uses to enrich a row at render time (e.g. the
+//             live tab→number mapping, which depends on which tabs are visible).
+// ============================================================
+
+export const SHORTCUTS = [
+  // ── Global (app shell) ────────────────────────────────────────────────────
+  { id: 'palette',   keys: ['⌘', 'K'], label: 'Quick find — jump anywhere or search words', context: 'global' },
+  { id: 'tabs',      keys: ['1', '–', '9'], label: 'Jump to a section', context: 'global', dynamic: 'tabs' },
+  { id: 'search',    keys: ['/'], label: 'Search this screen (or open Quick find)', context: 'global' },
+  { id: 'settings',  keys: [','], label: 'Open Settings', context: 'global' },
+  { id: 'shortcuts', keys: ['?'], label: 'Show this shortcuts list', context: 'global' },
+  { id: 'escape',    keys: ['Esc'], label: 'Close a dialog · exit a session · back to Today', context: 'global' },
+
+  // ── In a list ─────────────────────────────────────────────────────────────
+  { id: 'list-move',    keys: ['↑', '↓'], label: 'Move between items', context: 'list' },
+  { id: 'list-movejk',  keys: ['j', 'k'], label: 'Move down / up', context: 'list' },
+  { id: 'list-ends',    keys: ['Home', 'End'], label: 'Jump to first / last', context: 'list' },
+  { id: 'list-open',    keys: ['↵'], label: 'Open the highlighted item', context: 'list' },
+
+  // ── In a drill (owned by Study.jsx — documented here for the overlay) ──────
+  { id: 'drill-reveal',   keys: ['Space'], label: 'Reveal the answer · continue', context: 'drill' },
+  { id: 'drill-rate',     keys: ['1', '2', '3', '4'], label: 'Rate: Again · Hard · Good · Easy', context: 'drill' },
+  { id: 'drill-word',     keys: ['R'], label: 'Replay the word', context: 'drill' },
+  { id: 'drill-sentence', keys: ['E'], label: 'Play the example sentence', context: 'drill' },
+  { id: 'drill-slow',     keys: ['S'], label: 'Play slowly', context: 'drill' },
+  { id: 'drill-exit',     keys: ['Esc'], label: 'Exit the session', context: 'drill' },
+];
+
+// The three groups the overlay renders, in order, with their human headings.
+export const SHORTCUT_GROUPS = [
+  { context: 'global', title: 'Anywhere' },
+  { context: 'list',   title: 'In a list' },
+  { context: 'drill',  title: 'In a drill' },
+];
+
+// Shared "is a text field the current target?" guard. Used by every keyboard
+// handler so a shortcut never fires while the user is typing into an input,
+// textarea, native <select>, or a contentEditable region (Tea House chat, etc.).
+export function isTextTarget(el) {
+  if (!el || typeof el !== 'object') return false;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  return false;
+}
+
+// Bail on any command/OS chord (⌘/Ctrl/Alt). Shift is intentionally allowed —
+// it's needed to type `?` (Shift+/) and never on its own hijacks a shortcut.
+export function isModifierChord(e) {
+  return !!(e.metaKey || e.ctrlKey || e.altKey);
+}

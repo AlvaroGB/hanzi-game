@@ -5,6 +5,7 @@ import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
 import { knownShare, UNLOCK_THRESHOLD, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
+import { useListNav } from './keyboard/useListNav.js';
 import { markTaleStorySeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
@@ -61,11 +62,14 @@ function saveRead(set) {
   try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch {}
 }
 
-export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate }) {
+export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false }) {
   const [hsk, setHsk] = useState('all');
   const [size, setSize] = useState('all');
   const [topic, setTopic] = useState('all');
   const [story, setStory] = useState(null);
+  // Keyboard row-highlight index into the unlocked (`shown`) grid — -1 until the
+  // learner arrows in. Desktop-only nav; see useListNav below.
+  const [taleIndex, setTaleIndex] = useState(-1);
   const [read, setRead] = useState(loadRead);
   // Tales flagged "New" by the unlock notification the learner just tapped.
   // Held in local state so opening one clears its badge in-place — the answer
@@ -178,6 +182,18 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
   const newCount = shown.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
   const unlockedTotal = stories.reduce((n, s) => n + (unlockState[s.id]?.unlocked ? 1 : 0), 0);
 
+  // Keyboard navigation over the unlocked tale grid (desktop). ↑↓ / j k / Home /
+  // End highlight a card; Enter opens it (openStory routes Pro-locked tales to
+  // the paywall, same as a click). Stands down in the reader and under overlays.
+  useListNav({
+    items: shown,
+    index: taleIndex,
+    setIndex: setTaleIndex,
+    enabled: isDesktop && !story && !overlayOpen && shown.length > 0,
+    onActivate: (s) => openStory(s),
+    getRowEl: (s, i) => gridRef.current?.querySelector(`[data-tale-index="${i}"]`),
+  });
+
   if (story) {
     return (
       <Reader
@@ -289,16 +305,18 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
           gridTemplateColumns: isDesktop ? 'repeat(auto-fill, minmax(260px, 1fr))' : '1fr',
           gap: 12,
         }}>
-          {shown.map(s => {
+          {shown.map((s, i) => {
             const { unlocked, share } = unlockState[s.id] || { unlocked: false, share: 0 };
             // HSK 2/3 are Pro. A Pro-locked tale stays tappable (→ paywall) and
             // gets its own treatment, distinct from the grey study-progress lock.
             const proLocked = isHskLevelLocked(s.hsk);
             const openable = unlocked || proLocked;
             const tm = topicMeta(s.topic);
+            const kbdActive = taleIndex === i;
             return (
             <button
               key={s.id}
+              data-tale-index={i}
               onClick={() => openStory(s)}
               disabled={!openable}
               className={openable ? 'mn-card mn-pressable' : 'mn-card'}
@@ -313,6 +331,9 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                   borderColor: 'var(--mn-tint)',
                   boxShadow: '0 0 0 1px var(--mn-tint)',
                 } : {}),
+                // Keyboard highlight — a tint outline that layers over (not
+                // replaces) the card's own border/new-badge styling.
+                ...(kbdActive ? { outline: '2px solid var(--mn-tint)', outlineOffset: 2 } : {}),
               }}
             >
               <TaleSceneImage

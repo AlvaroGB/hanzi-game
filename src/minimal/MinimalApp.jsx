@@ -8,6 +8,8 @@ import Study from './Study.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import CommandPalette from './CommandPalette.jsx';
+import ShortcutsOverlay from './ShortcutsOverlay.jsx';
+import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
@@ -117,6 +119,7 @@ export default function MinimalApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
   const [focusDrill, setFocusDrill] = useState(null);
@@ -758,6 +761,35 @@ export default function MinimalApp() {
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
 
+  // ── App-wide keyboard layer ────────────────────────────────────────────────
+  // The shell stands down whenever a session (Study/Bloom swaps out the whole
+  // body) or any modal (which stacks over it) owns the screen — both keep sole
+  // ownership of the keyboard and the Esc ladder, so nothing double-fires. The
+  // same `anyModalOpen` flag also suspends the per-screen list navigation
+  // (Library/Tales/Home) so arrows never drive a list hidden behind an overlay.
+  const sessionActive = studying || blooming;
+  const anyModalOpen = paletteOpen || settingsOpen || teacherOpen || shortcutsOpen
+    || !!paywallFor || !!celebrate || !!signOutPrompt;
+  useGlobalKeys({
+    enabled: isDesktop && !needsOnboarding,
+    suspended: sessionActive || anyModalOpen,
+    // Number keys 1..N map to the visible nav tabs, in sidebar order.
+    tabs: TABS.map(t => t.key),
+    activeTab: tab,
+    onSelectTab: setTab,
+    onSearch: () => {
+      // Screen-local search first (Library), else fall back to Quick find.
+      if (tab === 'library') {
+        const el = document.querySelector('.mn-search input');
+        if (el) { el.focus(); return; }
+      }
+      setPaletteOpen(true);
+    },
+    onOpenSettings: openSettings,
+    onShowShortcuts: () => setShortcutsOpen(true),
+    onEscape: () => { if (tab !== 'home') setTab('home'); },
+  });
+
   const handlePaletteAction = (key) => {
     // Enforce the single-mode invariant: any palette action that leaves — or
     // re-enters — a study/bloom session must first run that mode's normal
@@ -796,7 +828,8 @@ export default function MinimalApp() {
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
                  notifications={notifLog}
                  onOpenNotification={openNotification}
-                 onMarkAllRead={markAllNotificationsReadNow} />;
+                 onMarkAllRead={markAllNotificationsReadNow}
+                 overlayOpen={anyModalOpen} />;
   } else if (tab === 'library') {
     body = <Library
       snapshot={snapshot}
@@ -811,12 +844,13 @@ export default function MinimalApp() {
       onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
       // Suppress Library's desktop arrow-key row navigation while any modal
       // overlay sits on top of it (command palette, Settings, paywall, teacher,
-      // celebration) — otherwise arrows move the hidden list behind the overlay.
-      overlayOpen={paletteOpen || settingsOpen || !!paywallFor || teacherOpen || !!celebrate}
+      // celebration, shortcuts) — otherwise arrows move the hidden list behind it.
+      overlayOpen={anyModalOpen}
     />;
   } else if (tab === 'tales') {
     body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
-                  onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
+                  onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
+                  overlayOpen={anyModalOpen} />;
   } else if (tab === 'teahouse') {
     body = (snapshot.hsk1Complete || yunOwnerBypass)
       ? <TeaHouse isDesktop={isDesktop} />
@@ -830,7 +864,8 @@ export default function MinimalApp() {
               onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
               notifications={notifLog}
               onOpenNotification={openNotification}
-              onMarkAllRead={markAllNotificationsReadNow} />;
+              onMarkAllRead={markAllNotificationsReadNow}
+              overlayOpen={anyModalOpen} />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} onStudy={goStudy} />;
   }
@@ -1007,6 +1042,7 @@ export default function MinimalApp() {
             isAdmin={admin}
             onOpenTeacher={() => { setSettingsOpen(false); setTeacherOpen(true); }}
             onOpenAdmin={() => { setSettingsOpen(false); setTab('admin'); }}
+            onShowShortcuts={() => { setSettingsOpen(false); setShortcutsOpen(true); }}
           />
         )}
 
@@ -1065,6 +1101,15 @@ export default function MinimalApp() {
             onPickWord={handlePaletteWord}
             weakCount={weakCount(snapshot.srsMap)}
             isAdmin={admin}
+            onShowShortcuts={() => { setPaletteOpen(false); setShortcutsOpen(true); }}
+          />
+        )}
+
+        {isDesktop && (
+          <ShortcutsOverlay
+            open={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
+            tabs={TABS}
           />
         )}
 

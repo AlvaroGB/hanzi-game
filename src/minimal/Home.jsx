@@ -8,6 +8,7 @@ import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
+import { useListNav } from './keyboard/useListNav.js';
 
 // Past this many notifications the list becomes an inner scroll area instead of
 // growing the whole rail: ~6 full rows show with the next peeking to signal
@@ -93,7 +94,7 @@ function timeAgo(ts) {
 // title + one-line body, an unread dot, and a relative timestamp. Rows with a
 // `nav` target are tappable (chevron) and jump to the unlocked item; pure
 // celebrations (a streak milestone) render as a quiet, non-tappable line.
-function NotificationRow({ note, onClick, showTime = true }) {
+function NotificationRow({ note, onClick, showTime = true, index, active = false }) {
   const accent = note.accent || 'var(--mn-text-2)';
   const clickable = !!note.nav;
   const unread = !note.read;
@@ -103,7 +104,12 @@ function NotificationRow({ note, onClick, showTime = true }) {
         clickable ? 'mn-row mn-row-tap mn-pressable' : 'mn-row',
         unread ? 'mn-notif-row-unread' : '',
       ].filter(Boolean).join(' ')}
-      style={{ width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.7 : 1 }}
+      data-notif-index={index}
+      style={{
+        width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.7 : 1,
+        // Keyboard highlight — a tint outline layered over the row's own styling.
+        ...(active ? { outline: '2px solid var(--mn-tint)', outlineOffset: -2 } : {}),
+      }}
       onClick={clickable ? onClick : undefined}
       disabled={!clickable}
     >
@@ -173,7 +179,8 @@ function groupNotifications(list) {
 }
 
 export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
-                               notifications = [], onOpenNotification, onMarkAllRead }) {
+                               notifications = [], onOpenNotification, onMarkAllRead,
+                               overlayOpen = false }) {
   const { streak, studiedCount, srsMap } = snapshot;
   // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
   // lapsed word stays counted here and just surfaces as "to refresh" below.
@@ -222,6 +229,29 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // their study defaults to it (see classCap.js). A null value (all levels / not
   // enrolled / consumer) renders nothing — the default Today screen is unchanged.
   const classLevel = getClassLevel();
+
+  // Open a notification: jump to its target (and, for a drill, spotlight it in
+  // the picker). Shared by the row's onClick and keyboard Enter so both behave
+  // identically.
+  const openNotif = (note) => {
+    onOpenNotification?.(note);
+    if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
+  };
+
+  // Keyboard navigation over the notification log (desktop). The flat list mirrors
+  // exactly what's rendered (desktop shows all; mobile isn't keyboard-navigated).
+  // ↑↓ / j k / Home / End highlight a row; Enter opens a clickable one. Stands
+  // down under any overlay so arrows never drive the log hidden behind a modal.
+  const navList = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
+  const [notifIndex, setNotifIndex] = useState(-1);
+  useListNav({
+    items: navList,
+    index: notifIndex,
+    setIndex: setNotifIndex,
+    enabled: isDesktop && !overlayOpen && navList.length > 0,
+    onActivate: (note) => { if (note?.nav) openNotif(note); },
+    getRowEl: (note, i) => document.querySelector(`[data-notif-index="${i}"]`),
+  });
 
   const greeting = useMemo(() => {
     const h = new Date().getHours();
@@ -583,26 +613,31 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           // scroll.
           const visible = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
           const groups = groupNotifications(visible);
+          // Flat position of each row (matches useListNav's index space), for the
+          // keyboard highlight + data-notif-index scroll target.
+          const flatIndex = new Map(visible.map((n, i) => [n.key, i]));
           return (
             <>
               <div className={isDesktop ? 'mn-list mn-home-notif-rail' : 'mn-list'}>
                 {groups.map(group => (
                   <div key={group.label}>
                     <div className="mn-notif-group">{group.label}</div>
-                    {group.items.map((note, i) => (
+                    {group.items.map((note, i) => {
+                      const gi = flatIndex.get(note.key);
+                      return (
                       <NotificationRow
                         key={note.key}
                         note={note}
+                        index={gi}
+                        active={isDesktop && gi === notifIndex}
                         // Timestamp only on the first row of a group: a burst of
                         // unlocks shares one stamp, so repeating it down the run
                         // is the visual noise we're cutting.
                         showTime={i === 0}
-                        onClick={() => {
-                          onOpenNotification?.(note);
-                          if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
-                        }}
+                        onClick={() => openNotif(note)}
                       />
-                    ))}
+                      );
+                    })}
                   </div>
                 ))}
               </div>

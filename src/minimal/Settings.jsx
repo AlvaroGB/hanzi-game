@@ -30,7 +30,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts }) {
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [clearConfirm, setClearConfirm] = useState(false);
@@ -395,6 +395,23 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
           </div>
         </button>
+
+        {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
+        {isDesktop && onShowShortcuts && (
+          <>
+            <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Keyboard</div>
+            <div className="mn-list">
+              <button
+                onClick={onShowShortcuts}
+                className="mn-row mn-row-tap mn-pressable"
+                style={{ width: '100%', textAlign: 'left' }}
+              >
+                <div style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
+                <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
+              </button>
+            </div>
+          </>
+        )}
 
         <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>About</div>
         <div className="mn-list">
