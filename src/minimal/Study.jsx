@@ -911,7 +911,7 @@ function TeachConnect({ word, srsMap }) {
   const anchor = knownWordAnchor(word, srsMap);
   if (!hook && !anchor) return null;
 
-  const tint = 'var(--mn-skill-recall)';
+  const tint = 'var(--mn-teach)';
   const tokenBg = `color-mix(in oklab, ${tint} 12%, var(--mn-surface-2))`;
 
   return (
@@ -983,10 +983,10 @@ function IntroCard({ word, revealed, prior, srsMap }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       {prior ? (
-        <DrillHeading label="New meaning" color="var(--mn-skill-recall)"
+        <DrillHeading label="New meaning" color="var(--mn-teach)"
           note={`You know ${word.hanzi} as “${prior.english}” — here's a new meaning of it`} />
       ) : (
-        <DrillHeading label="New word" color="var(--mn-skill-recall)"
+        <DrillHeading label="New word" color="var(--mn-teach)"
           note="You haven't seen this one yet — meet it" />
       )}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>

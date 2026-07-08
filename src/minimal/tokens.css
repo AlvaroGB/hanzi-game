@@ -34,6 +34,11 @@
   --mn-skill-phonetics:  #bf5af2;
   --mn-skill-writing:    #ff6482;
 
+  /* Teach card ("New meaning" / "New word") — a first encounter, not a graded
+     drill. Deliberately teal so it never reads as the Recall drill (amber) it
+     used to share a colour with. Distinct from listening's sky-blue too. */
+  --mn-teach:            #0fb5a6;
+
   /* Radii */
   --mn-r-sm: 8px;
   --mn-r-md: 12px;
