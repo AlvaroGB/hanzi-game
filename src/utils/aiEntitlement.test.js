@@ -2,10 +2,12 @@
 // Contract tests for the server-side AI gate (api/_ai/entitlement.js).
 //
 // The gate protects the paid LLM/TTS endpoints. The key contract pinned here:
-// tts is EXEMPT from the Pro/trial requirement (study-drill sentence playback
-// rides the same op, and gating it silently downgraded every free learner to
-// the browser Web Speech voice), while chat/expand stay Pro-gated and every op
-// keeps the sign-in requirement and per-day cap.
+// tts is EXEMPT from BOTH the sign-in AND the Pro/trial requirements (study-drill
+// sentence playback rides the same op, and gating it — even just behind sign-in —
+// silently downgraded every guest/free learner to the browser Web Speech voice).
+// Anonymous tts is allowed with zero Firestore traffic; a signed-in tts call still
+// gets the admin bypass + per-user daily cap. chat/expand stay sign-in- and
+// Pro-gated with a per-day cap.
 //
 // firebase-admin is mocked out entirely (the module lazily imports it), so
 // these run under the src-only vitest include with no admin credentials.
@@ -80,12 +82,19 @@ describe('checkAiEntitlement', () => {
     expect(await checkAiEntitlement({ uid: null, op: 'tts' })).toEqual({ ok: true });
   });
 
-  it('requires sign-in for every op when gating is on — tts included', async () => {
-    for (const op of ['chat', 'expand', 'tts']) {
+  it('requires sign-in for the LLM ops (chat, expand) when gating is on', async () => {
+    for (const op of ['chat', 'expand']) {
       const gate = await checkAiEntitlement({ uid: null, op });
       expect(gate.ok).toBe(false);
       expect(gate.status).toBe(401);
     }
+  });
+
+  it('allows anonymous tts (no uid) with gating on — and touches no Firestore', async () => {
+    const gate = await checkAiEntitlement({ uid: null, op: 'tts' });
+    expect(gate).toEqual({ ok: true });
+    // No uid means no per-user key: the cap transaction never runs.
+    expect(fake.usageWrites).toHaveLength(0);
   });
 
   it('exempts tts from the Pro requirement so free signed-in users keep real drill audio', async () => {

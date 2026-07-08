@@ -36,9 +36,11 @@ export default async function handler(req, res) {
   const op = (req.query?.op || 'chat').toString();
 
   // TTS can fan out to several short calls per Tea House reply, so it gets a
-  // higher rate-limit ceiling than the text endpoints.
+  // higher rate-limit ceiling than the text endpoints. It's also free for
+  // guests — study-drill sentence playback rides this op, so it must not require
+  // sign-in (origin + rate limit still apply; a token is honored when present).
   const limit = op === 'tts' ? 40 : 20;
-  const guard = await applyGuards(req, res, { limit });
+  const guard = await applyGuards(req, res, { limit, allowAnonymous: op === 'tts' });
   if (!guard.ok) return;
 
   // Pro/trial entitlement + per-user daily cap. No-op unless AI_REQUIRE_PRO is

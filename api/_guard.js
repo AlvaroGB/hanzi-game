@@ -17,7 +17,10 @@
 //      auth token (verified via Google's Identity Toolkit REST API — no
 //      firebase-admin dependency). Ties spend to real accounts and lets the
 //      rate limiter key on uid. Off by default so guest play keeps working
-//      until the paid tier lands.
+//      until the paid tier lands. Callers may pass allowAnonymous to opt a
+//      specific op out of this requirement (the tts op does — sentence audio
+//      must work for guests; it leans on origin + rate limit instead). A token
+//      is still verified and honored when present, even for anonymous ops.
 //
 // The dev server (vite.config.js) calls the generate* functions directly and
 // never hits these handlers, so local development is unaffected.
@@ -102,9 +105,13 @@ const truthy = (v) => v === '1' || v === 'true' || v === 'yes';
  * On success returns { ok: true, uid }.
  *
  * @param {object} opts
- * @param {number} opts.limit  max requests per 60s window for this endpoint
+ * @param {number}  opts.limit           max requests per 60s window for this endpoint
+ * @param {boolean} opts.allowAnonymous  when true, skip ONLY the REQUIRE_AUTH 401
+ *   (origin, GAME_PASSWORD, and rate-limit still run; a bearer token is still
+ *   verified and uid/email returned when present). Used for the tts op, which is
+ *   free for guests and defended by origin + rate limit instead of sign-in.
  */
-export async function applyGuards(req, res, { limit = 20 } = {}) {
+export async function applyGuards(req, res, { limit = 20, allowAnonymous = false } = {}) {
   // 1. Origin allow-list
   const oh = originHost(req);
   const allowed = allowedHosts(req);
@@ -124,7 +131,7 @@ export async function applyGuards(req, res, { limit = 20 } = {}) {
   const verified = bearer ? await verifyIdToken(bearer) : null;
   const uid = verified?.uid || null;
   const email = verified?.email || null;
-  if (truthy(process.env.REQUIRE_AUTH) && !uid) {
+  if (truthy(process.env.REQUIRE_AUTH) && !uid && !allowAnonymous) {
     res.status(401).json({ error: 'Please sign in to use this feature.' });
     return { ok: false };
   }

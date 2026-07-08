@@ -8,16 +8,20 @@
 // so a stock deploy (no Stripe, no Firebase Admin) keeps the AI features free
 // for everyone and makes zero Firestore calls. Turn it on in prod alongside the
 // billing env vars (see the prod runbook). When enabled it:
-//   1. requires a verified Firebase uid (caller passes guard.uid),
+//   1. requires a verified Firebase uid for the LLM ops (chat, expand). TTS is
+//      the exception — it's free for EVERYONE, signed-out guests included: the
+//      study drills' sentence playback rides the same op, and gating it (even
+//      just behind sign-in) silently downgrades every guest/free learner to the
+//      browser's Web Speech voice (src/minimal/audio.js falls back on any
+//      /api/tts error). TTS is cheap per call and is instead protected by the
+//      guard's origin allow-list + per-minute rate limit; a per-user daily cap
+//      still applies when a uid is present.
 //   2. reads the user's access profile and requires hasPaidAccess (active
 //      subscription OR active 7-day trial) — for the LLM ops (chat, expand)
-//      only. TTS is exempt from the Pro check: the study drills' sentence
-//      playback rides the same op, and gating it silently downgrades every
-//      free learner to the browser's Web Speech voice (src/minimal/audio.js
-//      falls back on any /api/tts error). TTS is cheap per call and still
-//      protected by sign-in, the per-minute rate limit, and the daily cap.
+//      only. TTS is exempt from the Pro check for the same reason.
 //   3. enforces a per-user, per-UTC-day call cap per op so even an entitled
-//      account can't run the bill to the moon.
+//      account can't run the bill to the moon (skipped for anonymous tts, which
+//      has no per-user key — origin + rate limit cover it).
 //
 // firebase-admin is imported lazily so this file never breaks module load on an
 // environment without admin credentials (the dormant case).
@@ -56,6 +60,17 @@ export async function checkAiEntitlement({ uid, email, op }) {
   // Dormant: feature is free for everyone, no Firestore involved.
   if (!aiGatingEnabled()) return { ok: true };
 
+  // TTS is free for EVERYONE — including signed-out guests. Study-drill sentence
+  // playback rides this op, and requiring sign-in silently downgrades every
+  // guest/free learner to the browser's Web Speech voice (src/minimal/audio.js
+  // falls back on any /api/tts error). With no uid there's no per-user key to
+  // count against, so we skip Firestore entirely and rely on the guard's origin
+  // allow-list + per-minute rate limit. A verified uid still gets the admin
+  // bypass + per-user daily cap below.
+  if (op === 'tts' && !uid) {
+    return { ok: true };
+  }
+
   if (!uid) {
     return { ok: false, status: 401, error: 'Please sign in to use this feature.' };
   }
@@ -82,9 +97,9 @@ export async function checkAiEntitlement({ uid, email, op }) {
   // cap. isAdminEmail is a pure env/allow-list check (api/_lib/access.js).
   if (isAdminEmail(email)) return { ok: true };
 
-  // Pro/trial requirement — LLM ops only. TTS stays available to every
-  // signed-in learner (see the header comment) and skips the profile read
-  // entirely (the daily-cap transaction below is its only Firestore traffic).
+  // Pro/trial requirement — LLM ops only. TTS stays available to every learner
+  // (see the header comment) and skips the profile read entirely (the daily-cap
+  // transaction below is its only Firestore traffic for a signed-in tts call).
   if (op !== 'tts') {
     let profile;
     try {
