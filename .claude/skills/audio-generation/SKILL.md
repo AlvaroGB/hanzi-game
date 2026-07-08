@@ -155,6 +155,64 @@ would constantly orphan clips. Instead:
 When sentence text is finalized, sentences *can* be pre-baked with Grok (using
 the native voice trio) for instant playback — until then, on-demand is correct.
 
+### Pre-baking sentences with Grok (go-forward, incremental)
+
+`scripts/generate-sentence-audio-grok.mjs` (npm: `audio:bake-sentences`) is the
+**go-forward pre-bake provider for NEW stored sentence audio.** It is
+incremental and non-destructive by design:
+
+- It loads `src/example-sentences.json`, collects the unique `zh` strings, and
+  **diffs them against `public/audio/manifest.json`'s `sentences` map.** It
+  synthesizes **only** the sentences that are missing — anything already keyed in
+  the manifest is skipped. Run it again after content-curator adds sentences and
+  it picks up just the new ones. It is idempotent: a `zh` already in the manifest
+  is never re-synthesized (use `--fix "zh"` to force one).
+- **ElevenLabs is legacy-but-kept.** The original stored sentence clips
+  (`scripts/generate-sentence-audio.mjs`, ElevenLabs) still ship and are left
+  **byte-for-byte as-is** — their manifest keys are already present, so the Grok
+  baker skips them. Do not mass-regenerate; only fill the gap and future adds.
+- **Storage + manifest format are identical** to the ElevenLabs pipeline, so
+  `ensure-audio.mjs`'s audit and the client lookup keep working unchanged:
+  file `public/audio/sentences/<md5(zh).slice(0,12)>.mp3`, manifest
+  `sentences["<zh>"] = "sentences/<hash>.mp3"`. The manifest is written back with
+  the same 2-space formatting (all top-level keys preserved), so the git diff is
+  pure additions.
+- **Voice — rotate across the native trio, matching the client.** Each sentence
+  is voiced with the exact voice the client's on-demand `voiceForText`
+  (`src/minimal/audio.js`) would pick: a stable hash of the text into
+  `[jpi39icg Jian, d18jlf6v Hao, 33g9t0jl Xia]`. This gives the stored bank
+  per-sentence variety (a learning benefit — see "Selection rules") **and**
+  guarantees a stored clip is indistinguishable from the same sentence
+  synthesized live. The `voiceForText` hash is copied verbatim into the script;
+  if you change it in one place, change it in the other. The Grok request body
+  (`voice_id` / `language:'zh'` / clamped `speed`) mirrors `api/_ai/tts.js`
+  exactly, so Yun's on-demand voice and the baked voice are the same engine.
+
+```bash
+# Report the diff (how many WOULD be baked) — no API calls, writes nothing:
+node scripts/generate-sentence-audio-grok.mjs --dry-run
+
+# Bake the whole backlog of missing sentences (and any future new ones):
+XAI_API_KEY=xxx npm run audio:bake-sentences
+
+# Smoke-test a handful first (resumable — re-run for the rest):
+XAI_API_KEY=xxx node scripts/generate-sentence-audio-grok.mjs --limit 20
+
+# Force re-bake specific sentences (the only way to replace an existing clip):
+XAI_API_KEY=xxx node scripts/generate-sentence-audio-grok.mjs --fix "你好。,再见。"
+
+# Optionally apply the shared speech post-process to the newly baked files:
+XAI_API_KEY=xxx node scripts/generate-sentence-audio-grok.mjs --normalize
+```
+
+> **Runtime note:** the shipping minimal UI's `speakSentence` currently always
+> synthesizes on-demand and does **not** read `manifest.sentences`, so baking
+> fills the manifest (consumed by the `ensure-audio.mjs` audit and the legacy
+> `?ui=legacy` prerecord path) without changing shipping playback. Wiring the
+> client to prefer a stored clip when present is a separate, optional step —
+> because the baked voice matches `voiceForText`, that wiring would be
+> transparent to learners.
+
 ## Web Speech API fallback
 
 Where no recorded clip exists (and for any `/api/tts` failure — offline, missing
