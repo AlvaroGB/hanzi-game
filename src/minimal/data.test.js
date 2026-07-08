@@ -210,7 +210,6 @@ describe('drillSkillPrefs', () => {
 });
 
 import { isWordMastered, masteredByHsk, beatenHskLevels, HSK_TOTALS } from './data.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
 // A fully-mastered card: recall practised + every skill at the mature threshold.
 const mastered = () => ({

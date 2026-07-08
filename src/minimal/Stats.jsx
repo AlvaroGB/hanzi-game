@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { SKILLS } from './data.js';
 import { DRILLS, LAST_UNLOCK } from './drills.js';
 import vocabAll from '../hsk-vocabulary.json';
+import { computeSkillProfile } from '../utils/srs.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
 
@@ -30,7 +31,7 @@ function heatLabel(dateStr) {
 
 export default function Stats({ snapshot, isDesktop, onStudy }) {
   const {
-    studiedCount, masteredCount = 0, streak, heat, overallMastery, skillMastery, srsMap,
+    studiedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
     // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
     discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0,
@@ -40,6 +41,15 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   // Monotonic count of words ever answered correctly per HSK level — never moves
   // backward when a word lapses. Fall back to an empty shape on older snapshots.
   const hskStudied = studiedByHskLevel || { 1: 0, 2: 0, 3: 0 };
+  // Headline "Skill strength" = the mean of the radar's six spokes (same
+  // computeSkillProfile scores, untested skills counting as 0), so the big
+  // number up top IS the summary of the radar below — one name, one measure.
+  // (The old headline averaged the strict per-skill mastery ratios instead,
+  // which shared a name with the radar while disagreeing with its numbers.)
+  const skillStrength = useMemo(() => {
+    const profile = computeSkillProfile(srsMap || {});
+    return SKILLS.reduce((sum, s) => sum + (profile[s.key] || 0), 0) / SKILLS.length;
+  }, [srsMap]);
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -86,9 +96,9 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
               emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
               flameLevel={flameLevel}
               help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
-            <Big label="Skill strength" value={`${Math.round(overallMastery * 100)}%`}
+            <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
               emphasis accent="var(--mn-success)"
-              help="Your overall skill strength — averaged across the six skills, a 0–100% read on how much of what you've studied is locking in. It climbs gradually as reviews succeed and eases back as meanings fall due, so it tracks how durably things are stored right now. This is a soft, whole-skill measure; the strict “mastered” count below only ticks up once a meaning is fully locked in, which is why it starts at zero and lags well behind." />
+              help="The average of your six skills — the same numbers as the Skill strength radar below, rolled into one figure. It climbs gradually with every correct review and eases back as meanings fall due, so it tracks how durably things are stored right now. It's a soft measure; the strict “mastered” count below only ticks up once a meaning is fully locked in, which is why that one starts at zero and lags well behind." />
             <Big label="Meanings discovered" value={discoveredCount}
               sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
               help="Every meaning you've met across HSK 1–3 — the top of your learning funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning becomes studied (answered correctly at least once), then mastered. One that slips is never lost — it just moves to “to refresh”." />
