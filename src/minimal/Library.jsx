@@ -11,6 +11,7 @@ import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { speak } from './audio.js';
+import { foldPinyin } from './pinyinTone.js';
 import HelpTip from './HelpTip.jsx';
 import { useListNav } from './keyboard/useListNav.js';
 
@@ -111,9 +112,11 @@ function computeConfusedIds(srsMap) {
 function matches(word, q) {
   if (!q) return true;
   const n = q.toLowerCase();
+  // Pinyin matches tone- and space-insensitively (foldPinyin), so "nihao",
+  // "ni hao" and "nǐhǎo" all find nǐ hǎo — no need to type the accents.
   return (
     word.hanzi.includes(q) ||
-    word.pinyin.toLowerCase().includes(n) ||
+    foldPinyin(word.pinyin).includes(foldPinyin(q)) ||
     word.english.toLowerCase().includes(n)
   );
 }

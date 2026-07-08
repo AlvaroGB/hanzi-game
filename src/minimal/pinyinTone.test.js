@@ -1,5 +1,35 @@
 import { describe, it, expect } from 'vitest';
-import { parseTone, applyTone, makeTonePair, makeMultiTonePair } from './pinyinTone.js';
+import { parseTone, applyTone, makeTonePair, makeMultiTonePair, foldPinyin } from './pinyinTone.js';
+
+describe('foldPinyin (forgiving Library search key)', () => {
+  it('a toneless query folds to the same key as the tone-marked pinyin', () => {
+    expect(foldPinyin('nihao')).toBe(foldPinyin('nǐhǎo'));
+    expect(foldPinyin('shangban')).toBe(foldPinyin('shàngbān'));
+  });
+
+  it('is space-insensitive both ways (vocab has no spaces; users type them)', () => {
+    expect(foldPinyin('ni hao')).toBe('nihao');
+    expect(foldPinyin('nǐ hǎo')).toBe('nihao');
+    expect(foldPinyin('nǐhǎo')).toBe('nihao');
+  });
+
+  it('folds ü and its ASCII stand-in "v" to plain u', () => {
+    expect(foldPinyin('lǜ')).toBe('lu');
+    expect(foldPinyin('lv')).toBe('lu');
+    expect(foldPinyin('nǚ')).toBe(foldPinyin('nu'));
+  });
+
+  it('substring search: a folded query is contained in the folded pinyin', () => {
+    expect(foldPinyin('zhōngxuéshēng').includes(foldPinyin('xuesheng'))).toBe(true);
+    expect(foldPinyin('qǐchuáng').includes(foldPinyin('qi chuang'))).toBe(true);
+  });
+
+  it('empty / nullish input is safe', () => {
+    expect(foldPinyin('')).toBe('');
+    expect(foldPinyin(undefined)).toBe('');
+    expect(foldPinyin(null)).toBe('');
+  });
+});
 
 // The make*Pair functions use Math.random for tone/syllable choice, so we
 // assert on invariants that must hold for *every* random outcome rather than

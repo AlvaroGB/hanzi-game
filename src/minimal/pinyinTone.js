@@ -32,6 +32,17 @@ export function stripTones(pinyin) {
   return out.toLowerCase();
 }
 
+// Fold pinyin to a forgiving search key so a query matches regardless of tone
+// marks, syllable spacing, or how the learner types ü. Drops tone marks
+// (stripTones), removes spaces (vocab stores syllables run together, e.g.
+// "shàngbān", but people type "shang ban"), and folds ü — and its common ASCII
+// stand-in "v" — to plain "u". So "nihao", "ni hao" and "nǐhǎo" all reduce to
+// "nihao", and "lv"/"lu" both reach "lü". Search-only: display keeps the real
+// tone-marked pinyin.
+export function foldPinyin(pinyin) {
+  return stripTones(pinyin).replace(/[üv]/g, 'u').replace(/\s+/g, '');
+}
+
 // Find the single tone-marked vowel in a syllable and return { pos, vowel, tone }.
 export function parseTone(pinyin) {
   for (let i = 0; i < pinyin.length; i++) {
