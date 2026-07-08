@@ -101,7 +101,9 @@ export default function Paywall({
               href={KOFI_URL}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+              // Keep .mn-cta's flex centering (display:block would top-align the text);
+              // only strip the anchor's default underline.
+              style={{ textDecoration: 'none' }}
             >
               Join the monthly membership on Ko-fi
             </a>
