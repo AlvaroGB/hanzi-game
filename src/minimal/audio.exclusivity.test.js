@@ -1,0 +1,149 @@
+// Regression tests for playback exclusivity in the minimal audio adapter.
+//
+// The bug these guard against: every playback path is async (manifest fetch,
+// /api/tts fetch, audio.play()), so if the user starts recording B while
+// recording A is still suspended at an await, A's later code could assign+play
+// after B — orphaning A's reference and leaving TWO sounds playing at once.
+// A generation guard (see audio.js) must ensure only the newest request ever
+// reaches play(), regardless of recording type.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../firebase', () => ({
+  authHeaders: async () => ({ 'Content-Type': 'application/json' }),
+}));
+
+// Walk the microtask queue plus one macrotask so chained awaits settle.
+const flush = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+let audios;
+class FakeAudio {
+  constructor(src) {
+    this.src = src;
+    this.playbackRate = 1;
+    this.paused = false;
+    this.play = vi.fn(() => { this.paused = false; return Promise.resolve(); });
+    this.pause = vi.fn(() => { this.paused = true; });
+    this._listeners = new Map();
+    audios.push(this);
+  }
+  addEventListener(type, handler) { this._listeners.set(type, handler); }
+  removeEventListener(type) { this._listeners.delete(type); }
+}
+
+class FakeUtterance {
+  constructor(text) { this.text = text; }
+}
+
+// Count audios that were started and are still sounding (not paused). The whole
+// point of the guard is that this never exceeds 1.
+const playingNow = () => audios.filter((a) => a.play.mock.calls.length > 0 && !a.paused);
+const everPlayed = () => audios.filter((a) => a.play.mock.calls.length > 0);
+
+describe('minimal audio.js playback exclusivity', () => {
+  let speechSynthesis;
+  let ttsDeferreds; // resolvers for pending /api/tts calls, in call order
+
+  beforeEach(() => {
+    vi.resetModules();
+    audios = [];
+    ttsDeferreds = [];
+    speechSynthesis = {
+      cancel: vi.fn(),
+      getVoices: vi.fn(() => []),
+      speak: vi.fn(),
+      addEventListener: vi.fn(),
+    };
+    globalThis.window = { speechSynthesis, SpeechSynthesisUtterance: FakeUtterance };
+    globalThis.SpeechSynthesisUtterance = FakeUtterance;
+    globalThis.Audio = FakeAudio;
+    // Only stub object-URL creation — keep the native URL constructor intact.
+    if (!globalThis.URL) globalThis.URL = {};
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock');
+    globalThis.URL.revokeObjectURL = vi.fn();
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url === '/audio/manifest.json') {
+        return { ok: true, json: async () => ({ words: { '你': 'words/ni.mp3', '好': 'words/hao.mp3' } }) };
+      }
+      if (url === '/audio/tales-manifest.json') {
+        return { ok: true, json: async () => ({ lines: {} }) };
+      }
+      if (url === '/api/tts') {
+        // Pending until the test resolves it — this models the slow network
+        // window during which a second click can arrive.
+        return new Promise((resolve) => {
+          ttsDeferreds.push(() => resolve({ ok: true, blob: async () => ({ size: 123 }) }));
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+  });
+
+  afterEach(() => {
+    delete globalThis.window;
+    delete globalThis.SpeechSynthesisUtterance;
+    delete globalThis.Audio;
+    delete globalThis.fetch;
+  });
+
+  it('never lets a superseded TTS recording start once a newer one is requested', async () => {
+    const { speakYun } = await import('./audio.js');
+
+    // Click "First" — it suspends on the /api/tts fetch.
+    speakYun('First', { fallback: false });
+    await flush();
+    expect(ttsDeferreds).toHaveLength(1);
+
+    // Click "Second" before the first fetch returns.
+    speakYun('Second', { fallback: false });
+    await flush();
+    expect(ttsDeferreds).toHaveLength(2);
+
+    // Both fetches now come back. The first is stale and must never reach play().
+    ttsDeferreds[0]();
+    await flush();
+    ttsDeferreds[1]();
+    await flush();
+
+    expect(everPlayed()).toHaveLength(1);
+    expect(playingNow()).toHaveLength(1);
+  });
+
+  it('stops the previous word recording before the next one plays (any type)', async () => {
+    const { speak, speakSentence } = await import('./audio.js');
+
+    await speak('你');
+    await flush();
+    const first = audios[audios.length - 1];
+    expect(first.play).toHaveBeenCalledTimes(1);
+
+    // A different recording type (sentence via TTS) supersedes the word.
+    speakSentence('好', { fallback: false });
+    // claimPlayback pauses the current audio synchronously, before any await.
+    expect(first.pause).toHaveBeenCalledTimes(1);
+    await flush();
+    ttsDeferreds[0]();
+    await flush();
+
+    expect(playingNow()).toHaveLength(1);
+    expect(first.paused).toBe(true);
+  });
+
+  it('stopSpeaking invalidates an in-flight recording so it never starts', async () => {
+    const { speakYun, stopSpeaking } = await import('./audio.js');
+
+    speakYun('Yun line', { fallback: false });
+    await flush();
+    expect(ttsDeferreds).toHaveLength(1);
+
+    stopSpeaking();
+    ttsDeferreds[0]();
+    await flush();
+
+    expect(everPlayed()).toHaveLength(0);
+  });
+});

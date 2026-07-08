@@ -32,24 +32,54 @@ function pickChineseVoice() {
 
 let currentAudio = null;
 
-export async function speak(hanzi, { rate = 1, wait = false } = {}) {
-  if (!hanzi) return;
-  // Stop any in-progress playback
+// Playback-exclusivity guard. Every playback path is async (manifest fetch,
+// /api/tts fetch, audio.play()), so two rapid clicks can each stop a still-null
+// currentAudio, both await, then both assign+play — orphaning the first audio
+// (its reference overwritten, so it can never be paused) and playing two sounds
+// at once. A monotonically increasing generation id closes that window: each
+// playback path claims an id up front, and after every await it bails if a newer
+// claim has superseded it. Mirrors src/systems/AudioSystem.js's _playbackRequestSeq.
+let playGeneration = 0;
+
+// The shared teardown: pause the current recording and cancel any Web Speech
+// utterance. Factored out of the ~4 call sites that used to inline it.
+function stopCurrentAudio() {
   if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
   }
+}
+
+// Claim exclusive playback: stop whatever is playing and take a fresh generation
+// id. The caller re-checks `gen !== playGeneration` after each await to detect a
+// newer claim; the caller also assigns `currentAudio = audio` synchronously
+// (no await) right before play(), so a competing claim either runs first (this
+// path's gen check fails and it returns) or runs after (it sees currentAudio and
+// pauses it) — never leaving two live audios.
+function claimPlayback() {
+  stopCurrentAudio();
+  return ++playGeneration;
+}
+
+export async function speak(hanzi, { rate = 1, wait = false } = {}) {
+  if (!hanzi) return;
+  // Claim exclusive playback (stops any in-progress audio, takes a generation id).
+  const gen = claimPlayback();
 
   // Try prerecorded audio first
   try {
     const manifest = await getManifest();
+    if (gen !== playGeneration) return; // superseded during manifest fetch
     const file = manifest?.words?.[hanzi] || manifest?.[hanzi];
     if (file) {
       const src = file.startsWith('/') ? file : `/audio/${file}`;
       const audio = new Audio(src);
       audio.playbackRate = rate;
+      // Assign synchronously — no await between the gen check and here — so stop
+      // stays exclusive (see claimPlayback).
       currentAudio = audio;
       await audio.play();
+      if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
       if (wait) await new Promise(res => {
         audio.addEventListener('ended', res, { once: true });
         audio.addEventListener('pause', res, { once: true });
@@ -60,6 +90,7 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   } catch { /* fall through to Web Speech */ }
 
   // Fallback: Web Speech API
+  if (gen !== playGeneration) return; // superseded before starting the fallback voice
   if (typeof window === 'undefined' || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(hanzi);
   u.lang = 'zh-CN';
@@ -86,11 +117,9 @@ const ttsCache = new Map(); // `${voice}::${text}` -> object URL
 // promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
 export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false } = {}) {
   if (!text) return;
-  // Stop anything already playing so lines don't overlap.
-  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
-  if (typeof window !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
-  }
+  // Claim exclusive playback so lines don't overlap. The /api/tts fetch below is
+  // slow, making the supersede window large — the gen guard is what closes it.
+  const gen = claimPlayback();
 
   try {
     // Cache by exact text + voice + speed: slow-mode audio is synthesised at the
@@ -109,9 +138,13 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
       url = URL.createObjectURL(blob);
       ttsCache.set(key, url);
     }
+    if (gen !== playGeneration) return; // superseded during the TTS fetch
     const audio = new Audio(url);
+    // Assign synchronously — no await between the gen check and here — so stop
+    // stays exclusive (see claimPlayback).
     currentAudio = audio;
     await audio.play();
+    if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
     if (wait) {
       // Resolve on natural end OR on pause (stopSpeaking pauses, which never
       // fires 'ended') so the sequencer can't hang on a cancelled line.
@@ -122,6 +155,9 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
       });
     }
   } catch (err) {
+    // A superseded audio.play() rejects with AbortError and lands here — do NOT
+    // start the fallback voice in that case, or we'd play over the newer line.
+    if (gen !== playGeneration) return;
     // Surface the downgrade: a silent fallback here masked prod misconfig for
     // weeks (users heard the Web Speech voice with no error anywhere).
     console.warn(`Grok TTS failed (${err?.message || err}) — falling back to Web Speech`);
@@ -205,13 +241,14 @@ export async function speakTale(text, { rate = 1, voice, wait = false, fallback 
 // Play a static audio file with the same stop/overlap/await semantics as the
 // rest of this module.
 async function playFile(src, { wait = false } = {}) {
-  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
-  if (typeof window !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
-  }
+  // Claim exclusive playback (stops any in-progress audio, takes a generation id).
+  const gen = claimPlayback();
   const audio = new Audio(src);
+  // Assign synchronously — no await between the claim and here — so stop stays
+  // exclusive (see claimPlayback).
   currentAudio = audio;
   await audio.play();
+  if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
   if (wait) await new Promise(res => {
     audio.addEventListener('ended', res, { once: true });
     audio.addEventListener('pause', res, { once: true });
@@ -242,12 +279,13 @@ export function stopConversation() {
 }
 
 // Stop any in-progress speech (Grok audio or Web Speech). Used when leaving the
-// Tea House or toggling Yun's voice off mid-utterance.
+// Tea House or toggling Yun's voice off mid-utterance. Bumping the generation
+// counter also invalidates any in-flight async playback — a pending TTS fetch
+// that's about to play() sees a newer generation and bails, so leaving the Tea
+// House mid-fetch never suddenly starts Yun's line.
 export function stopSpeaking() {
-  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
-  if (typeof window !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
-  }
+  stopCurrentAudio();
+  playGeneration++;
 }
 
 // Pre-warm voices on first user gesture so the fallback works on Safari
