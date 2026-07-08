@@ -168,11 +168,28 @@ describe('trialDaysLeft (live, derived from until)', () => {
 });
 
 describe('resolvePlan (single seam for the live entitlement listener)', () => {
-  it('defers entirely to the profile — no client-side free Pro for anyone', () => {
-    // The owner is no longer special-cased on the client: they hold a real
-    // Firestore entitlement, so resolvePlan is a pure pass-through to the profile.
+  it('defers to the profile for regular users', () => {
     expect(resolvePlan(canceledProfile).pro).toBe(false);
     expect(resolvePlan(paidProfile).pro).toBe(true);
+  });
+
+  it('forces the owner Pro regardless of the profile (isAdmin)', () => {
+    // The owner's Firestore doc isn't marked paid — deriving their plan from the
+    // profile like everyone else walls the operator off their own Pro features
+    // (Bloom, Tea House, HSK 2–3). Mirrors the server-side isAdminEmail bypass.
+    const plan = resolvePlan(canceledProfile, { isAdmin: true });
+    expect(plan.pro).toBe(true);
+    expect(plan.owner).toBe(true);
+    expect(plan.trialing).toBe(false);
+    expect(plan.until).toBe(null);
+  });
+
+  it('owner plan survives getPlan without listener verification', () => {
+    // A cached owner plan has until:null and trialing:false, which the
+    // stale-paid-cache guard would otherwise treat as unverified on a fresh
+    // launch. The owner flag exempts it — nothing can lapse for the operator.
+    setLocalPlan(resolvePlan(canceledProfile, { isAdmin: true }));
+    expect(getPlan().pro).toBe(true);
   });
 });
 

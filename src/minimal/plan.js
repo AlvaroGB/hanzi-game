@@ -124,7 +124,9 @@ export function getPlan() {
     // the live profile this session OR the last confirmation is within the
     // offline grace window. Either way the listener re-verifies (and re-grants)
     // the instant it connects, so a genuinely-offline Pro user isn't locked out.
-    if (!p.until && !p.trialing && !sessionVerified && !verifiedRecently(p.verifiedAt)) {
+    // The owner plan is exempt: there's no subscription to lapse, and the client
+    // gate is cosmetic anyway (the server re-checks isAdminEmail on every call).
+    if (!p.until && !p.trialing && !p.owner && !sessionVerified && !verifiedRecently(p.verifiedAt)) {
       return { pro: false, unverified: true };
     }
     return p;
@@ -174,13 +176,30 @@ export function planFromProfile(profile) {
   };
 }
 
-// Resolve the cached plan for a signed-in user from their Firestore access
-// profile. Single seam the live entitlement listener (checkout.js) calls on each
-// profile update. The owner is Pro like anyone else — via a real Firestore
-// entitlement — with the server-side isAdminEmail bypass in api/_ai/entitlement.js
-// as the safety net; there is no client-side owner shortcut.
-export function resolvePlan(profile) {
-  return planFromProfile(profile);
+// The owner/admin account is always fully Pro on the client — mirrors the
+// server-side isAdminEmail bypass in api/_ai/entitlement.js so the operator is
+// never blocked by their own paywall on ANY surface (Bloom, Tea House, HSK 2–3,
+// locked Tales, the Settings badge). A "forever" plan: no trial clock, no TTL.
+// The owner's Firestore doc is NOT marked paid, so deriving from the profile
+// like everyone else walls the operator off (that regression shipped once).
+export function ownerPlan() {
+  return {
+    pro: true,
+    trialing: false,
+    trialDaysLeft: 0,
+    status: 'active',
+    plan: 'pro_individual',
+    cancelAtPeriodEnd: false,
+    until: null,
+    owner: true,
+  };
+}
+
+// Resolve the cached plan for a signed-in user: the owner is unconditionally Pro;
+// everyone else derives from their Firestore access profile. Single seam so the
+// admin unlock lives in one place (checkout.js calls this from the live listener).
+export function resolvePlan(profile, { isAdmin = false } = {}) {
+  return isAdmin ? ownerPlan() : planFromProfile(profile);
 }
 
 // True while the user is on the free 7-day trial (not a paid subscriber).

@@ -392,12 +392,13 @@ export default function MinimalApp() {
       // this never rejects; if the profile already exists it's a cheap no-op.
       await bootstrapAccount();
       if (cancelled) return;
+      // Pass `user` so the owner account is forced Pro (isAdmin) inside the listener.
       unsub = subscribeEntitlement(user.uid, (plan) => {
         setEntitlementReady(true); // first live profile settled → gates may evaluate
         refresh();
         // Becoming Pro (trial started or subscription active) clears any open gate.
         if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
-      });
+      }, user);
     })();
     return () => { cancelled = true; unsub(); };
   }, [user]);
@@ -608,9 +609,11 @@ export default function MinimalApp() {
   }, []);
 
   // Owner allow-list — gates the admin-only Teacher mode / Admin panel
-  // (src/minimal/admin.js) and lets the operator skip the Tea House *study* gate
-  // (HSK 1 complete). Pro entitlement is NOT special-cased here: the owner holds a
-  // real Firestore entitlement and clears every paywall via the normal isLocked().
+  // (src/minimal/admin.js), skips the Tea House *study* gate (HSK 1 complete),
+  // and backs the owner-is-Pro plan cache (subscribeEntitlement forces ownerPlan,
+  // since the owner's Firestore doc isn't marked paid). The explicit !admin
+  // guards on the Pro gates below are belt-and-suspenders over that cache so a
+  // listener timing edge can't wall the operator off.
   const admin = isAdmin(user);
 
   // Suppress Pro gates while a signed-in user's entitlement is still resolving,
@@ -627,7 +630,7 @@ export default function MinimalApp() {
     // shouldn't be dropped into open conversation before they've got HSK 1 to
     // lean on. When still study-locked we let the tab open and render the lock
     // screen (below) — only once HSK 1 is done does the Pro paywall apply.
-    if (t === 'teahouse' && snapshot.hsk1Complete && !proGatePending && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
+    if (t === 'teahouse' && !admin && snapshot.hsk1Complete && !proGatePending && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
     if (t === 'tales') {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
@@ -719,7 +722,9 @@ export default function MinimalApp() {
   };
   const goBloom = (seed = null) => {
     if (!user) { setPaywallFor('bloom'); return; }
-    if (!proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
+    // Owner always has access (like teahouse) — belt-and-suspenders over the
+    // forced-Pro plan cache so a listener timing edge can't wall the operator off.
+    if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
