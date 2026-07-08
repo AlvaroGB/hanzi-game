@@ -175,10 +175,15 @@ function editDistance(a, b) {
 }
 
 // Sound-confusable words for the listening-discrimination drill: same syllable
-// count, near-identical toneless pinyin (edit distance ≤2 — a tonal or single-
-// segment minimal pair), but NOT identical audio (so the heard word is uniquely
-// identifiable) and not a same-meaning synonym. Closest first. Gates the drill.
-function soundAlikeFoils(word) {
+// count, near-identical toneless pinyin that differs SEGMENTALLY — a 1–2 edit
+// difference in consonants/vowels (n/l, s/sh, -n/-ng, a single-segment swap),
+// never a tone-only difference. The toneless base must actually differ
+// (d >= 1): a tone-only foil (e.g. 马 mǎ vs 吗 ma, 门 mén vs 们 men) is
+// unsolvable here — the drill plays one isolated word with no reference to judge
+// tone against, so the audio has to uniquely identify the answer by its
+// segments. Also excludes self, identical audio (same full pinyin) and same-
+// meaning synonyms. Closest first. Gates the drill.
+export function soundAlikeFoils(word) {
   const base = tonelessPinyin(word.pinyin);
   if (!base) return [];
   const len = [...word.hanzi].length;
@@ -194,7 +199,9 @@ function soundAlikeFoils(word) {
     const t = tonelessPinyin(v.pinyin);
     if (!t) continue;
     const d = editDistance(base, t);
-    if (d <= 2) scored.push({ word: v, d });
+    // d >= 1 drops tone-only twins (identical toneless base) — unsolvable for
+    // isolated word audio; require an audible segmental difference of 1–2 edits.
+    if (d >= 1 && d <= 2) scored.push({ word: v, d });
   }
   scored.sort((a, b) => a.d - b.d);
   return scored.map(s => s.word);
@@ -1347,9 +1354,10 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
 }
 
 // Listening-discrimination drill — "which word did you hear?". Plays the word's
-// audio; the learner picks it from sound-confusable foils (tonal/segmental
-// minimal pairs) shown as hanzi only, so the choice is made by ear, not by
-// reading pinyin. Self-grading MC with an explicit Continue (the current MC
+// audio; the learner picks it from sound-confusable foils (segmental minimal
+// pairs — never tone-only twins, which would be unsolvable from isolated audio)
+// shown as hanzi only, so the choice is made by ear, not by reading pinyin.
+// Self-grading MC with an explicit Continue (the current MC
 // convention). Reveals each option's pinyin + meaning after answering so the
 // learner sees exactly how the sounds differed → graded on listening.
 function ListenChoiceCard({ word, onDone }) {
