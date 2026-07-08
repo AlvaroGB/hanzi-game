@@ -6,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 let gitHash = 'dev';
 try { gitHash = execSync('git rev-parse --short HEAD').toString().trim(); } catch (_) {}
+// Build date (UTC, YYYY-MM-DD) stamped at build time for the dashboard watermark.
+const buildDate = new Date().toISOString().slice(0, 10);
 
 // ── Dev-only Tea House backend ───────────────────────────────────────────────
 // On `vite dev`, serve /api/chat using the SAME generateYunReply() as the
@@ -105,7 +107,10 @@ function teaHouseDevApi() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  define: { '__BUILD_HASH__': JSON.stringify(gitHash) },
+  define: {
+    '__BUILD_HASH__': JSON.stringify(gitHash),
+    '__BUILD_DATE__': JSON.stringify(buildDate),
+  },
   // Honor an externally-assigned port (e.g. preview harness autoPort); default 5174.
   server: { port: process.env.PORT ? Number(process.env.PORT) : 5174 },
   test: {

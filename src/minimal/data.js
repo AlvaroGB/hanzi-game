@@ -510,12 +510,17 @@ export function loadSnapshot() {
   };
 }
 
-// Words due now — any skill with nextReview <= now and repetitions>0
+// Words due now — any skill with nextReview <= now and repetitions>0.
+// Scoped to HSK 1–3, exactly like the funnel counts above: a stale/out-of-scope
+// id (e.g. a pre-meaning-migration word-level id no longer in VOCAB_BY_ID, or a
+// retired id) must NOT count as due, or Due could exceed Studied — impossible
+// in-scope, since due ⇒ reps>0 ⇒ everCorrect ⇒ studied.
 export function dueCount(srsMap, now = Date.now()) {
   if (!srsMap) return 0;
   let n = 0;
-  for (const card of Object.values(srsMap)) {
+  for (const [id, card] of Object.entries(srsMap)) {
     if (!card || typeof card !== 'object') continue;
+    if (!inScope(id)) continue;
     for (const s of SKILLS) {
       const sk = card[s.key];
       if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview <= now) { n += 1; break; }
@@ -531,8 +536,9 @@ export function dueBySkill(srsMap, now = Date.now()) {
   const out = {};
   for (const s of SKILLS) out[s.key] = 0;
   if (!srsMap) return out;
-  for (const card of Object.values(srsMap)) {
+  for (const [id, card] of Object.entries(srsMap)) {
     if (!card || typeof card !== 'object') continue;
+    if (!inScope(id)) continue; // scope to HSK 1–3, like dueCount / the funnel
     for (const s of SKILLS) {
       const sk = card[s.key];
       if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview <= now) out[s.key] += 1;

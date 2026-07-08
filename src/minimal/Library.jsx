@@ -35,14 +35,15 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
-// The Library lists every word the learner has seen (discovered). The status
-// chips mutually-exclusively partition that set by lifecycle state — New,
-// Learning, To refresh, Mastered — so each seen word lands in exactly one. The
-// last chip, Mixed-up, is a cross-cutting confusion signal (orthogonal to the
-// funnel), so it isn't part of the partition.
+// The Library lists every meaning the learner has seen (discovered). The status
+// chips mutually-exclusively partition that set by lifecycle state — Seen,
+// Learning, To refresh, Mastered (the same four funnel stages Progress shows) —
+// so each lands in exactly one. The last chip, Mixed-up, is a cross-cutting
+// confusion signal (orthogonal to the funnel), so it isn't part of the partition.
+// The 'new' key is kept as the internal id for the first stage (Seen).
 const STATUS_FILTERS = [
   { key: 'all',      label: 'Any' },
-  { key: 'new',      label: 'New' },
+  { key: 'new',      label: 'Seen' },
   { key: 'learning', label: 'Learning' },
   { key: 'refresh',  label: 'To refresh' },
   { key: 'mastered', label: 'Mastered' },
@@ -443,7 +444,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                           : status === 'learning'
                             ? 'Nothing in progress right now'
                             : status === 'new'
-                              ? 'No new words on the radar — everything seen has been studied'
+                              ? 'Nothing waiting — every meaning you’ve met is already in rotation'
                               : 'No studied words yet — words you practice will appear here'}
                 </div>
               )}

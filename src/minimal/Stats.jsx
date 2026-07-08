@@ -79,25 +79,26 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            {/* Streak and Mastery are the story — they get the emphasis (a
-                larger numeral + a warm/tint accent, streak with the living
+            {/* Streak and Skill strength are the story — they get the emphasis
+                (a larger numeral + a warm/tint accent, streak with the living
                 flame at 7+). Discovered and Today stay quiet. */}
             <Big label="Day streak" value={streak.count}
               emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
               flameLevel={flameLevel}
               help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
-            <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`}
+            <Big label="Skill strength" value={`${Math.round(overallMastery * 100)}%`}
               emphasis accent="var(--mn-success)"
-              help="Your average strength across every word and skill you've studied — a 0–100% read on how durably it's all stored. It rises as reviews succeed and dips as words fall due, so it reflects what you truly know right now, not just what you've seen." />
-            <Big label="Words discovered" value={discoveredCount}
+              help="Your overall skill strength — averaged across the six skills, a 0–100% read on how much of what you've studied is locking in. It climbs gradually as reviews succeed and eases back as meanings fall due, so it tracks how durably things are stored right now. This is a soft, whole-skill measure; the strict “mastered” count below only ticks up once a meaning is fully locked in, which is why it starts at zero and lags well behind." />
+            <Big label="Meanings discovered" value={discoveredCount}
               sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
-              help="Every word you've met across HSK 1–3 — the top of your learning funnel. From here a word becomes studied (answered correctly at least once), then mastered. A word that slips is never lost: it just moves to “to refresh”." />
+              help="Every meaning you've met across HSK 1–3 — the top of your learning funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning becomes studied (answered correctly at least once), then mastered. One that slips is never lost — it just moves to “to refresh”." />
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
               help="Words studied today against your daily goal, and the scholar rank you've reached for it. Resets each morning." />
           </div>
           {/* Vocabulary funnel — the four lifecycle states as one bar that sums to
-              the discovered total: Mastered ⊂ Studied, To refresh ⊂ Studied, and
-              the remaining New (discovered but not yet answered correctly). */}
+              the discovered total: Seen (met, not yet answered correctly) →
+              Learning → To refresh → Mastered, each a slice of "Meanings
+              discovered" above. */}
           <FunnelBar
             discovered={discoveredCount}
             mastered={masteredCount}
@@ -401,28 +402,49 @@ function JourneyRow({ glyph, color, label, target, last }) {
   );
 }
 
-// The vocabulary funnel as one compact segmented bar plus a four-count legend.
-// The segments partition the discovered total exactly once each:
-//   mastered ⊂ studied, to-refresh ⊂ studied (and disjoint from mastered),
-//   learning = studied − mastered − to-refresh, new = discovered − studied.
+// The vocabulary funnel as one compact segmented bar plus a four-count legend,
+// ordered as the learner's journey: Seen → Learning → To refresh → Mastered.
+// The segments partition the discovered total exactly once each and so ALWAYS
+// sum to it (surfaced as the "N total" on the right):
+//   seen = discovered − studied, learning = studied − mastered − to-refresh,
+//   to-refresh ⊂ studied (disjoint from mastered), mastered ⊂ studied.
 // Colours reuse the design tokens already used for these states elsewhere.
 function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
   // Clamp so rounding/edge data can never produce a negative slice.
   const masteredN = Math.max(0, mastered);
   const forgottenN = Math.max(0, forgotten);
   const learningN = Math.max(0, studiedEver - masteredN - forgottenN);
-  const newN = Math.max(0, discovered - studiedEver);
-  const total = Math.max(1, masteredN + learningN + forgottenN + newN);
+  const seenN = Math.max(0, discovered - studiedEver);
+  const total = Math.max(1, seenN + learningN + forgottenN + masteredN);
 
+  // Journey order, left → right. "Seen" gets a quiet neutral fill (not the track
+  // colour) so, sitting first, it stays visible instead of blending into the bar.
   const segs = [
-    { key: 'mastered', label: 'Mastered',  n: masteredN,  color: 'var(--mn-success)' },
-    { key: 'learning', label: 'Learning',  n: learningN,  color: 'var(--mn-tint)' },
+    { key: 'seen',     label: 'Seen',       n: seenN,      color: 'color-mix(in oklab, var(--mn-text-3) 55%, transparent)' },
+    { key: 'learning', label: 'Learning',   n: learningN,  color: 'var(--mn-tint)' },
     { key: 'refresh',  label: 'To refresh', n: forgottenN, color: 'var(--mn-warn)' },
-    { key: 'new',      label: 'New',        n: newN,       color: 'var(--mn-divider)' },
+    { key: 'mastered', label: 'Mastered',   n: masteredN,  color: 'var(--mn-success)' },
   ];
 
   return (
     <div style={{ marginTop: 18, paddingTop: 16, borderTop: '0.5px solid var(--mn-divider)' }}>
+      {/* Header — names the funnel and shows the total the four parts add up to,
+          so the legend below reads unmistakably as slices of one number. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 }}>
+        <span className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          Your funnel
+          <HelpTip size={13} title="Your four stages" label="About the funnel">
+            Every meaning you meet moves through four stages, and they always add
+            up to your {discovered} discovered: <strong>Seen</strong> — you've met
+            it; <strong>Learning</strong> — answered right at least once, now in
+            rotation; <strong>To refresh</strong> — it slipped, so it's due for a
+            review; <strong>Mastered</strong> — locked in for the long term.
+          </HelpTip>
+        </span>
+        <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>
+          {discovered} total
+        </span>
+      </div>
       <div style={{
         display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden',
         background: 'var(--mn-divider)', gap: 1,
@@ -437,7 +459,7 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
       <div style={{
         display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 10,
       }}>
-        {segs.map(s => (
+        {segs.map((s, i) => (
           <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span aria-hidden="true" style={{
               width: 9, height: 9, borderRadius: 3, background: s.color, flexShrink: 0,
@@ -446,6 +468,10 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
               {s.label}
             </span>
             <span className="mn-mono" style={{ fontSize: 12, fontWeight: 600 }}>{s.n}</span>
+            {/* A "+" between chips makes the add-up explicit without extra copy. */}
+            {i < segs.length - 1 && (
+              <span aria-hidden="true" className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)', marginLeft: 8 }}>+</span>
+            )}
           </span>
         ))}
       </div>

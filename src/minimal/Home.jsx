@@ -1,3 +1,4 @@
+/* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
 import { dueCount, forgottenIdsInLevels } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
@@ -9,6 +10,12 @@ import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
+
+// Build watermark — git short-hash + build date, both stamped at build time
+// (see vite.config.js `define`). Falls back to 'dev' on `vite dev`, where the
+// constants may be absent.
+const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
+const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 
 // Past this many notifications the list becomes an inner scroll area instead of
 // growing the whole rail: ~6 full rows show with the next peeking to signal
@@ -450,9 +457,9 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
                 stat that lights up when there's work waiting. */}
             <Stat label="Due" value={due}
               accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
-              help="Words spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks the word in for longest." />
+              help="Meanings spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks one in for longest." />
             <Stat label="Studied" value={studiedEverCount}
-              help="Words you've answered correctly at least once. It only ever goes up — even if a word slips, it stays counted and just moves to “to refresh” in your Library." />
+              help="Meanings you've answered correctly at least once (each sense counts on its own). It only ever goes up — even if one slips, it stays counted and just moves to “to refresh” in your Library." />
           </div>
           <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
@@ -670,6 +677,22 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       </div>
 
       </div>
+      </div>
+
+      {/* Build watermark — quiet, so Álvaro can tell which build is on screen. */}
+      <div
+        className="mn-caption"
+        style={{
+          marginTop: 'var(--mn-section-gap)',
+          padding: isDesktop ? '0 0 8px' : '0 20px 8px',
+          textAlign: 'center',
+          fontSize: 11,
+          color: 'var(--mn-text-3)',
+          opacity: 0.55,
+          userSelect: 'text',
+        }}
+      >
+        v0.7.2 · {BUILD_HASH}{BUILD_DATE ? ` · ${BUILD_DATE}` : ''}
       </div>
 
       {pickerOpen && (

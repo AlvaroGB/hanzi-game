@@ -1,6 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
-import { computeSkillMastery, dueCount, weakIds, forgottenIds, drillSkillPrefs,
+import { computeSkillMastery, dueCount, dueBySkill, weakIds, forgottenIds, drillSkillPrefs,
   isStudied, everStudied, isWordForgotten } from './data.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
+
+// Real in-scope (HSK 1–3) vocab ids — dueCount/dueBySkill now filter by app scope
+// (inScope), so due fixtures must use ids the dictionary actually knows. A stale
+// or out-of-dictionary id must contribute nothing, which is the whole point of
+// the scope guard (it's what let Due exceed Studied before the fix).
+const IN_SCOPE_IDS = Object.keys(VOCAB_BY_ID).filter(
+  (id) => VOCAB_BY_ID[id].hsk >= 1 && VOCAB_BY_ID[id].hsk <= 3,
+);
 
 // These drive Home/Progress/Library, so lock down the pure SRS-metric logic.
 // Fixtures mirror the live save's per-skill SM-2 card shape.
@@ -37,19 +46,20 @@ describe('computeSkillMastery', () => {
 
 describe('dueCount', () => {
   const now = 1_000_000;
+  const [id0, id1, id2] = IN_SCOPE_IDS;
 
   it('counts only reviewed skills whose nextReview has passed', () => {
     const srsMap = {
-      duePast:  entry({ recall: card(1, 2.5, now - 1) }),     // reviewed + overdue → due
-      future:   entry({ reading: card(2, 2.5, now + 1000) }), // reviewed but not yet due
-      brandNew: entry({ recall: card(0, 2.5, now - 1) }),     // reps 0 → a new card isn't "due"
+      [id0]: entry({ recall: card(1, 2.5, now - 1) }),     // reviewed + overdue → due
+      [id1]: entry({ reading: card(2, 2.5, now + 1000) }), // reviewed but not yet due
+      [id2]: entry({ recall: card(0, 2.5, now - 1) }),     // reps 0 → a new card isn't "due"
     };
     expect(dueCount(srsMap, now)).toBe(1);
   });
 
   it('counts each word at most once even when several skills are due', () => {
     const srsMap = {
-      a: entry({ recall: card(1, 2.5, now - 1), reading: card(1, 2.5, now - 1) }),
+      [id0]: entry({ recall: card(1, 2.5, now - 1), reading: card(1, 2.5, now - 1) }),
     };
     expect(dueCount(srsMap, now)).toBe(1);
   });
@@ -57,6 +67,45 @@ describe('dueCount', () => {
   it('returns 0 for an empty or null map', () => {
     expect(dueCount({}, now)).toBe(0);
     expect(dueCount(null, now)).toBe(0);
+  });
+
+  // Regression: a due entry under a bogus / out-of-dictionary id (e.g. a retired
+  // or pre-meaning-migration id) must NOT count — that stale-id leak is how Due
+  // (168) exceeded Studied (139), which is impossible for in-scope words.
+  it('ignores a due entry under an out-of-scope / unknown id', () => {
+    const srsMap = {
+      __not_a_real_word__: entry({ recall: card(1, 2.5, now - 1) }), // overdue but not in VOCAB
+    };
+    expect(dueCount(srsMap, now)).toBe(0);
+    for (const v of Object.values(dueBySkill(srsMap, now))) expect(v).toBe(0);
+  });
+
+  it('a real overdue word still counts alongside a bogus one (only the bogus is dropped)', () => {
+    const srsMap = {
+      [id0]: entry({ recall: card(1, 2.5, now - 1) }),               // in-scope, overdue → counts
+      __stale__: entry({ recall: card(1, 2.5, now - 1) }),           // out-of-scope → dropped
+    };
+    expect(dueCount(srsMap, now)).toBe(1);
+    expect(dueBySkill(srsMap, now).recall).toBe(1);
+  });
+
+  // Invariant: for ANY srsMap, dueCount ≤ number of everCorrect in-scope entries.
+  // due ⇒ reps>0 ⇒ everCorrect, and both are scoped, so due can never exceed the
+  // studied-ever pool — the coherence guarantee this fix restores.
+  it('invariant: dueCount ≤ count of everCorrect in-scope entries', () => {
+    const withEverCorrect = (over) => { const e = entry(over); e.everCorrect = true; return e; };
+    const srsMap = {
+      [id0]: withEverCorrect({ recall: card(1, 2.5, now - 1) }),  // in-scope, due, everCorrect
+      [id1]: withEverCorrect({ reading: card(2, 2.5, now - 1) }), // in-scope, due, everCorrect
+      [id2]: entry({ recall: card(0, 2.5, now - 1) }),            // in-scope, not studied, not due
+      __bogus__: withEverCorrect({ recall: card(1, 2.5, now - 1) }), // out-of-scope → excluded both sides
+    };
+    const everCorrectInScope = Object.entries(srsMap).filter(
+      ([id, c]) => VOCAB_BY_ID[id] && everStudied(c),
+    ).length;
+    expect(dueCount(srsMap, now)).toBeLessThanOrEqual(everCorrectInScope);
+    expect(dueCount(srsMap, now)).toBe(2);
+    expect(everCorrectInScope).toBe(2);
   });
 });
 

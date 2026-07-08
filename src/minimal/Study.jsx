@@ -366,7 +366,10 @@ function synonymsFor(word) {
 // `refreshOnly` (optional) restricts it to forgotten words (isWordForgotten) —
 // the "To refresh" set, so the count Home shows and this session's pool agree.
 // `singleWordId` (optional) builds a short multi-skill mini-drill on one word.
-function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false) {
+// Exported for unit testing (see Study.refresh-pool.test.jsx). The refreshOnly
+// branch is the regression surface: a forgotten word has every track lapsed to
+// reps 0, which the due/fresh blend structurally excludes.
+export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false) {
   // Single-word focus: drill one word across its lightweight renderable skills
   // (recall always, + reading if it has a sentence, + listening, + phonetics if
   // a tone pair is possible). Heavier Writing/Production are left out to keep
@@ -487,7 +490,19 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
   // still fills out; if too few words are introduced the session is simply shorter
   // (or, rarely, empty). focusSkill / Mixed keep the 70/30 studied+fresh blend.
   let merged;
-  if (focusDrill) {
+  if (refreshOnly) {
+    // Refresh CANNOT use the due/fresh blend below. A forgotten word (isWordForgotten)
+    // is by definition everStudied && !mastered && !isStudied — i.e. EVERY skill track
+    // has lapsed back to repetitions 0. dueScore only counts tracks with reps > 0, so it
+    // returns null for every forgotten word → none survive `studiedWithDue`; and each
+    // forgotten word HAS an srsMap entry → none survive `fresh` either. The blend would
+    // yield an empty session despite a positive "To refresh" count. So take the forgotten
+    // pool (`all`, already filtered to forgottenIds above) directly. Shuffle before the
+    // slice so when there are more lapsed words than fit one session, a different subset
+    // rotates in each time — the rest come back next session. Never top up with fresh
+    // vocab: refresh is strictly "bring back what slipped".
+    merged = [...all].sort(() => Math.random() - 0.5).slice(0, count);
+  } else if (focusDrill) {
     merged = all
       .filter(w => srsMap[w.id]?.introduced === true)
       .map(w => ({ w, due: dueScore(w) }))
