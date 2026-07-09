@@ -2,6 +2,21 @@
  * Goal: clean, calm, Apple-system aesthetic.  Used only when MinimalApp mounts.
  */
 
+/* LXGW WenKai (霞鹜文楷) — a genuine open-source Chinese kai/brush face, subset to
+ * exactly the CJK glyphs this app uses (~1,836, OFL — license beside the file).
+ * This is what makes every LARGE display hanzi read as brushed calligraphy on
+ * EVERY device, not just macOS/Windows that happen to ship a system kai. It is
+ * scoped to CJK usage only via --mn-font-kai (never the UI/body stack), and
+ * `font-display: swap` means text paints immediately in the fallback kai and
+ * upgrades when the 396KB file lands — no blocking, no layout shift for Latin. */
+@font-face {
+  font-family: 'LXGW WenKai';
+  src: url('/fonts/lxgw-wenkai-hanzi.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 .mn-root {
   /* Typography — Apple system stack */
   --mn-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
@@ -9,21 +24,26 @@
   --mn-font-hanzi: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
     "Microsoft YaHei", system-ui, sans-serif;
   /* Display CJK — a brush/kai (楷) presence for LARGE hanzi only: the giant
-     Study focal character, decorative rank/wordmark glyphs. A calligraphic
-     serif reads unmistakably Chinese where a sans reads generic. System-stack
-     only (no webfont download): kai first, then a Song/Ming serif, then serif.
-     Never used below 16px — kai's fine strokes need size to stay legible, so
-     inline/body hanzi keep the crisp --mn-font-hanzi sans (readability rule). */
-  --mn-font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Kaiti TC", "BiauKai",
-    "Noto Serif SC", "Songti SC", "Songti TC", "Source Han Serif SC", serif;
+     Study focal character, decorative rank/wordmark/nav glyphs. A calligraphic
+     brush face reads unmistakably Chinese where a sans reads generic. 'LXGW
+     WenKai' (bundled webfont, @font-face above) leads so EVERY device gets the
+     real brush hanzi; the OS kai faces + a Song/Ming serif follow as instant
+     fallbacks while the file swaps in. Never used below 16px — kai's fine
+     strokes need size to stay legible, so inline/body hanzi keep the crisp
+     --mn-font-hanzi sans (readability rule). */
+  --mn-font-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Kaiti TC",
+    "BiauKai", "Noto Serif SC", "Songti SC", "Songti TC", "Source Han Serif SC", serif;
   --mn-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Light palette — warm rice paper (宣纸), not clinical iOS gray. Neutrals
      carry a faint warm ochre cast so surfaces read like aged paper under an
-     ink brush; text is a warm near-black ink rather than a cool charcoal. The
-     interactive tint stays a considered blue (青) for system actions/links —
-     it's semantically "action", and pairing 青 blue + 印 cinnabar + gold on
-     paper is a classic scroll-painting triad, not a repaint. */
+     ink brush; text is a warm near-black ink rather than a cool charcoal.
+     The PRIMARY interactive accent is now 印泥 cinnabar (the seal-paste red) —
+     the app's signature. It fills CTAs, active nav, progress rings, selection
+     and every "primary action" the way iOS uses systemBlue. A considered 青
+     blue survives as the SECOND accent (--mn-blue) where a distinct, calmer
+     signal is genuinely needed (audio-playing cue, informational links),
+     keeping the classic 青-blue + 印-cinnabar + gold scroll-painting triad. */
   --mn-bg: #f1ece1;            /* rice paper */
   --mn-surface: #fcf9f2;       /* paper white, a touch warmer/lighter than bg */
   --mn-surface-2: #f5efe2;
@@ -32,14 +52,20 @@
   --mn-text-2: rgba(58, 50, 38, 0.74);
   /* Tertiary metadata — warm, still ≥3:1 on paper, clearly lighter than text-2. */
   --mn-text-3: rgba(58, 50, 38, 0.58);
-  --mn-tint: #0a6fd0;          /* 青 — a deeper ink-blue that sits on warm paper */
+  /* 印泥 cinnabar — the primary accent. A touch deeper than the pure seal disc
+     so tint-as-TEXT clears WCAG AA on paper (≈5:1) while white-on-tint fills
+     clear ≈6:1 (AA). The vivid seal stays --mn-seal for stamps/marks. */
+  --mn-tint: #b8322a;
+  /* 青 ink-blue — the retained SECOND accent. Deep enough to read as a link on
+     warm paper; never a primary fill. */
+  --mn-blue: #0a6fd0;
   --mn-success: #3a9d54;
   --mn-warn: #d9821f;
   --mn-danger: #d0402f;
   --mn-gold: #b8862e;          /* imperial gold — apex daily rank (状元) */
-  /* 印泥 — cinnabar seal-paste red. The brand's signature accent: used sparingly
-     for the seal/wordmark and small decorative marks, never as a UI-action fill
-     (that stays --mn-tint). Warm vermilion, legible on paper and ink alike. */
+  /* 印泥 — cinnabar seal-paste red at full vividness. Used for the seal/wordmark,
+     the stamped-chop nav treatment and decorative marks. The primary UI accent
+     (--mn-tint) is a text-safe sibling of this. Legible on paper and ink alike. */
   --mn-seal: #c0392b;
 
   /* Skill accents — kept from the original 6-skill system, restrained */
@@ -106,9 +132,12 @@
     --mn-text: #f3ecde;
     --mn-text-2: rgba(240, 232, 214, 0.66);
     --mn-text-3: rgba(240, 232, 214, 0.42);
-    /* Kept a true systemBlue on ink: light enough to read as a link on warm
-       black, dark enough that white CTA labels keep ≥3:1 on the tint fill. */
-    --mn-tint: #0a84ff;
+    /* Primary cinnabar on ink: bright enough to glow on warm black, deep enough
+       that white CTA labels keep ≈4.6:1 (AA). The vivid seal stays --mn-seal. */
+    --mn-tint: #d0442f;
+    /* Retained second accent — a true systemBlue that reads as a link/audio cue
+       on warm black. */
+    --mn-blue: #0a84ff;
     --mn-success: #4bb768;
     --mn-warn: #e8973a;
     --mn-danger: #e8574a;
@@ -128,7 +157,8 @@
   --mn-text: #f3ecde;
   --mn-text-2: rgba(240, 232, 214, 0.66);
   --mn-text-3: rgba(240, 232, 214, 0.42);
-  --mn-tint: #0a84ff;
+  --mn-tint: #d0442f;
+  --mn-blue: #0a84ff;
   --mn-success: #4bb768;
   --mn-warn: #e8973a;
   --mn-danger: #e8574a;
@@ -191,19 +221,18 @@
    * inset:0 box is sized to the LARGE viewport (full height behind the URL
    * bar). 100dvh tracks the visible viewport as the toolbars expand/collapse. */
   height: 100dvh;
-  /* Rice-paper atmosphere: a soft sheen where light catches the top of the
-     sheet, plus a whisper-faint diagonal fiber grain. Both are pure CSS at
-     ~2–5% alpha — imperceptible as pattern, but they stop the flat fill from
-     reading as generic UI canvas. Painted on the FIXED app frame (never the
-     scroller), so it costs nothing during scroll. Works in light and dark:
-     the sheen lifts, the fiber uses the ink/paper text colour. */
+  /* Rice-paper atmosphere: a SINGLE soft sheen where light catches the top of
+     the sheet — no repeating pattern (the old diagonal fiber grain read as
+     golden stripes, so it's gone). Two overlaid radials give the paper a gentle
+     top-lit lift plus a faint warm pool low-right, at ~3–6% alpha so it reads as
+     "lit paper", never as texture behind text. Painted on the FIXED app frame
+     (never the scroller), so it costs nothing during scroll; works light+dark. */
   background-color: var(--mn-bg);
   background-image:
     radial-gradient(130% 78% at 50% -8%,
-      color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%),
-    repeating-linear-gradient(115deg,
-      color-mix(in oklab, var(--mn-text) 2%, transparent) 0 1px,
-      transparent 1px 6px);
+      color-mix(in oklab, #fff 6%, transparent) 0%, transparent 54%),
+    radial-gradient(90% 60% at 88% 108%,
+      color-mix(in oklab, var(--mn-seal) 4%, transparent) 0%, transparent 60%);
   display: flex;
   flex-direction: column;
   overflow: hidden;            /* the column never scrolls; only .mn-scroll does */
@@ -257,6 +286,47 @@
   border-radius: var(--mn-r-xl);
   box-shadow: var(--mn-shadow-2);
 }
+
+/* ── Scroll-mounting card frame (双边框) ────────────────────────────────────
+   A thin DOUBLE border — an outer ink hairline, a few px of breathing room,
+   then an inner hairline — the way a mounted scroll painting or a pressed seal
+   is framed. Built entirely from stacked INSET box-shadows so it follows the
+   card's own border-radius at ANY size, never changes layout, and never covers
+   content (insets paint below descendants; card padding ≥20px clears the 6px
+   frame). Ink-toned via --mn-text, so it themes itself in light and dark. Add
+   alongside .mn-card / .mn-card-lg on the hero / identity / stat surfaces to
+   give them presence without a heavy border. */
+.mn-card-framed {
+  box-shadow:
+    var(--mn-shadow-2),
+    inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 15%, transparent),
+    inset 0 0 0 6px var(--mn-surface),
+    inset 0 0 0 6.75px color-mix(in oklab, var(--mn-text) 11%, transparent);
+}
+/* On the lighter, smaller .mn-card the base shadow is shadow-1; keep it. */
+.mn-card.mn-card-framed {
+  box-shadow:
+    var(--mn-shadow-1),
+    inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 14%, transparent),
+    inset 0 0 0 5px var(--mn-surface),
+    inset 0 0 0 5.75px color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+
+/* ── 祥云 auspicious-cloud motif (decorative only) ──────────────────────────
+   A faint inline-SVG cloud/wave flourish for spacious corners of identity
+   cards and section dividers. currentColor drives the stroke, so callers set
+   `color` + a low opacity. STRICTLY decorative: never sits behind body text
+   (it's corner/edge-anchored, pointer-events:none), so it can't dent
+   readability. */
+.mn-cloud-motif {
+  pointer-events: none;
+  color: var(--mn-seal);
+  opacity: 0.16;
+}
+@media (prefers-color-scheme: dark) {
+  .mn-root:not([data-theme="light"]) .mn-cloud-motif { opacity: 0.2; }
+}
+.mn-root[data-theme="dark"] .mn-cloud-motif { opacity: 0.2; }
 
 /* Section header (iOS-style grouped table) */
 .mn-section { padding: 0 20px; margin-top: 28px; }
@@ -364,8 +434,8 @@
   box-shadow:
     inset 0 1px 0 0 rgba(255,255,255,.22),
     inset 0 -1px 0 0 rgba(0,0,0,.10),
-    0 2px 5px rgba(10,132,255,.28),
-    0 1px 2px rgba(10,132,255,.20);
+    0 2px 5px color-mix(in oklab, var(--mn-tint) 30%, transparent),
+    0 1px 2px color-mix(in oklab, var(--mn-tint) 22%, transparent);
   transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
 /* Press physics: sink slightly (0.97) and compress the shadow so the button
@@ -376,7 +446,7 @@
   box-shadow:
     inset 0 1px 0 0 rgba(255,255,255,.18),
     inset 0 1px 3px 0 rgba(0,0,0,.16),
-    0 1px 2px rgba(10,132,255,.20);
+    0 1px 2px color-mix(in oklab, var(--mn-tint) 22%, transparent);
 }
 /* The tonal (ghost) variant has no fill to dome — it stays flat (box-shadow:
    none is set on its base rule below) but honours the same press sink. */
@@ -902,25 +972,27 @@
    audible: the card plays with wait:true, so the promise resolves on playback
    END, on interruption (a new speak/stopSpeaking pauses the clip), and on
    unmount — clearing the class naturally in every case (no per-syllable timing,
-   which Grok TTS can't provide). A soft --mn-tint wash + gentle glow that reads
-   in both light and dark; --mn-tint (not the skill colour) keeps it a
-   consistent "audio is playing" cue across every drill. On round speaker
-   buttons the inline background wins, so the glow ring alone signals playback.
-   Reduced-motion keeps the static tint/ring but drops the breathing pulse. */
+   which Grok TTS can't provide). A soft 青-blue wash + gentle glow that reads
+   in both light and dark. It deliberately uses --mn-blue (the retained SECOND
+   accent), NOT the cinnabar primary: "audio is playing" is an ambient status,
+   distinct from a primary action, so a calm blue reads as its own signal across
+   every drill. On round speaker buttons the inline background wins, so the glow
+   ring alone signals playback. Reduced-motion keeps the static ring, drops the
+   breathing pulse. */
 .mn-speaking {
   border-radius: 10px;
-  background: color-mix(in oklab, var(--mn-tint) 13%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  background: color-mix(in oklab, var(--mn-blue) 13%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-blue) 12%, transparent);
   animation: mn-speaking-breathe 1.5s ease-in-out infinite;
 }
 @keyframes mn-speaking-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tint) 9%, transparent); }
-  50%      { box-shadow: 0 0 0 5px color-mix(in oklab, var(--mn-tint) 17%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-blue) 9%, transparent); }
+  50%      { box-shadow: 0 0 0 5px color-mix(in oklab, var(--mn-blue) 17%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-speaking {
     animation: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-blue) 12%, transparent);
   }
 }
 
@@ -1109,6 +1181,34 @@
 }
 .mn-app.is-desktop .mn-sidebar { display: flex; }
 
+/* Faint vertical wordmark down the sidebar's right edge — 汉字武士 ("Hanzi
+   Samurai") set in the brush kai face, writing-mode vertical-rl like a scroll's
+   marginal signature. STRICTLY decorative (aria-hidden, pointer-events:none,
+   ~12% ink-seal): it lives in the empty band between the nav and the footer, so
+   it never sits under functional text. z-index:0 keeps it beneath the nav
+   items. Hidden on shorter viewports so it can't crowd the footer. */
+.mn-sidebar-vertical {
+  position: absolute;
+  right: 15px;
+  bottom: 88px;
+  writing-mode: vertical-rl;
+  font-family: var(--mn-font-kai);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: var(--mn-seal);
+  opacity: 0.12;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  display: none;
+}
+/* Only show it where there's clearly room (tall desktop windows). */
+@media (min-height: 640px) {
+  .mn-app.is-desktop .mn-sidebar-vertical { display: block; }
+}
+
 .mn-sidebar-brand {
   position: relative;
   display: flex; align-items: center; gap: 10px;
@@ -1262,7 +1362,31 @@
 .mn-sidebar-item { position: relative; z-index: 1; }
 .mn-sidebar-item:hover:not(.is-active) { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
 .mn-sidebar-item.is-active { color: var(--mn-tint); }
-.mn-sidebar-item-icon { font-family: var(--mn-font-hanzi); width: 22px; text-align: center; font-size: 16px; }
+/* Nav glyph: rendered in the brush kai face at ≥16px (readability rule holds) so
+   日/字/书/茶/进 read as brushed calligraphy, not tiny UI text. Sits in a fixed
+   26px box so the ⌕ and ⚙ symbols align with it. */
+.mn-sidebar-item-icon {
+  font-family: var(--mn-font-kai);
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 19px; line-height: 1;
+  border-radius: 7px;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+/* Active item: the glyph becomes a stamped cinnabar CHOP — a slightly irregular
+   seal-paste square with a white glyph and a soft seal glow, echoing the brand
+   seal mark. This is the single loudest "you are here" cue in the desktop nav
+   and reads unmistakably far-eastern. White-on-seal keeps ≈5.4:1 (AA). */
+.mn-sidebar-item.is-active .mn-sidebar-item-icon {
+  background: var(--mn-seal);
+  color: #fff;
+  border-radius: 6px 8px 6px 8px / 8px 6px 8px 6px;
+  box-shadow:
+    0 1px 5px color-mix(in oklab, var(--mn-seal) 44%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, #fff 20%, transparent);
+}
 .mn-sidebar-foot { margin-top: auto; }
 
 /* Gliding active-item pill for the desktop sidebar — the tinted background that
@@ -1405,6 +1529,15 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+/* Desktop: the frame's body sizes to its CONTENT (the hero+skills column) and
+   never grows past it — otherwise on tall monitors the grid stretches to fill
+   the whole viewport and a long notifications log runs on below the Skills
+   card's bottom edge, instead of ending flush with it and scrolling inside.
+   (Mobile keeps the growable body above: its single-column stack needs the
+   flex-grow so the zero-basis rail gets its height at all.) */
+.mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
+  flex: 0 1 auto;
+}
 /* The notifications rail is the flex-growing internal scroller on BOTH layouts.
    flex:1 1 0 lets it fill the column's leftover height on tall screens (reads as
    a full card) and shrink toward zero on short ones (min-height:0 — so the hero
@@ -1416,6 +1549,55 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* ── Short-viewport degradation for the Today fixed frame ────────────────────
+   The frame's promise is "Today fits the screen with no page scroll, and the
+   Notifications column ends flush with the Skills card". The left column's
+   natural height (header + hero + radar card) is ~910px, so on shorter
+   windows (13" laptops, non-maximized browsers) the frame used to overflow
+   its hidden scroller and CLIP the bottom of both columns — reading as the
+   notifications list running off the screen. Two graceful steps down:
+
+   1) Height < 930px — compress chrome instead of clipping content: tighter
+      card padding and column gaps, a smaller radar, and the radar legend
+      folds away (the radar's tappable spokes carry the same six skills).
+      This keeps the no-scroll frame true down to ~700px. Desktop-scoped:
+      the mobile stack has its own rhythm and its rail already absorbs
+      height correctly on phone-sized screens.
+
+   2) Height < 700px — no tasteful compression fits a ~500px-tall frame, so
+      the frame yields: the page scrolls again (content must never be
+      unreachable) and the notifications rail returns to its content-sized,
+      capped self so it can't collapse to zero inside the now
+      content-driven column. */
+@media (max-height: 929px) {
+  .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 16px; }
+  .mn-app.is-desktop .mn-scroll.is-fixed { padding-top: 20px; padding-bottom: 24px; }
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(176px, 20vh); height: auto; }
+  /* !important: the legend carries an inline display:grid. */
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar-legend { display: none !important; }
+}
+@media (max-height: 699px) {
+  .mn-scroll.is-fixed { overflow-y: auto; }
+  .mn-scroll.is-fixed .mn-home-notif-rail {
+    flex: 0 1 auto;
+    min-height: 220px;
+    max-height: 60vh;
+  }
+}
+
+/* Mobile: the fixed frame CLIPPED whenever Today's stack outgrew the phone
+   viewport — .mn-scroll kept overflow:hidden while the zero-basis rail
+   collapsed to 0px, leaving the notifications (and anything below the fold)
+   unreachable. Phones always yield to page scroll instead, with the rail at
+   its content-capped size. A short stack still fits without scrolling. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed { overflow-y: auto; }
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-rail {
+  flex: 0 1 auto;
+  min-height: 220px;
+  max-height: 70vh;
+}
+
 /* Mobile-only wiring (desktop's two-column grid already stretches its columns and
    makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
    above). On mobile the body stacks two .mn-home-col blocks; make it a flex

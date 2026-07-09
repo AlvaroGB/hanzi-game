@@ -87,7 +87,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
 
       {/* Headline stats */}
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
-        <div className="mn-card-lg" style={{ padding: 20 }}>
+        <div className="mn-card-lg mn-card-framed" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
             {/* Streak and Skill strength are the story — they get the emphasis
                 (a larger numeral + a warm/tint accent, streak with the living

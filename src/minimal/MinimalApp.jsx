@@ -1010,6 +1010,7 @@ export default function MinimalApp() {
         {/* Desktop sidebar */}
         {isDesktop && !studying && !blooming && (
           <aside className="mn-sidebar">
+            <span className="mn-sidebar-vertical" aria-hidden="true">汉字武士</span>
             <div className="mn-sidebar-brand">
               <BrandMark size={28} />
               <div className="mn-sidebar-brand-label">Hanzi Samurai</div>

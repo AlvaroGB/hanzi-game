@@ -17,6 +17,43 @@ import { useListNav } from './keyboard/useListNav.js';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 
+// 祥云 — an auspicious-cloud flourish (decorative only). A single scalloped
+// cloud-crown line in the brush-ink language; currentColor + the .mn-cloud-motif
+// class drive its faint seal tint and opacity. Purely ornamental: it lives in a
+// corner of the hero (desktop only, where there's whitespace to spare), never
+// behind body text, and is aria-hidden.
+function CloudMotif({ width = 116, style }) {
+  return (
+    <svg
+      className="mn-cloud-motif"
+      width={width}
+      height={Math.round(width * 0.42)}
+      viewBox="0 0 116 48"
+      fill="none"
+      aria-hidden="true"
+      style={style}
+    >
+      <path
+        d="M6 40 a8 8 0 0 1 16 0 a10 10 0 0 1 20 0 a12 12 0 0 1 24 0 a10 10 0 0 1 20 0 a8 8 0 0 1 16 0"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        d="M26 40 a6 6 0 0 1 12 0 a8 8 0 0 1 16 0 a6 6 0 0 1 12 0"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        opacity="0.6"
+      />
+    </svg>
+  );
+}
+
 // The hero progress ring. Normally a partial arc filling toward the daily goal.
 // When `complete` (goal met), the ring closes into a full, glowing band of the
 // tier colour and the centre gains a small check badge — so the ring itself
@@ -339,8 +376,13 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       <div className="mn-home-col">
       {/* Hero card — today's progress */}
       <div className="mn-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg" style={{ padding: 'var(--mn-card-pad)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 'var(--mn-sp-7)' : 'var(--mn-sp-5)' }}>
+        <div className="mn-card-lg mn-card-framed" style={{ padding: 'var(--mn-card-pad)', position: 'relative', overflow: 'hidden' }}>
+          {/* Auspicious-cloud flourish — desktop-only, tucked into the top-right
+              corner whitespace beside the eyebrow, never behind text. */}
+          {isDesktop && (
+            <CloudMotif style={{ position: 'absolute', top: 14, right: 16, zIndex: 0 }} />
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 'var(--mn-sp-7)' : 'var(--mn-sp-5)', position: 'relative', zIndex: 1 }}>
             <ProgressRing
               value={tier.ringValue}
               size={isDesktop ? 144 : 132}
