@@ -127,7 +127,22 @@ export const clearKeysWithScopedVariants = (bases) => {
   try { keys = Object.keys(localStorage); } catch { return; }
   for (const k of keys) {
     const sep = k.indexOf('__');
-    const isMatch = baseSet.has(k) || (sep !== -1 && baseSet.has(k.slice(0, sep)));
+    let isMatch = baseSet.has(k) || (sep !== -1 && baseSet.has(k.slice(0, sep)));
+    // PER-ACCOUNT SAVE VARIANTS use a SINGLE-underscore scheme, not the `__`
+    // scoped scheme above: the save blob itself lives at `${SAVE}_guest` and
+    // `${SAVE}_user_<uid>` (getGuestSaveKey / getUserSaveKey in saveLoad.js, whose
+    // separator is a single `_`). The `__` rule can't see those, so before this
+    // they survived a clear — and because they hold the SRS map, the next load
+    // re-hydrated the "wiped" progress AND re-uploaded it, re-creating a deleted
+    // cloud save. Match a key that is exactly `${base}_guest`, or begins
+    // `${base}_user_`, for a listed base. (In practice only SAVE owns these
+    // variants; requiring an exact-base prefix keeps preserved settings safe.)
+    if (!isMatch) {
+      const gBase = k.endsWith('_guest') ? k.slice(0, -'_guest'.length) : null;
+      const uAt = k.indexOf('_user_');
+      const uBase = uAt !== -1 ? k.slice(0, uAt) : null;
+      if ((gBase && baseSet.has(gBase)) || (uBase && baseSet.has(uBase))) isMatch = true;
+    }
     if (isMatch) {
       try { localStorage.removeItem(k); } catch { /* ignore */ }
     }

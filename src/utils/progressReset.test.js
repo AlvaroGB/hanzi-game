@@ -86,7 +86,6 @@ describe('clearAllProgress', () => {
       'hanziSamurai_streak__abc',
       'hanziSamurai_studyActivity__u1',
       'hanziSamurai_daily_words__u1',
-      'hanziSamurai_save__u1',
       'hanzi_yun_facts_v1__uid123',
       'hanzi_yun_chat_v1__local',
       'hanzi_yun_events_v1__uid123',
@@ -94,6 +93,22 @@ describe('clearAllProgress', () => {
     scoped.forEach(k => localStorage.setItem(k, 'x'));
     clearAllProgress();
     scoped.forEach(k => expect(localStorage.getItem(k)).toBeNull());
+  });
+
+  it('removes the per-account SAVE blob (single-underscore _guest / _user_ scheme)', () => {
+    // Regression guard: the SRS save lives at `${SAVE}_guest` and
+    // `${SAVE}_user_<uid>` (getGuestSaveKey / getUserSaveKey), NOT the `__` scoped
+    // scheme. The old matcher only saw `__` children and the bare base, so the
+    // active save survived a clear and re-hydrated (and re-uploaded to the cloud)
+    // on the next load — the exact bug the clear-progress fix targets. These are
+    // the REAL key shapes, so a fabricated `${SAVE}__u1` can't give false comfort.
+    localStorage.setItem('hanziSamurai_save', 'legacy');           // bare legacy
+    localStorage.setItem('hanziSamurai_save_guest', 'guest srs');  // guest scope
+    localStorage.setItem('hanziSamurai_save_user_abc123', 'user srs'); // signed-in scope
+    clearAllProgress();
+    expect(localStorage.getItem('hanziSamurai_save')).toBeNull();
+    expect(localStorage.getItem('hanziSamurai_save_guest')).toBeNull();
+    expect(localStorage.getItem('hanziSamurai_save_user_abc123')).toBeNull();
   });
 
   it('lists the current per-user Tea House memory keys, not just the retired one', () => {
