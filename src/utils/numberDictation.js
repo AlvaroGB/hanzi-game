@@ -1,0 +1,177 @@
+// ============================================================
+// NUMBER / TIME DICTATION — pure generation for the Numbers & time drill
+// ============================================================
+// Turns an anchor vocab word (a number word, 点, 月/号, 块/毛, 星期, …) into a
+// spoken-Chinese dictation item: the learner HEARS `chineseText` (via TTS) and
+// types the normalized `expected` answer on a digit keypad. Everything here is
+// pure and seedable (pass an rng) so it unit-tests deterministically.
+//
+// The Study runner owns gating/prereqs (NUMBER_TIME_ANCHORS in Study.jsx); this
+// module owns (a) the integer → Chinese-numeral conversion and (b) building one
+// item per category, degrading to a plain cardinal number when the anchor's
+// richer category (time/date/price/weekday) isn't fully studied yet.
+//
+// ── Answer normalizations (documented so the card + tests agree) ──
+//   number  : the Arabic integer, e.g. 三百四十五 → "345".
+//   time    : H:MM, hour un-padded 1–12, minutes zero-padded, e.g. 四点半 → "4:30",
+//             十二点零五分 → "12:05", 三点 → "3:00".
+//   date    : M/D, month & day un-padded, e.g. 六月九号 → "6/9", 十月八号 → "10/8".
+//   price   : yuan"."jiao when jiao present, else bare yuan, e.g. 十二块五毛 → "12.5",
+//             五块 → "5".
+//   weekday : a single digit 1–6 for 星期一…星期六, and 7 for 星期日, e.g. 星期三 → "3".
+// The `display` field is the same string with every digit replaced by ＿ (the
+// mask), so the card knows the answer length and which separator keys to show.
+
+// Which anchor vocab id drives which category. Digits are keyed by their bare
+// hanzi (their vocab id IS the hanzi); the richer anchors by their meaning id.
+// Study.jsx imports this to build NUMBER_TIME_ANCHORS (adding the prereq ids).
+export const NUMBER_TIME_DIGITS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+export const NUMBER_TIME_CATEGORY = (() => {
+  const map = {};
+  for (const d of [...NUMBER_TIME_DIGITS, '零', '百', '千', '万', '两']) map[d] = 'number';
+  map['点_oclock'] = 'time';
+  map['分_minute'] = 'time';
+  map['半'] = 'time';
+  map['月'] = 'date';
+  map['号_date'] = 'date';
+  map['块_mw'] = 'price';
+  map['毛_mw'] = 'price';
+  map['星期'] = 'weekday';
+  return map;
+})();
+
+// The additional words (beyond digits) each rich category needs before it can be
+// generated. Mirrored in Study.jsx's prereq gate; kept here so generation can
+// defensively fall back to a plain number when they aren't studied.
+const CATEGORY_CORE = {
+  number: [],
+  time: ['点_oclock'],
+  date: ['月', '号_date'],
+  price: ['块_mw'],
+  weekday: ['星期'],
+};
+
+const DIGIT_HANZI = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const UNIT_HANZI = ['', '十', '百', '千'];
+
+// Integer → Chinese numeral for 0…99999. Uses 二 throughout (pure counting); the
+// 两 form is applied by the item builders where a measure word follows (两点,
+// 两块). Handles the 零 infix for internal gaps (305 → 三百零五) and the leading-十
+// elision (15 → 十五, not 一十五). Multiples of 万 up to 90000 get a simple 万 form.
+export function numberToHanzi(n) {
+  n = Math.trunc(n);
+  if (n === 0) return '零';
+  if (n < 0) return '负' + numberToHanzi(-n);
+  if (n < 10000) return under10000(n);
+  // Simple 万 support (round tens-of-thousands are the common HSK case).
+  const wan = Math.floor(n / 10000);
+  const rem = n % 10000;
+  let s = (wan < 10000 ? under10000(wan) : String(wan)) + '万';
+  if (rem === 0) return s;
+  if (rem < 1000) s += '零'; // gap in the thousands place after 万
+  return s + under10000(rem);
+}
+
+function under10000(n) {
+  const str = String(n);
+  const len = str.length;
+  let s = '';
+  let zeroPending = false;
+  for (let i = 0; i < len; i++) {
+    const d = +str[i];
+    const unit = len - 1 - i; // 千=3, 百=2, 十=1, 个=0
+    if (d === 0) {
+      zeroPending = true;
+    } else {
+      if (zeroPending) { s += '零'; zeroPending = false; }
+      s += DIGIT_HANZI[d] + UNIT_HANZI[unit];
+    }
+  }
+  // Leading-十 elision: only 10–19 build a leading 一十 (100+ lead with X百).
+  if (s.startsWith('一十')) s = s.slice(1);
+  return s;
+}
+
+// ── item builders ────────────────────────────────────────────────────────────
+
+const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+const pad2 = (n) => String(n).padStart(2, '0');
+const maskOf = (expected) => expected.replace(/[0-9]/g, '＿');
+// 两 for a standalone 2 before a measure word (两点/两块), else the plain numeral.
+const quantityHanzi = (n) => (n === 2 ? '两' : numberToHanzi(n));
+
+function numberItem(rng) {
+  const r = rng();
+  let n;
+  if (r < 0.5) n = randInt(rng, 10, 99);
+  else if (r < 0.85) n = randInt(rng, 100, 999);
+  else n = randInt(rng, 1000, 9999);
+  const expected = String(n);
+  return { category: 'number', chineseText: numberToHanzi(n), expected, display: maskOf(expected) };
+}
+
+function timeItem(has, rng) {
+  const h = randInt(rng, 1, 12);
+  const hourHz = quantityHanzi(h);
+  const styles = ['oclock'];
+  if (has('半')) styles.push('half');
+  if (has('分_minute')) styles.push('minutes');
+  const style = styles[Math.floor(rng() * styles.length)];
+  if (style === 'half') {
+    const expected = `${h}:30`;
+    return { category: 'time', chineseText: `${hourHz}点半`, expected, display: maskOf(expected) };
+  }
+  if (style === 'minutes') {
+    const m = randInt(rng, 1, 59);
+    const minHz = m < 10 ? `零${numberToHanzi(m)}` : numberToHanzi(m);
+    const expected = `${h}:${pad2(m)}`;
+    return { category: 'time', chineseText: `${hourHz}点${minHz}分`, expected, display: maskOf(expected) };
+  }
+  const expected = `${h}:00`;
+  return { category: 'time', chineseText: `${hourHz}点`, expected, display: maskOf(expected) };
+}
+
+function dateItem(rng) {
+  const month = randInt(rng, 1, 12);
+  const day = randInt(rng, 1, 28);
+  const expected = `${month}/${day}`;
+  return { category: 'date', chineseText: `${numberToHanzi(month)}月${numberToHanzi(day)}号`, expected, display: maskOf(expected) };
+}
+
+function priceItem(has, rng) {
+  const yuan = randInt(rng, 1, 99);
+  const yuanHz = quantityHanzi(yuan);
+  if (has('毛_mw')) {
+    const jiao = randInt(rng, 1, 9);
+    const expected = `${yuan}.${jiao}`;
+    return { category: 'price', chineseText: `${yuanHz}块${quantityHanzi(jiao)}毛`, expected, display: maskOf(expected) };
+  }
+  const expected = `${yuan}`;
+  return { category: 'price', chineseText: `${yuanHz}块`, expected, display: maskOf(expected) };
+}
+
+function weekdayItem(rng) {
+  const day = randInt(rng, 1, 7);
+  const chineseText = day === 7 ? '星期日' : `星期${numberToHanzi(day)}`;
+  const expected = String(day);
+  return { category: 'weekday', chineseText, expected, display: maskOf(expected) };
+}
+
+// Build one dictation item for an anchor word. `studiedIds` is the learner's
+// studied-word Set (or null); it decides both the category fallback and which
+// enrichment (minutes/half/jiao) is available. `rng` is seedable for tests.
+export function generateNumberTimeItem(anchorWord, studiedIds, rng = Math.random) {
+  const has = (id) => !!(studiedIds && studiedIds.has(id));
+  let category = NUMBER_TIME_CATEGORY[anchorWord?.id] || 'number';
+  // Defensive fallback: if the rich category's required words aren't studied yet,
+  // drop to a plain cardinal number (safe once digits are studied).
+  if ((CATEGORY_CORE[category] || []).some((id) => !has(id))) category = 'number';
+  switch (category) {
+    case 'time': return timeItem(has, rng);
+    case 'date': return dateItem(rng);
+    case 'price': return priceItem(has, rng);
+    case 'weekday': return weekdayItem(rng);
+    default: return numberItem(rng);
+  }
+}

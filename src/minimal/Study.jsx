@@ -69,6 +69,9 @@ import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
+import { REGISTER_PAIRS } from '../constants/registerPairs.js';
+import { segmentSentence } from '../utils/segmentSentence.js';
+import { generateNumberTimeItem, NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 
 // Words this word has a resolvable opposite for — gates the antonym drill.
 function antonymsFor(word) {
@@ -361,6 +364,91 @@ function synonymsFor(word) {
   return (SYNONYM_MAP.get(word.id) || []).map(id => VOCAB_BY_ID[id]).filter(Boolean);
 }
 
+// ── Numbers & time (number-time) ─────────────────────────────────────────────
+// Anchor words that drive the number/time dictation drill, each with the OTHER
+// words it needs studied before its rich category (time/date/price/weekday) can
+// be generated. The category comes from numberDictation.js; the prereqs are
+// layered on here (Study owns gating). The core digits gate every category — a
+// number can't be read without them — and the richer categories add their own
+// words (点 for time, 月+号 for a date, 块 for a price, 星期 for a weekday).
+const NUMBER_TIME_PREREQ = {
+  number: [],
+  time: ['点_oclock'],
+  date: ['月', '号_date'],
+  price: ['块_mw'],
+  weekday: ['星期'],
+};
+const NUMBER_TIME_ANCHORS = new Map(
+  Object.entries(NUMBER_TIME_CATEGORY).map(([id, category]) => [
+    id,
+    { category, prereqIds: [...NUMBER_TIME_PREREQ[category], ...NUMBER_TIME_DIGITS] },
+  ]),
+);
+function isNumberTimeAnchor(word) {
+  return NUMBER_TIME_ANCHORS.has(word.id);
+}
+// Are all of the anchor's prerequisite words (digits + its category words) among
+// the learner's studied set? Gates the drill so a number is never dictated before
+// the learner can read its digits, nor a date before 月/号 are known.
+function numberTimePrereqsStudied(word, studiedSet) {
+  const a = NUMBER_TIME_ANCHORS.get(word.id);
+  if (!a || !studiedSet) return false;
+  return a.prereqIds.every(id => studiedSet.has(id));
+}
+
+// ── Sentence builder (sentence-builder) ──────────────────────────────────────
+// The word-order drill: a comprehensible sentence whose tokens segment into 3–8
+// word tiles, with punctuation only at the end (an internal comma would make the
+// "correct order" ambiguous). Punctuation is NEVER a tile — it's appended
+// statically after the assembled words. Returns the chosen sentence, its ordered
+// word tiles, and the trailing punctuation; null gates the drill.
+function sentenceBuilderSample(word, studiedIds = null) {
+  const byId = sentences[word.id];
+  const entries = byId || sentences[word.hanzi] || [];
+  const headword = byId ? word.id : word.hanzi;
+  const sample = pickComprehensibleSentence(entries, { headword, targetHanzi: word.hanzi, studiedIds, preferContains: true });
+  if (!sample?.zh) return null;
+  const tokens = segmentSentence(sample.zh);
+  // Every non-punct token must be a real vocab word (no out-of-vocab tiles).
+  if (tokens.some(t => t.type === 'unknown')) return null;
+  const wordTokens = tokens.filter(t => t.type === 'word');
+  if (wordTokens.length < 3 || wordTokens.length > 8) return null;
+  // Punctuation must be trailing only — no word token may follow the first punct.
+  const firstPunct = tokens.findIndex(t => t.type === 'punct');
+  if (firstPunct !== -1 && tokens.slice(firstPunct).some(t => t.type === 'word')) return null;
+  const trailing = tokens.filter(t => t.type === 'punct').map(t => t.text).join('');
+  return { sample, tiles: wordTokens.map(t => t.text), trailing };
+}
+
+// Grade a placed tile order against the correct order. Returns overall
+// correctness plus a per-position "misplaced" mask (for tinting the reveal). Word
+// order can be flexible, so a miss is framed as "one correct order", not "wrong".
+// Exported for unit testing.
+export function gradeSentenceBuilder(placedTiles, correctTiles) {
+  const correct = placedTiles.length === correctTiles.length
+    && placedTiles.every((t, i) => t === correctTiles[i]);
+  const misplaced = correctTiles.map((t, i) => placedTiles[i] !== t);
+  return { correct, misplaced };
+}
+
+// ── Sentence shadow (sentence-shadow) ────────────────────────────────────────
+// Hear a whole sentence, repeat it aloud, self-rate speaking. Gated exactly like
+// sentence-listening: a comprehensible sentence must exist for the word.
+function sentenceShadowSample(word, studiedIds = null) {
+  const byId = sentences[word.id];
+  const entries = byId || sentences[word.hanzi] || [];
+  if (!entries.length) return null;
+  const headword = byId ? word.id : word.hanzi;
+  return pickComprehensibleSentence(entries, { headword, targetHanzi: word.hanzi, studiedIds, preferContains: true });
+}
+
+// ── Register (register) ──────────────────────────────────────────────────────
+// Curated "which near-synonym fits this situation?" items attached to this word
+// as their anchor headword. Gates the register drill.
+function registerItemsFor(word) {
+  return REGISTER_PAIRS.filter(p => p.anchorHanzi === word.hanzi);
+}
+
 // Pool selection mirrors the real app's Smart Mix at minimal scale.
 // Priority is overdue cards, then any due, then fresh-but-studied, then new.
 // Focusing (optional, mutually exclusive) narrows the card modes:
@@ -440,6 +528,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     all = all.filter(v => forgotten.has(v.id));
   }
 
+  // Studied-word set (lastSeen>0), closed over by the number-time gate below so a
+  // number is never dictated before its digits/category words are known. Same set
+  // the runner threads into the comprehensible-input cards.
+  const studiedSet = buildStudiedIdSet(srsMap);
+
   // Can this word render as the given drill mode? Reading needs a sample
   // sentence; the opposite/antonym drill needs a resolvable antonym; the
   // synonym drill a same-meaning variant; phonetics a usable tone pair; writing
@@ -467,6 +560,15 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     mode === 'listen-sentence' ? !!listeningSentence(w) :
     mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
     mode === 'dictation' ? !!dictationChars(w) :
+    // Numbers & time: only anchor words (digits, 点, 月/号, 块/毛, 星期, …) whose
+    // prerequisite words (digits + the category's own words) are all studied.
+    mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
+    // Sentence builder: a comprehensible sentence that segments to 3–8 word tiles.
+    mode === 'sentence-builder' ? !!sentenceBuilderSample(w, studiedSet) :
+    // Sentence shadow: a comprehensible sentence exists to hear-and-repeat.
+    mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
+    // Register: a curated near-synonym item is anchored to this word.
+    mode === 'register' ? registerItemsFor(w).length > 0 :
     // recall-produce (meaning→Chinese) renders for every word, like recall.
     true;
 
@@ -770,6 +872,10 @@ export const MODE_LABEL = {
   'radical-spot': { eyebrow: 'Spot the radical', tint: 'var(--mn-skill-writing)' },
   'component-build': { eyebrow: 'Build the word', tint: 'var(--mn-skill-writing)' },
   grammar:    { eyebrow: 'Grammar',    tint: 'var(--mn-skill-reading)' },
+  'number-time': { eyebrow: 'Numbers',  tint: 'var(--mn-skill-listening)' },
+  'sentence-builder': { eyebrow: 'Build sentence', tint: 'var(--mn-skill-reading)' },
+  'sentence-shadow': { eyebrow: 'Shadow', tint: 'var(--mn-skill-production)' },
+  register:   { eyebrow: 'Register',   tint: 'var(--mn-skill-production)' },
 };
 
 // Quiet context line shown directly ABOVE the Again/Hard/Good/Easy row after a
@@ -797,6 +903,7 @@ const MODE_RATING_QUESTION = {
   production:        { pre: 'How well did you ', key: 'say', post: ' it?' },
   'char-meaning':    { pre: 'How well did you know the ', key: 'character', post: '?' },
   'radical-quiz':    { pre: 'How well did you know the ', key: 'radical', post: '?' },
+  'sentence-shadow': { pre: 'How close was your ', key: 'pronunciation', post: '?' },
 };
 
 // Segments for the reveal+rate context line — falls back for any mode without an
@@ -3213,13 +3320,415 @@ function DictationCard({ word, onDone }) {
   );
 }
 
+// Numbers & time dictation — hear a spoken number, time, date or price and type
+// its normalized digit answer on an on-screen keypad. Audio-only prompt makes it
+// a listening task; self-grades on an exact match → graded on listening. The item
+// is generated once per word (Math.random kept out of render via useMemo).
+function NumberTimeCard({ word, studiedIds, onDone }) {
+  const item = useMemo(() => generateNumberTimeItem(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState(null); // null | true | false
+  useAdvanceOnKey(result != null, () => onDone(result));
+
+  // Hearing IS the task, so the audio is the prompt (not a spoiler): E/S replay
+  // the generated Chinese; there's no isolated "word" to play.
+  const audio = useCardAudio({
+    sentence: item?.chineseText ? () => speakSentence(item.chineseText, { wait: true }) : null,
+    slow: item?.chineseText ? () => speakSentence(item.chineseText, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!item || playedRef.current) return;
+    playedRef.current = true;
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  // Separator keys the answer needs (: for a time, / for a date, . for a price) —
+  // shown on the keypad only when the mask contains them.
+  const sepKeys = useMemo(() => (item ? [...new Set([...item.display].filter(c => c !== '＿'))] : []), [item]);
+
+  const typeChar = (ch) => {
+    if (result != null || !item || input.length >= item.display.length) return;
+    const next = input + ch;
+    setInput(next);
+    if (next.length === item.expected.length) setResult(next === item.expected); // auto-check at mask length
+  };
+  const backspace = () => { if (result == null) setInput(v => v.slice(0, -1)); };
+  const check = () => { if (result == null && input.length) setResult(input === item.expected); };
+
+  // Physical keyboard: digits + the item's separator keys type; Backspace deletes;
+  // Enter checks. Post-grade, useAdvanceOnKey owns Enter (advance).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (result != null) return; // graded → Enter is advance (useAdvanceOnKey)
+      if (e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); check(); return; }
+      if (/^[0-9]$/.test(e.key) || sepKeys.includes(e.key)) { e.preventDefault(); typeChar(e.key); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const shown = item ? [...item.display].map((ch, i) => (i < input.length ? input[i] : ch)).join('') : '';
+  const boxColor = result == null ? 'var(--mn-text)' : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...sepKeys, '0', '⌫'];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <DrillHeading label="Numbers & time" color="var(--mn-skill-listening)"
+        note="Type the number, time or price you hear" />
+      <button
+        onClick={audio.playSentence}
+        aria-label="Play audio"
+        className={audio.playing === 'sentence' ? 'mn-speaking' : undefined}
+        style={{
+          width: 96, height: 96, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
+          color: 'var(--mn-skill-listening)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={40} />
+      </button>
+      <button
+        onClick={audio.playSlow}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
+                 color: 'var(--mn-skill-listening)' }}
+      >
+        Slow ½×
+      </button>
+
+      {/* Answer display — the mask filled with what's typed so far. */}
+      <div className="mn-mono" style={{
+        fontSize: 34, letterSpacing: 4, fontWeight: 600, color: boxColor,
+        minHeight: 44, display: 'flex', alignItems: 'center',
+      }}>
+        {shown}
+      </div>
+
+      {result == null ? (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 260 }}>
+            {keys.map((k) => (
+              <button
+                key={k}
+                onClick={() => (k === '⌫' ? backspace() : typeChar(k))}
+                className="mn-mono"
+                style={{
+                  height: 48, borderRadius: 12, background: 'var(--mn-surface-2)',
+                  border: '2px solid transparent', color: 'var(--mn-text)', fontSize: 20, fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <button className="mn-cta" onClick={check} disabled={!input.length} style={{ opacity: input.length ? 1 : 0.5 }}>
+            Check
+          </button>
+        </>
+      ) : (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <button onClick={audio.playSentence} className="mn-hanzi"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 30, fontWeight: 400, color: 'var(--mn-text)' }}>
+            <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', display: 'inline-flex' }}><SpeakerGlyph size={18} /></span>
+            {item.chineseText}
+          </button>
+          <div className="mn-mono" style={{ marginTop: 6, fontSize: 18, fontWeight: 600, color: result ? 'var(--mn-success)' : 'var(--mn-danger)' }}>
+            {item.expected}
+          </div>
+          {!result && (
+            <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>you typed {input || '—'}</div>
+          )}
+        </div>
+      )}
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
+    </div>
+  );
+}
+
+// Sentence builder — arrange shuffled word tiles into a correct sentence. Tapping
+// a rack tile drops it in the next slot (and speaks that single word); tapping a
+// placed tile pops it back. Grades the exact order on full placement → graded on
+// reading. The sentence audio is NOT offered before solving (it would leak the
+// order); a replay button appears only in the reveal.
+function SentenceBuilderCard({ word, studiedIds, onDone }) {
+  const built = useMemo(() => {
+    const s = sentenceBuilderSample(word, studiedIds);
+    if (!s) return null;
+    const rack = s.tiles.map((tile, i) => ({ tile, id: i })).sort(() => Math.random() - 0.5);
+    return { ...s, rack };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  const [placed, setPlaced] = useState([]); // rack indices, in tap order
+  const [graded, setGraded] = useState(null); // null | { correct, misplaced }
+  useAdvanceOnKey(graded != null, () => onDone(graded.correct));
+  const tileKeys = useTileKeys();
+
+  if (!built) return <ReadingCard word={word} revealed studiedIds={studiedIds} />;
+  const { rack, tiles: correctTiles, trailing, sample } = built;
+  const used = new Set(placed);
+
+  const place = (idx) => {
+    if (graded != null || used.has(idx) || placed.length >= correctTiles.length) return;
+    speak(rack[idx].tile); // speaking the single tile is a helpful, non-leaking aid
+    const next = [...placed, idx];
+    setPlaced(next);
+    if (next.length === correctTiles.length) {
+      setGraded(gradeSentenceBuilder(next.map(i => rack[i].tile), correctTiles));
+    }
+  };
+  const popPlaced = (pos) => { if (graded == null) setPlaced(placed.filter((_, i) => i !== pos)); };
+  tileKeys.current = {
+    active: graded == null, tileCount: rack.length,
+    place, popLast: () => popPlaced(placed.length - 1),
+  };
+
+  const slotBorder = graded == null ? 'var(--mn-text-3)' : graded.correct ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Sentence builder" color="var(--mn-skill-reading)"
+        note="Tap the words in order to build the sentence" />
+      <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
+
+      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+        {Array.from({ length: correctTiles.length }).map((_, pos) => {
+          const tileIdx = placed[pos];
+          const filled = tileIdx != null;
+          return (
+            <button
+              key={pos}
+              onClick={() => filled && popPlaced(pos)}
+              disabled={!filled || graded != null}
+              style={{
+                minWidth: 48, height: 48, padding: '0 8px', borderRadius: 10,
+                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && graded == null ? 'pointer' : 'default',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{filled ? rack[tileIdx].tile : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tile rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {rack.map((t, idx) => (
+          <button
+            key={idx}
+            onClick={() => place(idx)}
+            disabled={used.has(idx) || graded != null}
+            style={{
+              minWidth: 48, height: 48, padding: '0 12px', borderRadius: 10,
+              background: 'var(--mn-surface-2)', border: '2px solid transparent',
+              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: used.has(idx) || graded != null ? 'default' : 'pointer',
+              transition: 'opacity 160ms ease',
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{t.tile}</span>
+          </button>
+        ))}
+      </div>
+
+      {graded != null && (
+        <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
+          <div className="mn-caption" style={{ color: graded.correct ? 'var(--mn-success)' : 'var(--mn-text-2)', marginBottom: 6 }}>
+            {graded.correct ? 'Correct order' : 'One correct order:'}
+          </div>
+          <button onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
+            className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
+              gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)' }}>
+            <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', display: 'inline-flex', marginRight: 4 }}><SpeakerGlyph size={16} /></span>
+            {correctTiles.map((t, i) => (
+              <span key={i} style={{ color: graded.misplaced[i] ? 'var(--mn-danger)' : 'var(--mn-text)' }}>{t}</span>
+            ))}
+            <span>{trailing}</span>
+          </button>
+          <div className="mn-mono mn-caption" style={{ fontSize: 15, marginTop: 6 }}>{sample.py}</div>
+          <div className="mn-gloss" style={{ marginTop: 2 }}>{sample.en}</div>
+        </div>
+      )}
+      {graded != null && <ContinueButton onClick={() => onDone(graded.correct)} />}
+    </div>
+  );
+}
+
+// Sentence shadow — hear a whole sentence, repeat it aloud, then self-rate your
+// speaking. Reveal+rate (not self-graded): the reveal shows the sentence + pinyin
+// + English and a prominent "play original again" so the learner can compare
+// before rating → graded on production. Mic capture is intentionally out of scope.
+function SentenceShadowCard({ word, revealed, studiedIds = null }) {
+  const sample = useMemo(() => sentenceShadowSample(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const zh = sample?.zh;
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: zh ? () => speakSentence(zh, { wait: true }) : null,
+    slow: zh ? () => speakSentence(zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!zh || playedRef.current) return;
+    playedRef.current = true;
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zh]);
+
+  if (!sample) return <ListeningCard word={word} revealed={revealed} />; // safety: shouldn't be picked
+  const speakingSentence = audio.playing === 'sentence';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      <DrillHeading label="Sentence shadow" color="var(--mn-skill-production)"
+        note="Listen, repeat aloud, then rate yourself" />
+      <button
+        onClick={audio.playSentence}
+        aria-label="Play sentence"
+        className={speakingSentence ? 'mn-speaking' : undefined}
+        style={{
+          width: 132, height: 132, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-production) 14%, transparent)',
+          color: 'var(--mn-skill-production)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={56} />
+      </button>
+      {!revealed ? (
+        <button
+          onClick={audio.playSlow}
+          className="mn-pill"
+          style={{ background: 'color-mix(in oklab, var(--mn-skill-production) 12%, transparent)',
+                   color: 'var(--mn-skill-production)' }}
+        >
+          Slow ½×
+        </button>
+      ) : (
+        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
+          <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 32, lineHeight: 1.5, textAlign: 'center' }}>
+            {sample.zh}
+          </div>
+          <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
+          <div className="mn-gloss">{sample.en}</div>
+          <button
+            onClick={audio.playSentence}
+            className="mn-pill"
+            style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 6,
+              background: 'color-mix(in oklab, var(--mn-skill-production) 12%, transparent)',
+              color: 'var(--mn-skill-production)' }}
+          >
+            <SpeakerGlyph size={14} /> Play original again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Register — "which near-synonym fits this situation?". A curated context with a
+// blank; the learner picks the word that belongs, then sees the correctness and a
+// one-line explanation of the register/usage distinction. Self-grading MC (same
+// idiom as Collocation) → graded on production.
+function RegisterCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const items = registerItemsFor(word);
+    if (!items.length) return null;
+    const item = items[Math.floor(Math.random() * items.length)];
+    const options = item.options
+      .map(hz => ({ hanzi: hz, py: vocab.find(v => v.hanzi === hz)?.pinyin || '', correct: hz === item.correctHanzi }))
+      .sort(() => Math.random() - 0.5);
+    return { item, options };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+  const { item } = built;
+  const [before, after] = item.context.split('＿＿');
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Register" color="var(--mn-skill-production)"
+        note="Which word fits this situation?" />
+      <div className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.6, textAlign: 'center' }}>
+        {before}
+        <span style={{ color: picked != null ? 'var(--mn-skill-production)' : 'var(--mn-text-3)', fontWeight: 500 }}>
+          {picked != null ? item.correctHanzi : '＿＿'}
+        </span>
+        {after}
+      </div>
+      <div style={{ display: 'flex', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.hanzi}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400 }}>{opt.hanzi}</span>
+              {opt.py && <span className="mn-mono mn-caption">{opt.py}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-2)', lineHeight: 1.5 }}>
+          {item.note}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation', 'number-time', 'sentence-builder', 'register']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
-const TILE_MODES = new Set(['component-build', 'dictation']);
+const TILE_MODES = new Set(['component-build', 'dictation', 'sentence-builder']);
 
 // Audio-spoiler gate. On some cards the R (word) / E (example) / S (slow) audio
 // would hand the learner the very answer they're meant to produce/recall — the
@@ -3239,7 +3748,10 @@ const TILE_MODES = new Set(['component-build', 'dictation']);
 // antonym, in-context…) or where hearing IS the task (listening/phonetics/…) —
 // there the audio only voices what's already on screen, or is the exercise.
 const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze']);
-const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation']);
+// register: the anchor word IS the correct option, so the R-key fallback
+// speak(word.hanzi) would name the answer — and a self-graded card has no reveal
+// phase to un-gate into. Gate throughout.
+const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register']);
 
 // Single source of truth for BOTH the desktop key handler and the desktop hint
 // bar, so the two can never drift: would firing R/E/S right now reveal the
@@ -3255,11 +3767,11 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
 function modeToSkill(mode) {
-  if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') return 'listening';
-  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'grammar') return 'reading';
+  if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
+  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'grammar' || mode === 'sentence-builder') return 'reading';
   if (mode === 'phonetics') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build') return 'writing';
-  if (mode === 'production' || mode === 'collocation') return 'production';
+  if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register') return 'production';
   // char-meaning and recall-produce grade 'recall' — fall through to default.
   return 'recall';
 }
@@ -3621,6 +4133,10 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+  else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+  else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
+  else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={revealed}
     related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
   else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={revealed} onAutoGrade={rate} />;
