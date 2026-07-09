@@ -29,7 +29,7 @@ function pickDecorativeBgChar(hanzi) {
   return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
 
-import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled } from './firebase';
+import { signInWithGoogle, signInWithApple, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -1968,9 +1968,11 @@ export default function HanziSamurai() {
     applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
   };
 
-  const handleGoogleSignIn = () => {
+  // Shared OAuth handler for the legacy login gate — used by both Google and
+  // Apple so their error handling stays identical.
+  const handleOAuthSignIn = (signIn) => {
     if (!isFirebaseEnabled) return;
-    signInWithGoogle().then((result) => {
+    signIn().then((result) => {
       // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
       if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
     }).catch(e => {
@@ -1979,11 +1981,16 @@ export default function HanziSamurai() {
         alert(`This domain is not authorized for sign-in.\n\nDomain: ${window.location.hostname}\n\nAdd it to Firebase Console → Authentication → Settings → Authorized domains.`);
       } else if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
         // Already falls back to redirect in firebase.js
+      } else if (e.friendlyMessage) {
+        // account-exists-with-different-credential — clear, method-specific copy.
+        alert(e.friendlyMessage);
       } else if (e.code !== 'auth/popup-closed-by-user') {
         alert(`Sign-in failed: ${e.message}`);
       }
     });
   };
+  const handleGoogleSignIn = () => handleOAuthSignIn(signInWithGoogle);
+  const handleAppleSignIn = () => handleOAuthSignIn(signInWithApple);
 
   // Login gate — require Google sign-in (guests bypass)
   if (!user && !isGuest) {
@@ -2028,6 +2035,27 @@ export default function HanziSamurai() {
             <div className="text-slate-500 text-sm mt-1">
               {isFirebaseEnabled
                 ? t(uiLanguage, 'Sync across your devices and keep a cloud backup.')
+                : t(uiLanguage, 'Sign-in is unavailable right now, but guest mode still works.')}
+            </div>
+          </button>
+          <button
+            onClick={handleAppleSignIn}
+            disabled={!isFirebaseEnabled}
+            className="w-full text-left px-5 py-4 rounded-2xl transition-all disabled:cursor-not-allowed"
+            style={{
+              background: isFirebaseEnabled ? '#000' : 'rgba(0,0,0,0.4)',
+              border: `1px solid ${isFirebaseEnabled ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.14)'}`,
+              boxShadow: isFirebaseEnabled ? '0 10px 30px rgba(0,0,0,0.22)' : 'none',
+              opacity: isFirebaseEnabled ? 1 : 0.65,
+            }}
+          >
+            <div className="flex items-center gap-3 text-white font-bold text-base">
+              <svg width="18" height="20" viewBox="0 0 14 17" aria-hidden="true"><path fill="currentColor" d="M11.62 9.03c-.02-1.9 1.55-2.81 1.62-2.85-.88-1.29-2.26-1.47-2.75-1.49-1.17-.12-2.28.69-2.87.69-.59 0-1.5-.67-2.47-.65-1.27.02-2.44.74-3.09 1.87-1.32 2.29-.34 5.68.95 7.54.63.91 1.38 1.93 2.36 1.9.95-.04 1.31-.61 2.46-.61 1.15 0 1.47.61 2.47.59 1.02-.02 1.67-.93 2.29-1.84.72-1.05 1.02-2.07 1.03-2.12-.02-.01-1.98-.76-2-3.02zM9.78 3.5c.52-.63.87-1.51.77-2.38-.75.03-1.65.5-2.19 1.13-.48.56-.9 1.45-.79 2.31.84.06 1.69-.42 2.21-1.06z"/></svg>
+              {t(uiLanguage, 'Sign in with Apple')}
+            </div>
+            <div className="text-stone-400 text-sm mt-1">
+              {isFirebaseEnabled
+                ? t(uiLanguage, 'Private sign-in — hide your email if you prefer.')
                 : t(uiLanguage, 'Sign-in is unavailable right now, but guest mode still works.')}
             </div>
           </button>

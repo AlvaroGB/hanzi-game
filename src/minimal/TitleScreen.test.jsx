@@ -25,15 +25,17 @@ function render(props) {
 }
 
 describe('TitleScreen (hard sign-in gate)', () => {
-  it('shows the brand, the mandatory-sign-in framing and the Google button', () => {
+  it('shows the brand, the mandatory-sign-in framing and both sign-in buttons', () => {
     const c = render({ onSignIn: () => {}, signingIn: false, authError: null, isDesktop: true });
     expect(c.textContent).toContain('Hanzi Samurai');
     expect(c.textContent).toContain('汉字侠');
     expect(c.textContent).toContain('Sign in to start learning.');
     expect(c.textContent).toContain('Sign in with Google');
+    // Apple is offered alongside Google via the shared SignInButton.
+    expect(c.textContent).toContain('Sign in with Apple');
   });
 
-  it('fires onSignIn when the button is clicked', () => {
+  it('fires onSignIn when the Google button is clicked', () => {
     const onSignIn = vi.fn();
     const c = render({ onSignIn, signingIn: false, authError: null, isDesktop: false });
     const btn = [...c.querySelectorAll('button')].find(b => /Sign in with Google/.test(b.textContent));
@@ -41,10 +43,22 @@ describe('TitleScreen (hard sign-in gate)', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
+  it('offers a distinct Apple button that does not fire the Google handler', () => {
+    const onSignIn = vi.fn();
+    const c = render({ onSignIn, signingIn: false, authError: null, isDesktop: false });
+    const appleBtn = [...c.querySelectorAll('button')].find(b => /Sign in with Apple/.test(b.textContent));
+    expect(appleBtn).toBeTruthy();
+    // Apple owns its own flow (signInWithApple), so it must not call onSignIn.
+    act(() => { appleBtn.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    expect(onSignIn).not.toHaveBeenCalled();
+  });
+
   it('surfaces authError in a polite live region', () => {
     const c = render({ onSignIn: () => {}, signingIn: false, authError: 'Sign-in failed. Try again.', isDesktop: true });
-    const live = c.querySelector('[aria-live="polite"]');
-    expect(live).toBeTruthy();
-    expect(live.textContent).toContain('Sign-in failed. Try again.');
+    // Both the Apple button and the title screen expose their own polite live
+    // regions, so assert the authError lands in one of them (not that it's first).
+    const regions = [...c.querySelectorAll('[aria-live="polite"]')];
+    expect(regions.length).toBeGreaterThan(0);
+    expect(regions.some(r => r.textContent.includes('Sign-in failed. Try again.'))).toBe(true);
   });
 });

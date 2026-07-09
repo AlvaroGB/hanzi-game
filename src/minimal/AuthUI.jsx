@@ -7,6 +7,9 @@
 // presentational — the actual auth flow lives in MinimalApp / firebase.js.
 // ============================================================
 
+import { useState } from 'react';
+import { signInWithApple, friendlyAuthError } from '../firebase';
+
 // Google "G" — official four-colour mark.
 export function GoogleMark() {
   return (
@@ -38,20 +41,82 @@ export function MiniSpinner() {
   );
 }
 
+// Apple "" — the official monochrome mark, drawn in currentColor so it inverts
+// with the button's foreground (white on the dark button, black in the reverse).
+export function AppleMark() {
+  return (
+    <svg width="16" height="18" viewBox="0 0 14 17" aria-hidden="true" style={{ marginTop: -1 }}>
+      <path fill="currentColor" d="M11.62 9.03c-.02-1.9 1.55-2.81 1.62-2.85-.88-1.29-2.26-1.47-2.75-1.49-1.17-.12-2.28.69-2.87.69-.59 0-1.5-.67-2.47-.65-1.27.02-2.44.74-3.09 1.87-1.32 2.29-.34 5.68.95 7.54.63.91 1.38 1.93 2.36 1.9.95-.04 1.31-.61 2.46-.61 1.15 0 1.47.61 2.47.59 1.02-.02 1.67-.93 2.29-1.84.72-1.05 1.02-2.07 1.03-2.12-.02-.01-1.98-.76-2-3.02zM9.78 3.5c.52-.63.87-1.51.77-2.38-.75.03-1.65.5-2.19 1.13-.48.56-.9 1.45-.79 2.31.84.06 1.69-.42 2.21-1.06z" />
+    </svg>
+  );
+}
+
 // The Google "Sign in" button — mark + spinner + label, in one place so its look
 // (and the disabled/busy behaviour) is identical everywhere it appears.
+//
+// This renders BOTH providers now: the Google button (driven by the caller's
+// onClick/signingIn) and, beneath it, a self-contained Apple button. Bundling
+// Apple here means every sign-in surface that already renders <SignInButton>
+// (TitleScreen, Onboarding, Settings) offers Apple automatically, with no prop
+// plumbing through their parents.
 export function SignInButton({ onClick, signingIn = false, style }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={signingIn}
-      aria-busy={signingIn}
-      className="mn-cta"
-      style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1, ...style }}
-    >
-      {signingIn ? <Spinner /> : <GoogleMark />}
-      {signingIn ? 'Signing in…' : 'Sign in with Google'}
-    </button>
+    <>
+      <button
+        onClick={onClick}
+        disabled={signingIn}
+        aria-busy={signingIn}
+        className="mn-cta"
+        style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1, ...style }}
+      >
+        {signingIn ? <Spinner /> : <GoogleMark />}
+        {signingIn ? 'Signing in…' : 'Sign in with Google'}
+      </button>
+      <AppleSignInButton style={style} />
+    </>
+  );
+}
+
+// The Apple "Sign in" button. Unlike the Google button (whose flow lives in
+// MinimalApp), this owns its own flow — it calls signInWithApple directly and
+// tracks its own busy/error state — so it can be dropped into any surface,
+// including ones this task can't edit, without new props. onAuthChange still
+// drives the app forward on success. Styled as Apple's high-contrast button:
+// foreground = --mn-text, background = --mn-bg inverted via --mn-text, so it
+// reads black-on-light / white-on-dark and stays legible in both themes.
+export function AppleSignInButton({ style }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const handleApple = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await signInWithApple();
+    } catch (e) {
+      const msg = friendlyAuthError(e); // null = benign (user closed popup)
+      if (msg) setError(msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        onClick={handleApple}
+        disabled={busy}
+        aria-busy={busy}
+        className="mn-cta"
+        style={{ background: 'var(--mn-text)', color: 'var(--mn-bg)', boxShadow: 'none', gap: 10, opacity: busy ? 0.6 : 1, ...style }}
+      >
+        {busy ? <Spinner /> : <AppleMark />}
+        {busy ? 'Signing in…' : 'Sign in with Apple'}
+      </button>
+      <div aria-live="polite">
+        {error && (
+          <div className="mn-caption" style={{ color: 'var(--mn-danger)', textAlign: 'center' }}>{error}</div>
+        )}
+      </div>
+    </>
   );
 }
 

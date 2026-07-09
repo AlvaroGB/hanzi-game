@@ -2,9 +2,11 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  OAuthProvider,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  fetchSignInMethodsForEmail,
   signOut,
   onAuthStateChanged,
 } from 'firebase/auth';
@@ -64,6 +66,15 @@ export const db = dbInstance;
 
 const googleProvider = new GoogleAuthProvider();
 
+// Apple — Firebase's generic OAuth provider keyed to Apple's OpenID issuer.
+// Request the same identity fields Google gives us. Apple only returns `name`
+// on the user's FIRST authorization (see the console-setup notes), so Firebase
+// populates user.displayName just that once; ensureUserProfile mirrors it to
+// Firestore then, and it persists on the auth record thereafter.
+const appleProvider = new OAuthProvider('apple.com');
+appleProvider.addScope('email');
+appleProvider.addScope('name');
+
 // SessionStorage flag set just before a redirect-based sign-in navigates away,
 // so the app can show a "Finishing sign-in…" affordance when the redirect lands
 // back on a cold page load. Read + cleared by the UI (see MinimalApp).
@@ -103,32 +114,85 @@ const requireFirebase = (action = 'use sign-in') => {
   }
 };
 
+// Popup errors that mean "this environment can't do popups" — the only cases
+// where we silently retry as a full-page redirect (e.g. TWA/webview, blockers).
+const POPUP_FALLBACK_CODES = new Set([
+  'auth/popup-blocked',
+  'auth/cancelled-popup-request',
+  'auth/operation-not-supported-in-this-environment',
+]);
+
+// Human labels for the provider ids fetchSignInMethodsForEmail returns, so the
+// account-exists message can name the method the user should use instead.
+const PROVIDER_LABELS = {
+  'google.com': 'Google',
+  'apple.com': 'Apple',
+  'password': 'email & password',
+  'emailLink': 'an email sign-in link',
+  'facebook.com': 'Facebook',
+  'github.com': 'GitHub',
+};
+
+// Turn Firebase's `auth/account-exists-with-different-credential` into a clear,
+// human error that tells the user which method to use. We DON'T auto-link — the
+// codebase has no linking pattern, and silent linking needs a re-auth dance we
+// won't fake. Best-effort: the async method lookup can be empty (email-
+// enumeration protection) or fail, in which case we still return the email +
+// generic guidance. The wrapped Error carries `.friendlyMessage` so
+// friendlyAuthError surfaces it verbatim.
+const describeAccountExists = async (err) => {
+  const email = err?.customData?.email || null;
+  let method = null;
+  if (email && authInstance) {
+    try {
+      const methods = await fetchSignInMethodsForEmail(authInstance, email);
+      method = methods.map((m) => PROVIDER_LABELS[m] || m).filter(Boolean)[0] || null;
+    } catch { /* fall through to the generic message */ }
+  }
+  const friendlyMessage = email
+    ? (method
+        ? `You already have an account for ${email}. Sign in with ${method} instead — you can link another method later from Settings.`
+        : `You already have an account for ${email} using a different sign-in method. Please sign in the way you did the first time.`)
+    : 'This email is already registered with a different sign-in method. Please sign in the way you did the first time.';
+  const wrapped = new Error(friendlyMessage);
+  wrapped.code = err.code;
+  wrapped.friendlyMessage = friendlyMessage;
+  return wrapped;
+};
+
+// Shared sign-in runner for every OAuth provider.
 // Always try popup first (works on all modern browsers including mobile).
 // Only fall back to redirect if popup is explicitly blocked (e.g. TWA/webview).
 // IMPORTANT: signInWithPopup MUST be called synchronously within the user
 // gesture call stack.  Wrapping in async/await defers it to a microtask,
-// causing browsers to silently block the popup with no error.
-export const signInWithGoogle = () => {
+// causing browsers to silently block the popup with no error. requireFirebase
+// and signInWithPopup below run synchronously; only the .catch is deferred.
+const runProviderSignIn = (provider) => {
   requireFirebase('sign in');
   // In installed shells (standalone/fullscreen/TWA), popups are unreliable — use redirect directly.
   if (isStandaloneShell()) {
     markRedirecting();
-    return signInWithRedirect(authInstance, googleProvider);
+    return signInWithRedirect(authInstance, provider);
   }
   // Call synchronously — returns a promise, but the popup opens NOW
-  return signInWithPopup(authInstance, googleProvider).catch((err) => {
-    if (
-      err.code === 'auth/popup-blocked'
-      || err.code === 'auth/cancelled-popup-request'
-      || err.code === 'auth/operation-not-supported-in-this-environment'
-    ) {
+  return signInWithPopup(authInstance, provider).catch(async (err) => {
+    if (POPUP_FALLBACK_CODES.has(err.code)) {
       console.warn('Popup auth unavailable, falling back to redirect');
       markRedirecting();
-      return signInWithRedirect(authInstance, googleProvider);
+      return signInWithRedirect(authInstance, provider);
+    }
+    if (err.code === 'auth/account-exists-with-different-credential') {
+      throw await describeAccountExists(err);
     }
     throw err;
   });
 };
+
+export const signInWithGoogle = () => runProviderSignIn(googleProvider);
+
+// Mirrors signInWithGoogle's popup→redirect fallback and error paths exactly —
+// same runner, same fallback codes, same account-exists handling.
+export const signInWithApple = () => runProviderSignIn(appleProvider);
 
 export const signOutUser = () => (
   authInstance ? signOut(authInstance) : Promise.resolve()
@@ -502,6 +566,9 @@ export const getStudentSave = async (uid) => {
 // so the minimal screens resolve against the mainline firebase module.
 export const firebaseConfigured = isFirebaseEnabled;
 export const friendlyAuthError = (e) => {
+  // Pre-built human message (e.g. the account-exists case, which names the
+  // method to use instead) — surface it verbatim.
+  if (e?.friendlyMessage) return e.friendlyMessage;
   const code = e?.code || '';
   switch (code) {
     case 'auth/popup-closed-by-user':
@@ -511,6 +578,12 @@ export const friendlyAuthError = (e) => {
       return 'Network error. Check your connection and try again.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/account-exists-with-different-credential':
+      // Fallback if a raw (un-wrapped) error ever reaches here — the wrapped
+      // path above carries the method-specific copy.
+      return e?.customData?.email
+        ? `You already have an account for ${e.customData.email} using a different sign-in method. Please sign in the way you did the first time.`
+        : 'This email is already registered with a different sign-in method. Please sign in the way you did the first time.';
     case 'auth/unauthorized-domain':
     case 'auth/operation-not-allowed':
       return 'Sign-in isn’t available on this domain yet.';
