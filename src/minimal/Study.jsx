@@ -12,7 +12,6 @@ import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
-import HelpTip from './HelpTip.jsx';
 import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
@@ -780,25 +779,37 @@ export const MODE_LABEL = {
 // prompt. Only reveal+rate modes need an entry; the self-graded MC modes never
 // show this row, and the lookup stays TOTAL via RATING_QUESTION_FALLBACK. Keep
 // each line ≤ ~40 chars and in the app's quiet tone.
-const RATING_QUESTION_FALLBACK = 'How well did you know it?';
+// Each prompt is stored as segments — {pre, key, post} — so the renderer can BOLD
+// the whole line and COLOUR just the assessed dimension (`key`) in the mode's
+// tint. `key` is the one word that changes what's being rated (recall / ear /
+// stroke order / say …). Keep pre+key+post ≤ ~40 chars and phrased as a plain,
+// general-audience self-assessment question (no jargon like "produce").
+const RATING_QUESTION_FALLBACK = { pre: 'How well did you ', key: 'know', post: ' it?' };
 const MODE_RATING_QUESTION = {
-  recall:            'How well did you recall the meaning?',
-  'recall-produce':  'How well did you produce the word?',
-  listening:         'How well did you understand by ear?',
-  'listen-sentence': 'How well did you understand by ear?',
-  reading:           'How well did you read it?',
-  cloze:             'How well did you read it?',
-  grammar:           'How well did you read it?',
-  writing:           'How well did you know the stroke order?',
-  production:        'How well did you say it?',
-  'char-meaning':    'How well did you know the character?',
-  'radical-quiz':    'How well did you know the radical?',
+  recall:            { pre: 'How well did you ', key: 'recall', post: ' the meaning?' },
+  'recall-produce':  { pre: 'How well did you ', key: 'remember', post: ' the word?' },
+  listening:         { pre: 'How well did you understand by ', key: 'ear', post: '?' },
+  'listen-sentence': { pre: 'How well did you understand by ', key: 'ear', post: '?' },
+  reading:           { pre: 'How well did you ', key: 'read', post: ' it?' },
+  cloze:             { pre: 'How well did you ', key: 'read', post: ' it?' },
+  grammar:           { pre: 'How well did you ', key: 'read', post: ' it?' },
+  writing:           { pre: 'How well did you know the ', key: 'stroke order', post: '?' },
+  production:        { pre: 'How well did you ', key: 'say', post: ' it?' },
+  'char-meaning':    { pre: 'How well did you know the ', key: 'character', post: '?' },
+  'radical-quiz':    { pre: 'How well did you know the ', key: 'radical', post: '?' },
 };
 
-// Total lookup for the reveal+rate context line — falls back for any mode without
-// an explicit entry so the row never renders a blank prompt.
-export function ratingQuestion(mode) {
+// Segments for the reveal+rate context line — falls back for any mode without an
+// explicit entry so the row never renders a blank prompt.
+export function ratingQuestionParts(mode) {
   return MODE_RATING_QUESTION[mode] || RATING_QUESTION_FALLBACK;
+}
+
+// Total lookup — the full prompt string. Kept for callers/tests that want the
+// whole line (length + phrasing guarantees live against this).
+export function ratingQuestion(mode) {
+  const { pre, key, post } = ratingQuestionParts(mode);
+  return `${pre}${key}${post}`;
 }
 
 function SpeakerGlyph({ size = 16 }) {
@@ -3623,30 +3634,41 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       className="mn-enter mn-stage"
       style={{ '--mn-stage-tint': modeInfo.tint }}
     >
-      {/* Slim, always-visible session header: exit + progress counter + the
-          progress hairline, as one anchored band at the top of the stage
-          (flex:0 0 auto so the layout never stretches or scrolls it away).
-          Kept quiet — same idiom as before, just grouped/anchored.
-          The word's HSK level used to live up here as a mode-tinted pill, but
-          it now sits beside the word as a <WordMeta> tag. The right slot is an
-          empty spacer that mirrors the Exit slot so the counter stays centred. */}
+      {/* Extremely minimal session band: the progress hairline is the dominant
+          element, with one slim row above it — a bare ‹ back glyph (generous
+          invisible hit area), a tiny quiet counter, and (admins only) the audio
+          flag. No Exit pill, no HelpTip: this reclaims ~25px of vertical space so
+          more cards clear the viewport without scrolling. flex:0 0 auto so the
+          layout never stretches or scrolls the band away. */}
       <div style={{ flex: '0 0 auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
+        <div style={{
+          display: 'flex', alignItems: 'center',
+          padding: isDesktop ? '6px 20px 4px' : '4px 12px 3px',
+          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 24,
+        }}>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
-            <button className="mn-pill" onClick={onExit}>‹ Exit</button>
+            <button
+              onClick={onExit}
+              aria-label="Exit session"
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--mn-text-3)', fontSize: 22, lineHeight: 1,
+                padding: 10, margin: -10,   // ≥40px hit area, but only ~22px of layout height
+              }}
+            >
+              ‹
+            </button>
           </div>
-          <div className="mn-mono mn-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            {idx + 1} / {pool.length}
-            <HelpTip title="Rate yourself honestly" size={13}>
-              After each card, say how it felt — Again, Hard, Good, or Easy. That answer sets when you'll see the word next: struggles come back in minutes, easy ones in days. Rating honestly is what lets spaced repetition schedule each word for the exact moment you're about to forget it.
-            </HelpTip>
-          </div>
+          <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
+            {idx + 1}/{pool.length}
+          </span>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
             <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
           </div>
         </div>
 
-        {/* Progress hairline */}
+        {/* Progress hairline — the dominant element of the band */}
         <div style={{ height: 3, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
           <div className="mn-ink-fill" style={{
             position: 'relative',
@@ -3710,10 +3732,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
                 mode, so interleaved Smart Mix never leaves the learner guessing what
                 Again/Hard/Good/Easy is assessing. Reveal+rate state only (this whole
                 branch is gated on !isIntro && !SELF_GRADED && revealed). */}
-            <div className="mn-caption" style={{
-              textAlign: 'center', color: 'var(--mn-text-3)', fontSize: 12, margin: '0 0 8px',
+            <div style={{
+              textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
+              lineHeight: 1.25, margin: '0 0 10px',
             }}>
-              {ratingQuestion(mode)}
+              {(() => {
+                const { pre, key, post } = ratingQuestionParts(mode);
+                return (<>{pre}<span style={{ color: modeInfo.tint }}>{key}</span>{post}</>);
+              })()}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
               {RATINGS.map(r => (

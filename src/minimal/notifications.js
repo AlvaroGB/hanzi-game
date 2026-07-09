@@ -25,6 +25,7 @@ const HSK_ANNOUNCED_KEY = 'hanzi_hsk_beaten_announced'; // HSK levels ever annou
 const RUSTY_KEY = 'hanzi_tales_rusty';                // { [id]: { at, n } } last re-read nudge
 const LOG_KEY = 'hanzi_notif_log';                    // the persistent notification log
 const NEW_DRILLS_KEY = 'hanzi_drills_new';            // unlocked-but-not-yet-practised drill ids
+const PRACTISED_KEY = 'hanzi_drills_practised';       // drill ids the learner has EVER practised
 const LOG_CAP = 60;                                   // keep the most recent N entries
 
 function readArr(key) {
@@ -93,24 +94,39 @@ export function markAllNotificationsRead() {
 // surfaces in a session. This is a separate lifecycle from notification read
 // state: glancing at a notification doesn't spend the thrill; doing the drill
 // does. Baselines (seeded silently) are never flagged.
+//
+// DURABILITY: "New" is gated by a permanent "ever practised" set. Once a drill
+// has ever been practised it can never read as New again — not from a re-run of
+// the unlock scan, a notification-log reset, first-run seeding, or a storage
+// migration re-populating the new-list. The transient new-list still exists (it
+// records "unlocked, not yet done"), but the ever-practised set always wins.
+export function hasPractisedDrill(id) {
+  return readArr(PRACTISED_KEY).includes(id);
+}
 export function getNewDrills() {
-  return readArr(NEW_DRILLS_KEY);
+  const practised = new Set(readArr(PRACTISED_KEY));
+  return readArr(NEW_DRILLS_KEY).filter(id => !practised.has(id));
 }
 export function isDrillNew(id) {
-  return readArr(NEW_DRILLS_KEY).includes(id);
+  return readArr(NEW_DRILLS_KEY).includes(id) && !readArr(PRACTISED_KEY).includes(id);
 }
 function addNewDrills(ids) {
   if (!ids.length) return;
+  const practised = new Set(readArr(PRACTISED_KEY));
   const set = new Set(readArr(NEW_DRILLS_KEY));
   let changed = false;
-  for (const id of ids) if (!set.has(id)) { set.add(id); changed = true; }
+  // Never (re)flag a drill the learner has ever practised.
+  for (const id of ids) if (!set.has(id) && !practised.has(id)) { set.add(id); changed = true; }
   if (changed) writeArr(NEW_DRILLS_KEY, [...set]);
 }
-// The learner just practised this drill → it's no longer a novelty.
+// The learner just practised this drill → it's no longer a novelty, ever.
 export function markDrillPractised(id) {
+  // Permanently record it as practised so it can never be re-flagged New.
+  const practised = readArr(PRACTISED_KEY);
+  if (!practised.includes(id)) writeArr(PRACTISED_KEY, [...practised, id]);
+  // And clear it from the transient new-list if present.
   const arr = readArr(NEW_DRILLS_KEY);
-  if (!arr.includes(id)) return;
-  writeArr(NEW_DRILLS_KEY, arr.filter(x => x !== id));
+  if (arr.includes(id)) writeArr(NEW_DRILLS_KEY, arr.filter(x => x !== id));
 }
 
 // ── Drill unlocks ──────────────────────────────────────────────────────────

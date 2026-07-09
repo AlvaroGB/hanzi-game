@@ -5,7 +5,7 @@ import {
   collectHskBeaten, seedHskBaseline,
   logTaleUnlocks, getNotificationLog, unreadNotificationCount,
   markNotificationRead, markAllNotificationsRead,
-  isDrillNew, markDrillPractised, getNewDrills, seedNotificationLogIfEmpty,
+  isDrillNew, markDrillPractised, getNewDrills, hasPractisedDrill, seedNotificationLogIfEmpty,
   collectRustyReads, RUSTY_AFTER_DAYS,
 } from './notifications.js';
 import { unlockedLiveDrills } from './drills.js';
@@ -131,6 +131,34 @@ describe('"New" drill flagging', () => {
     expect(isDrillNew('opposites')).toBe(false);
     collectNewlyUnlockedDrills(40);
     expect(isDrillNew('opposites')).toBe(false);
+  });
+
+  it('durably suppresses New once ever practised, even if the new-list is re-populated', () => {
+    // Learner practises a drill (marks it practised even before it was ever flagged).
+    markDrillPractised('opposites');
+    expect(hasPractisedDrill('opposites')).toBe(true);
+    expect(isDrillNew('opposites')).toBe(false);
+    // A later unlock scan tries to (re-)add it to the new-list — it must be ignored.
+    collectNewlyUnlockedDrills(40);
+    expect(getNewDrills()).not.toContain('opposites');
+    expect(isDrillNew('opposites')).toBe(false);
+    // Even a raw storage re-seed of the transient new-list can't resurrect New:
+    // the ever-practised set gates both isDrillNew and getNewDrills.
+    localStorage.setItem('hanzi_drills_new', JSON.stringify(['opposites']));
+    expect(isDrillNew('opposites')).toBe(false);
+    expect(getNewDrills()).not.toContain('opposites');
+  });
+
+  it('gates the in-session banner: shows only for a genuinely-new, never-practised drill', () => {
+    // Banner-gate = the exact condition Study.jsx checks before showing the
+    // "New drill unlocked" banner: flagged New AND never practised.
+    const bannerShows = (id) => isDrillNew(id);
+    collectNewlyUnlockedDrills(40);            // opposites earned → flagged New
+    expect(bannerShows('opposites')).toBe(true);
+    markDrillPractised('opposites');            // first practise fires the banner once
+    expect(bannerShows('opposites')).toBe(false); // and never again
+    collectNewlyUnlockedDrills(40);             // re-scan can't bring it back
+    expect(bannerShows('opposites')).toBe(false);
   });
 });
 

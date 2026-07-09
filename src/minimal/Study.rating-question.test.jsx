@@ -10,7 +10,7 @@
 // generic line.
 import { describe, expect, it } from 'vitest';
 
-import { MODE_LABEL, SELF_GRADED_MODES, ratingQuestion } from './Study.jsx';
+import { MODE_LABEL, SELF_GRADED_MODES, ratingQuestion, ratingQuestionParts } from './Study.jsx';
 
 // Reveal+rate modes = every known card mode that isn't self-graded. These are the
 // only modes that render the Again/Hard/Good/Easy row after reveal.
@@ -44,5 +44,30 @@ describe('ratingQuestion', () => {
     expect(ratingQuestion('writing')).toMatch(/stroke order/i);
     expect(ratingQuestion('production')).toMatch(/say/i);
     expect(ratingQuestion('radical-quiz')).toMatch(/radical/i);
+    // "produce" was jargon for a general audience — the recall-produce prompt is
+    // now the plainer "remember the word".
+    expect(ratingQuestion('recall-produce')).toMatch(/remember/i);
+    expect(ratingQuestion('recall-produce')).not.toMatch(/produce/i);
+  });
+
+  describe('segment shape (pre / key / post)', () => {
+    it('gives every reveal+rate mode a highlightable key word, and the parts join to the total', () => {
+      for (const mode of revealRateModes) {
+        const { pre, key, post } = ratingQuestionParts(mode);
+        // The key is the assessed-dimension word the UI colours in the mode tint —
+        // it must be a real, non-empty fragment.
+        expect(key, `empty key for "${mode}"`).toBeTruthy();
+        expect(typeof key).toBe('string');
+        // pre + key + post must reconstruct exactly what ratingQuestion() returns,
+        // so colouring the key never changes the sentence the reader sees.
+        expect(`${pre}${key}${post}`).toBe(ratingQuestion(mode));
+      }
+    });
+
+    it('falls back to a segmented sensible default for unknown modes', () => {
+      const { pre, key, post } = ratingQuestionParts('__nope__');
+      expect(key).toBeTruthy();
+      expect(`${pre}${key}${post}`).toBe('How well did you know it?');
+    });
   });
 });
