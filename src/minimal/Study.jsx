@@ -3623,6 +3623,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       className="mn-enter mn-stage"
       style={{ '--mn-stage-tint': modeInfo.tint }}
     >
+      {/* Admin-only audio-flag control. It floats in the stage's top-right corner
+          rather than living in the header row, so it never disturbs the exit /
+          counter layout and its dropdown always paints above the card (it's only
+          ever visible to audio admins). `.mn-stage` is position:relative, so this
+          anchors to the corner; a high z-index clears the card region. */}
+      <div style={{ position: 'absolute', top: 8, right: 12, zIndex: 60 }}>
+        <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
+      </div>
       {/* Slim, always-visible session header: exit + progress counter + the
           progress hairline, as one anchored band at the top of the stage
           (flex:0 0 auto so the layout never stretches or scrolls it away).
@@ -3630,12 +3638,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           The word's HSK level used to live up here as a mode-tinted pill, but
           it now sits beside the word as a <WordMeta> tag. The right slot is an
           empty spacer that mirrors the Exit slot so the counter stays centred. */}
-      {/* Lift the header above the card region. Both are `.mn-stage > *` (z-index:1)
-          siblings, but the card comes later in the DOM, so at equal z-index it
-          paints over the AdminAudioFlag dropdown that opens from this band —
-          leaving the popup unreadable. A relative stacking context above the card
-          keeps the flag panel on top. */}
-      <div style={{ flex: '0 0 auto', position: 'relative', zIndex: 40 }}>
+      <div style={{ flex: '0 0 auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
             <button className="mn-pill" onClick={onExit}>‹ Exit</button>
@@ -3646,9 +3649,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
               After each card, say how it felt — Again, Hard, Good, or Easy. That answer sets when you'll see the word next: struggles come back in minutes, easy ones in days. Rating honestly is what lets spaced repetition schedule each word for the exact moment you're about to forget it.
             </HelpTip>
           </div>
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-            <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
-          </div>
+          <div style={{ flex: 1 }} />
         </div>
 
         {/* Progress hairline */}
@@ -3718,7 +3719,23 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
             <div className="mn-caption" style={{
               textAlign: 'center', color: 'var(--mn-text-3)', fontSize: 12, margin: '0 0 8px',
             }}>
-              {ratingQuestion(mode)}
+              {(() => {
+                // Tint the dimension phrase (e.g. "understand by ear") in the
+                // card's mode colour; the "How well did you …?" scaffolding stays
+                // quiet. Every prompt is "How well did you <phrase>?"; a
+                // non-conforming one renders plain.
+                const q = ratingQuestion(mode);
+                const PREFIX = 'How well did you ';
+                if (q.startsWith(PREFIX) && q.endsWith('?')) {
+                  return (
+                    <>
+                      {PREFIX}
+                      <span style={{ color: modeInfo.tint }}>{q.slice(PREFIX.length, -1)}</span>?
+                    </>
+                  );
+                }
+                return q;
+              })()}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
               {RATINGS.map(r => (
