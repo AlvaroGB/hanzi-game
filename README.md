@@ -174,3 +174,12 @@ npm run convert-vocab  # Convert raw HSK vocab to game format
 ## Save System
 
 Progress is saved to `localStorage` automatically and synced to Firestore when signed in. Save format is versioned (currently v7) with migration layers for backward compatibility. Guest users keep progress in `localStorage` only.
+
+---
+
+## Credits
+
+Daily-tier emblem icons ("Snake", "Croc jaws", "Meditation" and "Dragon head" by
+[Lorc](https://lorcblog.blogspot.com/); "Panda" and "Yin yang" by
+[Delapouite](https://delapouite.com/)) are from [game-icons.net](https://game-icons.net),
+used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
