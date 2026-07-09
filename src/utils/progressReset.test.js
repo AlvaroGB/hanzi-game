@@ -67,6 +67,20 @@ describe('clearAllProgress', () => {
       .forEach(k => expect(PROGRESS_KEYS).toContain(k));
   });
 
+  it('clears the first-run welcome and drills-practised flags so a reset restores the newcomer experience', () => {
+    // Regression guard: `hanzi_welcome_announced` (WELCOME_ANNOUNCED_KEY) and
+    // `hanzi_drills_practised` (PRACTISED_KEY) survived a clear, so a reset user
+    // never re-saw the "Begin your first round" welcome nudge and re-unlocked
+    // drills never re-flagged as "New".
+    expect(PROGRESS_KEYS).toContain('hanzi_welcome_announced');
+    expect(PROGRESS_KEYS).toContain('hanzi_drills_practised');
+    localStorage.setItem('hanzi_welcome_announced', '1');
+    localStorage.setItem('hanzi_drills_practised', JSON.stringify(['recall']));
+    clearAllProgress();
+    expect(localStorage.getItem('hanzi_welcome_announced')).toBeNull();
+    expect(localStorage.getItem('hanzi_drills_practised')).toBeNull();
+  });
+
   it('leaves account-scoped keys alone (Pro survives a progress reset)', () => {
     ACCOUNT_KEYS.forEach(k => localStorage.setItem(k, 'keep'));
     localStorage.setItem('hanziSamurai_save', 'progress');
