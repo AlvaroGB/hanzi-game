@@ -7,6 +7,7 @@ import {
   markNotificationRead, markAllNotificationsRead,
   isDrillNew, markDrillPractised, getNewDrills, hasPractisedDrill, seedNotificationLogIfEmpty,
   collectRustyReads, RUSTY_AFTER_DAYS,
+  collectWelcome, seedWelcomeBaseline,
 } from './notifications.js';
 import { unlockedLiveDrills } from './drills.js';
 import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
@@ -192,6 +193,47 @@ describe('never-empty notifications box', () => {
     const before = getNotificationLog();
     seedNotificationLogIfEmpty(1000);
     expect(getNotificationLog()).toEqual(before);  // untouched
+  });
+});
+
+describe('first-run welcome notification', () => {
+  it('logs exactly one study-nav welcome for a fresh learner, once', () => {
+    // A brand-new learner (no reps) gets the welcome nudge.
+    expect(collectWelcome({ hasStudied: false })).toBe(true);
+    const welcome = getNotificationLog().filter(n => n.kind === 'welcome');
+    expect(welcome.length).toBe(1);
+    expect(welcome[0].key).toBe('welcome:first-study');
+    expect(welcome[0].nav).toEqual({ type: 'study' });
+    expect(welcome[0].read).toBe(false);            // unread → stands out
+    // Announced-once: re-collecting (remount/refresh) never re-fires.
+    expect(collectWelcome({ hasStudied: false })).toBe(false);
+    expect(getNotificationLog().filter(n => n.kind === 'welcome').length).toBe(1);
+  });
+
+  it('never shows for a learner who has already studied', () => {
+    // The mount seed derives hasStudied from the snapshot: a returning learner
+    // with reps is silently baselined and never sees the card…
+    seedWelcomeBaseline(true);
+    expect(getNotificationLog()).toEqual([]);
+    expect(collectWelcome({ hasStudied: true })).toBe(false);
+    expect(collectWelcome({ hasStudied: false })).toBe(false); // flag already set
+    expect(getNotificationLog().filter(n => n.kind === 'welcome')).toEqual([]);
+  });
+
+  it('a direct collect for an already-studying learner logs nothing but seals it', () => {
+    // Even without the explicit seed, passing hasStudied suppresses the card and
+    // marks it announced so it can never surface later.
+    expect(collectWelcome({ hasStudied: true })).toBe(false);
+    expect(getNotificationLog()).toEqual([]);
+    expect(collectWelcome({ hasStudied: false })).toBe(false);
+    expect(getNotificationLog()).toEqual([]);
+  });
+
+  it('seedWelcomeBaseline is a no-op for a fresh learner, leaving the nudge available', () => {
+    seedWelcomeBaseline(false);                     // fresh user → nothing sealed
+    expect(getNotificationLog()).toEqual([]);
+    expect(collectWelcome({ hasStudied: false })).toBe(true);
+    expect(getNotificationLog().filter(n => n.kind === 'welcome').length).toBe(1);
   });
 });
 

@@ -353,5 +353,50 @@ export function seedHskBaseline(beatenLevels) {
   if (readArr(HSK_ANNOUNCED_KEY).length === 0) collectHskBeaten(beatenLevels, { seedOnly: true });
 }
 
+// ── First-run welcome ────────────────────────────────────────────────────────
+// A brand-new learner who hasn't studied a single card yet gets ONE warm nudge
+// to take their first round — the Today feed's first heartbeat. Announced-once
+// via its own flag (robust against the entry ageing out of the capped log), and
+// only ever for someone who genuinely hasn't studied: a returning learner with
+// progress records the baseline silently (via `hasStudied`/`seedOnly`) so the
+// card can never appear retroactively.
+const WELCOME_ANNOUNCED_KEY = 'hanzi_welcome_announced';
+
+function welcomeEntry() {
+  return {
+    key: 'welcome:first-study',
+    kind: 'welcome',
+    glyph: '学',
+    glyphHanzi: true,
+    accent: 'var(--mn-tint)',
+    title: 'Begin your first round',
+    body: 'A few minutes is all it takes. Tap to start your first study session.',
+    nav: { type: 'study' },
+  };
+}
+
+// Log the welcome nudge once, for a fresh learner who hasn't studied yet. Returns
+// true iff an entry was actually logged. `hasStudied` (derived from the snapshot)
+// gates it: a learner with any reps under their belt is silently baselined
+// instead. `seedOnly` forces that silent baseline regardless. Either path sets
+// the announced flag, so the nudge fires at most once, ever — no re-fire on
+// remount/refresh, and no retroactive card for someone already studying.
+export function collectWelcome({ hasStudied = false, seedOnly = false } = {}) {
+  let announced = false;
+  try { announced = localStorage.getItem(WELCOME_ANNOUNCED_KEY) === '1'; } catch { /* storage unavailable */ }
+  if (announced) return false;
+  try { localStorage.setItem(WELCOME_ANNOUNCED_KEY, '1'); } catch { /* storage unavailable */ }
+  if (seedOnly || hasStudied) return false;   // returning learner → silent baseline
+  pushLog([welcomeEntry()]);
+  return true;
+}
+
+// Record the baseline silently for a learner who already studied before this
+// shipped, so the welcome card never surfaces retroactively. A no-op for a fresh
+// learner — it leaves the flag unset so collectWelcome can still fire for them.
+export function seedWelcomeBaseline(hasStudied) {
+  if (hasStudied) collectWelcome({ hasStudied: true, seedOnly: true });
+}
+
 // Total live drills, for a "you've unlocked X of Y" progress read-out.
 export const TOTAL_LIVE_DRILLS = DRILLS.filter(d => d.status === 'live').length;

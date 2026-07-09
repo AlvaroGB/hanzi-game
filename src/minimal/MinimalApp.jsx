@@ -48,7 +48,7 @@ import {
   seedHskBaseline, collectHskBeaten,
   logTaleUnlocks, getNotificationLog, collectRustyReads,
   markNotificationRead, markAllNotificationsRead,
-  seedNotificationLogIfEmpty,
+  seedNotificationLogIfEmpty, collectWelcome,
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
@@ -606,6 +606,24 @@ export default function MinimalApp() {
     collectRustyReads();
     setNotifLog(getNotificationLog());
   }, []);
+
+  // First-run welcome: a learner who hasn't studied a single card yet gets one
+  // warm nudge to take their first round. This is DEFERRED until we truly know the
+  // studied state — auth resolved, and for a signed-in user the cloud merge has
+  // settled — because a returning user on a fresh device reads 0 studied locally
+  // until their cloud save lands, and greeting them as brand-new would be wrong.
+  // A guest (no user) needs no cloud wait. collectWelcome is announced-once and
+  // baselines an already-studying learner silently, so running it here at most
+  // once (welcomeSeededRef) can neither re-fire nor surface retroactively.
+  const welcomeSeededRef = useRef(false);
+  useEffect(() => {
+    if (welcomeSeededRef.current) return;
+    if (!authResolved || (user && !cloudSettled)) return; // wait for the real state
+    welcomeSeededRef.current = true;
+    const snap = loadSnapshot();
+    collectWelcome({ hasStudied: snap.itemsStudied > 0 });
+    setNotifLog(getNotificationLog());
+  }, [authResolved, user, cloudSettled]);
 
   useEffect(() => {
     const onStorage = () => setSnapshot(loadSnapshot());
