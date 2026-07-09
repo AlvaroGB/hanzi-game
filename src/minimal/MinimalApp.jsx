@@ -48,7 +48,7 @@ import {
   seedHskBaseline, collectHskBeaten,
   logTaleUnlocks, getNotificationLog, collectRustyReads,
   markNotificationRead, markAllNotificationsRead,
-  seedNotificationLogIfEmpty,
+  seedNotificationLogIfEmpty, collectWelcome,
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
@@ -604,6 +604,11 @@ export default function MinimalApp() {
     // Surface a re-read nudge on open too — a learner returning after a long
     // break is exactly who should see "this tale has gone rusty".
     collectRustyReads();
+    // First-run welcome: a learner who hasn't studied a single card yet gets one
+    // warm nudge to take their first round. Logged AFTER the never-empty backfill
+    // so it lands on top (newest, unread); an already-studying learner is silently
+    // baselined and never sees it. Announced-once, so it never re-fires on remount.
+    collectWelcome({ hasStudied: snap.itemsStudied > 0 });
     setNotifLog(getNotificationLog());
   }, []);
 

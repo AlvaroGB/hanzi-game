@@ -234,6 +234,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   const openNotif = (note) => {
     onOpenNotification?.(note);
     if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
+    else if (note.nav?.type === 'study') { onStudy(); }
   };
 
   // Keyboard navigation over the notification log (desktop). The flat list mirrors
