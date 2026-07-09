@@ -1270,6 +1270,96 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* ── Today (Home) fixed frame ────────────────────────────────────────────────
+   The Today screen fits the viewport as a fixed frame instead of a page that
+   scrolls: the shared page scroller (.mn-scroll) stops scrolling and becomes a
+   flex column, and the Notifications log is the one flex-growing region that
+   scrolls INTERNALLY to absorb the leftover height. Everything is scoped to
+   `.mn-scroll.is-fixed` — a modifier the app sets ONLY while the Home tab shows
+   (see MinimalApp `scrollFixed`) — so Library / Stats / Tea House / Tales keep
+   the ordinary shared page scroll untouched.
+
+   Height chain (must stay unbroken, top → bottom):
+     .mn-app (position:fixed; height:100dvh; flex column; overflow:hidden)
+       └ .mn-scroll.is-fixed      flex:1; min-height:0 → fills viewport, no scroll
+           └ .mn-scroll-inner     flex:1; min-height:0 → fills the scroller
+               └ .mn-enter (Home) flex:1; min-height:0 → fills the inner
+                   ├ header            natural height (flex:0 0 auto)
+                   ├ TrialBanner       natural height
+                   ├ .mn-home-body     flex:1; min-height:0 → the growable region
+                   │    └ notifications rail  flex:1; min-height:0; overflow:auto
+                   └ build watermark   natural height, pinned to the bottom
+   Because only the growable regions carry flex:1 + min-height:0, compression on
+   a short viewport shrinks the notifications rail FIRST (it can collapse toward
+   zero and keep scrolling); the header + hero/progress ring keep their natural
+   height and are never clipped. */
+.mn-scroll.is-fixed {
+  overflow: hidden;             /* the page itself no longer scrolls on Today */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mn-scroll.is-fixed .mn-scroll-inner,
+.mn-scroll.is-fixed .mn-enter {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* As a flex item the inner would shrink-to-fit and collapse the desktop grid's
+     fr-based columns; width:100% restores the block-like full-width fill so the
+     inner keeps its max-width:1080 + margin:0 auto centering (desktop) and the
+     grid resolves its column widths as before. */
+  width: 100%;
+}
+/* The grid/body wrapper (desktop: .mn-home-grid two-column grid; mobile: a plain
+   stacked column) soaks up the height left over after the header + trial banner,
+   so the notifications region can grow and scroll inside it rather than pushing
+   the page. On desktop the grid already stretches both columns to its height. */
+.mn-scroll.is-fixed .mn-home-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* The notifications rail is the flex-growing internal scroller on BOTH layouts.
+   flex:1 1 0 lets it fill the column's leftover height on tall screens (reads as
+   a full card) and shrink toward zero on short ones (min-height:0 — so the hero
+   never clips); a long log always scrolls within. This overrides the desktop
+   rail's fixed 220px min above (same specificity, later in the source). */
+.mn-scroll.is-fixed .mn-home-notif-rail {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+/* Mobile-only wiring (desktop's two-column grid already stretches its columns and
+   makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
+   above). On mobile the body stacks two .mn-home-col blocks; make it a flex
+   column, let the SECOND column (Practice + Notifications) grow, and make the
+   notifications section the growable child so its rail becomes the scroller. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body {
+  display: flex;
+  flex-direction: column;
+}
+/* The Hero + Skills column keeps its natural height and never shrinks — so the
+   progress ring / hero are never squished. Any compression is taken by the
+   notifications rail below; if even that hits zero on a very short phone, the
+   bottom of Skills is what clips (the page frame's overflow:hidden), never the
+   hero at the top. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:first-child {
+  flex: 0 0 auto;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 /* ── Practice: primary "Smart Mix" hero card ─────────────────────────────────
    A raised, tint-washed card that outranks the secondary grouped list below it.
    Built from existing tokens (radius, spacing, tint) — no new magic numbers. */

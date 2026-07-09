@@ -17,11 +17,6 @@ import { useListNav } from './keyboard/useListNav.js';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 
-// Past this many notifications the list becomes an inner scroll area instead of
-// growing the whole rail: ~6 full rows show with the next peeking to signal
-// there's more, and the rest are reachable by scrolling within the list.
-const NOTIF_DISPLAY = 6;
-
 // The hero progress ring. Normally a partial arc filling toward the daily goal.
 // When `complete` (goal met), the ring closes into a full, glowing band of the
 // tier colour and the centre gains a small check badge — so the ring itself
@@ -227,10 +222,6 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
-  // Mobile-only: the Notifications log collapses to NOTIF_DISPLAY rows behind a
-  // "Show all" toggle rather than a nested inner-scroll (a scroll-within-scroll
-  // is awkward on touch). Desktop keeps the capped, inner-scrolling rail.
-  const [showAllNotifs, setShowAllNotifs] = useState(false);
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
   // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
   // their study defaults to it (see classCap.js). A null value (all levels / not
@@ -246,10 +237,11 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   };
 
   // Keyboard navigation over the notification log (desktop). The flat list mirrors
-  // exactly what's rendered (desktop shows all; mobile isn't keyboard-navigated).
+  // exactly what's rendered — every notification row, since both desktop and mobile
+  // now render the full log inside a scrolling rail (see the render below).
   // ↑↓ / j k / Home / End highlight a row; Enter opens a clickable one. Stands
   // down under any overlay so arrows never drive the log hidden behind a modal.
-  const navList = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
+  const navList = notifications;
   const [notifIndex, setNotifIndex] = useState(-1);
   useListNav({
     items: navList,
@@ -342,7 +334,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           the Ko-fi path + how-it-works); we never link Ko-fi from here directly. */}
       <TrialBanner isDesktop={isDesktop} onUpgrade={onUpgrade} />
 
-      <div className={isDesktop ? 'mn-home-grid' : ''}>
+      <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
       {/* Hero card — today's progress */}
       <div className="mn-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
@@ -617,56 +609,42 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           )}
         </div>
         {notifications.length > 0 ? (() => {
-          const overLimit = notifications.length > NOTIF_DISPLAY;
-          // Desktop shows every row inside the flex-fill rail (.mn-home-notif-rail
-          // grows to the column's leftover height and scrolls internally — see
-          // tokens.css). Mobile collapses to NOTIF_DISPLAY rows (toggle to expand
-          // inline) so there's no nested scroll region competing with the page
-          // scroll.
-          const visible = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
+          // The Today screen is a fixed viewport frame (.mn-scroll.is-fixed — see
+          // tokens.css), so the Notifications log is the one flex-growing region and
+          // scrolls INSIDE its rail on BOTH desktop and mobile: .mn-home-notif-rail
+          // fills the column's leftover height and scrolls internally, so every row
+          // is rendered. (Mobile previously capped to a few rows behind a "Show all"
+          // toggle to avoid a nested scroll while the whole page scrolled; now that
+          // the page is a fixed frame, that inner scroll IS the intended mechanism.)
+          const visible = notifications;
           const groups = groupNotifications(visible);
           // Flat position of each row (matches useListNav's index space), for the
           // keyboard highlight + data-notif-index scroll target.
           const flatIndex = new Map(visible.map((n, i) => [n.key, i]));
           return (
-            <>
-              <div className={isDesktop ? 'mn-list mn-home-notif-rail' : 'mn-list'}>
-                {groups.map(group => (
-                  <div key={group.label}>
-                    <div className="mn-notif-group">{group.label}</div>
-                    {group.items.map((note, i) => {
-                      const gi = flatIndex.get(note.key);
-                      return (
-                      <NotificationRow
-                        key={note.key}
-                        note={note}
-                        index={gi}
-                        active={isDesktop && gi === notifIndex}
-                        // Timestamp only on the first row of a group: a burst of
-                        // unlocks shares one stamp, so repeating it down the run
-                        // is the visual noise we're cutting.
-                        showTime={i === 0}
-                        onClick={() => openNotif(note)}
-                      />
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-              {!isDesktop && overLimit && (
-                <button
-                  onClick={() => setShowAllNotifs(v => !v)}
-                  style={{
-                    width: '100%', marginTop: 8, padding: '11px',
-                    fontSize: 13, fontWeight: 600, color: 'var(--mn-tint)',
-                    background: 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
-                    borderRadius: 12,
-                  }}
-                >
-                  {showAllNotifs ? 'Show less' : `Show all ${notifications.length}`}
-                </button>
-              )}
-            </>
+            <div className="mn-list mn-home-notif-rail">
+              {groups.map(group => (
+                <div key={group.label}>
+                  <div className="mn-notif-group">{group.label}</div>
+                  {group.items.map((note, i) => {
+                    const gi = flatIndex.get(note.key);
+                    return (
+                    <NotificationRow
+                      key={note.key}
+                      note={note}
+                      index={gi}
+                      active={isDesktop && gi === notifIndex}
+                      // Timestamp only on the first row of a group: a burst of
+                      // unlocks shares one stamp, so repeating it down the run
+                      // is the visual noise we're cutting.
+                      showTime={i === 0}
+                      onClick={() => openNotif(note)}
+                    />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           );
         })() : (
           <div className={isDesktop ? 'mn-card-lg mn-home-notif-empty' : 'mn-card-lg'} style={{ padding: 'var(--mn-card-pad)', textAlign: 'center' }}>
@@ -787,7 +765,11 @@ function TrialBanner({ isDesktop, onUpgrade }) {
         </div>
       );
     }
-    // Calm state — the whole pill taps through to the Paywall.
+    // Calm state — the whole pill taps through to the Paywall. It carries an
+    // explicit "Upgrade" affordance so it reads as an upgrade invitation, not just
+    // a status chip. The outer element is already a <button>, so the affordance is
+    // a NON-interactive <span> styled to match keepBtn (tint fill, white text) —
+    // nesting a real <button> here would be invalid; the whole row is the target.
     return wrap(
       <button onClick={open} className="mn-pressable" style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-3)',
@@ -802,7 +784,10 @@ function TrialBanner({ isDesktop, onUpgrade }) {
           </div>
           <div className="mn-caption" style={{ marginTop: 1 }}>Everything unlocked</div>
         </div>
-        <Chevron />
+        <span style={{
+          flexShrink: 0, padding: '8px 14px', borderRadius: 999,
+          fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--mn-tint)',
+        }}>Upgrade</span>
       </button>
     );
   }

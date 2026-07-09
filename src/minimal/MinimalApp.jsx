@@ -826,11 +826,19 @@ export default function MinimalApp() {
   };
 
   let body;
+  // The Today (Home) screen renders as a fixed viewport frame rather than a
+  // page-scrolling column: .mn-scroll flips to overflow:hidden + a flex column,
+  // and the notifications rail becomes the one internally-scrolling region (see
+  // .mn-scroll.is-fixed in tokens.css). Scoped to the Home screen only so every
+  // other tab keeps the normal shared page scroll. Study/Bloom take over `body`
+  // entirely, so they're excluded; the admin-fallback path also renders <Home>.
+  let scrollFixed = false;
   if (studying) {
     body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (tab === 'home') {
+    scrollFixed = true;
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
                  notifications={notifLog}
@@ -866,6 +874,7 @@ export default function MinimalApp() {
   } else if (tab === 'admin') {
     // Owner-only. isAdmin also gates the entry points; if a non-admin ever lands
     // on this tab (stale state), fall back to home rather than render the screen.
+    scrollFixed = !admin; // the non-admin fallback renders <Home>, which is a fixed frame
     body = admin
       ? <Admin user={user} onClose={() => setTab('home')} />
       : <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
@@ -1049,7 +1058,7 @@ export default function MinimalApp() {
           </aside>
         )}
 
-        <div className="mn-scroll">
+        <div className={`mn-scroll${scrollFixed ? ' is-fixed' : ''}`}>
           <div
             className="mn-scroll-inner mn-page"
             key={studying ? 'study' : blooming ? 'bloom' : tab}
