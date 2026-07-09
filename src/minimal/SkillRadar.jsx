@@ -99,7 +99,7 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
   const glowR = size * 0.11;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)', width: '100%', maxWidth: '100%' }}>
+    <div className="mn-radar" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)', width: '100%', maxWidth: '100%' }}>
       {/* max-width caps the SVG to its card so the intrinsic width (mobile size
           is 252px, wider than the card's inner width at ≤320px) can't bleed past
           the right edge; height:auto keeps it square via the viewBox. Inert on
@@ -257,7 +257,7 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
       {/* Named, colour-keyed legend. Each row is the skill's glyph + English
           name + current strength; tapping one starts that skill's drill. */}
       {showLegend && (
-        <div style={{
+        <div className="mn-radar-legend" style={{
           // minmax(0, 1fr) — bare `1fr` tracks carry an implicit min-width:auto
           // (min-content), so a row whose min-content exceeds its half would push
           // the grid past the card's right edge on a phone. The 0 floor lets each

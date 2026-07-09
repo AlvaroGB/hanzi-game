@@ -1405,6 +1405,15 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+/* Desktop: the frame's body sizes to its CONTENT (the hero+skills column) and
+   never grows past it — otherwise on tall monitors the grid stretches to fill
+   the whole viewport and a long notifications log runs on below the Skills
+   card's bottom edge, instead of ending flush with it and scrolling inside.
+   (Mobile keeps the growable body above: its single-column stack needs the
+   flex-grow so the zero-basis rail gets its height at all.) */
+.mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
+  flex: 0 1 auto;
+}
 /* The notifications rail is the flex-growing internal scroller on BOTH layouts.
    flex:1 1 0 lets it fill the column's leftover height on tall screens (reads as
    a full card) and shrink toward zero on short ones (min-height:0 — so the hero
@@ -1416,6 +1425,55 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* ── Short-viewport degradation for the Today fixed frame ────────────────────
+   The frame's promise is "Today fits the screen with no page scroll, and the
+   Notifications column ends flush with the Skills card". The left column's
+   natural height (header + hero + radar card) is ~910px, so on shorter
+   windows (13" laptops, non-maximized browsers) the frame used to overflow
+   its hidden scroller and CLIP the bottom of both columns — reading as the
+   notifications list running off the screen. Two graceful steps down:
+
+   1) Height < 930px — compress chrome instead of clipping content: tighter
+      card padding and column gaps, a smaller radar, and the radar legend
+      folds away (the radar's tappable spokes carry the same six skills).
+      This keeps the no-scroll frame true down to ~700px. Desktop-scoped:
+      the mobile stack has its own rhythm and its rail already absorbs
+      height correctly on phone-sized screens.
+
+   2) Height < 700px — no tasteful compression fits a ~500px-tall frame, so
+      the frame yields: the page scrolls again (content must never be
+      unreachable) and the notifications rail returns to its content-sized,
+      capped self so it can't collapse to zero inside the now
+      content-driven column. */
+@media (max-height: 929px) {
+  .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 16px; }
+  .mn-app.is-desktop .mn-scroll.is-fixed { padding-top: 20px; padding-bottom: 24px; }
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(176px, 20vh); height: auto; }
+  /* !important: the legend carries an inline display:grid. */
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar-legend { display: none !important; }
+}
+@media (max-height: 699px) {
+  .mn-scroll.is-fixed { overflow-y: auto; }
+  .mn-scroll.is-fixed .mn-home-notif-rail {
+    flex: 0 1 auto;
+    min-height: 220px;
+    max-height: 60vh;
+  }
+}
+
+/* Mobile: the fixed frame CLIPPED whenever Today's stack outgrew the phone
+   viewport — .mn-scroll kept overflow:hidden while the zero-basis rail
+   collapsed to 0px, leaving the notifications (and anything below the fold)
+   unreachable. Phones always yield to page scroll instead, with the rail at
+   its content-capped size. A short stack still fits without scrolling. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed { overflow-y: auto; }
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-rail {
+  flex: 0 1 auto;
+  min-height: 220px;
+  max-height: 70vh;
+}
+
 /* Mobile-only wiring (desktop's two-column grid already stretches its columns and
    makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
    above). On mobile the body stacks two .mn-home-col blocks; make it a flex
