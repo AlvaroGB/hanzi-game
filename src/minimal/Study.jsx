@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import sentences from '../example-sentences.json';
@@ -1944,7 +1944,9 @@ function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {}) {
   const ref = useRef({});
   useEffect(() => {
     ref.current = { playWord, playSentence, playSlow };
-    if (ctxRef) ctxRef.current = { word: playWord || null, sentence: playSentence || null, slow: playSlow || null };
+    // slowTarget rides along so the runner's S / ⇧S split knows which subject this
+    // card's registered Slow already covers (the OTHER subject it synthesises).
+    if (ctxRef) ctxRef.current = { word: playWord || null, sentence: playSentence || null, slow: playSlow || null, slowTarget };
     return () => { if (ctxRef) ctxRef.current = null; };
   });
 
@@ -3764,6 +3766,68 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
   return false;
 }
 
+// ── Hint-bar PRESENCE gates (companion to the audioRevealsAnswer SPOILER gate) ──
+// The desktop shortcuts R (word), E (sentence) and S (slow) should only be
+// advertised when the thing they act on is actually ON SCREEN right now. That's a
+// different question from the spoiler gate above: a subject can be visible yet its
+// audio still be a spoiler (cloze pre-reveal), and — the case these fix — a subject
+// can be legitimately playable yet not yet drawn (a listening card hides its word
+// until you reveal). A chip shows only when BOTH gates agree, and the desktop key
+// handler consults the exact same helpers, so a hidden chip's key is always inert
+// and the two can never drift (same contract as audioRevealsAnswer).
+//
+// These are derived purely from (mode, revealed, isIntro) on purpose: the on-screen
+// truth must be read during render, and the alternative — reading the card's
+// registered audio out of replayRef — is a ref that's still stale on the very render
+// that flips `revealed`. Conservative by design: a mode we can't confidently place
+// returns false (hide) rather than advertise a dead key. If a new drill genuinely
+// shows its headword/sentence, add it to the right set below.
+
+// Isolated headword hanzi visible right now.
+//   • always shown  — the character/word is the standing prompt: recall,
+//     char-meaning, reading (target highlighted in the stem), grammar, writing,
+//     in-context, and the anchor-word MCs (opposites/synonym/measure-word).
+//   • shown on reveal — the card withholds the word until the learner checks:
+//     recall-produce (English prompt), listening/listen-sentence (audio prompt),
+//     production, cloze (blanked), radical-quiz (radical prompt; word named in the
+//     reveal's "seen in …" line).
+const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word']);
+const WORD_ON_REVEAL_MODES = new Set(['recall-produce', 'listening', 'listen-sentence', 'production', 'cloze', 'radical-quiz']);
+export function wordOnScreen(mode, revealed, isIntro) {
+  if (isIntro) return true;                       // teach card shows the full word
+  if (WORD_ALWAYS_MODES.has(mode)) return true;
+  if (WORD_ON_REVEAL_MODES.has(mode)) return !!revealed;
+  return false; // conservative: audio-prompt / answer-is-the-word MCs show no headword
+}
+
+// Full example/context sentence visible right now. (The E chip AND-s this with
+// `hasExample`, since a word may simply own no sentence.)
+//   • always shown  — the sentence IS the stem: reading, cloze (blank filled in
+//     place), in-context.
+//   • shown on reveal — the sentence lands in the reveal block: recall,
+//     recall-produce, listening, listen-sentence, grammar, sentence-shadow.
+const SENTENCE_ALWAYS_MODES = new Set(['reading', 'cloze', 'context']);
+const SENTENCE_ON_REVEAL_MODES = new Set(['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow']);
+export function sentenceOnScreen(mode, revealed, isIntro) {
+  if (isIntro) return !!revealed;                 // teach reveal carries the example
+  if (SENTENCE_ALWAYS_MODES.has(mode)) return true;
+  if (SENTENCE_ON_REVEAL_MODES.has(mode)) return !!revealed;
+  return false;
+}
+
+// Which subject the card's own Slow (S) acts on — the mirror of each card's
+// useCardAudio `slowTarget`, derived purely so the hint bar never has to read the
+// (render-stale) replay ref. Sentence-subject drills slow the whole utterance;
+// everything else (and any card that registers no audio, so S falls back to the
+// headword at 0.6×) slows the word. When a card shows BOTH a word and a sentence
+// and both are on screen, the runner splits Slow into two labelled keys: plain S
+// slows this primary subject, ⇧S (Shift+S) slows the other one.
+const SENTENCE_SLOW_MODES = new Set(['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow']);
+export function slowSubject(mode, isIntro) {
+  if (isIntro) return 'word';
+  return SENTENCE_SLOW_MODES.has(mode) ? 'sentence' : 'word';
+}
+
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
 function modeToSkill(mode) {
@@ -3903,9 +3967,23 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   const [newDrill, setNewDrill] = useState(null);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
   // Current card's registered audio for the R (word) / E (example) / S (slow)
-  // keys; a card sets { word, sentence, slow } via CardReplayContext (through
-  // useCardAudio), else R/S fall back to the headword and E no-ops.
+  // keys; a card sets { word, sentence, slow, slowTarget } via CardReplayContext
+  // (through useCardAudio), else R/S fall back to the headword and E no-ops.
   const replayRef = useRef(null);
+
+  // Which hint-bar chip is mid-press, for the brief scale/highlight tap feedback.
+  // A string id ('space' | 'enter' | 'backspace' | 'esc' | 'r' | 'e' | 's' |
+  // 'shift-s' | a digit) set on keydown and auto-cleared ~140 ms later, so the
+  // on-screen key visibly reacts to the physical press. Stored as state (drives a
+  // re-render); the clearing timer lives in a ref so it survives re-renders.
+  const [pressedKey, setPressedKey] = useState(null);
+  const pressTimer = useRef(null);
+  const flashKey = useCallback((id) => {
+    setPressedKey(id);
+    clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => setPressedKey(null), 140);
+  }, []);
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
@@ -3952,7 +4030,8 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   }, [idx, pool]);
 
   // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → word, E →
-  // example sentence, S → slow; Esc → exit.
+  // example sentence, S → slow (⇧S → the other subject on a both-subjects card);
+  // Esc → exit.
   useEffect(() => {
     if (!isDesktop) return;
     const onKey = (e) => {
@@ -3960,8 +4039,21 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
       // Never hijack browser/OS chords (Cmd/Ctrl+R reload, etc.) — the audio
-      // keys are bare letters only.
+      // keys are bare letters only. Shift is allowed: it's the ⇧S slow chord.
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // Brief press feedback on the matching hint chip — cosmetic, so it runs for
+      // every branch (intro / self-graded / tile / standard) before any action.
+      // A key with no visible chip sets an id no <Kbd active> listens for, so
+      // nothing animates; the action logic below is the real visibility gate.
+      const fk = e.key;
+      if (fk === 'Escape') flashKey('esc');
+      else if (fk === ' ') flashKey('space');
+      else if (fk === 'Enter') flashKey('enter');
+      else if (fk === 'Backspace') flashKey('backspace');
+      else if (/^[1-9]$/.test(fk)) flashKey(fk);
+      else if (fk === 'r' || fk === 'R') flashKey('r');
+      else if (fk === 'e' || fk === 'E') flashKey('e');
+      else if (fk === 's' || fk === 'S') flashKey(e.shiftKey ? 'shift-s' : 's');
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (idx >= pool.length) return;
       const card = pool[idx];
@@ -3970,30 +4062,44 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       // Same intro test the reveal/rate path uses below — a teach card shows the
       // full word, so audio is never a spoiler there.
       const isIntroCard = !introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id);
-      // The three audio keys are deconflated: R plays the WORD, E plays the
-      // card's EXAMPLE sentence (no-op when the card has none), S plays the
-      // SLOW version of the card's primary subject (the sentence for
-      // sentence/reading cards, the word otherwise). Cards register these via
-      // useCardAudio; the runner falls back to the headword when nothing is set.
-      // Suppressed entirely while the audio would reveal the currently-hidden
-      // answer (see audioRevealsAnswer) — the hint bar hides the chips in lock-step.
+      // The audio keys are deconflated: R plays the WORD, E plays the card's
+      // EXAMPLE sentence, S slows the card's primary subject and ⇧S the other.
+      // Each fires ONLY when its subject is both un-spoiled (audioRevealsAnswer)
+      // AND on screen (wordOnScreen / sentenceOnScreen) — the exact gates the
+      // hint-bar chips use, so a hidden chip's key is always inert and the two
+      // can't drift. Cards register audio via useCardAudio; the runner falls back
+      // to the headword / the on-screen sentence when a subject isn't registered.
       if (!audioRevealsAnswer(mode, revealed, isIntroCard)) {
-        if (e.key === 'r' || e.key === 'R') {
+        const wordShown = wordOnScreen(mode, revealed, isIntroCard);
+        const sentShown = sentenceOnScreen(mode, revealed, isIntroCard);
+        const primary = slowSubject(mode, isIntroCard); // 'word' | 'sentence'
+        const sample = cardExampleSentence(card.word, mode, isIntroCard);
+        // The card registers Slow for its PRIMARY subject only; synthesise the
+        // other (headword at 0.6×, or the on-screen sentence slowed) so ⇧S works.
+        const slowWord = () => {
+          if (audio?.slow && primary === 'word') audio.slow();
+          else speak(card.word.hanzi, { rate: 0.6, wait: true });
+        };
+        const slowSentence = () => {
+          if (audio?.slow && primary === 'sentence') audio.slow();
+          else if (sample?.zh) speakSentence(sample.zh, { rate: 0.6, wait: true });
+        };
+        if ((e.key === 'r' || e.key === 'R') && wordShown) {
           e.preventDefault();
           if (audio?.word) audio.word();
           else speak(card.word.hanzi, { wait: true });
           return;
         }
-        if (e.key === 'e' || e.key === 'E') {
+        if ((e.key === 'e' || e.key === 'E') && sentShown && sample) {
           e.preventDefault();
-          audio?.sentence?.(); // no example on this card → nothing plays
+          if (audio?.sentence) audio.sentence();
+          else if (sample.zh) speakSentence(sample.zh, { wait: true });
           return;
         }
         if (e.key === 's' || e.key === 'S') {
-          e.preventDefault();
-          if (audio?.slow) audio.slow();
-          else speak(card.word.hanzi, { rate: 0.6, wait: true });
-          return;
+          const target = e.shiftKey ? (primary === 'word' ? 'sentence' : 'word') : primary;
+          if (target === 'word' && wordShown) { e.preventDefault(); slowWord(); return; }
+          if (target === 'sentence' && sentShown && (primary === 'sentence' || sample)) { e.preventDefault(); slowSentence(); return; }
         }
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
@@ -4040,7 +4146,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, idx, revealed, pool, onExit, introducedAtStart]);
+  }, [isDesktop, idx, revealed, pool, onExit, introducedAtStart, flashKey]);
 
   if (!pool.length) {
     // A focused drill with an empty pool means its data isn't ready for this
@@ -4089,6 +4195,26 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // Does this card show a playable example sentence? Drives the contextual
   // "E play sentence" desktop hint — same source the card's E key draws from.
   const hasExample = !!cardExampleSentence(word, mode, isIntro);
+
+  // Desktop hint-bar audio chips: which of R (word) / E (sentence) / S (slow) are
+  // genuinely usable in THIS card state. Each subject must be un-spoiled AND on
+  // screen — the identical gates the key handler runs, so chip and key stay in
+  // lock-step. Slow is labelled by subject (never a bare "slow"); when a card
+  // shows both a word and a sentence, S slows the primary subject and ⇧S the
+  // other. `wordSlowKey`/`sentSlowKey` pick which chord each label wears.
+  const audioGated = audioRevealsAnswer(mode, revealed, isIntro);
+  const wordShownChip = !audioGated && wordOnScreen(mode, revealed, isIntro);
+  const sentShownChip = !audioGated && sentenceOnScreen(mode, revealed, isIntro);
+  const slowPrimary = slowSubject(mode, isIntro); // 'word' | 'sentence'
+  const showWordChip = wordShownChip;                          // headword audio always exists
+  const showSentenceChip = sentShownChip && hasExample;        // …a sentence may not
+  const canSlowWord = wordShownChip;                           // fallback speak(word, 0.6×) always available
+  const canSlowSentence = sentShownChip && (slowPrimary === 'sentence' || hasExample);
+  const wordSlowKey = slowPrimary === 'word' ? 'S' : '⇧S';
+  const sentSlowKey = slowPrimary === 'sentence' ? 'S' : '⇧S';
+  // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
+  // 1-4 rate chips flash on their own exact digit.
+  const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
 
   const rate = (ratingKey, options) => {
     const skill = modeToSkill(mode);
@@ -4310,25 +4436,37 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
             fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
           }}>
             {isIntro ? (
-              <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>Space</Kbd> next</span></>
+              // Space means DIFFERENT things by state — show only the live one, never
+              // both at once: reveal before the flip, advance (Space/Enter) after.
+              !revealed ? (
+                <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
+              ) : (
+                <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
+              )
             ) : TILE_MODES.has(mode) ? (
-              <><span><Kbd>1</Kbd>…<Kbd>9</Kbd> place</span><span><Kbd>Backspace</Kbd> undo</span><span><Kbd>Enter</Kbd> next</span></>
+              <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
             ) : SELF_GRADED_MODES.has(mode) ? (
-              <><span><Kbd>1</Kbd>…<Kbd>9</Kbd> choose</span><span><Kbd>Enter</Kbd> next</span></>
+              <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+            ) : !revealed ? (
+              // Standard card: Space reveals. After reveal Space does nothing (only
+              // 1-4 rate), so the reveal chip is dropped — never a dead "Space reveal".
+              <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
             ) : (
-              <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span></>
+              <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
             )}
-            {/* Audio chips hidden whenever hearing R/E/S would reveal the hidden
-                answer — kept in lock-step with the key handler via the shared
-                audioRevealsAnswer gate. */}
-            {!audioRevealsAnswer(mode, revealed, isIntro) && (
-              <>
-                <span><Kbd>R</Kbd> word</span>
-                {hasExample && <span><Kbd>E</Kbd> sentence</span>}
-                <span><Kbd>S</Kbd> slow</span>
-              </>
+            {/* Audio chips: each shows only when its subject is un-spoiled AND on
+                screen (see the derived flags above), so R/E/S never advertise a key
+                that does nothing. Slow is labelled by what it slows; a card showing
+                both a word and a sentence splits into S (primary) + ⇧S (the other). */}
+            {showWordChip && <span><Kbd active={pressedKey === 'r'}>R</Kbd> word</span>}
+            {showSentenceChip && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
+            {canSlowWord && (
+              <span><Kbd active={slowPrimary === 'word' ? pressedKey === 's' : pressedKey === 'shift-s'}>{wordSlowKey}</Kbd> slow word</span>
             )}
-            <span><Kbd>Esc</Kbd> exit</span>
+            {canSlowSentence && (
+              <span><Kbd active={slowPrimary === 'sentence' ? pressedKey === 's' : pressedKey === 'shift-s'}>{sentSlowKey}</Kbd> slow sentence</span>
+            )}
+            <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
           </div>
         )}
       </div>
@@ -4340,14 +4478,29 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   );
 }
 
-function Kbd({ children }) {
+// A hint-bar key cap. `active` = its shortcut is mid-press (the runner tracks the
+// last-pressed key for ~140 ms): the cap dips to scale(0.9) with a brief tint and
+// springs back, so the on-screen key visibly reacts to the physical tap. Under
+// prefers-reduced-motion we drop the transform and keep only the tint flash.
+const KBD_REDUCED_MOTION = typeof window !== 'undefined'
+  && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+function Kbd({ children, active = false }) {
   return (
     <kbd style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       minWidth: 18, height: 18, padding: '0 4px', marginRight: 4,
       borderRadius: 4,
-      background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-      fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+      background: active
+        ? 'color-mix(in oklab, var(--mn-tint) 42%, transparent)'
+        : 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+      fontFamily: 'var(--mn-font-mono)', fontSize: 11,
+      color: active ? 'var(--mn-text)' : 'var(--mn-text-2)',
+      // Springy return on release (scale climbs back past 1 slightly, then settles).
+      transform: active && !KBD_REDUCED_MOTION ? 'scale(0.9)' : 'scale(1)',
+      transition: KBD_REDUCED_MOTION
+        ? 'background 120ms ease, color 120ms ease'
+        : 'transform 140ms cubic-bezier(.2, 1.7, .5, 1), background 140ms ease, color 140ms ease',
+      willChange: 'transform',
     }}>{children}</kbd>
   );
 }
