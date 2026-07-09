@@ -4117,7 +4117,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   };
 
   const modeInfo = isIntro
-    ? { eyebrow: 'New word', tint: 'var(--mn-skill-recall)' }
+    ? { eyebrow: 'New word', tint: 'var(--mn-teach)' }
     : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
   let cardBody;
@@ -4157,12 +4157,20 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       className="mn-enter mn-stage"
       style={{ '--mn-stage-tint': modeInfo.tint }}
     >
+      {/* Admin-only audio-flag control. It floats in the stage's top-right corner
+          rather than living in the slim band, so it never disturbs the back /
+          counter layout and its dropdown always paints above the card (it's only
+          ever visible to audio admins). `.mn-stage` is position:relative, so this
+          anchors to the corner; a high z-index clears the card region. */}
+      <div style={{ position: 'absolute', top: 8, right: 12, zIndex: 60 }}>
+        <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
+      </div>
       {/* Extremely minimal session band: the progress hairline is the dominant
           element, with one slim row above it — a bare ‹ back glyph (generous
-          invisible hit area), a tiny quiet counter, and (admins only) the audio
-          flag. No Exit pill, no HelpTip: this reclaims ~25px of vertical space so
-          more cards clear the viewport without scrolling. flex:0 0 auto so the
-          layout never stretches or scrolls the band away. */}
+          invisible hit area) and a tiny quiet counter. No Exit pill, no HelpTip:
+          this reclaims ~25px of vertical space so more cards clear the viewport
+          without scrolling. flex:0 0 auto so the layout never stretches or
+          scrolls the band away. */}
       <div style={{ flex: '0 0 auto' }}>
         <div style={{
           display: 'flex', alignItems: 'center',
@@ -4186,9 +4194,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
             {idx + 1}/{pool.length}
           </span>
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-            <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
-          </div>
+          {/* Right slot mirrors the back glyph so the counter stays centred; the
+              audio flag lives in the floating top-right control, not here. */}
+          <div style={{ flex: 1 }} />
         </div>
 
         {/* Progress hairline — the dominant element of the band */}
@@ -4260,8 +4268,20 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
               lineHeight: 1.25, margin: '0 0 10px',
             }}>
               {(() => {
+                // Tint the WHOLE dimension phrase (e.g. "understand by ear") in
+                // the card's mode colour; the "How well did you …?" scaffolding
+                // stays quiet. The phrase comes from the structured parts map
+                // (key + post, single source of truth with its tests) rather
+                // than string-parsing the prompt.
                 const { pre, key, post } = ratingQuestionParts(mode);
-                return (<>{pre}<span style={{ color: modeInfo.tint }}>{key}</span>{post}</>);
+                const tail = post.endsWith('?') ? post.slice(0, -1) : post;
+                return (
+                  <>
+                    {pre}
+                    <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
+                    {post.endsWith('?') ? '?' : ''}
+                  </>
+                );
               })()}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>

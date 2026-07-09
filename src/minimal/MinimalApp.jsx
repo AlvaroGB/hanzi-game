@@ -7,6 +7,7 @@ import Stats from './Stats.jsx';
 import Study from './Study.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
+import TitleScreen from './TitleScreen.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
@@ -903,6 +904,33 @@ export default function MinimalApp() {
             </svg>
             <div className="mn-callout" aria-live="polite" style={{ color: 'var(--mn-text-2)' }}>Finishing sign-in…</div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Hard sign-in gate. Sign-in is mandatory when Firebase is actually wired up —
+  // an unsigned guest must not reach the app. We gate ONLY when
+  // `firebaseConfigured`, so local dev and the test suite (which run without
+  // Firebase) keep guest access as a fallback rather than being locked out with
+  // no way in. It sits AFTER the redirect "Finishing sign-in…" hold (so a
+  // returning redirect user still lands there first) and BEFORE the onboarding
+  // gate, which guarantees a fresh user signs in first and only then flows into
+  // onboarding — so onboarding always runs already-signed-in.
+  if (firebaseConfigured && !authResolved) {
+    // Neutral hold until auth resolves, so the title screen doesn't flash in
+    // front of a user who's actually already signed in.
+    return (
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`} />
+      </div>
+    );
+  }
+  if (firebaseConfigured && !user) {
+    return (
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
+          <TitleScreen onSignIn={handleSignIn} signingIn={signingIn} authError={authError} isDesktop={isDesktop} />
         </div>
       </div>
     );
