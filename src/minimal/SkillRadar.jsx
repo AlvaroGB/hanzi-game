@@ -99,13 +99,18 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
   const glowR = size * 0.11;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)', width: '100%', maxWidth: '100%' }}>
+      {/* max-width caps the SVG to its card so the intrinsic width (mobile size
+          is 252px, wider than the card's inner width at ≤320px) can't bleed past
+          the right edge; height:auto keeps it square via the viewBox. Inert on
+          desktop, where the card is far wider than `size`. */}
       <svg
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         role="img"
         aria-label="Skill proficiency radar across the six skills"
+        style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
       >
         <defs>
           {/* Soft skill-tinted gradient for the data polygon. Blends the six
@@ -253,9 +258,13 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
           name + current strength; tapping one starts that skill's drill. */}
       {showLegend && (
         <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr',
+          // minmax(0, 1fr) — bare `1fr` tracks carry an implicit min-width:auto
+          // (min-content), so a row whose min-content exceeds its half would push
+          // the grid past the card's right edge on a phone. The 0 floor lets each
+          // track shrink with the card; identical to `1fr` whenever content fits.
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
           columnGap: 'var(--mn-sp-2)', rowGap: 'var(--mn-sp-1)',
-          width: '100%', maxWidth: 340,
+          width: '100%', maxWidth: 340, boxSizing: 'border-box',
         }}>
           {SKILLS.map(s => {
             const pct = Math.round(Math.max(0, Math.min(1, profile[s.key] || 0)) * 100);

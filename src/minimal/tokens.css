@@ -1342,6 +1342,17 @@
   text-transform: uppercase;
   color: color-mix(in oklab, var(--mn-tint) 80%, var(--mn-text-2));
 }
+/* Mobile hardening — keep the Smart-Mix hero and its side chip contained on the
+   narrowest phones. The growable middle already carries an inline min-width:0;
+   these guards add flex shrink-safety to the row (and let the due chip size to
+   its content rather than a fixed floor) so nothing can bleed past the card's
+   right edge. Scoped below the 900px desktop breakpoint — desktop is untouched.
+   No visual change while content already fits; purely a containment floor. */
+@media (max-width: 899px) {
+  .mn-practice-hero,
+  .mn-practice-hero > div { min-width: 0; }
+  .mn-practice-due { min-width: 0; }
+}
 
 /* ── Notifications: date-group label + read/unread row treatment ──────────────
    A small section divider ("Today" / "Earlier") breaks the monotony of a long
