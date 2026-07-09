@@ -72,6 +72,7 @@ import ProductionCard from './ProductionCard.jsx';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { generateNumberTimeItem, NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
+import { STARTER_WORD_IDS } from '../constants/starterWords.js';
 
 // Words this word has a resolvable opposite for — gates the antonym drill.
 function antonymsFor(word) {
@@ -486,6 +487,29 @@ const WRITING_PER_SESSION_CAP = 2;
 // (lowered from 0.25 so writing spreads across more distinct characters; the cap bounds it).
 const WRITING_PROMOTE_P = 0.15;
 
+// --- Newcomer "slow lift-off" knobs (default Smart Mix only) ---
+// Until the learner has this many distinct STUDIED items, the default Smart Mix runs a
+// gentler flavour: curated fresh ordering, a hard cap on brand-new words per session,
+// and only the three easiest skills (recall/reading/listening). At/above this threshold
+// behaviour is byte-identical to the legacy path. Chosen ≤ 15 so it never trips the
+// existing suites (which study 20–30 words) and stays within the first ~HSK-1 sitting.
+const NEWCOMER_ITEMS_STUDIED_MAX = 15;
+// Below this, the tightest new-word cap; between it and the max, the looser cap.
+const NEWCOMER_RAMP_STEP = 6;
+const NEWCOMER_FRESH_CAP_EARLY = 3; // itemsStudied < 6 → at most 3 brand-new words
+const NEWCOMER_FRESH_CAP_MID = 5;   // 6 ≤ itemsStudied < 15 → at most 5 brand-new words
+// A newcomer session is never shorter than this (a truly-zero account still gets a
+// real first sitting even though its new-word cap is only 3). Studied/introduced words
+// fill first; fresh words are allowed past the cap only to reach this floor.
+const NEWCOMER_MIN_SESSION = 6;
+// The only skills a newcomer's default Smart Mix may assign — no writing / production /
+// phonetics / recall-produce / sentence or discrimination promotions until past the max.
+const NEWCOMER_MODES = new Set(['recall', 'reading', 'listening']);
+// Rank a fresh word by its position in the curated starter list (lower = met earlier);
+// non-starter words rank last (Infinity) and keep their random order behind the starters.
+const STARTER_RANK = new Map(STARTER_WORD_IDS.map((id, i) => [id, i]));
+const starterRankOf = (w) => (STARTER_RANK.has(w.id) ? STARTER_RANK.get(w.id) : Infinity);
+
 // Weighted shuffle (Efraimidis–Spirakis): higher weight → likelier to sort earlier.
 // key = -ln(U)/w, ascending. Pure per call except for Math.random (the whole point —
 // a fresh order each session). Used to bias the studied sample toward most-overdue.
@@ -590,6 +614,13 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       ? (liveModesForSkill(focusSkill, itemsStudied).length ? liveModesForSkill(focusSkill, itemsStudied) : [focusSkill])
       : null;
 
+  // Newcomer "slow lift-off": ONLY the default Smart Mix path (no focus drill, no
+  // focus skill, not weak/refresh) softens for a brand-new learner. Focus/weak/refresh
+  // and single-word sessions are untouched (isNewcomer is false for all of them), so
+  // skill-focused launches still bypass the gentle mode gate and the new-word ramp.
+  const isNewcomer = itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX
+    && !focusModes && !weakOnly && !refreshOnly && !focusDrill;
+
   // For a focused session, restrict the candidate pool to words at least one
   // focus mode can render BEFORE sampling — otherwise a rare drill (synonyms,
   // opposites) filtered out of a 12-word sample yields a 1-card session.
@@ -621,9 +652,18 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     .filter(x => x.due !== null)
     .sort((a, b) => a.due - b.due); // most overdue first
 
-  const fresh = all
-    .filter(w => !srsMap[w.id])
-    .sort(() => Math.random() - 0.5);
+  const fresh = all.filter(w => !srsMap[w.id]);
+  if (isNewcomer) {
+    // Curated first-words ordering: starter-list words lead in list order (easiest
+    // first), the remainder trails in random order. Shuffle first, then a STABLE sort
+    // by starter rank — V8's sort is stable, so non-starter words (rank Infinity) keep
+    // their shuffled order behind the ranked starters. The final merged-pool shuffle
+    // (below) is skipped for newcomers so this order survives to the served cards.
+    fresh.sort(() => Math.random() - 0.5);
+    fresh.sort((a, b) => starterRankOf(a) - starterRankOf(b));
+  } else {
+    fresh.sort(() => Math.random() - 0.5);
+  }
 
   // Learning-in-progress: words that HAVE an srsMap entry (already met — a study
   // teach card was shown, or they were seen in a tale) but whose every skill track
@@ -678,7 +718,15 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // top-N (which re-served the same words every session); instead we widen the
     // due candidates to a window and SAMPLE from it, biased toward most-overdue,
     // so consecutive sessions rotate through the due set while real debt still lands.
-    const studyTarget = Math.ceil(count * 0.7);
+    // Newcomer ramp: reserve only `freshCap` slots for brand-new words and let the
+    // rest fill from studied/introduced, so freed slots back-fill reviews instead of
+    // flooding the learner with new vocabulary. ≥ NEWCOMER_ITEMS_STUDIED_MAX → legacy 70%.
+    const newcomerFreshCap = itemsStudied < NEWCOMER_RAMP_STEP
+      ? NEWCOMER_FRESH_CAP_EARLY
+      : NEWCOMER_FRESH_CAP_MID;
+    const studyTarget = isNewcomer
+      ? Math.max(0, count - newcomerFreshCap)
+      : Math.ceil(count * 0.7);
 
     // Annotate each due candidate with its overdue depth and a soft freshness
     // demotion. genuinelyOverdue (debt beyond the margin) overrides the cooldown —
@@ -734,12 +782,28 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     }
 
     const studiedPart = chosen.map(x => x.w);
-    const remainingSlots = count - studiedPart.length;
-    const freshPart = fresh.slice(0, Math.max(0, remainingSlots));
-    merged = [...studiedPart, ...freshPart].slice(0, count);
+    const remainingSlots = Math.max(0, count - studiedPart.length);
+    if (isNewcomer) {
+      // Cap brand-new words at the ramp limit, but never yield a too-short session:
+      // when studied/introduced can't fill the floor, allow fresh past the cap up to
+      // NEWCOMER_MIN_SESSION (a truly-zero account thus gets ~6 gentle intro cards, not
+      // an insultingly short one). Lead with the curated fresh order so the FIRST cards
+      // served are the easiest starter words; reviews follow.
+      const floorNeed = NEWCOMER_MIN_SESSION - studiedPart.length;
+      const freshTake = Math.min(
+        remainingSlots,
+        Math.max(newcomerFreshCap, floorNeed),
+      );
+      const freshPart = fresh.slice(0, Math.max(0, freshTake));
+      merged = [...freshPart, ...studiedPart].slice(0, count);
+    } else {
+      const freshPart = fresh.slice(0, remainingSlots);
+      merged = [...studiedPart, ...freshPart].slice(0, count);
+    }
   }
-  // Light shuffle so we don't always lead with the most overdue
-  const shuffled = [...merged].sort(() => Math.random() - 0.5);
+  // Light shuffle so we don't always lead with the most overdue — but a newcomer's
+  // curated fresh-first order is preserved (skipping the shuffle) so easiest leads.
+  const shuffled = isNewcomer ? merged : [...merged].sort(() => Math.random() - 0.5);
 
   // For focused sessions, keep only words at least one focus mode can render.
   // (The candidate pool was already pre-filtered above; this guards the sample.)
@@ -775,7 +839,15 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       prev = mode;
       return { word: w, mode };
     }
-    const prefs = drillSkillPrefs(srsMap[w.id], now).filter(s => canRender(w, s, sample));
+    // Newcomer gate: restrict the surfaced skill to recall/reading/listening so a
+    // barely-started phonetics/writing/production track can't steal an early card.
+    // Anything filtered out falls through to the always-renderable recall fallback.
+    const prefs = drillSkillPrefs(srsMap[w.id], now)
+      .filter(s => canRender(w, s, sample))
+      // Newcomers only keep recall/reading/listening, and — since the antonym/synonym
+      // fallback for a sample-less reading skill is gated off below — reading only
+      // survives when there's an actual sentence to read (else it falls to recall).
+      .filter(s => !isNewcomer || (NEWCOMER_MODES.has(s) && (s !== 'reading' || !!sample)));
     const renderable = prefs.length ? prefs : ['recall'];
     let mode = renderable[0];
     if (mode === prev && renderable.length > 1) mode = renderable[1];
@@ -789,7 +861,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // becomes the antonym/synonym drill: always when there's no sentence to read,
     // and half the time when there is, so the variants stay in rotation — but only
     // once the learner has unlocked that variant drill.
-    if (mode === 'reading') {
+    if (!isNewcomer && mode === 'reading') {
       const variants = [];
       if (antonymsFor(w).length > 0 && isDrillUnlocked(VARIANT_DRILL_BY_MODE.antonym, itemsStudied)) variants.push('antonym');
       if (synonymsFor(w).length > 0 && isDrillUnlocked(VARIANT_DRILL_BY_MODE.synonym, itemsStudied)) variants.push('synonym');
@@ -808,7 +880,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     //     trapped on whichever chars first got a writing rep.
     // Both count as recall reps for the back-to-back guard. We pick at most one so
     // the slot still mostly stays plain recall.
-    if (mode === 'recall') {
+    if (!isNewcomer && mode === 'recall') {
       const recallVariants = [];
       if (isDrillUnlocked(RECALL_PRODUCE_DRILL, itemsStudied)) recallVariants.push('recall-produce');
       if (canWrite(w) && isDrillUnlocked(WRITING_DRILL, itemsStudied)) recallVariants.push('writing');
@@ -826,7 +898,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // probability so we don't make the session writing-heavy. We never override a
     // recall-variant (recall-produce/writing already handled above) so that path
     // doesn't regress, and never an already-due skill's own review.
-    if (mode !== 'writing' && mode !== 'recall-produce'
+    if (!isNewcomer
+        && mode !== 'writing' && mode !== 'recall-produce'
         && canWrite(w)
         && isDrillUnlocked(WRITING_DRILL, itemsStudied)) {
       const wTrack = srsMap[w.id]?.writing;
@@ -847,7 +920,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // learner has earned a richer listening drill — whole-sentence comprehension
     // and/or "which word did you hear" discrimination — so Smart Mix trains
     // connected speech and fine sound contrasts, not only isolated recognition.
-    if (mode === 'listening') {
+    if (!isNewcomer && mode === 'listening') {
       const variants = [];
       if (listeningSentence(w) && isDrillUnlocked(LISTEN_SENTENCE_DRILL, itemsStudied)) variants.push('listen-sentence');
       if (soundAlikeFoils(w).length >= 2 && isDrillUnlocked(LISTEN_CHOICE_DRILL, itemsStudied)) variants.push('listen-choice');

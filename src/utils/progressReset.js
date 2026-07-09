@@ -51,7 +51,7 @@ const DRILLS = [
   'hanzi_drills_pending',
   'hanzi_drills_dismissed',
   'hanzi_drills_new',          // unlocked-but-not-yet-practised drill ids (nav badge)
-  'hanzi_drills_practised',    // drill ids EVER practised (suppresses the NEW badge)
+  'hanzi_drills_practised',    // drills ever practised (PRACTISED_KEY) — surviving it kept re-unlocked drills from re-flagging as "New"
 ];
 
 // Feature progress: Sentence Bloom history, grammar SRS, Tales unlock/read
@@ -85,9 +85,9 @@ const FEATURES = [
 // DRILLS above; this covers the streak/HSK/tales-rusty siblings and the log.
 const NOTIFICATIONS = [
   'hanzi_hsk_beaten_announced', // HSK levels ever announced as beaten
+  'hanzi_welcome_announced',    // first-run welcome nudge (WELCOME_ANNOUNCED_KEY) — surviving it suppressed the "Begin your first round" nudge after a reset
   'hanzi_tales_rusty',          // per-tale re-read nudge state
   'hanzi_notif_log',            // persistent notification log
-  'hanzi_welcome_announced',    // first-run welcome nudge announce-once flag
 ];
 
 // Adaptive-drill memory: legacy confusion-pair tracking (ErrorPatternEngine,
