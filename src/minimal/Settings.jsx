@@ -47,6 +47,13 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [clearError, setClearError] = useState(null);
   const { isDesktop } = useViewport();
 
+  // Trial state for the Plan card. trialDaysLeft() floors at 1 while the trial
+  // is live, so the ONLY singular case (1 day) is rendered as "Last day" and
+  // every numeric day count shown is >= 2 — sidesteps any awkward "1 days".
+  const trialing = isTrialing();
+  const trialDays = trialing ? trialDaysLeft() : 0;
+  const trialLastDay = trialing && trialDays <= 1;
+
   // Case-insensitive, trimmed match — the ONLY thing that arms the wipe.
   const confirmArmed = confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
 
@@ -91,7 +98,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
       setCloudLoadInProgress(true); // block saveGame's Firestore writes until reload
       try {
         await deleteCloudSave(user.uid);
-      } catch (e) {
+      } catch {
         // Cloud delete failed — undo the guard so normal cloud sync resumes,
         // keep local progress, and let the user try again.
         setCloudLoadInProgress(false);
@@ -240,11 +247,25 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       fontSize: 18,
                     }}>侠</div>
                     <div style={{ flex: 1 }}>
-                      {isTrialing() ? (
+                      {trialing ? (
                         <>
-                          <div style={{ fontSize: 15, fontWeight: 600 }}>Free trial</div>
-                          <div className="mn-caption" style={{ marginTop: 1 }}>
-                            {trialDaysLeft()} day{trialDaysLeft() === 1 ? '' : 's'} left · everything unlocked.
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 15, fontWeight: 600 }}>Free trial</span>
+                            <span
+                              className="mn-pill"
+                              style={{
+                                fontWeight: 600,
+                                background: trialLastDay
+                                  ? 'color-mix(in oklab, var(--mn-warn) 18%, transparent)'
+                                  : 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                                color: trialLastDay ? 'var(--mn-warn)' : 'var(--mn-tint)',
+                              }}
+                            >
+                              {trialLastDay ? 'Last day' : `${trialDays} days left`}
+                            </span>
+                          </div>
+                          <div className="mn-caption" style={{ marginTop: 2 }}>
+                            Everything unlocked — Tea House, Sentence Bloom and HSK 2–3.
                           </div>
                         </>
                       ) : (
@@ -255,10 +276,17 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       )}
                     </div>
                   </div>
-                  {isTrialing() ? (
-                    <button onClick={onUpgrade} className="mn-cta" style={{ marginTop: 14 }}>
-                      Subscribe to keep Pro
-                    </button>
+                  {trialing ? (
+                    <>
+                      <button onClick={onUpgrade} className="mn-cta" style={{ marginTop: 14 }}>
+                        Upgrade to Pro
+                      </button>
+                      <div className="mn-caption" style={{ textAlign: 'center', marginTop: 8, lineHeight: 1.45 }}>
+                        {trialLastDay
+                          ? 'Your trial ends today. Keep Pro with a monthly membership on Ko-fi — no break in access.'
+                          : 'Upgrade before your trial ends to keep Pro — a monthly membership on Ko-fi.'}
+                      </div>
+                    </>
                   ) : (
                     <button
                       onClick={onManageSubscription}
