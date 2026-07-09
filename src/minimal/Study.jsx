@@ -3587,7 +3587,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   };
 
   const modeInfo = isIntro
-    ? { eyebrow: 'New word', tint: 'var(--mn-skill-recall)' }
+    ? { eyebrow: 'New word', tint: 'var(--mn-teach)' }
     : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
   let cardBody;
