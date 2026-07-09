@@ -658,21 +658,25 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       </div>
       </div>
 
-      {/* Build watermark — quiet, so Álvaro can tell which build is on screen. */}
-      <div
-        className="mn-caption"
-        style={{
-          marginTop: 'var(--mn-section-gap)',
-          padding: isDesktop ? '0 0 8px' : '0 20px 8px',
-          textAlign: 'center',
-          fontSize: 11,
-          color: 'var(--mn-text-3)',
-          opacity: 0.55,
-          userSelect: 'text',
-        }}
-      >
-        v0.7.2 · {BUILD_HASH}{BUILD_DATE ? ` · ${BUILD_DATE}` : ''}
-      </div>
+      {/* Build watermark — quiet, so Álvaro can tell which build is on screen.
+          On desktop this lives in the sidebar (above Settings) instead, so it
+          doesn't overlap the nav — see MinimalApp's mn-sidebar-foot. */}
+      {!isDesktop && (
+        <div
+          className="mn-caption"
+          style={{
+            marginTop: 'var(--mn-section-gap)',
+            padding: '0 20px 8px',
+            textAlign: 'center',
+            fontSize: 11,
+            color: 'var(--mn-text-3)',
+            opacity: 0.55,
+            userSelect: 'text',
+          }}
+        >
+          v0.7.2 · {BUILD_HASH}{BUILD_DATE ? ` · ${BUILD_DATE}` : ''}
+        </div>
+      )}
 
       {pickerOpen && (
         <DrillPicker

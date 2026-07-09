@@ -1,3 +1,4 @@
+/* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useRef, useState } from 'react';
 import './tokens.css';
 import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels } from './data.js';
@@ -84,6 +85,11 @@ function computeNeedsOnboarding() {
   const hasLevels = !!(save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0);
   return !onboarded && !hasProgress && !hasLevels;
 }
+
+// Build watermark — git short-hash + build date, both stamped at build time
+// (see vite.config.js `define`). Falls back to 'dev' on `vite dev`.
+const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
+const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 
 const TABS = [
   { key: 'home',     label: 'Today',     icon: '◐', glyph: '日' },
@@ -1064,6 +1070,20 @@ export default function MinimalApp() {
               </button>
             ))}
             <div className="mn-sidebar-foot">
+              {/* Build watermark — quiet, so Álvaro can tell which build is on
+                  screen. Lives above Settings so it doesn't overlap the nav. */}
+              <div
+                className="mn-caption"
+                style={{
+                  padding: '0 12px 6px',
+                  fontSize: 11,
+                  color: 'var(--mn-text-3)',
+                  opacity: 0.55,
+                  userSelect: 'text',
+                }}
+              >
+                v0.7.2 · {BUILD_HASH}{BUILD_DATE ? ` · ${BUILD_DATE}` : ''}
+              </div>
               <button
                 className="mn-sidebar-item"
                 onClick={openSettings}
