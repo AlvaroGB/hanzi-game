@@ -3070,6 +3070,37 @@ const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-w
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
 const TILE_MODES = new Set(['component-build', 'dictation']);
 
+// Audio-spoiler gate. On some cards the R (word) / E (example) / S (slow) audio
+// would hand the learner the very answer they're meant to produce/recall — the
+// spoken Chinese IS the hidden answer, or the example sentence contains it. On
+// those, the audio keys AND their hint-bar chips must be suppressed until the
+// answer is visible. Two shapes:
+//   • reveal-gated — reveal+rate cards that hide the Chinese until `revealed`.
+//     Pre-reveal the audio is a spoiler; post-reveal it's a legitimate replay
+//     aid, so it comes back. (`production` shows only English; `recall-produce`
+//     is "Say <English> in Chinese"; `cloze` blanks the target and E/S play the
+//     sentence that contains it, R the isolated answer word.)
+//   • always-gated — self-grading MC cards whose fallback audio (they register
+//     none, so R/S fall back to speak(word.hanzi)) speaks the correct option and
+//     which have NO post-reveal replay phase (they advance on tap). Gate the
+//     whole card. (`collocation`: word.hanzi is the correct fill.)
+// NOT gated: cards that already show the Chinese/pinyin (char-pick, char-disc,
+// antonym, in-context…) or where hearing IS the task (listening/phonetics/…) —
+// there the audio only voices what's already on screen, or is the exercise.
+const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze']);
+const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation']);
+
+// Single source of truth for BOTH the desktop key handler and the desktop hint
+// bar, so the two can never drift: would firing R/E/S right now reveal the
+// currently-hidden answer? Intro/teach cards show the full word, so audio is
+// never a spoiler there.
+export function audioRevealsAnswer(mode, revealed, isIntro) {
+  if (isIntro) return false;
+  if (AUDIO_ALWAYS_GATED_MODES.has(mode)) return true;
+  if (AUDIO_REVEAL_GATED_MODES.has(mode)) return !revealed;
+  return false;
+}
+
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
 function modeToSkill(mode) {
@@ -3273,27 +3304,34 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       const card = pool[idx];
       const mode = card?.mode;
       const audio = replayRef.current;
+      // Same intro test the reveal/rate path uses below — a teach card shows the
+      // full word, so audio is never a spoiler there.
+      const isIntroCard = !introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id);
       // The three audio keys are deconflated: R plays the WORD, E plays the
       // card's EXAMPLE sentence (no-op when the card has none), S plays the
       // SLOW version of the card's primary subject (the sentence for
       // sentence/reading cards, the word otherwise). Cards register these via
       // useCardAudio; the runner falls back to the headword when nothing is set.
-      if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        if (audio?.word) audio.word();
-        else speak(card.word.hanzi, { wait: true });
-        return;
-      }
-      if (e.key === 'e' || e.key === 'E') {
-        e.preventDefault();
-        audio?.sentence?.(); // no example on this card → nothing plays
-        return;
-      }
-      if (e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        if (audio?.slow) audio.slow();
-        else speak(card.word.hanzi, { rate: 0.6, wait: true });
-        return;
+      // Suppressed entirely while the audio would reveal the currently-hidden
+      // answer (see audioRevealsAnswer) — the hint bar hides the chips in lock-step.
+      if (!audioRevealsAnswer(mode, revealed, isIntroCard)) {
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          if (audio?.word) audio.word();
+          else speak(card.word.hanzi, { wait: true });
+          return;
+        }
+        if (e.key === 'e' || e.key === 'E') {
+          e.preventDefault();
+          audio?.sentence?.(); // no example on this card → nothing plays
+          return;
+        }
+        if (e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          if (audio?.slow) audio.slow();
+          else speak(card.word.hanzi, { rate: 0.6, wait: true });
+          return;
+        }
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
       // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
@@ -3555,9 +3593,16 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
             ) : (
               <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span></>
             )}
-            <span><Kbd>R</Kbd> word</span>
-            {hasExample && <span><Kbd>E</Kbd> sentence</span>}
-            <span><Kbd>S</Kbd> slow</span>
+            {/* Audio chips hidden whenever hearing R/E/S would reveal the hidden
+                answer — kept in lock-step with the key handler via the shared
+                audioRevealsAnswer gate. */}
+            {!audioRevealsAnswer(mode, revealed, isIntro) && (
+              <>
+                <span><Kbd>R</Kbd> word</span>
+                {hasExample && <span><Kbd>E</Kbd> sentence</span>}
+                <span><Kbd>S</Kbd> slow</span>
+              </>
+            )}
             <span><Kbd>Esc</Kbd> exit</span>
           </div>
         )}
