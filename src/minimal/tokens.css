@@ -8,23 +8,39 @@
     "Inter", "Helvetica Neue", Arial, sans-serif;
   --mn-font-hanzi: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
     "Microsoft YaHei", system-ui, sans-serif;
+  /* Display CJK — a brush/kai (楷) presence for LARGE hanzi only: the giant
+     Study focal character, decorative rank/wordmark glyphs. A calligraphic
+     serif reads unmistakably Chinese where a sans reads generic. System-stack
+     only (no webfont download): kai first, then a Song/Ming serif, then serif.
+     Never used below 16px — kai's fine strokes need size to stay legible, so
+     inline/body hanzi keep the crisp --mn-font-hanzi sans (readability rule). */
+  --mn-font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Kaiti TC", "BiauKai",
+    "Noto Serif SC", "Songti SC", "Songti TC", "Source Han Serif SC", serif;
   --mn-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Light palette (iOS Settings inspired) */
-  --mn-bg: #f2f2f7;            /* systemGray6 */
-  --mn-surface: #ffffff;
-  --mn-surface-2: #fbfbfd;
-  --mn-divider: rgba(60, 60, 67, 0.12);
-  --mn-text: #1c1c1e;
-  --mn-text-2: rgba(60, 60, 67, 0.72);
-  /* 0.60 (was 0.50) — lifts tertiary metadata to ~3:1 on white for
-     readability while staying clearly lighter than --mn-text-2. */
-  --mn-text-3: rgba(60, 60, 67, 0.60);
-  --mn-tint: #0a84ff;          /* systemBlue */
-  --mn-success: #34c759;
-  --mn-warn: #ff9500;
-  --mn-danger: #ff3b30;
-  --mn-gold: #c79a3b;          /* imperial gold — apex daily rank (状元) */
+  /* Light palette — warm rice paper (宣纸), not clinical iOS gray. Neutrals
+     carry a faint warm ochre cast so surfaces read like aged paper under an
+     ink brush; text is a warm near-black ink rather than a cool charcoal. The
+     interactive tint stays a considered blue (青) for system actions/links —
+     it's semantically "action", and pairing 青 blue + 印 cinnabar + gold on
+     paper is a classic scroll-painting triad, not a repaint. */
+  --mn-bg: #f1ece1;            /* rice paper */
+  --mn-surface: #fcf9f2;       /* paper white, a touch warmer/lighter than bg */
+  --mn-surface-2: #f5efe2;
+  --mn-divider: rgba(74, 62, 44, 0.14);
+  --mn-text: #2b2620;          /* warm ink */
+  --mn-text-2: rgba(58, 50, 38, 0.74);
+  /* Tertiary metadata — warm, still ≥3:1 on paper, clearly lighter than text-2. */
+  --mn-text-3: rgba(58, 50, 38, 0.58);
+  --mn-tint: #0a6fd0;          /* 青 — a deeper ink-blue that sits on warm paper */
+  --mn-success: #3a9d54;
+  --mn-warn: #d9821f;
+  --mn-danger: #d0402f;
+  --mn-gold: #b8862e;          /* imperial gold — apex daily rank (状元) */
+  /* 印泥 — cinnabar seal-paste red. The brand's signature accent: used sparingly
+     for the seal/wordmark and small decorative marks, never as a UI-action fill
+     (that stays --mn-tint). Warm vermilion, legible on paper and ink alike. */
+  --mn-seal: #c0392b;
 
   /* Skill accents — kept from the original 6-skill system, restrained */
   --mn-skill-recall:     #ff9f0a;
@@ -81,34 +97,47 @@
  * silently drops the whole rule — that previously broke automatic dark mode. */
 @media (prefers-color-scheme: dark) {
   .mn-root:not([data-theme="light"]) {
-    --mn-bg: #000000;
-    --mn-surface: #1c1c1e;
-    --mn-surface-2: #2c2c2e;
-    --mn-divider: rgba(84, 84, 88, 0.40);
-    --mn-text: #f5f5f7;
-    --mn-text-2: rgba(235, 235, 245, 0.65);
-    --mn-text-3: rgba(235, 235, 245, 0.40);
+    /* Deep ink (墨) — a warm near-black, not a dead #000, so surfaces read like
+       ink pooled on dark paper. Text is a warm rice-white. */
+    --mn-bg: #14110c;
+    --mn-surface: #201c15;
+    --mn-surface-2: #2a251d;
+    --mn-divider: rgba(150, 132, 100, 0.28);
+    --mn-text: #f3ecde;
+    --mn-text-2: rgba(240, 232, 214, 0.66);
+    --mn-text-3: rgba(240, 232, 214, 0.42);
+    /* Kept a true systemBlue on ink: light enough to read as a link on warm
+       black, dark enough that white CTA labels keep ≥3:1 on the tint fill. */
     --mn-tint: #0a84ff;
-    --mn-gold: #e0b84d;          /* brighter on black */
-    --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
-    --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
-    --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
-    --mn-tooltip-bg: rgba(58, 58, 62, 0.97);
+    --mn-success: #4bb768;
+    --mn-warn: #e8973a;
+    --mn-danger: #e8574a;
+    --mn-gold: #e0b84d;          /* brighter on ink */
+    --mn-seal: #e05a49;          /* cinnabar, brightened so the seal glows on ink */
+    --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
+    --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
+    --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
+    --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
   }
 }
 .mn-root[data-theme="dark"] {
-  --mn-bg: #000000;
-  --mn-surface: #1c1c1e;
-  --mn-surface-2: #2c2c2e;
-  --mn-divider: rgba(84, 84, 88, 0.40);
-  --mn-text: #f5f5f7;
-  --mn-text-2: rgba(235, 235, 245, 0.65);
-  --mn-text-3: rgba(235, 235, 245, 0.40);
+  --mn-bg: #14110c;
+  --mn-surface: #201c15;
+  --mn-surface-2: #2a251d;
+  --mn-divider: rgba(150, 132, 100, 0.28);
+  --mn-text: #f3ecde;
+  --mn-text-2: rgba(240, 232, 214, 0.66);
+  --mn-text-3: rgba(240, 232, 214, 0.42);
   --mn-tint: #0a84ff;
-  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
-  --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
-  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
-  --mn-tooltip-bg: rgba(58, 58, 62, 0.97);
+  --mn-success: #4bb768;
+  --mn-warn: #e8973a;
+  --mn-danger: #e8574a;
+  --mn-gold: #e0b84d;
+  --mn-seal: #e05a49;
+  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
+  --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
+  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
+  --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
 }
 
 /* Base reset within mn-root */
@@ -162,7 +191,19 @@
    * inset:0 box is sized to the LARGE viewport (full height behind the URL
    * bar). 100dvh tracks the visible viewport as the toolbars expand/collapse. */
   height: 100dvh;
-  background: var(--mn-bg);
+  /* Rice-paper atmosphere: a soft sheen where light catches the top of the
+     sheet, plus a whisper-faint diagonal fiber grain. Both are pure CSS at
+     ~2–5% alpha — imperceptible as pattern, but they stop the flat fill from
+     reading as generic UI canvas. Painted on the FIXED app frame (never the
+     scroller), so it costs nothing during scroll. Works in light and dark:
+     the sheen lifts, the fiber uses the ink/paper text colour. */
+  background-color: var(--mn-bg);
+  background-image:
+    radial-gradient(130% 78% at 50% -8%,
+      color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%),
+    repeating-linear-gradient(115deg,
+      color-mix(in oklab, var(--mn-text) 2%, transparent) 0 1px,
+      transparent 1px 6px);
   display: flex;
   flex-direction: column;
   overflow: hidden;            /* the column never scrolls; only .mn-scroll does */
@@ -199,6 +240,11 @@
 .mn-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
 .mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }
 .mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; }
+/* Opt-in kai/brush face for LARGE display hanzi (≥16px only — the giant Study
+   character, rank glyphs, decorative wordmarks). Gives Chinese a calligraphic,
+   unmistakably far-eastern voice where a sans reads generic. Never put this on
+   inline/body hanzi — small kai loses legibility (see the readability rule). */
+.mn-hanzi-kai { font-family: var(--mn-font-kai); font-weight: 400; }
 
 /* Card */
 .mn-card {
@@ -563,9 +609,12 @@
 /* Hanzi tile in study card.  Size shrinks via .mn-hanzi-hero-N
  * for longer words so they fit on a single line within a 480px card.  */
 .mn-hanzi-hero {
-  font-family: var(--mn-font-hanzi);
+  /* Kai/brush face — the single most prominent hanzi in the app. Weight 400
+     (kai carries its own brush weight; the old 300 was for the thin sans).
+     Falls back gracefully to the sans stack, then serif, if no kai is present. */
+  font-family: var(--mn-font-kai);
   font-size: 144px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   color: var(--mn-text);
   letter-spacing: 0;
@@ -1061,10 +1110,44 @@
 .mn-app.is-desktop .mn-sidebar { display: flex; }
 
 .mn-sidebar-brand {
+  position: relative;
   display: flex; align-items: center; gap: 10px;
   padding: 0 10px 18px;
 }
+/* A brush-stroke rule under the wordmark — a tapered ink line with a faint
+   cinnabar breath at its ends, so the sidebar header reads as a hand-inked
+   masthead rather than a bordered box. Reuses the .mn-ink-rule grammar. */
+.mn-sidebar-brand::after {
+  content: '';
+  position: absolute;
+  left: 10px; right: 10px; bottom: 6px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--mn-seal) 34%, transparent) 14%,
+    color-mix(in oklab, var(--mn-text) 26%, transparent) 50%,
+    color-mix(in oklab, var(--mn-seal) 34%, transparent) 86%,
+    transparent 100%);
+}
 .mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* ── Brush-stroke divider (祥云-calm ink rule) ────────────────────────────────
+   A reusable tapered horizontal ink line for separating sections where a flat
+   hairline reads too clinical. Thicker toward the middle, dissolving at both
+   ends like a single brush pass. Colour rides the ink text tone so it themes
+   itself; drop a `--mn-rule-accent` to tint the ends (defaults to the ink). */
+.mn-ink-rule {
+  height: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--mn-rule-accent, var(--mn-text)) 22%, transparent) 16%,
+    color-mix(in oklab, var(--mn-text) 30%, transparent) 50%,
+    color-mix(in oklab, var(--mn-rule-accent, var(--mn-text)) 22%, transparent) 84%,
+    transparent 100%);
+}
 
 /* ── Brand mark: an inked 字 wordmark ───────────────────────────────────
  * Reusable across the sidebar (small) and the Onboarding hero (large). The
@@ -1080,21 +1163,24 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  color: var(--mn-tint);
+  /* Cinnabar seal (印泥), not system blue — the wordmark is the one place the
+     brand's seal-red signature lives at full strength. */
+  color: var(--mn-seal);
 }
-/* The ink-splash disc behind the glyph — a slightly irregular tinted wash,
- * not a clean rounded rect, so the mark reads as inked rather than iconic. */
+/* The seal-paste disc behind the glyph — a slightly irregular cinnabar wash,
+ * not a clean rounded rect, so the mark reads as a stamped ink seal, not an
+ * icon. A touch more saturated than the old tint wash so it carries as red. */
 .mn-brand-mark::before {
   content: '';
   position: absolute;
   inset: 0;
   background:
     radial-gradient(78% 82% at 38% 32%,
-      color-mix(in oklab, var(--mn-tint) 20%, transparent) 0%,
-      color-mix(in oklab, var(--mn-tint) 13%, transparent) 55%,
+      color-mix(in oklab, var(--mn-seal) 24%, transparent) 0%,
+      color-mix(in oklab, var(--mn-seal) 15%, transparent) 55%,
       transparent 100%),
     radial-gradient(46% 40% at 82% 76%,
-      color-mix(in oklab, var(--mn-tint) 14%, transparent) 0%,
+      color-mix(in oklab, var(--mn-seal) 16%, transparent) 0%,
       transparent 70%);
   border-radius: 42% 58% 54% 46% / 52% 44% 56% 48%;
   transform: rotate(-4deg);
@@ -1107,7 +1193,7 @@
   overflow: visible;
 }
 .mn-brand-mark svg text {
-  font-family: var(--mn-font-hanzi);
+  font-family: var(--mn-font-kai);
   fill: currentColor;
   /* Thin same-colour stroke painted UNDER the fill thickens the strokes just
    * enough to read as brushed, while the fill keeps the glyph crisp. */

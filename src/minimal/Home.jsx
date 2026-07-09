@@ -390,7 +390,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
                   display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap',
                   color: heroColor,
                 }}>
-                  <span>{tier.current ? tier.current.hanzi : ENTRY_TIER.hanzi}</span>
+                  <span className="mn-hanzi-kai">{tier.current ? tier.current.hanzi : ENTRY_TIER.hanzi}</span>
                   <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
                     {tier.current ? tier.current.en : 'Study one word to begin'}
                   </span>
@@ -649,7 +649,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           );
         })() : (
           <div className={isDesktop ? 'mn-card-lg mn-home-notif-empty' : 'mn-card-lg'} style={{ padding: 'var(--mn-card-pad)', textAlign: 'center' }}>
-            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
+            <div className="mn-hanzi-kai" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
             <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
           </div>
         )}
