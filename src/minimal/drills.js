@@ -39,6 +39,8 @@
 //      frequent rewards are also the most worth having. `unlockAt` already covers
 //      the 'soon' drills, so each slots straight into the ladder when ported — and
 //      a long-time learner past its milestone unlocks (and is notified) on ship.
+import { numberTimeReady } from '../utils/numberDictation.js';
+
 export const DRILLS = [
   // ——— Live: ported to the minimal Study runner ———
   { id: 'recall', label: 'Recall meaning', blurb: 'See the character, recall what it means',
@@ -75,8 +77,13 @@ export const DRILLS = [
     skills: ['recall', 'writing'], launch: 'study', mode: 'char-meaning', status: 'live', unlockAt: 10, glyph: '字' },
   { id: 'listen-sentence', label: 'Sentence listening', blurb: 'Hear a full sentence, then check you understood',
     skills: ['listening'], launch: 'study', mode: 'listen-sentence', status: 'live', unlockAt: 15, glyph: '句' },
+  // Beyond crossing its unlockAt count, this drill needs the learner to have
+  // actually STUDIED the number words it dictates — otherwise generation has no
+  // digits to speak. `requiresReady` (a studied-word-Set predicate) + `readyHint`
+  // let the picker/notifications treat it as still-locked until the data exists.
   { id: 'number-time', label: 'Numbers & time', blurb: 'Hear a number, time or price — type it in',
-    skills: ['listening'], launch: 'study', mode: 'number-time', status: 'live', unlockAt: 20, glyph: '数' },
+    skills: ['listening'], launch: 'study', mode: 'number-time', status: 'live', unlockAt: 20, glyph: '数',
+    requiresReady: numberTimeReady, readyHint: 'Learn your number words first' },
   { id: 'listen-choice', label: 'Which word', blurb: 'Hear it, pick the word you heard from sound-alikes',
     skills: ['listening'], launch: 'study', mode: 'listen-choice', status: 'live', unlockAt: 35, glyph: '聆' },
   { id: 'dictation', label: 'Dictation', blurb: 'Hear it, then spell the word from tiles',
@@ -134,6 +141,27 @@ export function drillState(drill, itemsStudied = 0) {
 
 export function isDrillUnlocked(drill, itemsStudied = 0) {
   return drillState(drill, itemsStudied) === 'unlocked';
+}
+
+// Data-readiness gate, layered ON TOP of the items-studied count. Most drills
+// have none (always ready once unlocked). A drill with a `requiresReady`
+// predicate — e.g. Numbers & time, which can't dictate a number the learner
+// hasn't studied the digits for — is only ready when that predicate passes for
+// the learner's studied-word Set (`buildStudiedIdSet`). `readyHint` on the entry
+// is the picker's "why it's still locked" caption. One source of truth: both the
+// picker and the unlock-notification scan consult this.
+export function drillReady(drill, studiedSet) {
+  if (!drill.requiresReady) return true;
+  return !!studiedSet && drill.requiresReady(studiedSet);
+}
+
+// Picker-facing availability: like drillState, but a count-unlocked drill whose
+// data isn't ready yet (see drillReady) reads as 'locked' rather than launchable,
+// so the picker never shows it as tappable/"New" before its prereqs are studied.
+export function drillPickerState(drill, itemsStudied = 0, studiedSet = null) {
+  const state = drillState(drill, itemsStudied);
+  if (state === 'unlocked' && !drillReady(drill, studiedSet)) return 'locked';
+  return state;
 }
 
 export function getDrill(id) {

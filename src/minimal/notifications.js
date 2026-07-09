@@ -16,7 +16,7 @@
 // New notification kinds layer in by writing a small entry-builder and calling
 // pushLog — the log shape and the read/unread machinery stay untouched.
 
-import { DRILLS, unlockedLiveDrills } from './drills.js';
+import { DRILLS, unlockedLiveDrills, drillReady } from './drills.js';
 import { getTaleReadAt, getReadTaleIds, storiesByIds } from '../utils/tales.js';
 
 const ANNOUNCED_KEY = 'hanzi_drills_announced';       // string[] of drill ids ever announced
@@ -148,9 +148,16 @@ function drillEntry(d) {
 // brand-new profile, `seedOnly` records the baseline silently so a learner who
 // already studied a lot before this shipped isn't flooded with entries for
 // drills they long since earned.
-export function collectNewlyUnlockedDrills(itemsStudied, { seedOnly = false } = {}) {
+// `studiedSet` (optional) is the learner's studied-word Set: when given, a drill
+// whose data isn't ready yet (e.g. Numbers & time before its digit words are
+// studied — see drills.js `drillReady`) is held back from BOTH the log and the
+// announced set, so it announces for real once its prereqs are met rather than
+// firing a dead "New drill" the moment the count milestone is crossed. Omitting
+// it (legacy callers/tests) leaves the count-only behaviour unchanged.
+export function collectNewlyUnlockedDrills(itemsStudied, { seedOnly = false, studiedSet = null } = {}) {
   const announced = new Set(readArr(ANNOUNCED_KEY));
-  const fresh = unlockedLiveDrills(itemsStudied).filter(d => !announced.has(d.id));
+  const ready = (d) => !studiedSet || drillReady(d, studiedSet);
+  const fresh = unlockedLiveDrills(itemsStudied).filter(d => !announced.has(d.id) && ready(d));
   if (fresh.length === 0) return [];
   for (const d of fresh) announced.add(d.id);
   writeArr(ANNOUNCED_KEY, [...announced]);
@@ -162,17 +169,18 @@ export function collectNewlyUnlockedDrills(itemsStudied, { seedOnly = false } = 
 
 // Initialise the announced baseline without logging (call once on load, before
 // the first real collect).
-export function seedDrillBaseline(itemsStudied) {
-  if (readArr(ANNOUNCED_KEY).length === 0) collectNewlyUnlockedDrills(itemsStudied, { seedOnly: true });
+export function seedDrillBaseline(itemsStudied, studiedSet = null) {
+  if (readArr(ANNOUNCED_KEY).length === 0) collectNewlyUnlockedDrills(itemsStudied, { seedOnly: true, studiedSet });
 }
 
 // Keep the Today notifications box from ever being empty: on a fresh profile
 // (no log yet), backfill the drills the learner already has as READ entries —
 // a quiet record of "what you've unlocked", never flagged New. Real unlocks
 // earned later arrive on top, unread. Call once on mount, after seedDrillBaseline.
-export function seedNotificationLogIfEmpty(itemsStudied) {
+export function seedNotificationLogIfEmpty(itemsStudied, studiedSet = null) {
   if (readArr(LOG_KEY).length > 0) return;
-  const drills = unlockedLiveDrills(itemsStudied);
+  const drills = unlockedLiveDrills(itemsStudied)
+    .filter(d => !studiedSet || drillReady(d, studiedSet));
   if (drills.length === 0) return;
   // Stamp slightly-increasing timestamps so unlock order is preserved when the
   // log is reversed for newest-first display.

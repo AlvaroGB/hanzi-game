@@ -4043,14 +4043,21 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   }, [isDesktop, idx, revealed, pool, onExit, introducedAtStart]);
 
   if (!pool.length) {
+    // A focused drill with an empty pool means its data isn't ready for this
+    // learner yet — not "no words at all". Numbers & time is the concrete case:
+    // it needs the number words studied before it can dictate one, so say so
+    // rather than falling through to the generic "pick an HSK level" copy.
+    const isNumberTime = focusDrill === 'number-time';
     return (
       <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>{(weakOnly || refreshOnly) ? '✓' : '字'}</div>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>{isNumberTime ? '数' : (weakOnly || refreshOnly) ? '✓' : '字'}</div>
         <div className="mn-title-2" style={{ marginBottom: 8 }}>
-          {refreshOnly ? 'Nothing to refresh' : weakOnly ? 'No words need work' : 'No words to study yet'}
+          {isNumberTime ? 'Not ready yet' : refreshOnly ? 'Nothing to refresh' : weakOnly ? 'No words need work' : 'No words to study yet'}
         </div>
         <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
-          {refreshOnly
+          {isNumberTime
+            ? 'Study the number words (一, 二, 三…) first — this drill builds on them.'
+            : refreshOnly
             ? 'Nothing has slipped right now — keep it up.'
             : weakOnly
             ? 'Nothing is struggling right now — keep it up.'

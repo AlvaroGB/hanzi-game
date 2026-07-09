@@ -9,6 +9,7 @@ import {
   collectRustyReads, RUSTY_AFTER_DAYS,
 } from './notifications.js';
 import { unlockedLiveDrills } from './drills.js';
+import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 
 // In-memory localStorage so the announce/log persistence is exercised (vitest
 // runs in node, which has no localStorage of its own).
@@ -53,6 +54,19 @@ describe('drill-unlock notifications', () => {
     expect(opp.kind).toBe('drill-unlock');
     expect(opp.nav).toEqual({ type: 'drill', id: 'opposites' });
     expect(opp.read).toBe(false);
+  });
+
+  it('holds back a data-gated drill (number-time) until its words are studied', () => {
+    // Past number-time's milestone (20) but the digit words are NOT studied:
+    // with a studiedSet supplied, it must NOT announce yet…
+    const noDigits = new Set(['foo', 'bar']);
+    const crossed = collectNewlyUnlockedDrills(80, { studiedSet: noDigits }).map(d => d.id);
+    expect(crossed).not.toContain('number-time');
+    // …and because it was held back (not just unlogged), a later pass once the
+    // digits ARE studied announces it for real.
+    const withDigits = new Set([...noDigits, ...NUMBER_TIME_DIGITS]);
+    const later = collectNewlyUnlockedDrills(80, { studiedSet: withDigits }).map(d => d.id);
+    expect(later).toContain('number-time');
   });
 
   it('never double-logs the same drill even as more are earned', () => {

@@ -50,6 +50,7 @@ import {
   seedNotificationLogIfEmpty,
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
+import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
 import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
@@ -542,7 +543,9 @@ export default function MinimalApp() {
     }
     // Same idempotent pass for drills earned on the items-studied ladder and for
     // study-streak milestones — both log themselves into the notification feed.
-    collectNewlyUnlockedDrills(snap.itemsStudied);
+    // The studied-word Set holds back data-gated drills (e.g. Numbers & time
+    // before its digit words are studied) so they announce only once truly ready.
+    collectNewlyUnlockedDrills(snap.itemsStudied, { studiedSet: buildStudiedIdSet(snap.srsMap) });
     // Major developments also get an in-person ping from Yun (queued for the next
     // Tea House visit), not just a Today card: streak milestones and HSK mastery.
     const streakHit = collectStreakMilestone(snap.streak?.count || 0);
@@ -590,12 +593,13 @@ export default function MinimalApp() {
     const snap = loadSnapshot();
     seedUnlockedBaseline(snap.srsMap);
     seedTaleReadBaseline();   // stamp already-read tales so they age into re-read nudges, not all at once
-    seedDrillBaseline(snap.itemsStudied);
+    const studiedSet = buildStudiedIdSet(snap.srsMap);
+    seedDrillBaseline(snap.itemsStudied, studiedSet);
     seedStreakBaseline(snap.streak?.count || 0);
     seedHskBaseline(snap.hskBeaten);
     // Backfill already-earned drills as read entries so the Today notifications
     // box is never empty, then surface them.
-    seedNotificationLogIfEmpty(snap.itemsStudied);
+    seedNotificationLogIfEmpty(snap.itemsStudied, studiedSet);
     // Surface a re-read nudge on open too — a learner returning after a long
     // break is exactly who should see "this tale has gone rusty".
     collectRustyReads();

@@ -41,6 +41,19 @@ export const NUMBER_TIME_CATEGORY = (() => {
   return map;
 })();
 
+// Minimum viable prerequisites for the drill to produce ANY dictation item: the
+// ten core digits 一–十. Every anchor (even a plain-number one) needs these studied
+// before a numeral can be read — the richer categories (time/date/price/weekday)
+// layer more words on top, owned by Study's NUMBER_TIME_ANCHORS, but a learner who
+// has the digits can always be served the plain-number fallback. This is the ONE
+// source of truth for "is the Numbers & time drill ready?": the picker's data-gate
+// (drills.js `drillReady`) and pickPool's per-word render gate both derive from
+// this same digit list, so the picker can never claim ready when generation can't.
+export function numberTimeReady(studiedSet) {
+  if (!studiedSet) return false;
+  return NUMBER_TIME_DIGITS.every((d) => studiedSet.has(d));
+}
+
 // The additional words (beyond digits) each rich category needs before it can be
 // generated. Mirrored in Study.jsx's prereq gate; kept here so generation can
 // defensively fall back to a plain number when they aren't studied.

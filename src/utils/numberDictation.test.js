@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   numberToHanzi,
   generateNumberTimeItem,
+  numberTimeReady,
   NUMBER_TIME_DIGITS,
 } from './numberDictation.js';
 
@@ -143,6 +144,18 @@ describe('generateNumberTimeItem', () => {
       expect(item.expected).toMatch(/^[1-7]$/);
       assertMaskInvariant(item);
     }
+  });
+
+  it('numberTimeReady is false until every core digit 一–十 is studied', () => {
+    expect(numberTimeReady(null)).toBe(false);
+    expect(numberTimeReady(new Set())).toBe(false);
+    // One digit short is still not ready — the generator needs the full set.
+    expect(numberTimeReady(new Set(NUMBER_TIME_DIGITS.slice(1)))).toBe(false);
+  });
+
+  it('numberTimeReady is true once all ten digits are studied (extras are harmless)', () => {
+    expect(numberTimeReady(new Set(NUMBER_TIME_DIGITS))).toBe(true);
+    expect(numberTimeReady(new Set([...NUMBER_TIME_DIGITS, '点_oclock', '月']))).toBe(true);
   });
 
   it('falls back to a plain number when the rich category is not fully studied', () => {

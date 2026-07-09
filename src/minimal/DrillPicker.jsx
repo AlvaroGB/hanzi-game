@@ -6,8 +6,9 @@ import {
 } from './data.js';
 import {
   drillsForSkill, liveDrillCountForSkill, unlockedDrillCountForSkill,
-  liveModesForSkill, drillState, drillUnlockAt, getDrill,
+  liveModesForSkill, drillPickerState, drillReady, drillUnlockAt, getDrill,
 } from './drills.js';
+import { buildStudiedIdSet } from '../utils/srs.js';
 import { isDrillNew } from './notifications.js';
 import HelpTip from './HelpTip.jsx';
 
@@ -40,6 +41,10 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
   const { srsMap } = snapshot;
   const itemsStudied = snapshot.itemsStudied || 0;
   const sessionLen = getSessionLength();
+  // The learner's studied-word Set — drives a drill's data-readiness gate (e.g.
+  // Numbers & time stays locked until its digit words are studied). Same set
+  // pickPool builds, so the picker's lock and the session's render gate agree.
+  const studiedSet = useMemo(() => buildStudiedIdSet(srsMap), [srsMap]);
 
   // When opened from a notification, the skill group owning the highlighted
   // drill is the one to reveal — so the just-unlocked drill is on screen, not
@@ -170,6 +175,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
               onToggle={() => toggle(s.key)}
               onPick={onPick}
               itemsStudied={itemsStudied}
+              studiedSet={studiedSet}
               highlightDrill={highlightDrill}
             />
           ))}
@@ -192,7 +198,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 // has more than one UNLOCKED drill, a "Mixed" launcher leads the list (it blends
 // those drills). Each drill renders in one of three states: launchable, a
 // "Locked" reward with the milestone still to reach, or "Soon" (not yet ported).
-function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, highlightDrill = null }) {
+function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null, highlightDrill = null }) {
   const drills = drillsForSkill(skill.key);
   const mixable = liveModesForSkill(skill.key, itemsStudied).length > 1;
 
@@ -224,13 +230,18 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, h
           )}
           {drills.map(d => {
             const others = d.skills.filter(k => k !== skill.key).map(k => SKILL_LABEL[k]).filter(Boolean);
-            const state = drillState(d, itemsStudied);
-            // For a locked drill, show how far off the unlock milestone is so the
-            // reward feels within reach rather than arbitrary.
+            const state = drillPickerState(d, itemsStudied, studiedSet);
+            // A drill can be locked two ways: it hasn't crossed its items-studied
+            // milestone (show how far off it is, with a progress count), or it's
+            // crossed the count but its required data isn't studied yet (show its
+            // readyHint, no count — a count would imply the milestone is the block).
             const need = drillUnlockAt(d);
-            const lockHint = state === 'locked'
-              ? `Unlocks at ${need} words studied`
-              : null;
+            const prereqBlocked = state === 'locked' && itemsStudied >= need && !drillReady(d, studiedSet);
+            const lockHint = state !== 'locked'
+              ? null
+              : prereqBlocked
+                ? (d.readyHint || 'Not ready yet')
+                : `Unlocks at ${need} words studied`;
             return (
               <DrillRow
                 key={d.id}
@@ -239,7 +250,7 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, h
                 sub={state === 'locked' ? lockHint : d.blurb}
                 also={state === 'unlocked' && others.length ? `Also builds ${others.join(', ')}` : null}
                 state={state}
-                lockCount={state === 'locked' ? `${Math.min(itemsStudied, need)}/${need}` : null}
+                lockCount={state === 'locked' && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
                 highlight={d.id === highlightDrill}
                 isNew={state === 'unlocked' && isDrillNew(d.id)}
                 onClick={state === 'unlocked' ? () => onPick(d.launch === 'bloom' ? 'bloom' : 'drill', d.id) : undefined}
@@ -309,11 +320,15 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
           padding: '2px 7px', borderRadius: 999,
         }}>Soon</span>
       ) : state === 'locked' ? (
-        <span className="mn-mono" style={{
-          fontSize: 12, fontWeight: 600, color,
-          background: `color-mix(in oklab, ${color} 12%, transparent)`,
-          padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap',
-        }}>{lockCount}</span>
+        // A count-milestone lock shows its progress pill; a data-readiness lock
+        // (lockCount null) has no number to show — the 🔒 glyph + hint carry it.
+        lockCount ? (
+          <span className="mn-mono" style={{
+            fontSize: 12, fontWeight: 600, color,
+            background: `color-mix(in oklab, ${color} 12%, transparent)`,
+            padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap',
+          }}>{lockCount}</span>
+        ) : null
       ) : <Chevron />}
     </button>
   );

@@ -3,7 +3,9 @@ import {
   DRILLS, LAST_UNLOCK, getDrill, drillState, isDrillUnlocked,
   drillsForSkill, liveModesForSkill, unlockedDrillCountForSkill,
   liveDrillCountForSkill, drillUnlockAt, unlockedLiveDrills, nextLockedDrill,
+  drillReady, drillPickerState,
 } from './drills.js';
+import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 
 const SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
@@ -71,6 +73,48 @@ describe('drillState', () => {
     const mid = drillUnlockAt(opposites);
     expect(isDrillUnlocked(opposites, mid)).toBe(true);
     expect(isDrillUnlocked(synonym, mid)).toBe(false);
+  });
+});
+
+describe('data-readiness gate (drillReady / drillPickerState)', () => {
+  const nt = getDrill('number-time');
+  const need = drillUnlockAt(nt);              // its items-studied milestone (20)
+  const allDigits = new Set(NUMBER_TIME_DIGITS);
+
+  it('the number-time drill carries a readiness predicate and a hint', () => {
+    expect(typeof nt.requiresReady).toBe('function');
+    expect(typeof nt.readyHint).toBe('string');
+    expect(nt.readyHint.length).toBeGreaterThan(0);
+  });
+
+  it('drillReady needs the number words: false without the digits, true with them', () => {
+    expect(drillReady(nt, new Set())).toBe(false);
+    expect(drillReady(nt, null)).toBe(false);         // no set → not ready
+    expect(drillReady(nt, allDigits)).toBe(true);
+  });
+
+  it('a drill with no readiness gate is always ready (studiedSet ignored)', () => {
+    expect(drillReady(getDrill('recall'), null)).toBe(true);
+    expect(drillReady(getDrill('recall'), new Set())).toBe(true);
+  });
+
+  it('count-unlocked but prereq-blocked reads as LOCKED, not launchable', () => {
+    // Past the milestone, but the digit words aren't studied → still locked.
+    expect(drillState(nt, need)).toBe('unlocked');            // count alone would open it
+    expect(drillPickerState(nt, need, new Set())).toBe('locked');
+  });
+
+  it('unlocks once BOTH the count and the number words are met', () => {
+    expect(drillPickerState(nt, need, allDigits)).toBe('unlocked');
+  });
+
+  it('stays locked below the count milestone even with the digits studied', () => {
+    expect(drillPickerState(nt, need - 1, allDigits)).toBe('locked');
+  });
+
+  it('leaves ungated drills exactly as drillState would', () => {
+    expect(drillPickerState(getDrill('recall'), 0, new Set())).toBe('unlocked');
+    expect(drillPickerState(getDrill('opposites'), 0, new Set())).toBe('locked');
   });
 });
 
