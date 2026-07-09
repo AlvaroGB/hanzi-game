@@ -4,7 +4,7 @@
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 import { normalizeHskGoalHistory, upsertHskGoalHistory } from './hskGoalProgress.js';
-import { isMultiEntry } from './srs.js';
+import { isMultiEntry, healSrsIntervals } from './srs.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 11;
@@ -471,6 +471,12 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       Object.keys(reconciledSrs).length !== Object.keys(data.srsMap).length;
     if (reconcileChanged) {
       data.srsMap = reconciledSrs;
+      shouldPersistNormalized = true;
+    }
+    // Heal any corrupt/exploded per-skill intervals so a runaway nextReview can
+    // never render as a garbage countdown (e.g. "In 2032836337029475 d"). Runs on
+    // every load; idempotent and progress-preserving (see healSrsIntervals).
+    if (healSrsIntervals(data.srsMap)) {
       shouldPersistNormalized = true;
     }
     if (!data.stats) data.stats = defaultStats();

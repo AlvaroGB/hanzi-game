@@ -543,15 +543,24 @@ function MasteryDot({ value }) {
   );
 }
 
-function fmtNext(ts) {
-  if (!ts) return null;
+// Humanized "next review" countdown. Renders long spans in sensible units
+// (months, years) instead of a raw day count, and defensively rejects garbage
+// inputs (NaN / non-finite / negative / absurd) so the panel can never again show
+// a many-digit "In … d" string even if an unhealed value slips through.
+export function fmtNext(ts) {
+  if (ts == null || !Number.isFinite(ts) || ts <= 0) return null;
   const now = Date.now();
   const diff = ts - now;
+  if (!Number.isFinite(diff)) return null;
   const min = 60 * 1000, hr = 60 * min, day = 24 * hr;
   if (diff <= 0) return 'Due now';
   if (diff < hr) return `In ${Math.round(diff / min)} min`;
   if (diff < day) return `In ${Math.round(diff / hr)} h`;
-  return `In ${Math.round(diff / day)} d`;
+  const days = Math.round(diff / day);
+  if (days < 45) return `In ${days} d`;
+  if (days < 365) return `In ${Math.round(days / 30)} mo`;
+  // Cap the year figure so a corrupt value can never balloon the display.
+  return `In ${Math.min(Math.round(days / 365), 99)} yr`;
 }
 
 function MasteryBar({ value, color }) {

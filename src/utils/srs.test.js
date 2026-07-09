@@ -3,6 +3,10 @@ import {
   newSrsCard,
   newMultiSrsEntry,
   updateSrsSkill,
+  sm2Update,
+  sm2UpdateTuned,
+  healSrsIntervals,
+  MAX_INTERVAL_DAYS,
   selectStudyCardsMulti,
   selectFocusedSession,
   DISCOVERY_PRIORITY_IDS,
@@ -1278,5 +1282,79 @@ describe('buildStudiedIdSet', () => {
   it('returns an empty set for an empty or missing map', () => {
     expect(buildStudiedIdSet({}).size).toBe(0);
     expect(buildStudiedIdSet(undefined === undefined ? {} : undefined).size).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Interval cap — nextReview can never explode
+// ---------------------------------------------------------------------------
+describe('interval cap (MAX_INTERVAL_DAYS)', () => {
+  it('sm2UpdateTuned holds interval at the ceiling after many easy grades', () => {
+    let card = newSrsCard('reading');
+    const params = SKILL_SRS_PARAMS.reading;
+    for (let i = 0; i < 60; i++) card = sm2UpdateTuned(card, 5, params);
+    expect(card.interval).toBeLessThanOrEqual(MAX_INTERVAL_DAYS);
+    // nextReview stays bounded to ~now + one year (never balloons to a huge value)
+    expect(card.nextReview).toBeLessThanOrEqual(Date.now() + MAX_INTERVAL_DAYS * 86400000 + 1000);
+  });
+
+  it('legacy sm2Update also caps interval after many good grades', () => {
+    let card = newSrsCard();
+    for (let i = 0; i < 60; i++) card = sm2Update(card, 5);
+    expect(card.interval).toBeLessThanOrEqual(MAX_INTERVAL_DAYS);
+    expect(card.nextReview).toBeLessThanOrEqual(Date.now() + MAX_INTERVAL_DAYS * 86400000 + 1000);
+  });
+
+  it('early-rep schedule is unchanged by the clamp (still well below the ceiling)', () => {
+    const params = SKILL_SRS_PARAMS.reading; // initialInterval 2
+    let card = sm2UpdateTuned(newSrsCard('reading'), 5, params);
+    expect(card.interval).toBe(2);            // rep 0 → initialInterval
+    card = sm2UpdateTuned(card, 5, params);
+    expect(card.interval).toBe(6);            // rep 1 → initialInterval * 3
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Load-time healing of corrupt intervals
+// ---------------------------------------------------------------------------
+describe('healSrsIntervals', () => {
+  it('clamps a corrupt stored interval/nextReview down to the ceiling', () => {
+    const now = Date.now();
+    const entry = newMultiSrsEntry();
+    entry.reading.interval = 2032836337029475;
+    entry.reading.nextReview = now + 2032836337029475 * 86400000;
+    entry.reading.repetitions = 9;
+    const changed = healSrsIntervals({ x: entry }, now);
+    expect(changed).toBe(true);
+    expect(entry.reading.interval).toBe(MAX_INTERVAL_DAYS);
+    expect(entry.reading.nextReview).toBeLessThanOrEqual(now + MAX_INTERVAL_DAYS * 86400000);
+  });
+
+  it('repairs NaN / negative interval and nextReview', () => {
+    const now = Date.now();
+    const entry = newMultiSrsEntry();
+    entry.recall.interval = NaN;
+    entry.recall.nextReview = -5;
+    const changed = healSrsIntervals({ x: entry }, now);
+    expect(changed).toBe(true);
+    expect(entry.recall.interval).toBe(0);
+    expect(entry.recall.nextReview).toBe(0);
+  });
+
+  it('leaves well-formed data unchanged and is idempotent', () => {
+    const now = Date.now();
+    const map = { x: studiedEntry(1) }; // interval 4, nextReview in the recent past
+    const before = JSON.stringify(map);
+    const changed = healSrsIntervals(map, now);
+    expect(changed).toBe(false);
+    expect(JSON.stringify(map)).toBe(before);
+    // second pass is a no-op too
+    expect(healSrsIntervals(map, now + 1000)).toBe(false);
+  });
+
+  it('handles empty / missing maps without throwing', () => {
+    expect(healSrsIntervals({})).toBe(false);
+    expect(healSrsIntervals(undefined)).toBe(false);
+    expect(healSrsIntervals(null)).toBe(false);
   });
 });

@@ -28,6 +28,18 @@ export const SKILL_SRS_PARAMS = {
   writing:     { initialInterval: 1, easeFactor: 2.1, easeFloor: 1.1 }, // fast decay
 };
 
+// Hard ceiling on any single review interval (in days). SM-2 grows the interval
+// as `prev * easeFactor`, which compounds exponentially: after a streak of
+// good/easy grades an uncapped interval pushes `nextReview` years — and, once a
+// corrupt/merged value gets multiplied in, quadrillions of days — into the
+// future, which then renders as a garbage countdown in the UI. Hanzi Samurai is
+// scoped to HSK 1–3; a word that has earned a full year between reviews is
+// mastered for our purposes and gains nothing from being scheduled further out.
+// So we clamp here. This is a SCHEDULING ceiling only: it never touches the
+// early-rep schedule (initialInterval, ×3) or the ease math — only the runaway
+// tail once the interval would exceed one year.
+export const MAX_INTERVAL_DAYS = 365;
+
 // --- Flat SM-2 card (still used internally per skill track) ---
 // Pass skill name to seed easeFactor from per-skill params.
 export const newSrsCard = (skill = null) => {
@@ -45,6 +57,7 @@ export const sm2Update = (card, quality) => {
     if (c.repetitions === 0) c.interval = 1;
     else if (c.repetitions === 1) c.interval = 3;
     else c.interval = Math.round(c.interval * c.easeFactor);
+    c.interval = Math.min(c.interval, MAX_INTERVAL_DAYS); // clamp runaway growth
     c.repetitions++;
     c.easeFactor = Math.max(1.3, c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
     c.nextReview = Date.now() + c.interval * 86400000;
@@ -76,6 +89,7 @@ export const sm2UpdateTuned = (card, quality, params = {}) => {
     if (c.repetitions === 0) c.interval = initialInterval;
     else if (c.repetitions === 1) c.interval = initialInterval * 3;
     else c.interval = Math.round(c.interval * c.easeFactor);
+    c.interval = Math.min(c.interval, MAX_INTERVAL_DAYS); // clamp runaway growth
     c.repetitions++;
     c.easeFactor = Math.max(easeFloor,
       c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
@@ -90,6 +104,54 @@ export const isMultiEntry = (entry) =>
 
 // All skill names in the multi-entry
 export const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+
+// ── Corrupt-interval healing (load-time) ─────────────────────────────────────
+// Saves written before MAX_INTERVAL_DAYS existed — or corrupted by a bad merge —
+// can hold per-skill cards whose `interval` compounded past the ceiling (or went
+// NaN/negative), ballooning `nextReview` to absurd values that render as a garbage
+// countdown. Clamp any offending card back into a sane range: interval → [0, MAX],
+// and nextReview → at most now + (clamped) interval. Pure and idempotent — a
+// well-formed card is left byte-identical, so this is safe to run on every load
+// and never resets progress.
+const healSrsCard = (card, now) => {
+  if (!card || typeof card !== 'object') return false;
+  let changed = false;
+  // interval → [0, MAX_INTERVAL_DAYS]; NaN / negative repair to 0
+  if (!Number.isFinite(card.interval) || card.interval < 0) {
+    if (card.interval !== 0) { card.interval = 0; changed = true; }
+  } else if (card.interval > MAX_INTERVAL_DAYS) {
+    card.interval = MAX_INTERVAL_DAYS; changed = true;
+  }
+  // nextReview must never sit further out than now + (clamped) interval; NaN/neg → 0
+  if (!Number.isFinite(card.nextReview) || card.nextReview < 0) {
+    if (card.nextReview !== 0) { card.nextReview = 0; changed = true; }
+  } else {
+    const ceiling = now + card.interval * 86400000;
+    if (card.nextReview > ceiling) { card.nextReview = ceiling; changed = true; }
+  }
+  return changed;
+};
+
+// Clamp every per-skill card in an srsMap so no stored interval/nextReview can
+// exceed the ceiling. Mutates in place and returns whether anything changed (so
+// callers can decide to persist). Handles both v7+ multi-entries and legacy flat
+// v6 cards. Idempotent and safe for well-formed data.
+export const healSrsIntervals = (srsMap, now = Date.now()) => {
+  if (!srsMap || typeof srsMap !== 'object') return false;
+  let changed = false;
+  for (const entry of Object.values(srsMap)) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (isMultiEntry(entry)) {
+      for (const skill of ALL_SKILLS) {
+        if (healSrsCard(entry[skill], now)) changed = true;
+      }
+    } else if ('interval' in entry || 'nextReview' in entry) {
+      // legacy flat v6 card
+      if (healSrsCard(entry, now)) changed = true;
+    }
+  }
+  return changed;
+};
 
 // Has this word been TAUGHT in study (shown its first-encounter teach card)?
 // Distinct from "seen" (lastSeen>0): a word can become seen by reading a tale, but
