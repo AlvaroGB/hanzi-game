@@ -3630,7 +3630,12 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           The word's HSK level used to live up here as a mode-tinted pill, but
           it now sits beside the word as a <WordMeta> tag. The right slot is an
           empty spacer that mirrors the Exit slot so the counter stays centred. */}
-      <div style={{ flex: '0 0 auto' }}>
+      {/* Lift the header above the card region. Both are `.mn-stage > *` (z-index:1)
+          siblings, but the card comes later in the DOM, so at equal z-index it
+          paints over the AdminAudioFlag dropdown that opens from this band —
+          leaving the popup unreadable. A relative stacking context above the card
+          keeps the flag panel on top. */}
+      <div style={{ flex: '0 0 auto', position: 'relative', zIndex: 40 }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
             <button className="mn-pill" onClick={onExit}>‹ Exit</button>
