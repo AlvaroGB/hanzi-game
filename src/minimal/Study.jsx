@@ -4168,14 +4168,16 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       {/* Extremely minimal session band: the progress hairline is the dominant
           element, with one slim row above it — a bare ‹ back glyph (generous
           invisible hit area) and a tiny quiet counter. No Exit pill, no HelpTip:
-          this reclaims ~25px of vertical space so more cards clear the viewport
-          without scrolling. flex:0 0 auto so the layout never stretches or
-          scrolls the band away. */}
+          this reclaims vertical space so more cards clear the viewport without
+          scrolling. The row is squeezed as tight as the glyph/counter allow —
+          minimal vertical padding and a modest glyph — so the band costs only a
+          few px above the hairline. flex:0 0 auto so the layout never stretches
+          or scrolls the band away. */}
       <div style={{ flex: '0 0 auto' }}>
         <div style={{
           display: 'flex', alignItems: 'center',
-          padding: isDesktop ? '6px 20px 4px' : '4px 12px 3px',
-          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 24,
+          padding: isDesktop ? '2px 20px 2px' : '1px 12px 1px',
+          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 18,
         }}>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
             <button
@@ -4184,8 +4186,8 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
               style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--mn-text-3)', fontSize: 22, lineHeight: 1,
-                padding: 10, margin: -10,   // ≥40px hit area, but only ~22px of layout height
+                color: 'var(--mn-text-3)', fontSize: 19, lineHeight: 1,
+                padding: 11, margin: -11,   // ≥40px hit area, but only ~19px of layout height
               }}
             >
               ‹
