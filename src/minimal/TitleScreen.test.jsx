@@ -53,6 +53,17 @@ describe('TitleScreen (hard sign-in gate)', () => {
     expect(onSignIn).not.toHaveBeenCalled();
   });
 
+  it('shows the Apple button visibly disabled while apple sign-in is not yet live', () => {
+    // APPLE_SIGNIN_ENABLED is false until the Apple/Firebase console side is
+    // configured; the button must render disabled with a "coming soon" note so
+    // users can't tap into an operation-not-allowed error.
+    const c = render({ onSignIn: () => {}, signingIn: false, authError: null, isDesktop: true });
+    const appleBtn = [...c.querySelectorAll('button')].find(b => /Sign in with Apple/.test(b.textContent));
+    expect(appleBtn).toBeTruthy();
+    expect(appleBtn.disabled).toBe(true);
+    expect(c.textContent).toContain('Coming soon');
+  });
+
   it('surfaces authError in a polite live region', () => {
     const c = render({ onSignIn: () => {}, signingIn: false, authError: 'Sign-in failed. Try again.', isDesktop: true });
     // Both the Apple button and the title screen expose their own polite live

@@ -75,6 +75,14 @@ const appleProvider = new OAuthProvider('apple.com');
 appleProvider.addScope('email');
 appleProvider.addScope('name');
 
+// Apple sign-in requires server-side console setup that isn't live yet (Apple
+// Developer Services ID + key, Firebase Console → Apple provider, return URL —
+// see the setup checklist). Until that's done a real attempt throws
+// `auth/operation-not-allowed`, so the UI shows the Apple button in a visibly
+// DISABLED state instead of letting users tap into an error. Flip this to true
+// once the console side is configured — no other code change needed.
+export const APPLE_SIGNIN_ENABLED = false;
+
 // SessionStorage flag set just before a redirect-based sign-in navigates away,
 // so the app can show a "Finishing sign-in…" affordance when the redirect lands
 // back on a cold page load. Read + cleared by the UI (see MinimalApp).

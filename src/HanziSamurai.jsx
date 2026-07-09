@@ -29,7 +29,7 @@ function pickDecorativeBgChar(hanzi) {
   return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
 
-import { signInWithGoogle, signInWithApple, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled } from './firebase';
+import { signInWithGoogle, signInWithApple, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled, APPLE_SIGNIN_ENABLED } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -2040,13 +2040,13 @@ export default function HanziSamurai() {
           </button>
           <button
             onClick={handleAppleSignIn}
-            disabled={!isFirebaseEnabled}
+            disabled={!isFirebaseEnabled || !APPLE_SIGNIN_ENABLED}
             className="w-full text-left px-5 py-4 rounded-2xl transition-all disabled:cursor-not-allowed"
             style={{
-              background: isFirebaseEnabled ? '#000' : 'rgba(0,0,0,0.4)',
-              border: `1px solid ${isFirebaseEnabled ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.14)'}`,
-              boxShadow: isFirebaseEnabled ? '0 10px 30px rgba(0,0,0,0.22)' : 'none',
-              opacity: isFirebaseEnabled ? 1 : 0.65,
+              background: (isFirebaseEnabled && APPLE_SIGNIN_ENABLED) ? '#000' : 'rgba(0,0,0,0.4)',
+              border: `1px solid ${(isFirebaseEnabled && APPLE_SIGNIN_ENABLED) ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.14)'}`,
+              boxShadow: (isFirebaseEnabled && APPLE_SIGNIN_ENABLED) ? '0 10px 30px rgba(0,0,0,0.22)' : 'none',
+              opacity: (isFirebaseEnabled && APPLE_SIGNIN_ENABLED) ? 1 : 0.55,
             }}
           >
             <div className="flex items-center gap-3 text-white font-bold text-base">
@@ -2054,7 +2054,9 @@ export default function HanziSamurai() {
               {t(uiLanguage, 'Sign in with Apple')}
             </div>
             <div className="text-stone-400 text-sm mt-1">
-              {isFirebaseEnabled
+              {!APPLE_SIGNIN_ENABLED
+                ? t(uiLanguage, 'Coming soon.')
+                : isFirebaseEnabled
                 ? t(uiLanguage, 'Private sign-in — hide your email if you prefer.')
                 : t(uiLanguage, 'Sign-in is unavailable right now, but guest mode still works.')}
             </div>

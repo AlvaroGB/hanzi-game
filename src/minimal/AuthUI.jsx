@@ -8,7 +8,7 @@
 // ============================================================
 
 import { useState } from 'react';
-import { signInWithApple, friendlyAuthError } from '../firebase';
+import { signInWithApple, friendlyAuthError, APPLE_SIGNIN_ENABLED } from '../firebase';
 
 // Google "G" — official four-colour mark.
 export function GoogleMark() {
@@ -87,6 +87,29 @@ export function SignInButton({ onClick, signingIn = false, style }) {
 export function AppleSignInButton({ style }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+
+  // Apple isn't wired up server-side yet (see APPLE_SIGNIN_ENABLED). Render the
+  // button visibly disabled with a "coming soon" note rather than hiding it, so
+  // users see it's on the way but can't tap into an operation-not-allowed error.
+  if (!APPLE_SIGNIN_ENABLED) {
+    return (
+      <>
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          title="Apple sign-in is coming soon"
+          className="mn-cta"
+          style={{ background: 'var(--mn-text)', color: 'var(--mn-bg)', boxShadow: 'none', gap: 10, opacity: 0.4, cursor: 'not-allowed', ...style }}
+        >
+          <AppleMark />
+          Sign in with Apple
+        </button>
+        <div className="mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-3)' }}>Coming soon</div>
+      </>
+    );
+  }
+
   const handleApple = async () => {
     setError(null);
     setBusy(true);
