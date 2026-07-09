@@ -625,6 +625,27 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     .filter(w => !srsMap[w.id])
     .sort(() => Math.random() - 0.5);
 
+  // Learning-in-progress: words that HAVE an srsMap entry (already met — a study
+  // teach card was shown, or they were seen in a tale) but whose every skill track
+  // is still at repetitions 0, so dueScore() returns null. These fall through BOTH
+  // primary buckets — `studiedWithDue` (needs a reps>0 track) and `fresh` (needs NO
+  // entry) — so before this they were orphaned: never re-served, never earning a
+  // first graded rep. The daily ring / streak / "Studied" / "Due" counters therefore
+  // never moved (they key off graded reps) while `discovered` (lastSeen>0) kept
+  // climbing — exactly the post-reset report. We rescue them here and fold them into
+  // the studied portion of the blend below so the learner consolidates met words
+  // instead of endlessly discovering new ones. An `introduced===true` word is in
+  // introducedAtStart, so it renders as a GRADED card (not a teach card); a merely
+  // tale-seen word (lastSeen>0, introduced false) correctly still gets its first
+  // teach card. Excludes weakOnly/refreshOnly, which own their own filtered pools.
+  const introducedUngraded = (weakOnly || refreshOnly)
+    ? []
+    : all.filter(w => {
+        const card = srsMap[w.id];
+        return !!card && dueScore(w) === null
+          && (card.introduced === true || (card.lastSeen || 0) > 0);
+      });
+
   // A drill picked explicitly from the All-drills list is AIMED practice: only
   // words the learner has already been TAUGHT (introduced), drilled in that one
   // mode. Never inject fresh vocabulary here — a first-encounter teach card would
@@ -689,10 +710,24 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     const debt = windowPool.filter(x => x.genuinelyOverdue);
     const rest = windowPool.filter(x => !x.genuinelyOverdue);
     const chosen = [];
+    // 1. Genuine overdue debt leads — real SRS debt always beats freshness.
     for (const x of weightedShuffle(debt, x => 1 + overdueDays(x))) {
       if (chosen.length >= studyTarget) break;
       chosen.push(x);
     }
+    // 2. Learning-in-progress before new discovery. These met-but-ungraded words have
+    //    no schedule, so they're effectively always available; serving them here (as
+    //    part of the studied portion, ahead of brand-new `fresh`) is what earns them
+    //    their first graded rep and stops the "study forever, nothing counts" orphan
+    //    bug. Shuffled so a backlog rotates across sessions rather than always leading
+    //    with the same ids. Only `.w` is read downstream, so a bare { w } wrapper is
+    //    enough to match the { w, due, … } shape the debt/rest entries use.
+    for (const w of [...introducedUngraded].sort(() => Math.random() - 0.5)) {
+      if (chosen.length >= studyTarget) break;
+      chosen.push({ w });
+    }
+    // 3. Remaining slots: not-yet-due studied reviews (served ahead of schedule),
+    //    biased toward more-overdue and away from the recently-seen demotees.
     for (const x of weightedShuffle(rest, x => (x.demote ? 0.15 : 1 + overdueDays(x)))) {
       if (chosen.length >= studyTarget) break;
       chosen.push(x);
