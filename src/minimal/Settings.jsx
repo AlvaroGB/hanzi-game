@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
+import { setCloudLoadInProgress } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
-import { firebaseConfigured } from '../firebase';
+import { firebaseConfigured, deleteCloudSave } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -19,6 +20,10 @@ const THEME_OPTIONS = [
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
+// The word the user must type to arm "Clear all progress" (matched
+// case-insensitively after trimming). Replaces the old two-tap confirm.
+const CLEAR_CONFIRM_WORD = 'delete';
+
 function readGoal() {
   try {
     const v = parseInt(localStorage.getItem(GOAL_KEY) || '', 10);
@@ -33,8 +38,17 @@ function writeGoal(n) {
 export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts }) {
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
-  const [clearConfirm, setClearConfirm] = useState(false);
+  // Type-to-confirm for the destructive "Clear all progress" action: the user
+  // must type the word below before the button does anything. `clearing` gates
+  // the async cloud delete (disable + spinner); `clearError` surfaces a failed
+  // cloud delete so we never reload into restored data and fake success.
+  const [confirmText, setConfirmText] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState(null);
   const { isDesktop } = useViewport();
+
+  // Case-insensitive, trimmed match — the ONLY thing that arms the wipe.
+  const confirmArmed = confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
 
   const setSessionAndSave = (n) => {
     setSessionLen(n);
@@ -48,15 +62,49 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     onChanged?.();
   };
 
-  const doClear = () => {
-    if (!clearConfirm) {
-      setClearConfirm(true);
-      // Reset the confirm prompt if the user doesn't follow through in a few seconds
-      setTimeout(() => setClearConfirm(false), 4000);
-      return;
+  const doClear = async () => {
+    // Hard guard: the wipe only ever runs when the confirm word is typed exactly.
+    // An empty/incorrect input (or a stray invocation) can never reach it. Also
+    // bail if a clear is already in flight so we don't double-fire the delete.
+    if (!confirmArmed || clearing) return;
+    setClearError(null);
+
+    // For a SIGNED-IN user the Firestore doc saves/{uid} is the source of truth
+    // the app re-hydrates from on reload. Wiping only localStorage (the old bug)
+    // left that cloud copy intact, so the post-reload sign-in merge unioned the
+    // stale counters straight back. We must delete the cloud doc too, and the
+    // ORDER matters:
+    //
+    //   1. Set the cloud-load guard BEFORE the delete. It blocks saveGame from
+    //      writing to Firestore, so nothing can re-create saves/{uid} in the
+    //      window between the delete and the reload (a stray auto-save would
+    //      otherwise resurrect the progress we just wiped).
+    //   2. AWAIT the delete, and do it BEFORE wiping local. If it fails (offline
+    //      / permission) we restore normal syncing, surface the error, and bail
+    //      WITHOUT wiping local or reloading — the user keeps their data and can
+    //      retry. Never a false "success" that a refresh would undo.
+    //   3. Only once the cloud doc is confirmed gone do we wipe local and reload.
+    //      The reload then lands on cloud=null + local-cleared, which
+    //      resolveSignedInSave resolves to a genuine fresh start (no stale union).
+    if (user?.uid) {
+      setClearing(true);
+      setCloudLoadInProgress(true); // block saveGame's Firestore writes until reload
+      try {
+        await deleteCloudSave(user.uid);
+      } catch (e) {
+        // Cloud delete failed — undo the guard so normal cloud sync resumes,
+        // keep local progress, and let the user try again.
+        setCloudLoadInProgress(false);
+        setClearing(false);
+        setClearError("Couldn't clear your cloud progress. Check your connection and try again.");
+        return;
+      }
+      // Success: leave the guard set — we're about to reload, which resets all
+      // module state, so no lingering effect.
     }
+
     try {
-      clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House
+      clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House (local)
     } catch {}
     window.location.reload();
   };
@@ -370,31 +418,73 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             Permanently wipes your spaced-repetition memory, streak and daily counts on this device — a fresh start. There's no undo. If you're signed in, clearing here doesn't touch other signed-in devices until they sync.
           </HelpTip>
         </div>
-        <button
-          onClick={doClear}
-          className="mn-card mn-row mn-row-tap"
-          style={{
-            width: '100%', padding: 16,
-            color: 'var(--mn-danger)',
-            background: clearConfirm
-              ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
-              : 'var(--mn-surface)',
-            border: clearConfirm ? '1px solid var(--mn-danger)' : 'none',
-            transition: 'background 160ms ease, border-color 160ms ease',
-          }}
-        >
-          <div style={{ flex: 1, textAlign: 'left' }}>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>
-              {clearConfirm ? 'Tap again to confirm' : 'Clear all progress'}
-            </div>
-            <div className="mn-caption" style={{ marginTop: 2,
-              color: clearConfirm ? 'var(--mn-danger)' : 'var(--mn-text-2)' }}>
-              {clearConfirm
-                ? 'This will wipe SRS, streak, daily count.'
-                : 'Reset SRS, streak, and daily progress.'}
-            </div>
+        {/* Type-to-confirm: the destructive action stays inert until the user
+            types the confirm word, so a single mis-tap can't wipe progress. */}
+        <div className="mn-card" style={{ padding: 16 }}>
+          <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--mn-danger)' }}>
+            Clear all progress
           </div>
-        </button>
+          <div className="mn-caption" style={{ marginTop: 2 }}>
+            Wipes SRS, streak, and daily progress{user ? ', including your cloud save' : ''}. There's no undo.
+          </div>
+
+          <label
+            htmlFor="mn-clear-confirm"
+            className="mn-caption"
+            style={{ display: 'block', marginTop: 14, marginBottom: 6 }}
+          >
+            Type <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>{CLEAR_CONFIRM_WORD}</span> to confirm
+          </label>
+          <input
+            id="mn-clear-confirm"
+            type="text"
+            value={confirmText}
+            onChange={e => { setConfirmText(e.target.value); if (clearError) setClearError(null); }}
+            onKeyDown={e => { if (e.key === 'Enter' && confirmArmed && !clearing) doClear(); }}
+            placeholder={CLEAR_CONFIRM_WORD}
+            aria-label={`Type ${CLEAR_CONFIRM_WORD} to confirm clearing all progress`}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            disabled={clearing}
+            className="mn-mono"
+            style={{
+              width: '100%', height: 44, padding: '0 14px', fontSize: 16,
+              borderRadius: 10,
+              background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
+            }}
+          />
+
+          <button
+            onClick={doClear}
+            disabled={!confirmArmed || clearing}
+            className="mn-row-tap"
+            aria-disabled={!confirmArmed || clearing}
+            style={{
+              width: '100%', marginTop: 12, padding: '12px 16px', borderRadius: 12,
+              fontSize: 16, fontWeight: 500, textAlign: 'center',
+              color: 'var(--mn-danger)',
+              background: confirmArmed
+                ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
+                : 'color-mix(in oklab, var(--mn-danger) 6%, transparent)',
+              border: `1px solid ${confirmArmed ? 'var(--mn-danger)' : 'transparent'}`,
+              cursor: confirmArmed && !clearing ? 'pointer' : 'not-allowed',
+              opacity: confirmArmed ? 1 : 0.55,
+              transition: 'background 160ms ease, border-color 160ms ease, opacity 160ms ease',
+            }}
+          >
+            {clearing ? 'Clearing…' : 'Clear all progress'}
+          </button>
+
+          <div aria-live="polite">
+            {clearError && (
+              <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)' }}>
+                {clearError}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
         {isDesktop && onShowShortcuts && (
