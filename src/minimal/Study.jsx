@@ -376,6 +376,38 @@ function synonymsFor(word) {
 // Exported for unit testing (see Study.refresh-pool.test.jsx). The refreshOnly
 // branch is the regression surface: a forgotten word has every track lapsed to
 // reps 0, which the due/fresh blend structurally excludes.
+
+// --- Smart Mix variety knobs (studied-due selection & writing pacing) ---
+// A word graded within this window is DEMOTED (not excluded) in the studied-due
+// ranking so back-to-back sessions don't re-serve what the learner just saw. SRS
+// debt overrides it (see OVERDUE_MARGIN_MS): freshness never starves a real review.
+const RECENT_SEEN_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 hours
+// A word overdue by MORE than this margin is "genuinely overdue" — real SRS debt.
+// Such words ignore the recently-seen cooldown and are force-included in the sample,
+// so overdue reviews virtually always surface even if the learner touched them today.
+const OVERDUE_MARGIN_MS = 12 * 60 * 60 * 1000; // 12 hours
+// Widen the studied-due candidate window to this multiple of the per-session target,
+// then sample the target from it biased toward most-overdue. Mirrors the writing
+// bonus-batch window (srs.js) and the refreshOnly shuffle: a larger draw pool means
+// consecutive sessions rotate through different due words instead of the same top-N.
+const STUDIED_WINDOW_FACTOR = 1.75;
+// At most this many writing cards per session, deduplicated by HANZI (never twice for
+// the same character string — two meaning-entries of 好 would re-trace identical strokes).
+const WRITING_PER_SESSION_CAP = 2;
+// Odds a hanzi-bearing word with an unstarted writing track earns its first writing rep
+// (lowered from 0.25 so writing spreads across more distinct characters; the cap bounds it).
+const WRITING_PROMOTE_P = 0.15;
+
+// Weighted shuffle (Efraimidis–Spirakis): higher weight → likelier to sort earlier.
+// key = -ln(U)/w, ascending. Pure per call except for Math.random (the whole point —
+// a fresh order each session). Used to bias the studied sample toward most-overdue.
+function weightedShuffle(items, weightFn) {
+  return items
+    .map((x) => ({ x, key: -Math.log(Math.random() + 1e-9) / Math.max(1e-6, weightFn(x)) }))
+    .sort((a, b) => a.key - b.key)
+    .map((o) => o.x);
+}
+
 export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false) {
   // Single-word focus: drill one word across its lightweight renderable skills
   // (recall always, + reading if it has a sentence, + listening, + phonetics if
@@ -480,6 +512,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     return Number.isFinite(minNext) ? minNext : null;
   }
 
+  const now = Date.now();
+
   const studiedWithDue = all
     .map(w => ({ w, due: dueScore(w) }))
     .filter(x => x.due !== null)
@@ -517,9 +551,52 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       .slice(0, count)
       .map(x => x.w);
   } else {
-    // 70% studied (due-first), 30% fresh
+    // 70% studied, 30% fresh. The studied slice is no longer a deterministic
+    // top-N (which re-served the same words every session); instead we widen the
+    // due candidates to a window and SAMPLE from it, biased toward most-overdue,
+    // so consecutive sessions rotate through the due set while real debt still lands.
     const studyTarget = Math.ceil(count * 0.7);
-    const studiedPart = studiedWithDue.slice(0, studyTarget).map(x => x.w);
+
+    // Annotate each due candidate with its overdue depth and a soft freshness
+    // demotion. genuinelyOverdue (debt beyond the margin) overrides the cooldown —
+    // SRS debt always wins over freshness.
+    const ranked = studiedWithDue.map(x => {
+      const overdueMs = now - x.due;
+      const genuinelyOverdue = overdueMs > OVERDUE_MARGIN_MS;
+      const lastSeen = srsMap[x.w.id]?.lastSeen || 0;
+      const recentlySeen = (now - lastSeen) < RECENT_SEEN_COOLDOWN_MS;
+      const demote = recentlySeen && !genuinelyOverdue;
+      return { ...x, overdueMs, genuinelyOverdue, demote };
+    });
+    // Order for the window: non-demoted before recently-seen, then most-overdue first.
+    // studiedWithDue was already due-ascending, so this just sinks the cooled-down set.
+    ranked.sort((a, b) => (Number(a.demote) - Number(b.demote)) || (a.due - b.due));
+
+    // Widen the draw pool beyond the target so the sample has room to vary, but keep
+    // it bounded (so we don't weight-shuffle the entire studied vocab every call).
+    const windowSize = Math.min(
+      ranked.length,
+      Math.max(studyTarget, Math.ceil(studyTarget * STUDIED_WINDOW_FACTOR)),
+    );
+    const windowPool = ranked.slice(0, windowSize);
+
+    // Overdue debt is force-included first (weight-shuffled among itself so which
+    // overdue words lead varies), then the remaining slots are filled from the rest,
+    // biased toward more-overdue and away from the recently-seen demotees.
+    const overdueDays = (x) => Math.max(0, x.overdueMs) / 86400000;
+    const debt = windowPool.filter(x => x.genuinelyOverdue);
+    const rest = windowPool.filter(x => !x.genuinelyOverdue);
+    const chosen = [];
+    for (const x of weightedShuffle(debt, x => 1 + overdueDays(x))) {
+      if (chosen.length >= studyTarget) break;
+      chosen.push(x);
+    }
+    for (const x of weightedShuffle(rest, x => (x.demote ? 0.15 : 1 + overdueDays(x)))) {
+      if (chosen.length >= studyTarget) break;
+      chosen.push(x);
+    }
+
+    const studiedPart = chosen.map(x => x.w);
     const remainingSlots = count - studiedPart.length;
     const freshPart = fresh.slice(0, Math.max(0, remainingSlots));
     merged = [...studiedPart, ...freshPart].slice(0, count);
@@ -541,8 +618,14 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // clears the skill that surfaced it. Interleave to avoid repeating a mode
   // back-to-back when the word offers another due/weak skill, but never demote
   // a due skill to recall just to break a streak (that was the old bug).
-  const now = Date.now();
   let prev = null;
+  // Writing pacing state, threaded through the sequential map: a per-session cap and
+  // a per-HANZI dedup set so we never trace the same character twice (even across two
+  // meaning-entries that share a hanzi). See WRITING_PER_SESSION_CAP / WRITING_PROMOTE_P.
+  let writingCount = 0;
+  const writingHanziSeen = new Set();
+  const canWrite = (w) =>
+    writingCount < WRITING_PER_SESSION_CAP && !!w.hanzi && !writingHanziSeen.has(w.hanzi);
   return filteredForFocus.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     // Focused session: pick a renderable mode from the focus set. With a single
@@ -559,6 +642,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     const renderable = prefs.length ? prefs : ['recall'];
     let mode = renderable[0];
     if (mode === prev && renderable.length > 1) mode = renderable[1];
+    // A writing card surfaced by a genuinely-due writing track still respects the
+    // per-session cap and per-hanzi dedup: a second meaning-entry of the same character
+    // would only re-trace identical strokes, so demote it to the next renderable skill.
+    if (mode === 'writing' && !canWrite(w)) {
+      mode = renderable.find(m => m !== 'writing') || 'recall';
+    }
     // Reading-skill review on a word with an opposite or a same-meaning variant
     // becomes the antonym/synonym drill: always when there's no sentence to read,
     // and half the time when there is, so the variants stay in rotation — but only
@@ -585,7 +674,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     if (mode === 'recall') {
       const recallVariants = [];
       if (isDrillUnlocked(RECALL_PRODUCE_DRILL, itemsStudied)) recallVariants.push('recall-produce');
-      if (w.hanzi && w.hanzi.length > 0 && isDrillUnlocked(WRITING_DRILL, itemsStudied)) recallVariants.push('writing');
+      if (canWrite(w) && isDrillUnlocked(WRITING_DRILL, itemsStudied)) recallVariants.push('writing');
       if (recallVariants.length && Math.random() < 0.5) {
         mode = recallVariants[Math.floor(Math.random() * recallVariants.length)];
       }
@@ -601,7 +690,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // recall-variant (recall-produce/writing already handled above) so that path
     // doesn't regress, and never an already-due skill's own review.
     if (mode !== 'writing' && mode !== 'recall-produce'
-        && w.hanzi && w.hanzi.length > 0
+        && canWrite(w)
         && isDrillUnlocked(WRITING_DRILL, itemsStudied)) {
       const wTrack = srsMap[w.id]?.writing;
       const writingStarted = (wTrack?.repetitions || 0) > 0;
@@ -613,7 +702,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         const sk = srsMap[w.id]?.[modeToSkill(mode)];
         return sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now;
       })();
-      if (!writingStarted && !surfacedDue && Math.random() < 0.25) {
+      if (!writingStarted && !surfacedDue && Math.random() < WRITING_PROMOTE_P) {
         mode = 'writing';
       }
     }
@@ -630,6 +719,13 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         mode = variants[Math.floor(Math.random() * variants.length)];
       }
     }
+    // Book the writing card against the session cap + per-hanzi dedup. At most one
+    // writing assignment can survive per word (every promotion path above guards on
+    // canWrite / mode !== 'writing'), so a single tally here can't double-count.
+    if (mode === 'writing') {
+      writingCount++;
+      writingHanziSeen.add(w.hanzi);
+    }
     prev = (mode === 'antonym' || mode === 'synonym') ? 'reading'
          : (mode === 'recall-produce' || mode === 'writing') ? 'recall'
          : (mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') ? 'listening'
@@ -638,14 +734,18 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   });
 }
 
+// Hints approximate the real per-skill SM-2 schedule (see sm2UpdateTuned / SKILL_SRS_PARAMS
+// in src/utils/srs.js): again resets to now (same session), hard drops to a 1-day interval,
+// good/easy grow in days (good ~1 day then ×3+; easy the same but ease climbs faster, so
+// intervals stretch further with each success). Kept short and day-scale, never "minutes".
 const RATINGS = [
-  { key: 'again', label: 'Again',  color: 'var(--mn-danger)',  hint: 'In ~1 min' },
-  { key: 'hard',  label: 'Hard',   color: 'var(--mn-warn)',    hint: '6 min' },
-  { key: 'good',  label: 'Good',   color: 'var(--mn-success)', hint: '1 day' },
-  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)',    hint: '4 days' },
+  { key: 'again', label: 'Again',  color: 'var(--mn-danger)',  hint: 'Right away' },
+  { key: 'hard',  label: 'Hard',   color: 'var(--mn-warn)',    hint: 'Tomorrow' },
+  { key: 'good',  label: 'Good',   color: 'var(--mn-success)', hint: 'A few days' },
+  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)',    hint: 'Longer' },
 ];
 
-const MODE_LABEL = {
+export const MODE_LABEL = {
   recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)' },
   'recall-produce': { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)' },
   listening:  { eyebrow: 'Listening',  tint: 'var(--mn-skill-listening)' },
@@ -671,6 +771,34 @@ const MODE_LABEL = {
   'component-build': { eyebrow: 'Build the word', tint: 'var(--mn-skill-writing)' },
   grammar:    { eyebrow: 'Grammar',    tint: 'var(--mn-skill-reading)' },
 };
+
+// Quiet context line shown directly ABOVE the Again/Hard/Good/Easy row after a
+// card is revealed, so the learner always knows WHICH dimension they're rating as
+// Smart Mix interleaves drill types (did I recall the MEANING? hear it? get the
+// STROKE ORDER?). Keyed by `mode` — the single source of truth for the reveal+rate
+// prompt. Only reveal+rate modes need an entry; the self-graded MC modes never
+// show this row, and the lookup stays TOTAL via RATING_QUESTION_FALLBACK. Keep
+// each line ≤ ~40 chars and in the app's quiet tone.
+const RATING_QUESTION_FALLBACK = 'How well did you know it?';
+const MODE_RATING_QUESTION = {
+  recall:            'How well did you recall the meaning?',
+  'recall-produce':  'How well did you produce the word?',
+  listening:         'How well did you understand by ear?',
+  'listen-sentence': 'How well did you understand by ear?',
+  reading:           'How well did you read it?',
+  cloze:             'How well did you read it?',
+  grammar:           'How well did you read it?',
+  writing:           'How well did you know the stroke order?',
+  production:        'How well did you say it?',
+  'char-meaning':    'How well did you know the character?',
+  'radical-quiz':    'How well did you know the radical?',
+};
+
+// Total lookup for the reveal+rate context line — falls back for any mode without
+// an explicit entry so the row never renders a blank prompt.
+export function ratingQuestion(mode) {
+  return MODE_RATING_QUESTION[mode] || RATING_QUESTION_FALLBACK;
+}
 
 function SpeakerGlyph({ size = 16 }) {
   return (
@@ -3065,7 +3193,7 @@ function DictationCard({ word, onDone }) {
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
 const TILE_MODES = new Set(['component-build', 'dictation']);
@@ -3562,8 +3690,18 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
         ) : SELF_GRADED_MODES.has(mode) ? null : !revealed ? (
           <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-            {RATINGS.map(r => (
+          <>
+            {/* Quiet context line — names the dimension being rated for THIS card's
+                mode, so interleaved Smart Mix never leaves the learner guessing what
+                Again/Hard/Good/Easy is assessing. Reveal+rate state only (this whole
+                branch is gated on !isIntro && !SELF_GRADED && revealed). */}
+            <div className="mn-caption" style={{
+              textAlign: 'center', color: 'var(--mn-text-3)', fontSize: 12, margin: '0 0 8px',
+            }}>
+              {ratingQuestion(mode)}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+              {RATINGS.map(r => (
               <button
                 key={r.key}
                 className="mn-cta mn-cta-tonal"
@@ -3576,8 +3714,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
                 <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
                 <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
               </button>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )}
         {isDesktop && (
           <div className="mn-caption" style={{
