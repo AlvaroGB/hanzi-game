@@ -63,7 +63,11 @@ describe('clearAllProgress', () => {
     // survived a clear, so a fresh account either re-fired or suppressed
     // celebrations and inherited the prior user's read/unlock state.
     ['hanzi_drills_new', 'hanzi_hsk_beaten_announced', 'hanzi_tales_rusty',
-     'hanzi_notif_log', 'hanzi_tales_read_at', 'hanzi_tales_last_unlock']
+     'hanzi_notif_log', 'hanzi_tales_read_at', 'hanzi_tales_last_unlock',
+     // Ever-practised drill ids (NEW-badge suppression) and the first-run
+     // welcome announce-once flag also survived a reset: the next life never
+     // saw NEW badges or its welcome nudge.
+     'hanzi_drills_practised', 'hanzi_welcome_announced']
       .forEach(k => expect(PROGRESS_KEYS).toContain(k));
   });
 
