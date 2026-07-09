@@ -604,13 +604,26 @@ export default function MinimalApp() {
     // Surface a re-read nudge on open too — a learner returning after a long
     // break is exactly who should see "this tale has gone rusty".
     collectRustyReads();
-    // First-run welcome: a learner who hasn't studied a single card yet gets one
-    // warm nudge to take their first round. Logged AFTER the never-empty backfill
-    // so it lands on top (newest, unread); an already-studying learner is silently
-    // baselined and never sees it. Announced-once, so it never re-fires on remount.
-    collectWelcome({ hasStudied: snap.itemsStudied > 0 });
     setNotifLog(getNotificationLog());
   }, []);
+
+  // First-run welcome: a learner who hasn't studied a single card yet gets one
+  // warm nudge to take their first round. This is DEFERRED until we truly know the
+  // studied state — auth resolved, and for a signed-in user the cloud merge has
+  // settled — because a returning user on a fresh device reads 0 studied locally
+  // until their cloud save lands, and greeting them as brand-new would be wrong.
+  // A guest (no user) needs no cloud wait. collectWelcome is announced-once and
+  // baselines an already-studying learner silently, so running it here at most
+  // once (welcomeSeededRef) can neither re-fire nor surface retroactively.
+  const welcomeSeededRef = useRef(false);
+  useEffect(() => {
+    if (welcomeSeededRef.current) return;
+    if (!authResolved || (user && !cloudSettled)) return; // wait for the real state
+    welcomeSeededRef.current = true;
+    const snap = loadSnapshot();
+    collectWelcome({ hasStudied: snap.itemsStudied > 0 });
+    setNotifLog(getNotificationLog());
+  }, [authResolved, user, cloudSettled]);
 
   useEffect(() => {
     const onStorage = () => setSnapshot(loadSnapshot());
