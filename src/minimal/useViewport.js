@@ -5,12 +5,16 @@ import { useEffect, useState } from 'react';
 const DESKTOP_QUERY = '(min-width: 900px)';
 
 export function useViewport() {
+  // Defensive: SSR has no window, and jsdom (unit tests) has no matchMedia. In
+  // either case default to mobile (false) rather than throw.
   const get = () =>
-    typeof window === 'undefined' ? false : window.matchMedia(DESKTOP_QUERY).matches;
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? false
+      : window.matchMedia(DESKTOP_QUERY).matches;
   const [isDesktop, setIsDesktop] = useState(get);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia(DESKTOP_QUERY);
     const onChange = (e) => setIsDesktop(e.matches);
     if (mq.addEventListener) mq.addEventListener('change', onChange);

@@ -13,6 +13,7 @@ import { allowedHskLevels } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import HelpTip from './HelpTip.jsx';
+import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
@@ -1319,6 +1320,7 @@ function ClozeCard({ word, revealed }) {
 }
 
 function ListeningCard({ word, revealed }) {
+  const { isDesktop } = useViewport();
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   // The isolated WORD is this card's subject (not the sentence) — so R and S
   // both act on the word; E plays the example sentence shown in the reveal.
@@ -1338,8 +1340,11 @@ function ListeningCard({ word, revealed }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.hanzi]);
 
+  // Shrink the audio disc on mobile (esp. once revealed, where the hero hanzi +
+  // sentence panel follow it) so the whole card fits without scrolling.
+  const disc = isDesktop ? 132 : (revealed ? 88 : 112);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 18 : 14 }}>
       <DrillHeading label="Listening" color="var(--mn-skill-listening)"
         note="Listen, then choose what it means" />
       <button
@@ -1347,7 +1352,7 @@ function ListeningCard({ word, revealed }) {
         aria-label="Play audio"
         className={audio.playing === 'word' ? 'mn-speaking' : undefined}
         style={{
-          width: 132, height: 132, borderRadius: '50%',
+          width: disc, height: disc, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
           color: 'var(--mn-skill-listening)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1357,7 +1362,7 @@ function ListeningCard({ word, revealed }) {
         onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
         onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
       >
-        <SpeakerGlyph size={56} />
+        <SpeakerGlyph size={isDesktop ? 56 : 44} />
       </button>
       {!revealed ? (
         <>
@@ -2529,11 +2534,14 @@ function CollocationCard({ word, onDone }) {
 // source word's char highlighted). Builds character-structure knowledge → graded
 // on writing.
 function RadicalRecallCard({ word, revealed }) {
+  const { isDesktop } = useViewport();
   const r = radicalForWord(word);
   if (!r) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   const { char, def } = r;
   const glyph = def.form || def.hz;
-  const examples = [...new Set(def.chars)].slice(0, 8);
+  // Fewer example characters on mobile (the reveal already carries meaning +
+  // mnemonic + a "seen in" line) so the wrapped grid stays within one screen.
+  const examples = [...new Set(def.chars)].slice(0, isDesktop ? 8 : 6);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
       <DrillHeading label="Radical" color="var(--mn-skill-writing)"
@@ -2569,6 +2577,7 @@ function RadicalRecallCard({ word, revealed }) {
 // function, the pattern, a usage tip, and worked examples. Sentence-pattern
 // comprehension → graded on reading.
 function GrammarCard({ word, revealed }) {
+  const { isDesktop } = useViewport();
   const g = grammarInfoFor(word);
   // The headword is the subject (R/S). E plays the first worked example. Hook
   // before the early return to keep hook order stable.
@@ -2596,7 +2605,10 @@ function GrammarCard({ word, revealed }) {
           {g.tip && (
             <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 360, textAlign: 'center' }}>{g.tip}</div>
           )}
-          {(g.examples || []).slice(0, 2).map((ex, i) => (
+          {/* Two worked examples on desktop; ONE on mobile so the reveal (function
+              + pattern + tip + example) clears the viewport. One example is enough
+              to anchor the pattern — grading is unchanged. */}
+          {(g.examples || []).slice(0, isDesktop ? 2 : 1).map((ex, i) => (
             <div key={i} style={{ marginTop: 6, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
               <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
@@ -3670,8 +3682,11 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
           card+actions stay a coherent unit near the top and the leftover
           tall-viewport room falls below them, not between. */}
       <div className="mn-stage-card">
+        {/* Denser card padding on mobile reclaims ~24px of vertical space so more
+            cards clear the viewport without scrolling; desktop keeps its airier
+            40/28 rhythm. */}
         <div className="mn-card-lg" style={{
-          padding: '40px 24px 28px', width: '100%', maxWidth: 480, textAlign: 'center',
+          padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
           <CardReplayContext.Provider value={replayRef}>
             {cardBody}
@@ -3680,7 +3695,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       </div>
 
       {/* Action footer — phonetics grades itself via tap */}
-      <div style={{ flex: '0 0 auto', padding: '0 20px 28px', minHeight: 64, maxWidth: 560, width: '100%', margin: '0 auto' }}>
+      <div style={{ flex: '0 0 auto', padding: isDesktop ? '0 20px 28px' : '0 20px 16px', minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%', margin: '0 auto' }}>
         {isIntro ? (
           !revealed ? (
             <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>

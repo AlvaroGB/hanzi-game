@@ -896,6 +896,15 @@
   isolation: isolate; /* own stacking context so ::before stays contained */
   overflow: clip;     /* clip the soft wash bleed without spawning a scrollbar */
 }
+/* Mobile: the enclosing `.mn-scroll` adds vertical padding
+   (env(safe-area-inset-top) + 8px top, 20px bottom). With the stage pinned to a
+   full 100dvh that padding ALWAYS spills past the scroll viewport — a permanent
+   ~28px overscroll on even the shortest card. Shrink the stage's min-height by
+   exactly that padding so a card whose content fits needs no scroll at all. Keep
+   the 28px in sync with `.mn-scroll`'s 8px+20px non-safe padding. */
+.mn-app:not(.is-desktop) .mn-stage {
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
+}
 /* The ambient wash. A single faint radial, tinted by the current skill,
    parked slightly above optical centre so the glow haloes the card. Kept
    very low opacity via color-mix so it reads as atmosphere and never dents
@@ -933,6 +942,11 @@
   align-items: center;
   justify-content: flex-start;
   padding: clamp(20px, 5vh, 64px) 20px clamp(16px, 3vh, 32px);
+}
+/* Mobile: tighten the breathing room around the card so its content clears the
+   viewport without scrolling. The desktop rhythm above is untouched. */
+.mn-app:not(.is-desktop) .mn-stage-card {
+  padding: clamp(10px, 2vh, 24px) 16px clamp(8px, 1.5vh, 16px);
 }
 /* Flexible tail after the footer: claims leftover height so the card group
    settles into the upper third instead of stretching to fill. */

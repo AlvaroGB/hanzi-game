@@ -14,16 +14,30 @@
 // counts the words shown.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
 vi.mock('./audio.js', () => ({ speak: vi.fn() }));
 
-import WritingCard from './WritingCard.jsx';
+import WritingCard, { pickAppearsIn } from './WritingCard.jsx';
+
+// Control the viewport the card sees. useViewport reads window.matchMedia; jsdom
+// has none, so we install a stub whose `matches` reflects the desired breakpoint
+// (min-width:900px → desktop). Default desktop, so the cap-6 assertions below
+// exercise the desktop grid; setViewport(false) switches to the mobile cap.
+function setViewport(desktop) {
+  window.matchMedia = (q) => ({
+    matches: /min-width:\s*900px/.test(q) ? desktop : false,
+    media: q, addEventListener() {}, removeEventListener() {},
+    addListener() {}, removeListener() {}, onchange: null, dispatchEvent() { return false; },
+  });
+}
 
 let container;
+beforeEach(() => setViewport(true)); // default: desktop
 afterEach(() => {
   if (container) { container.remove(); container = null; }
+  delete window.matchMedia;
 });
 
 function render(word, related) {
@@ -51,7 +65,7 @@ describe("WritingCard 'Appears in' panel", () => {
     expect(c.querySelectorAll('button').length).toBe(3);
   });
 
-  it('caps the grid at 6 words but always keeps the word being studied', () => {
+  it('caps the grid at 6 words on desktop but always keeps the word being studied', () => {
     const focus = { id: 'f', hanzi: '明白', pinyin: 'míngbai', english: 'to understand', hsk: 2 };
     const others = Array.from({ length: 9 }, (_, i) => ({
       id: `w${i}`, hanzi: `明${i}`, pinyin: `míng${i}`, english: `gloss ${i}`, hsk: 2,
@@ -61,11 +75,46 @@ describe("WritingCard 'Appears in' panel", () => {
     expect(c.textContent).toContain('明白'); // focus survives the random cut
   });
 
+  it('caps the grid at 2 words on mobile, keeping the word being studied first', () => {
+    setViewport(false); // mobile
+    const focus = { id: 'f', hanzi: '明白', pinyin: 'míngbai', english: 'to understand', hsk: 2 };
+    const others = Array.from({ length: 9 }, (_, i) => ({
+      id: `w${i}`, hanzi: `明${i}`, pinyin: `míng${i}`, english: `gloss ${i}`, hsk: 2,
+    }));
+    const c = render(focus, [focus, ...others]);
+    expect(c.querySelectorAll('button').length).toBe(2);
+    expect(c.textContent).toContain('明白'); // focus always survives on mobile too
+  });
+
   it('falls back to the focus word alone when no family has been discovered yet', () => {
     const c = render({ id: 'x', hanzi: '人', pinyin: 'rén', english: 'person', hsk: 1, type: 'noun' }, []);
     expect(c.textContent).toContain('Appears in');
     expect(c.textContent).toContain('人');
     expect(c.textContent).toContain('rén');
     expect(c.querySelectorAll('button').length).toBe(1);
+  });
+});
+
+describe('pickAppearsIn (pure item-cap picker)', () => {
+  const focus = { id: 'f', hanzi: '明白' };
+  const family = [focus, ...Array.from({ length: 9 }, (_, i) => ({ id: `w${i}`, hanzi: `明${i}` }))];
+
+  it('returns the list unchanged when it already fits the cap', () => {
+    const small = family.slice(0, 2);
+    expect(pickAppearsIn(small, 'f', 6)).toEqual(small);
+  });
+
+  it('caps to `cap` items and always keeps the focus word first', () => {
+    for (const cap of [2, 6]) {
+      const out = pickAppearsIn(family, 'f', cap);
+      expect(out).toHaveLength(cap);
+      expect(out[0].id).toBe('f');
+      // no duplicates
+      expect(new Set(out.map(w => w.id)).size).toBe(cap);
+    }
+  });
+
+  it('handles an empty list', () => {
+    expect(pickAppearsIn([], 'f', 2)).toEqual([]);
   });
 });
