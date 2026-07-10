@@ -2210,11 +2210,12 @@ function AntonymCard({ word, onDone }) {
       <DrillHeading label="Opposite" color="var(--mn-skill-reading)"
         note="Pick the word that means the opposite" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        {/* Standard hero ladder — the focus word must read at the same scale
+            as in every other drill (a bespoke 64px here looked shrunken). */}
         <HanziHero
           hanzi={word.hanzi}
           onPlay={() => speak(word.hanzi)}
-          hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
-          glyphSize={18}
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
       </div>
@@ -2326,11 +2327,12 @@ function SynonymCard({ word, onDone }) {
       <DrillHeading label="Same meaning" color="var(--mn-skill-reading)"
         note="Pick the word that means the same" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        {/* Standard hero ladder — the focus word must read at the same scale
+            as in every other drill (a bespoke 64px here looked shrunken). */}
         <HanziHero
           hanzi={word.hanzi}
           onPlay={() => speak(word.hanzi)}
-          hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
-          glyphSize={18}
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         />
         <WordMeta word={word} />
       </div>

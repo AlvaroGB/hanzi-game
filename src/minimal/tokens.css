@@ -963,11 +963,11 @@
 .mn-app:not(.is-desktop) .mn-stage {
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
 }
-/* The ambient wash. A single radial, tinted by the current skill, parked
-   slightly above optical centre so the glow haloes the card. Deliberately
-   INTENSE — with the paper stripe removed during sessions (.mn-app.is-session)
-   this glow IS the drill backdrop, so it must read as a real colour field,
-   while staying a soft-edged halo that never dents the card's contrast. */
+/* The ambient wash. A single faint radial, tinted by the current skill,
+   parked slightly above optical centre so the glow haloes the card. With the
+   paper stripe removed during sessions (.mn-app.is-session) this glow is the
+   drill backdrop, but it stays subtle — a soft halo, never a colour flood
+   that would dent the card's contrast. (18%/26% was tried and read garish.) */
 .mn-stage::before {
   content: "";
   position: absolute;
@@ -977,7 +977,7 @@
   background:
     radial-gradient(
       120% 70% at 50% 34%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 18%), transparent) 0%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
       transparent 60%
     );
   /* Soft hue crossfade when the skill changes between cards. The global
@@ -1011,12 +1011,12 @@
    settles into the upper third instead of stretching to fill. */
 .mn-stage-tail { flex: 1 1 auto; min-height: clamp(0px, 2vh, 40px); }
 
-/* Dark mode wants more wash to register against near-black ink — the glow is
-   the whole session backdrop there, so it gets to be properly saturated. */
+/* Dark mode wants a touch more wash to register against near-black, but still
+   faint enough to never fight the surface card's contrast. */
 @media (prefers-color-scheme: dark) {
-  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 26%; }
+  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 13%; }
 }
-.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 26%; }
+.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 13%; }
 
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps.
  * Default (no direction, e.g. first mount / non-tab nav) is a gentle fade-up.
