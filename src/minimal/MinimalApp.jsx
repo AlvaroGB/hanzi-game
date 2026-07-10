@@ -122,6 +122,9 @@ export default function MinimalApp() {
   // entry is persistent and clickable. See ./notifications.js for the model.
   const [notifLog, setNotifLog] = useState(() => getNotificationLog());
   const [studying, setStudying] = useState(false);
+  // Bumped by "Study again" to force a fresh Study mount (see goStudyAgain); used
+  // as the Study element's key so it re-freezes its pool from the updated save.
+  const [studyRunId, setStudyRunId] = useState(0);
   const [blooming, setBlooming] = useState(false);
   const [bloomSeed, setBloomSeed] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -749,6 +752,19 @@ export default function MinimalApp() {
     setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
+  // "Study again" from the session-complete screen. Study freezes its pool from
+  // the snapshot at mount, so a genuinely fresh round means (a) re-read the save
+  // — the just-finished grades are already persisted, so loadSnapshot() now
+  // reflects the new due dates — and (b) force Study to remount by bumping the
+  // key it's rendered with. We keep the SAME session params (focusSkill / weak /
+  // refresh / drill / wordId), so it repeats the same kind of session with fresh
+  // data. We deliberately don't run exitStudy's teardown: the streak/rank commit
+  // and the rank-up celebration fire once, on the eventual Done, over the whole
+  // sitting (sessionStartWordsRef/RankRef stay at the original start).
+  const goStudyAgain = () => {
+    setSnapshot(loadSnapshot());
+    setStudyRunId(id => id + 1);
+  };
   const goBloom = (seed = null) => {
     if (!user) { setPaywallFor('bloom'); return; }
     // Owner always has access (like teahouse) — belt-and-suspenders over the
@@ -819,6 +835,14 @@ export default function MinimalApp() {
     onOpenSettings: openSettings,
     onShowShortcuts: () => setShortcutsOpen(true),
     onEscape: () => { if (tab !== 'home') setTab('home'); },
+    // Space on the Today screen starts Smart Mix — same as Home's primary CTA
+    // (goStudy() with default params, which prioritizes due words). On every
+    // other screen Space has no action and just gets its default scroll killed.
+    // The hook already gates this behind not-suspended (no modal / no session)
+    // and focus-not-in-a-field/button, so it can't fire while typing or over a
+    // dialog. Drill Space (reveal/continue) and Results Space (Study again) are
+    // handled inside the session, where this hook is suspended.
+    onSpace: () => { if (tab === 'home') goStudy(); },
   });
 
   const handlePaletteAction = (key) => {
@@ -858,7 +882,7 @@ export default function MinimalApp() {
   // entirely, so they're excluded; the admin-fallback path also renders <Home>.
   let scrollFixed = false;
   if (studying) {
-    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (tab === 'home') {

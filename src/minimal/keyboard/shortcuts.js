@@ -19,6 +19,7 @@
 export const SHORTCUTS = [
   // ── Global (app shell) ────────────────────────────────────────────────────
   { id: 'palette',   keys: ['⌘', 'K'], label: 'Quick find — jump anywhere or search words', context: 'global' },
+  { id: 'home-study', keys: ['Space'], label: 'On Today: start Smart Mix (review due words)', context: 'global' },
   { id: 'tabs',      keys: ['1', '–', '9'], label: 'Jump to a section', context: 'global', dynamic: 'tabs' },
   { id: 'search',    keys: ['/'], label: 'Search this screen (or open Quick find)', context: 'global' },
   { id: 'settings',  keys: [','], label: 'Open Settings', context: 'global' },
@@ -33,6 +34,7 @@ export const SHORTCUTS = [
 
   // ── In a drill (owned by Study.jsx — documented here for the overlay) ──────
   { id: 'drill-reveal',   keys: ['Space'], label: 'Reveal the answer · continue', context: 'drill' },
+  { id: 'drill-again',    keys: ['Space'], label: 'On the session-complete screen: study again', context: 'drill' },
   { id: 'drill-rate',     keys: ['1', '2', '3', '4'], label: 'Rate: Again · Hard · Good · Easy', context: 'drill' },
   { id: 'drill-word',     keys: ['R'], label: 'Replay the word', context: 'drill' },
   { id: 'drill-sentence', keys: ['E'], label: 'Play the example sentence', context: 'drill' },
@@ -62,4 +64,19 @@ export function isTextTarget(el) {
 // it's needed to type `?` (Shift+/) and never on its own hijacks a shortcut.
 export function isModifierChord(e) {
   return !!(e.metaKey || e.ctrlKey || e.altKey);
+}
+
+// "Would the browser natively activate this element on Space?" — a focused
+// button/link/summary or an ARIA-role widget that acts like one. Used by the
+// global Space guard: when focus is on such a control we must NOT preventDefault,
+// or Space would stop activating the focused button. (Text fields are handled
+// separately by isTextTarget.)
+export function isActivatable(el) {
+  if (!el || typeof el !== 'object') return false;
+  const tag = el.tagName;
+  if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return true;
+  const role = typeof el.getAttribute === 'function' ? el.getAttribute('role') : null;
+  if (role === 'button' || role === 'link' || role === 'checkbox'
+      || role === 'switch' || role === 'radio' || role === 'tab' || role === 'menuitem') return true;
+  return false;
 }

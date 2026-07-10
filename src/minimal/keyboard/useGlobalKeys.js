@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isTextTarget, isModifierChord } from './shortcuts.js';
+import { isTextTarget, isModifierChord, isActivatable } from './shortcuts.js';
 
 // ============================================================
 // useGlobalKeys — the ONE app-shell keyboard handler
@@ -40,12 +40,13 @@ export function useGlobalKeys({
   onOpenSettings,     // () => void   — ','
   onShowShortcuts,    // () => void   — '?'
   onEscape,           // () => void   — app-shell Esc (non-Home tab → Home)
+  onSpace,            // () => void   — Space's context action (e.g. Home → Smart Mix)
 }) {
   // Latest inputs, refreshed after every render so the single window listener
   // (subscribed once per `enabled` change) always reads current state without
   // re-binding — the codebase's refs-through-effect idiom.
   const ref = useRef({});
-  useEffect(() => { ref.current = { suspended, tabs, activeTab, onSelectTab, onSearch, onOpenSettings, onShowShortcuts, onEscape }; });
+  useEffect(() => { ref.current = { suspended, tabs, activeTab, onSelectTab, onSearch, onOpenSettings, onShowShortcuts, onEscape, onSpace }; });
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -54,6 +55,29 @@ export function useGlobalKeys({
       if (s.suspended) return;              // (2) session / modal owns the keyboard
       if (isTextTarget(e.target)) return;   // (3) typing
       if (isModifierChord(e)) return;       // (4) never hijack chords
+
+      const active = typeof document !== 'undefined' ? document.activeElement : null;
+
+      // Space — kill the browser's default page/scroll-container scroll anywhere
+      // in the app shell. Two carve-outs so we never break real input:
+      //   • an editable field is focused → a space is a typed character
+      //     (Tea House chat, the search box, the writing-drill input).
+      //   • a button/link/role-widget is focused → Space must still activate it.
+      // We don't gate on e.repeat: holding Space should keep the page from
+      // scrolling, not scroll after the first tap. Drill reveal/continue lives in
+      // Study.jsx behind its own window listener and runs while this hook is
+      // suspended, so the two never fight over Space.
+      if (e.key === ' ' || e.key === 'Spacebar') {
+        if (isTextTarget(active) || isActivatable(active)) return;
+        e.preventDefault();
+        // Context action for a bare Space, if the screen defines one (Today →
+        // start Smart Mix). Guarded by the same suspended/text/activatable gates
+        // above, so it never fires under a modal, mid-session, or while typing.
+        // Absent a handler, the preventDefault alone just kills the page scroll.
+        s.onSpace?.();
+        return;
+      }
+
       if (e.repeat) return;                 // one action per physical tap
 
       const k = e.key;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHORTCUTS, SHORTCUT_GROUPS, isTextTarget, isModifierChord } from './shortcuts.js';
+import { SHORTCUTS, SHORTCUT_GROUPS, isTextTarget, isModifierChord, isActivatable } from './shortcuts.js';
 
 describe('SHORTCUTS registry', () => {
   it('every entry has an id, non-empty keys, a label, and a known context', () => {
@@ -53,5 +53,30 @@ describe('isModifierChord', () => {
     expect(isModifierChord({ altKey: true })).toBe(true);
     expect(isModifierChord({ shiftKey: true })).toBe(false);
     expect(isModifierChord({})).toBe(false);
+  });
+});
+
+describe('isActivatable', () => {
+  const withRole = (tagName, role) => ({ tagName, getAttribute: (a) => (a === 'role' ? role : null) });
+  it('is true for buttons, links, summary, and role widgets (Space would activate them)', () => {
+    expect(isActivatable(withRole('BUTTON', null))).toBe(true);
+    expect(isActivatable(withRole('A', null))).toBe(true);
+    expect(isActivatable(withRole('SUMMARY', null))).toBe(true);
+    expect(isActivatable(withRole('DIV', 'button'))).toBe(true);
+    expect(isActivatable(withRole('SPAN', 'switch'))).toBe(true);
+    expect(isActivatable(withRole('LI', 'tab'))).toBe(true);
+  });
+  it('is false for plain elements and nullish targets (Space should be blocked from scrolling)', () => {
+    expect(isActivatable(withRole('DIV', null))).toBe(false);
+    expect(isActivatable(withRole('SECTION', null))).toBe(false);
+    expect(isActivatable(null)).toBe(false);
+    expect(isActivatable(undefined)).toBe(false);
+  });
+});
+
+describe('Space shortcuts are documented', () => {
+  it('advertises Start-Smart-Mix on Today and Study-again on the result screen', () => {
+    expect(SHORTCUTS.some(s => s.id === 'home-study')).toBe(true);
+    expect(SHORTCUTS.some(s => s.id === 'drill-again')).toBe(true);
   });
 });

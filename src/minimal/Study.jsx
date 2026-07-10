@@ -2431,7 +2431,7 @@ function ResultSeal({ color }) {
   );
 }
 
-function Results({ stats, onExit }) {
+function Results({ stats, onExit, onAgain }) {
   const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
   const pct = Math.round((correct / Math.max(1, total)) * 100);
@@ -2466,7 +2466,7 @@ function Results({ stats, onExit }) {
 
       <div className="mn-display mn-result-in" style={{ marginBottom: 6, '--mn-stagger': '360ms' }}>Nice session</div>
       <div className="mn-body mn-result-in" style={{ color: 'var(--mn-text-2)', marginBottom: 24, '--mn-stagger': '440ms' }}>
-        {correct}/{total} cards · <span className="mn-mono">{pctShown}%</span> on the first try
+        {correct}/{total} cards right the first time · <span className="mn-mono">{pctShown}%</span>
       </div>
 
       {/* Daily rank tie-in — mirrors the Home hero's ladder so finishing a
@@ -2497,7 +2497,10 @@ function Results({ stats, onExit }) {
 
       {bySkill.length > 0 && (
         <div className="mn-card-lg mn-result-in" style={{ padding: 20, marginBottom: 18, '--mn-stagger': '600ms' }}>
-          <div className="mn-eyebrow">By skill</div>
+          <div className="mn-eyebrow">Cards by skill</div>
+          <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)', marginTop: 4 }}>
+            How many cards you answered in each skill this session.
+          </div>
           <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 14, flexWrap: 'wrap', gap: 12 }}>
             {bySkill.map((b, i) => (
               <div key={b.label} className="mn-result-in" style={{ textAlign: 'center', '--mn-stagger': `${680 + i * 70}ms` }}>
@@ -2509,7 +2512,17 @@ function Results({ stats, onExit }) {
         </div>
       )}
 
-      <button className="mn-cta mn-result-in" style={{ '--mn-stagger': '760ms' }} onClick={onExit}>Done</button>
+      {onAgain ? (
+        <div className="mn-result-in" style={{ '--mn-stagger': '760ms', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Primary + autofocused: Space/Enter land here, so pressing either on
+              this screen starts a fresh round rather than scrolling (there's
+              nothing to scroll) or doing nothing. */}
+          <button className="mn-cta" autoFocus onClick={onAgain}>Study again</button>
+          <button className="mn-cta mn-cta-tonal" onClick={onExit}>Done</button>
+        </div>
+      ) : (
+        <button className="mn-cta mn-result-in" style={{ '--mn-stagger': '760ms' }} onClick={onExit}>Done</button>
+      )}
     </div>
   );
 }
@@ -4030,7 +4043,7 @@ function AdminAudioFlag({ user, word, sample }) {
   );
 }
 
-export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, user = null }) {
+export default function Study({ snapshot, onExit, onAgain = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, user = null }) {
   // Freeze the session's inputs at mount. The parent re-pushes `snapshot` (a new
   // object with a fresh srsMap reference) whenever the save changes — and that
   // happens DURING a session: markSeen/rateWord auto-sync to the cloud, the
@@ -4283,7 +4296,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   }
 
   if (idx >= pool.length) {
-    return <Results stats={statsRef.current} onExit={onExit} />;
+    return <Results stats={statsRef.current} onExit={onExit} onAgain={onAgain} />;
   }
 
   const card = pool[idx];
