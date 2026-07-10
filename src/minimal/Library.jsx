@@ -295,12 +295,14 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
             <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
+          {/* No autoFocus: stealing focus on arrival swallowed the number-key
+              tab shortcuts (typing "2" filtered instead of navigating). The
+              field only captures typing once the user clicks/taps into it. */}
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder="Hanzi, pinyin, or English"
             style={{ flex: 1, height: 36 }}
-            autoFocus={isDesktop}
           />
           {q && (
             <button onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 14 }}>✕</button>

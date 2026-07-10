@@ -33,6 +33,7 @@ function mount(overrides = {}) {
     onOpenSettings: vi.fn(),
     onShowShortcuts: vi.fn(),
     onEscape: vi.fn(),
+    onSpace: vi.fn(),
   };
   function Harness() {
     useGlobalKeys({
@@ -100,6 +101,49 @@ describe('useGlobalKeys single keys', () => {
     const cb = mount();
     press('Escape');
     expect(cb.onEscape).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useGlobalKeys Space', () => {
+  it('runs the context action when nothing is focused', () => {
+    const cb = mount();
+    press(' ');
+    expect(cb.onSpace).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Space alone while typing in a text field', () => {
+    const cb = mount();
+    const input = document.createElement('input');
+    container.appendChild(input);
+    input.focus();
+    press(' ', { target: input });
+    expect(cb.onSpace).not.toHaveBeenCalled();
+    input.remove();
+  });
+
+  it('defers to a KEYBOARD-focused button (Space must still activate it)', () => {
+    const cb = mount();
+    const btn = document.createElement('button');
+    container.appendChild(btn);
+    btn.focus();
+    btn.matches = vi.fn(() => true); // simulate :focus-visible
+    press(' ', { target: btn });
+    expect(cb.onSpace).not.toHaveBeenCalled();
+    btn.remove();
+  });
+
+  it('runs the context action over focus merely lingering from a mouse click', () => {
+    // Browsers keep focus on a button after a click but it is NOT
+    // :focus-visible — the Space context action must still fire, or one tap
+    // on a nav button kills the "Space starts Smart Mix" shortcut.
+    const cb = mount();
+    const btn = document.createElement('button');
+    container.appendChild(btn);
+    btn.focus();
+    btn.matches = vi.fn(() => false); // click-focus: not :focus-visible
+    press(' ', { target: btn });
+    expect(cb.onSpace).toHaveBeenCalledTimes(1);
+    btn.remove();
   });
 });
 

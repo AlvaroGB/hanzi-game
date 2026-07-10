@@ -80,3 +80,15 @@ export function isActivatable(el) {
       || role === 'switch' || role === 'radio' || role === 'tab' || role === 'menuitem') return true;
   return false;
 }
+
+// Did the user put focus here with the KEYBOARD (Tab/arrows), or is it just
+// focus lingering from a mouse click? Browsers keep focus on a button after a
+// click, so without this distinction one tap on any nav/menu button leaves the
+// shell's Space action dead — Space silently re-activates the stale button
+// instead. `:focus-visible` is exactly the browser's own answer to that
+// question. If the engine can't evaluate it (old jsdom), err toward TRUE:
+// deferring to the focused control is the safe, pre-existing behavior.
+export function isKeyboardFocused(el) {
+  if (!el || typeof el.matches !== 'function') return false;
+  try { return el.matches(':focus-visible'); } catch { return true; }
+}

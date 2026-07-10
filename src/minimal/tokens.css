@@ -210,6 +210,15 @@
   color: var(--mn-text);
   font-family: var(--mn-font-ui);
 }
+/* During a Study/Bloom session the fiber stripe goes away entirely — behind a
+   drill card even a faint pattern reads as noise against the stage's
+   skill-coloured glow, which carries the whole backdrop on its own (see
+   .mn-stage::before). The top sheen stays. */
+.mn-app.is-session {
+  background-image:
+    radial-gradient(130% 78% at 50% -8%,
+      color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%);
+}
 /* The tab bar is a flex SIBLING of the scroll area (see .mn-tabbar), not an
  * absolutely-positioned overlay. That is what actually keeps it pinned: it
  * lives outside the scroll container and flexbox lays it out as the last row,
@@ -954,10 +963,11 @@
 .mn-app:not(.is-desktop) .mn-stage {
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
 }
-/* The ambient wash. A single faint radial, tinted by the current skill,
-   parked slightly above optical centre so the glow haloes the card. Kept
-   very low opacity via color-mix so it reads as atmosphere and never dents
-   contrast/readability in light OR dark mode. */
+/* The ambient wash. A single radial, tinted by the current skill, parked
+   slightly above optical centre so the glow haloes the card. Deliberately
+   INTENSE — with the paper stripe removed during sessions (.mn-app.is-session)
+   this glow IS the drill backdrop, so it must read as a real colour field,
+   while staying a soft-edged halo that never dents the card's contrast. */
 .mn-stage::before {
   content: "";
   position: absolute;
@@ -967,7 +977,7 @@
   background:
     radial-gradient(
       120% 70% at 50% 34%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 18%), transparent) 0%,
       transparent 60%
     );
   /* Soft hue crossfade when the skill changes between cards. The global
@@ -1001,12 +1011,12 @@
    settles into the upper third instead of stretching to fill. */
 .mn-stage-tail { flex: 1 1 auto; min-height: clamp(0px, 2vh, 40px); }
 
-/* Dark mode wants a touch more wash to register against near-black, but still
-   faint enough to never fight the surface card's contrast. */
+/* Dark mode wants more wash to register against near-black ink — the glow is
+   the whole session backdrop there, so it gets to be properly saturated. */
 @media (prefers-color-scheme: dark) {
-  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 13%; }
+  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 26%; }
 }
-.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 13%; }
+.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 26%; }
 
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps.
  * Default (no direction, e.g. first mount / non-tab nav) is a gentle fade-up.

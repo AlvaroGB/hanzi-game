@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isTextTarget, isModifierChord, isActivatable } from './shortcuts.js';
+import { isTextTarget, isModifierChord, isActivatable, isKeyboardFocused } from './shortcuts.js';
 
 // ============================================================
 // useGlobalKeys — the ONE app-shell keyboard handler
@@ -62,13 +62,19 @@ export function useGlobalKeys({
       // in the app shell. Two carve-outs so we never break real input:
       //   • an editable field is focused → a space is a typed character
       //     (Tea House chat, the search box, the writing-drill input).
-      //   • a button/link/role-widget is focused → Space must still activate it.
+      //   • a button/link/role-widget is KEYBOARD-focused (:focus-visible) →
+      //     Space must still activate it. Focus merely lingering from a mouse
+      //     click does NOT count — otherwise one tap on a nav button leaves
+      //     Space dead (it re-activates the stale button) until the user
+      //     happens to click elsewhere. preventDefault on keydown also stops
+      //     that stale button from being re-activated on keyup.
       // We don't gate on e.repeat: holding Space should keep the page from
       // scrolling, not scroll after the first tap. Drill reveal/continue lives in
       // Study.jsx behind its own window listener and runs while this hook is
       // suspended, so the two never fight over Space.
       if (e.key === ' ' || e.key === 'Spacebar') {
-        if (isTextTarget(active) || isActivatable(active)) return;
+        if (isTextTarget(active)) return;
+        if (isActivatable(active) && isKeyboardFocused(active)) return;
         e.preventDefault();
         // Context action for a bare Space, if the screen defines one (Today →
         // start Smart Mix). Guarded by the same suspended/text/activatable gates

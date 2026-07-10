@@ -1030,7 +1030,9 @@ export default function MinimalApp() {
 
   return (
     <div className="mn-root" data-theme={themeAttr}>
-      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
+      {/* is-session: a Study/Bloom session swaps the paper texture for a clean
+          fill so the stage's skill-coloured glow owns the backdrop (tokens.css). */}
+      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming) ? ' is-session' : ''}`}>
         {/* Desktop sidebar */}
         {isDesktop && !studying && !blooming && (
           <aside className="mn-sidebar">
