@@ -42,13 +42,19 @@
      (that stays --mn-tint). Warm vermilion, legible on paper and ink alike. */
   --mn-seal: #c0392b;
 
-  /* Skill accents — kept from the original 6-skill system, restrained */
+  /* Skill accents — one clearly distinct hue per skill so a drill's font colour
+     AND its stage glow read as that skill's own colour. Spread around the wheel:
+     amber, red, sky, indigo, purple, magenta — plus teach's teal below. Recall
+     amber (40°) · production red (4°) · listening sky (198°) · reading indigo
+     (241°) · phonetics purple (280°) · writing magenta (328°). Production and
+     writing used to both sit in the pink/rose band and blurred together; they're
+     now a true red vs a true magenta. */
   --mn-skill-recall:     #ff9f0a;
   --mn-skill-reading:    #5e5ce6;
   --mn-skill-listening:  #32ade6;
-  --mn-skill-production: #ff375f;
+  --mn-skill-production: #ff453a;
   --mn-skill-phonetics:  #bf5af2;
-  --mn-skill-writing:    #ff6482;
+  --mn-skill-writing:    #ff5eb4;
 
   /* Teach card ("New meaning" / "New word") — a first encounter, not a graded
      drill. Deliberately teal so it never reads as the Recall drill (amber) it
@@ -646,10 +652,10 @@
    enough motion to guide the eye to the new content, never enough to feel busy.
    Reset under reduced-motion below. */
 @keyframes mn-card-swap {
-  from { opacity: 0; transform: translateY(5px) scale(.99); }
+  from { opacity: 0; transform: translateY(18px) scale(.965); }
   to   { opacity: 1; transform: none; }
 }
-.mn-card-swap { animation: mn-card-swap 220ms cubic-bezier(.2,.7,.2,1) both; }
+.mn-card-swap { animation: mn-card-swap 300ms cubic-bezier(.2,.7,.2,1) both; }
 
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
@@ -926,8 +932,10 @@
    unmount — clearing the class naturally in every case (no per-syllable timing,
    which Grok TTS can't provide). A soft --mn-tint wash + gentle glow that reads
    in both light and dark; --mn-tint (not the skill colour) keeps it a
-   consistent "audio is playing" cue across every drill. On round speaker
-   buttons the inline background wins, so the glow ring alone signals playback.
+   consistent "audio is playing" cue across every drill. Applied identically to
+   the headword hero and the example line — a filled tint block centred on the
+   glyph(s) it highlights. On the small round speaker buttons the inline
+   background wins, so the glow ring alone signals playback there.
    Reduced-motion keeps the static tint/ring but drops the breathing pulse. */
 .mn-speaking {
   border-radius: 10px;
@@ -1000,18 +1008,18 @@
 }
 /* Desktop is landscape, but the shared ellipse above is tall+narrow (70% height
    radius) and fades out at 60% — on a wide screen that boundary lands two-thirds
-   of the way down, so the glow reads as a cut-off PORTRAIT oval with a dark band
-   at the bottom, while horizontally (120%) it never fades at all. Give desktop an
-   ellipse whose radii track the window's own aspect (equal % per axis → naturally
-   wide on a wide screen, tall on a tall one) with the fade completing just past
-   the edges, so the light falls off at every edge/corner and feels like the whole
-   screen is softly lit rather than an oval that doesn't match the viewport. */
+   of the way down, reading as a cut-off PORTRAIT oval with a dark band below.
+   Give desktop a large, soft ellipse whose fade only reaches full transparency
+   BEYOND the viewport edges (radii ≥ the screen, transparent at 100%): there's
+   no boundary anywhere on screen, so the glow simply dims toward every edge and
+   corner and fades away naturally instead of drawing a visible oval. Brightest
+   just above centre (42%) so it still haloes the card. */
 .mn-app.is-desktop .mn-stage::before {
   background:
     radial-gradient(
-      ellipse 78% 78% at 50% 40%,
+      ellipse 100% 90% at 50% 42%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
-      transparent 80%
+      transparent 100%
     );
 }
 /* Everything the learner reads/taps sits above the wash. */

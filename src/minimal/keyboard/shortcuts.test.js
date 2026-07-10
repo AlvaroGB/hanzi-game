@@ -19,9 +19,15 @@ describe('SHORTCUTS registry', () => {
 
   it('documents the drill keys the overlay must display', () => {
     const drill = SHORTCUTS.filter(s => s.context === 'drill').map(s => s.id);
-    for (const id of ['drill-reveal', 'drill-rate', 'drill-word', 'drill-sentence', 'drill-slow', 'drill-exit']) {
+    for (const id of ['drill-reveal', 'drill-rate', 'drill-word', 'drill-slow-word',
+      'drill-sentence', 'drill-slow-sent', 'drill-exit']) {
       expect(drill, id).toContain(id);
     }
+  });
+
+  it('groups the four playback keys into the audio row', () => {
+    const audio = SHORTCUTS.filter(s => s.context === 'drill' && s.row === 'audio').map(s => s.keys[0]);
+    expect(audio).toEqual(['Q', 'W', 'E', 'R']);
   });
 
   it('covers every group with at least one entry', () => {
@@ -75,8 +81,7 @@ describe('isActivatable', () => {
 });
 
 describe('Space shortcuts are documented', () => {
-  it('advertises Start-Smart-Mix on Today and Study-again on the result screen', () => {
+  it('advertises Start-Smart-Mix on Today', () => {
     expect(SHORTCUTS.some(s => s.id === 'home-study')).toBe(true);
-    expect(SHORTCUTS.some(s => s.id === 'drill-again')).toBe(true);
   });
 });

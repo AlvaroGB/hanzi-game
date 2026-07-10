@@ -1050,7 +1050,11 @@ function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22, speak
         onClick={onPlay}
         aria-label={`Play pronunciation of ${hanzi}`}
         className={`${className || ''}${speaking ? ' mn-speaking' : ''}`}
-        style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', ...hanziStyle }}
+        // No inline background: let the .mn-speaking filled wash show through when
+        // playing (an inline `transparent` here used to suppress it, so the hero
+        // only got the ring while the example line got the full coloured block).
+        // The button reset already makes it transparent when not speaking.
+        style={{ display: 'inline-flex', alignItems: 'center', ...hanziStyle }}
       >
         {hanzi}
       </button>
@@ -2006,11 +2010,12 @@ function useTileKeys() {
   return ref;
 }
 
-// A card hands its own audio to the runner's three desktop keys — R (word),
-// E (example sentence), S (slow, its primary subject) — AND gets back the
-// transient "now playing" highlight. The keys are deconflated: R always speaks
-// the headword, E always plays the card's example (or no-ops when there is
-// none), and S slows whichever is the card's subject (`slowTarget`).
+// A card hands its own audio to the runner's four desktop keys — Q (word),
+// W (slow word), E (example sentence), R (slow sentence) — AND gets back the
+// transient "now playing" highlight. The keys are deconflated: Q/W act on the
+// headword, E/R act on the card's example (E/R no-op when there is none). The
+// card registers Slow for its primary subject (`slowTarget`); the runner
+// synthesises the other subject's slow at 0.6×.
 //
 // Each play uses wait:true, so the promise resolves on playback END *and* on
 // interruption (a new speak/stopSpeaking pauses the audio, which the
@@ -2044,7 +2049,7 @@ function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {}) {
   const playSentence = sentence ? () => play('sentence', sentence) : undefined;
   const playSlow = slow ? () => play(slowTarget, slow) : undefined;
 
-  // Register the three actions behind the runner's R / E / S keys AND keep the
+  // Register the actions behind the runner's Q / W / E / R keys AND keep the
   // latest helpers in a ref for auto-play effects (guarded by their own
   // playedRef) to reach without an unstable dep. No dep array: re-register every
   // render so the captured word/sentence stay current; clear on unmount so a
@@ -4089,14 +4094,15 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // card so it persists across reveals; practising it spends the novelty.
   const [newDrill, setNewDrill] = useState(null);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
-  // Current card's registered audio for the R (word) / E (example) / S (slow)
-  // keys; a card sets { word, sentence, slow, slowTarget } via CardReplayContext
-  // (through useCardAudio), else R/S fall back to the headword and E no-ops.
+  // Current card's registered audio for the Q (word) / W (slow word) / E
+  // (sentence) / R (slow sentence) keys; a card sets { word, sentence, slow,
+  // slowTarget } via CardReplayContext (through useCardAudio), else Q/W fall back
+  // to the headword and E/R no-op when there's no example.
   const replayRef = useRef(null);
 
   // Which hint-bar chip is mid-press, for the brief scale/highlight tap feedback.
-  // A string id ('space' | 'enter' | 'backspace' | 'esc' | 'r' | 'e' | 's' |
-  // 'shift-s' | a digit) set on keydown and auto-cleared ~140 ms later, so the
+  // A string id ('space' | 'enter' | 'backspace' | 'esc' | 'q' | 'w' | 'e' | 'r'
+  // | a digit) set on keydown and auto-cleared ~140 ms later, so the
   // on-screen key visibly reacts to the physical press. Stored as state (drives a
   // re-render); the clearing timer lives in a ref so it survives re-renders.
   const [pressedKey, setPressedKey] = useState(null);
@@ -4174,9 +4180,10 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       else if (fk === 'Enter') flashKey('enter');
       else if (fk === 'Backspace') flashKey('backspace');
       else if (/^[1-9]$/.test(fk)) flashKey(fk);
-      else if (fk === 'r' || fk === 'R') flashKey('r');
+      else if (fk === 'q' || fk === 'Q') flashKey('q');
+      else if (fk === 'w' || fk === 'W') flashKey('w');
       else if (fk === 'e' || fk === 'E') flashKey('e');
-      else if (fk === 's' || fk === 'S') flashKey(e.shiftKey ? 'shift-s' : 's');
+      else if (fk === 'r' || fk === 'R') flashKey('r');
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (idx >= pool.length) return;
       const card = pool[idx];
@@ -4185,20 +4192,20 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       // Same intro test the reveal/rate path uses below — a teach card shows the
       // full word, so audio is never a spoiler there.
       const isIntroCard = !introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id);
-      // The audio keys are deconflated: R plays the WORD, E plays the card's
-      // EXAMPLE sentence, S slows the card's primary subject and ⇧S the other.
-      // Each fires ONLY when its subject is both un-spoiled (audioRevealsAnswer)
-      // AND on screen (wordOnScreen / sentenceOnScreen) — the exact gates the
-      // hint-bar chips use, so a hidden chip's key is always inert and the two
-      // can't drift. Cards register audio via useCardAudio; the runner falls back
-      // to the headword / the on-screen sentence when a subject isn't registered.
+      // Four deconflated audio keys, one per action: Q plays the WORD, W slows
+      // the word, E plays the card's EXAMPLE sentence, R slows the sentence. Each
+      // fires ONLY when its subject is both un-spoiled (audioRevealsAnswer) AND on
+      // screen (wordOnScreen / sentenceOnScreen) — the exact gates the hint-bar
+      // chips use, so a hidden chip's key is always inert and the two can't drift.
+      // Cards register audio via useCardAudio; the runner falls back to the
+      // headword / the on-screen sentence when a subject isn't registered, and
+      // synthesises the slow variant (0.6×) when the card's Slow covers the other
+      // subject.
       if (!audioRevealsAnswer(mode, revealed, isIntroCard)) {
         const wordShown = wordOnScreen(mode, revealed, isIntroCard);
         const sentShown = sentenceOnScreen(mode, revealed, isIntroCard);
-        const primary = slowSubject(mode, isIntroCard); // 'word' | 'sentence'
+        const primary = slowSubject(mode, isIntroCard); // 'word' | 'sentence' — subject the card's registered Slow covers
         const sample = cardExampleSentence(card.word, mode, isIntroCard);
-        // The card registers Slow for its PRIMARY subject only; synthesise the
-        // other (headword at 0.6×, or the on-screen sentence slowed) so ⇧S works.
         const slowWord = () => {
           if (audio?.slow && primary === 'word') audio.slow();
           else speak(card.word.hanzi, { rate: 0.6, wait: true });
@@ -4207,23 +4214,21 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           if (audio?.slow && primary === 'sentence') audio.slow();
           else if (sample?.zh) speakSentence(sample.zh, { rate: 0.6, wait: true });
         };
-        if ((e.key === 'r' || e.key === 'R') && wordShown) {
+        const k = e.key.toLowerCase();
+        if (k === 'q' && wordShown) {
           e.preventDefault();
           if (audio?.word) audio.word();
           else speak(card.word.hanzi, { wait: true });
           return;
         }
-        if ((e.key === 'e' || e.key === 'E') && sentShown && sample) {
+        if (k === 'w' && wordShown) { e.preventDefault(); slowWord(); return; }
+        if (k === 'e' && sentShown && sample) {
           e.preventDefault();
           if (audio?.sentence) audio.sentence();
           else if (sample.zh) speakSentence(sample.zh, { wait: true });
           return;
         }
-        if (e.key === 's' || e.key === 'S') {
-          const target = e.shiftKey ? (primary === 'word' ? 'sentence' : 'word') : primary;
-          if (target === 'word' && wordShown) { e.preventDefault(); slowWord(); return; }
-          if (target === 'sentence' && sentShown && (primary === 'sentence' || sample)) { e.preventDefault(); slowSentence(); return; }
-        }
+        if (k === 'r' && sentShown && sample) { e.preventDefault(); slowSentence(); return; }
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
       // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
@@ -4319,22 +4324,14 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // "E play sentence" desktop hint — same source the card's E key draws from.
   const hasExample = !!cardExampleSentence(word, mode, isIntro);
 
-  // Desktop hint-bar audio chips: which of R (word) / E (sentence) / S (slow) are
-  // genuinely usable in THIS card state. Each subject must be un-spoiled AND on
-  // screen — the identical gates the key handler runs, so chip and key stay in
-  // lock-step. Slow is labelled by subject (never a bare "slow"); when a card
-  // shows both a word and a sentence, S slows the primary subject and ⇧S the
-  // other. `wordSlowKey`/`sentSlowKey` pick which chord each label wears.
+  // Desktop hint-bar audio chips: the four keys are Q (word) / W (slow word) /
+  // E (sentence) / R (slow sentence). Word chips (Q, W) show when the headword is
+  // un-spoiled AND on screen; sentence chips (E, R) additionally need the card to
+  // actually have an example. Same gates the key handler runs, so chip and key
+  // stay in lock-step and a hidden chip's key is inert.
   const audioGated = audioRevealsAnswer(mode, revealed, isIntro);
-  const wordShownChip = !audioGated && wordOnScreen(mode, revealed, isIntro);
-  const sentShownChip = !audioGated && sentenceOnScreen(mode, revealed, isIntro);
-  const slowPrimary = slowSubject(mode, isIntro); // 'word' | 'sentence'
-  const showWordChip = wordShownChip;                          // headword audio always exists
-  const showSentenceChip = sentShownChip && hasExample;        // …a sentence may not
-  const canSlowWord = wordShownChip;                           // fallback speak(word, 0.6×) always available
-  const canSlowSentence = sentShownChip && (slowPrimary === 'sentence' || hasExample);
-  const wordSlowKey = slowPrimary === 'word' ? 'S' : '⇧S';
-  const sentSlowKey = slowPrimary === 'sentence' ? 'S' : '⇧S';
+  const showWord = !audioGated && wordOnScreen(mode, revealed, isIntro);        // Q + W
+  const showSentence = !audioGated && sentenceOnScreen(mode, revealed, isIntro) && hasExample; // E + R
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
@@ -4580,17 +4577,13 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
               <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
             )}
             {/* Audio chips: each shows only when its subject is un-spoiled AND on
-                screen (see the derived flags above), so R/E/S never advertise a key
-                that does nothing. Slow is labelled by what it slows; a card showing
-                both a word and a sentence splits into S (primary) + ⇧S (the other). */}
-            {showWordChip && <span><Kbd active={pressedKey === 'r'}>R</Kbd> word</span>}
-            {showSentenceChip && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
-            {canSlowWord && (
-              <span><Kbd active={slowPrimary === 'word' ? pressedKey === 's' : pressedKey === 'shift-s'}>{wordSlowKey}</Kbd> slow word</span>
-            )}
-            {canSlowSentence && (
-              <span><Kbd active={slowPrimary === 'sentence' ? pressedKey === 's' : pressedKey === 'shift-s'}>{sentSlowKey}</Kbd> slow sentence</span>
-            )}
+                screen (see the derived flags above), so Q/W/E/R never advertise a
+                key that does nothing. Q word · W slow word · E sentence · R slow
+                sentence. */}
+            {showWord && <span><Kbd active={pressedKey === 'q'}>Q</Kbd> word</span>}
+            {showWord && <span><Kbd active={pressedKey === 'w'}>W</Kbd> slow word</span>}
+            {showSentence && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
+            {showSentence && <span><Kbd active={pressedKey === 'r'}>R</Kbd> slow sentence</span>}
             <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
           </div>
         )}

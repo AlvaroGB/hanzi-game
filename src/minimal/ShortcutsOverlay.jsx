@@ -30,6 +30,50 @@ function ShortcutRow({ keys, label }) {
   );
 }
 
+// A compact "[key] label" pair for the drill audio row, where several fit on one
+// line behind the speaker icon.
+function KeyLabel({ keys, label }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: 13, color: 'var(--mn-text-2)', whiteSpace: 'nowrap' }}>
+      {keys.map((k, i) => <Kbd key={i}>{k}</Kbd>)}{label}
+    </span>
+  );
+}
+
+// Speaker glyph in the CTA blue (--mn-tint, the 'Continue' button fill), marking
+// the row of playback keys.
+function SpeakerIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="var(--mn-tint)" />
+      <path d="M16.5 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="var(--mn-tint)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// The drill group renders as two rows rather than one line per shortcut: the
+// audio keys (row: 'audio') sit together on top behind the speaker icon, and
+// Space / rate / exit fall to a second row below.
+function DrillGroup({ rows }) {
+  const audio = rows.filter(r => r.row === 'audio');
+  const rest = rows.filter(r => r.row !== 'audio');
+  return (
+    <>
+      {audio.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', padding: '8px 4px' }}>
+          <SpeakerIcon />
+          {audio.map(s => <KeyLabel key={s.id} keys={s.keys} label={s.label} />)}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px 16px', flexWrap: 'wrap', padding: '8px 4px' }}>
+          {rest.map(s => <KeyLabel key={s.id} keys={s.keys} label={s.label} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function ShortcutsOverlay({ open, onClose, tabs = [] }) {
   const panelRef = useRef(null);
   const closeRef = useRef(null);
@@ -134,7 +178,9 @@ export default function ShortcutsOverlay({ open, onClose, tabs = [] }) {
               <div key={group.context} style={{ paddingTop: 10 }}>
                 <div className="mn-section-head" style={{ padding: '6px 4px 2px' }}>{group.title}</div>
                 <div>
-                  {rows.map(s => (
+                  {group.context === 'drill' ? (
+                    <DrillGroup rows={rows} />
+                  ) : rows.map(s => (
                     s.dynamic === 'tabs' && tabItems.length ? (
                       <div key={s.id}>
                         <ShortcutRow keys={s.keys} label={s.label} />

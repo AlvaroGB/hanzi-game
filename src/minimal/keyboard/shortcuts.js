@@ -33,13 +33,15 @@ export const SHORTCUTS = [
   { id: 'list-open',    keys: ['↵'], label: 'Open the highlighted item', context: 'list' },
 
   // ── In a drill (owned by Study.jsx — documented here for the overlay) ──────
-  { id: 'drill-reveal',   keys: ['Space'], label: 'Reveal the answer · continue', context: 'drill' },
-  { id: 'drill-again',    keys: ['Space'], label: 'On the session-complete screen: study again', context: 'drill' },
-  { id: 'drill-rate',     keys: ['1', '2', '3', '4'], label: 'Rate: Again · Hard · Good · Easy', context: 'drill' },
-  { id: 'drill-word',     keys: ['R'], label: 'Replay the word', context: 'drill' },
-  { id: 'drill-sentence', keys: ['E'], label: 'Play the example sentence', context: 'drill' },
-  { id: 'drill-slow',     keys: ['S'], label: 'Play slowly', context: 'drill' },
-  { id: 'drill-exit',     keys: ['Esc'], label: 'Exit the session', context: 'drill' },
+  // `row: 'audio'` groups the four playback keys into the overlay's top row,
+  // behind a speaker icon; everything else falls to the row below it.
+  { id: 'drill-word',      keys: ['Q'], label: 'word', context: 'drill', row: 'audio' },
+  { id: 'drill-slow-word', keys: ['W'], label: 'slow word', context: 'drill', row: 'audio' },
+  { id: 'drill-sentence',  keys: ['E'], label: 'sentence', context: 'drill', row: 'audio' },
+  { id: 'drill-slow-sent', keys: ['R'], label: 'slow sentence', context: 'drill', row: 'audio' },
+  { id: 'drill-reveal',    keys: ['Space'], label: 'reveal · continue', context: 'drill' },
+  { id: 'drill-rate',      keys: ['1', '2', '3', '4'], label: 'rate', context: 'drill' },
+  { id: 'drill-exit',      keys: ['Esc'], label: 'exit', context: 'drill' },
 ];
 
 // The three groups the overlay renders, in order, with their human headings.
