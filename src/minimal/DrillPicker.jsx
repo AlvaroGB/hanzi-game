@@ -253,7 +253,7 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, s
                 lockCount={state === 'locked' && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
                 highlight={d.id === highlightDrill}
                 isNew={state === 'unlocked' && isDrillNew(d.id)}
-                onClick={state === 'unlocked' ? () => onPick(d.launch === 'bloom' ? 'bloom' : 'drill', d.id) : undefined}
+                onClick={state === 'unlocked' ? () => onPick(d.launch === 'bloom' ? 'bloom' : d.launch === 'tones' ? 'tones' : 'drill', d.id) : undefined}
               />
             );
           })}

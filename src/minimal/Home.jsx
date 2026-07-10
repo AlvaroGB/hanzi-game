@@ -180,7 +180,7 @@ function groupNotifications(list) {
   return groups;
 }
 
-export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
+export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSettings, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
                                onUpgrade, overlayOpen = false }) {
   const { streak, studiedCount, srsMap } = snapshot;
@@ -690,6 +690,7 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
             else if (kind === 'drill') onStudy(null, { drill: payload });
             else if (kind === 'weak') onStudy(null, { weakOnly: true });
             else if (kind === 'bloom') onBloom?.();
+            else if (kind === 'tones') onToneGym?.();
           }}
         />
       )}

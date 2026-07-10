@@ -63,6 +63,10 @@ export const DRILLS = [
   // within-skill variant — kept unlockAt 0 so it's never hidden behind a milestone.
   { id: 'sentence-bloom', label: 'Sentence Bloom', blurb: 'Grow one word into a full sentence',
     skills: ['production', 'reading', 'recall'], launch: 'bloom', mode: null, status: 'live', unlockAt: 0, glyph: '长' },
+  // Standalone ear-training — unanchored from vocabulary (pure tones + minimal
+  // pairs), so it's available from the very first day. Launches its own flow.
+  { id: 'tone-gym', label: 'Tone Gym', blurb: 'Train your ear: tones and tricky sound pairs',
+    skills: ['phonetics'], launch: 'tones', mode: null, status: 'live', unlockAt: 0, glyph: '耳' },
 
   // ——— Non-baseline drills (the unlock ladder) ———
   // Listed in unlock order (= value order); most are ported from the legacy game,

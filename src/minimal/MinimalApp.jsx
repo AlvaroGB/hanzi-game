@@ -25,6 +25,7 @@ import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 // "you cleared the goal" celebration apart from an over-and-above ascent.
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import SentenceBloom from './SentenceBloom.jsx';
+import ToneGym from './ToneGym.jsx';
 import TeacherMode from './TeacherMode.jsx';
 import Admin from './Admin.jsx';
 import { isAdmin } from './admin.js';
@@ -128,6 +129,7 @@ export default function MinimalApp() {
   // as the Study element's key so it re-freezes its pool from the updated save.
   const [studyRunId, setStudyRunId] = useState(0);
   const [blooming, setBlooming] = useState(false);
+  const [toneGym, setToneGym] = useState(false);
   const [bloomSeed, setBloomSeed] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -745,6 +747,7 @@ export default function MinimalApp() {
   }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
+    setToneGym(false);
     beginSessionRankWatch();
     setFocusSkill(skill);
     setFocusDrill(opts.drill || null);
@@ -779,9 +782,14 @@ export default function MinimalApp() {
     // Owner always has access (like teahouse) — belt-and-suspenders over the
     // forced-Pro plan cache so a listener timing edge can't wall the operator off.
     if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
+    setToneGym(false);
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
+  // Tone Gym is a standalone ear-training flow (like Bloom) with no SRS identity,
+  // so it needs no rank/streak bookkeeping — just swap the body in and out.
+  const goToneGym = () => { setStudying(false); setBlooming(false); setToneGym(true); };
+  const exitToneGym = () => { setToneGym(false); };
 
   // Guest path: signing in starts the free trial. A new account lands in the
   // 7-day trial automatically (bootstrapAccount → server), so the entitlement
@@ -823,7 +831,7 @@ export default function MinimalApp() {
   // ownership of the keyboard and the Esc ladder, so nothing double-fires. The
   // same `anyModalOpen` flag also suspends the per-screen list navigation
   // (Library/Tales/Home) so arrows never drive a list hidden behind an overlay.
-  const sessionActive = studying || blooming;
+  const sessionActive = studying || blooming || toneGym;
   const anyModalOpen = paletteOpen || settingsOpen || teacherOpen || shortcutsOpen
     || !!paywallFor || !!celebrate || !!signOutPrompt;
   useGlobalKeys({
@@ -894,9 +902,11 @@ export default function MinimalApp() {
     body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
+  } else if (toneGym) {
+    body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} />;
   } else if (tab === 'home') {
     scrollFixed = true;
-    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
+    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
                  notifications={notifLog}
                  onOpenNotification={openNotification}
@@ -936,7 +946,7 @@ export default function MinimalApp() {
     scrollFixed = !admin; // the non-admin fallback renders <Home>, which is a fixed frame
     body = admin
       ? <Admin user={user} onClose={() => setTab('home')} />
-      : <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
+      : <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
               onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
               notifications={notifLog}
               onOpenNotification={openNotification}
@@ -1043,9 +1053,9 @@ export default function MinimalApp() {
     <div className="mn-root" data-theme={themeAttr}>
       {/* is-session: a Study/Bloom session swaps the paper texture for a clean
           fill so the stage's skill-coloured glow owns the backdrop (tokens.css). */}
-      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming) ? ' is-session' : ''}`}>
+      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym) ? ' is-session' : ''}`}>
         {/* Desktop sidebar */}
-        {isDesktop && !studying && !blooming && (
+        {isDesktop && !studying && !blooming && !toneGym && (
           <aside className="mn-sidebar">
             <div className="mn-sidebar-brand">
               <BrandMark size={28} />
@@ -1139,7 +1149,7 @@ export default function MinimalApp() {
         <div className={`mn-scroll${scrollFixed ? ' is-fixed' : ''}`}>
           <div
             className="mn-scroll-inner mn-page"
-            key={studying ? 'study' : blooming ? 'bloom' : tab}
+            key={studying ? 'study' : blooming ? 'bloom' : toneGym ? 'tonegym' : tab}
             data-dir={(studying || blooming || !pageDir) ? undefined : pageDir}
           >{body}</div>
         </div>
@@ -1212,7 +1222,7 @@ export default function MinimalApp() {
           <Toast
             message={toast}
             onDismiss={() => setToast(null)}
-            bottom={!isDesktop && !studying && !blooming ? 84 : 24}
+            bottom={!isDesktop && !studying && !blooming && !toneGym ? 84 : 24}
           />
         )}
 
@@ -1236,7 +1246,7 @@ export default function MinimalApp() {
           />
         )}
 
-        {!isDesktop && !studying && !blooming && (
+        {!isDesktop && !studying && !blooming && !toneGym && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
             <span
               className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}

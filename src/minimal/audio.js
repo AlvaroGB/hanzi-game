@@ -104,6 +104,51 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   }
 }
 
+// ── Tone-Gym syllables (pre-baked Grok TTS) ──────────────────────────────────
+let syllableManifest = null;
+async function getSyllableManifest() {
+  if (syllableManifest !== null) return syllableManifest;
+  try {
+    const res = await fetch('/audio/syllables-manifest.json');
+    if (!res.ok) throw new Error('no syllable manifest');
+    syllableManifest = await res.json();
+  } catch {
+    syllableManifest = { syllables: {} };
+  }
+  return syllableManifest;
+}
+
+// Play a pre-baked Tone-Gym syllable recording by id. Pre-baked Grok files ONLY —
+// deliberately NO Web Speech fallback: isolated syllables (and non-words) don't
+// voice reliably there, and the whole point of the drill is a faithful native
+// recording. Returns true if a recording was found and started, false otherwise,
+// so the UI can surface an "audio not generated yet" hint. Same exclusivity guard
+// as speak().
+export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
+  if (!id) return false;
+  const gen = claimPlayback();
+  try {
+    const manifest = await getSyllableManifest();
+    if (gen !== playGeneration) return false;
+    const file = manifest?.syllables?.[id];
+    if (!file) return false;
+    const src = file.startsWith('/') ? file : `/audio/${file}`;
+    const audio = new Audio(src);
+    audio.playbackRate = rate;
+    currentAudio = audio;
+    await audio.play();
+    if (gen !== playGeneration) { try { audio.pause(); } catch {} return false; }
+    if (wait) await new Promise(res => {
+      audio.addEventListener('ended', res, { once: true });
+      audio.addEventListener('pause', res, { once: true });
+      audio.addEventListener('error', res, { once: true });
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ── Yun's voice (xAI Grok TTS) ───────────────────────────────────────────────
 // Yun's chat lines are free-form sentences with no prerecorded audio, so they go
 // through the /api/tts endpoint (Grok, warm female zh voice) rather than the
