@@ -985,6 +985,22 @@
      no mid-state to strand on, so that's safe. */
   transition: background 480ms ease;
 }
+/* Desktop is landscape, but the shared ellipse above is tall+narrow (70% height
+   radius) and fades out at 60% — on a wide screen that boundary lands two-thirds
+   of the way down, so the glow reads as a cut-off PORTRAIT oval with a dark band
+   at the bottom, while horizontally (120%) it never fades at all. Give desktop an
+   ellipse whose radii track the window's own aspect (equal % per axis → naturally
+   wide on a wide screen, tall on a tall one) with the fade completing just past
+   the edges, so the light falls off at every edge/corner and feels like the whole
+   screen is softly lit rather than an oval that doesn't match the viewport. */
+.mn-app.is-desktop .mn-stage::before {
+  background:
+    radial-gradient(
+      ellipse 78% 78% at 50% 40%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
+      transparent 80%
+    );
+}
 /* Everything the learner reads/taps sits above the wash. */
 .mn-stage > * { position: relative; z-index: 1; }
 
