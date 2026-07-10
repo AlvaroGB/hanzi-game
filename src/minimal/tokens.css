@@ -192,17 +192,17 @@
    * bar). 100dvh tracks the visible viewport as the toolbars expand/collapse. */
   height: 100dvh;
   /* Rice-paper atmosphere: a soft sheen where light catches the top of the
-     sheet, plus a whisper-faint diagonal fiber grain. Both are pure CSS at
-     ~2–5% alpha — imperceptible as pattern, but they stop the flat fill from
-     reading as generic UI canvas. Painted on the FIXED app frame (never the
-     scroller), so it costs nothing during scroll. Works in light and dark:
-     the sheen lifts, the fiber uses the ink/paper text colour. */
+     sheet, plus a visible diagonal fiber stripe (a fine 1px rule every 6px at
+     8% of the ink colour) so the surface reads as textured paper rather than a
+     flat UI canvas. Painted on the FIXED app frame (never the scroller), so it
+     costs nothing during scroll. Works in light and dark: the sheen lifts, the
+     fiber uses the ink/paper text colour. */
   background-color: var(--mn-bg);
   background-image:
     radial-gradient(130% 78% at 50% -8%,
       color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%),
     repeating-linear-gradient(115deg,
-      color-mix(in oklab, var(--mn-text) 2%, transparent) 0 1px,
+      color-mix(in oklab, var(--mn-text) 8%, transparent) 0 1px,
       transparent 1px 6px);
   display: flex;
   flex-direction: column;
