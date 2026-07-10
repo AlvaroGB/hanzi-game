@@ -1472,46 +1472,45 @@
   }
 }
 
-/* Mobile: the fixed frame CLIPPED whenever Today's stack outgrew the phone
-   viewport — .mn-scroll kept overflow:hidden while the zero-basis rail
-   collapsed to 0px, leaving the notifications (and anything below the fold)
-   unreachable. Phones always yield to page scroll instead, with the rail at
-   its content-capped size. A short stack still fits without scrolling. */
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed { overflow-y: auto; }
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-rail {
-  flex: 0 1 auto;
-  min-height: 220px;
-  max-height: 70vh;
-}
+/* Mobile: Today is NOT a fixed frame — it's an ordinary scrolling page.
+   The desktop fixed-frame device (fill the viewport, then let an internal
+   notifications rail absorb the leftover height) breaks on a phone: the
+   `flex:1 1 auto; min-height:0` chain down through .mn-scroll-inner → .mn-enter
+   → .mn-home-body pins every region to exactly the viewport height, so the
+   stack can never grow past the fold and `.mn-scroll` has nothing to scroll —
+   the hero/skills/practice above the rail get clipped and frozen, unreachable.
 
-/* Mobile-only wiring (desktop's two-column grid already stretches its columns and
-   makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
-   above). On mobile the body stacks two .mn-home-col blocks; make it a flex
-   column, let the SECOND column (Practice + Notifications) grow, and make the
-   notifications section the growable child so its rail becomes the scroller. */
+   So on phones we UNWIND that whole grow/shrink chain: every region takes its
+   natural height, the notifications rail stops being an internal scroller, and
+   `.mn-scroll` (overflow-y:auto) becomes the single page scroller. A short
+   stack still fits with no scroll; a tall one scrolls the whole page as one. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed {
+  overflow-y: auto;
+  display: block;              /* not a fixed flex column — a normal page */
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-scroll-inner,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-enter,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-section {
+  flex: 0 0 auto;              /* natural height — never force-fit to viewport */
+  min-height: 0;
+}
+/* Keep the body a stacked column so the two .mn-home-col blocks read top-to-
+   bottom (Hero+Skills, then Practice+Notifications), but with no flex-grow it
+   sizes to its content and lets the page scroll. */
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body {
   display: flex;
   flex-direction: column;
 }
-/* The Hero + Skills column keeps its natural height and never shrinks — so the
-   progress ring / hero are never squished. Any compression is taken by the
-   notifications rail below; if even that hits zero on a very short phone, the
-   bottom of Skills is what clips (the page frame's overflow:hidden), never the
-   hero at the top. */
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:first-child {
+/* The notifications rail is no longer an internal scroller on mobile — nesting a
+   70vh scroll region inside the page scroller is what stole the gesture. It now
+   shows its full content and rides the single page scroll. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-rail {
   flex: 0 0 auto;
-}
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:last-child {
-  flex: 1 1 auto;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-section {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+  max-height: none;
+  overflow-y: visible;
 }
 
 /* ── Practice: primary "Smart Mix" hero card ─────────────────────────────────
