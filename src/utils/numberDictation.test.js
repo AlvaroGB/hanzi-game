@@ -78,6 +78,29 @@ describe('generateNumberTimeItem', () => {
     expect(a).toEqual(b);
   });
 
+  it('caps magnitude at the studied place-value words (beginner never gets >99)', () => {
+    const digitsOnly = new Set(NUMBER_TIME_DIGITS); // 一–十, no 百/千/万
+    for (let seed = 0; seed < 60; seed++) {
+      const item = generateNumberTimeItem({ id: '五' }, digitsOnly, mulberry32(seed));
+      expect(Number(item.expected)).toBeLessThanOrEqual(99);
+      // Every character voiced must be a studied word (no 百/千/万/零 leaking in).
+      for (const ch of item.chineseText) expect(digitsOnly.has(ch)).toBe(true);
+    }
+  });
+
+  it('unlocks hundreds once 百 is studied', () => {
+    const withHundreds = new Set([...NUMBER_TIME_DIGITS, '零', '百']);
+    const anyHundreds = Array.from({ length: 80 }, (_, s) =>
+      generateNumberTimeItem({ id: '百' }, withHundreds, mulberry32(s)))
+      .some(i => Number(i.expected) >= 100);
+    expect(anyHundreds).toBe(true);
+    // …but never thousands, since 千 isn't studied.
+    const anyThousands = Array.from({ length: 80 }, (_, s) =>
+      generateNumberTimeItem({ id: '百' }, withHundreds, mulberry32(s)))
+      .some(i => Number(i.expected) >= 1000);
+    expect(anyThousands).toBe(false);
+  });
+
   it('a number anchor round-trips: numberToHanzi(expected) === chineseText', () => {
     for (let seed = 0; seed < 40; seed++) {
       const item = generateNumberTimeItem({ id: '五' }, digitsStudied, mulberry32(seed));

@@ -114,12 +114,29 @@ const maskOf = (expected) => expected.replace(/[0-9]/g, '＿');
 // 两 for a standalone 2 before a measure word (两点/两块), else the plain numeral.
 const quantityHanzi = (n) => (n === 2 ? '两' : numberToHanzi(n));
 
-function numberItem(rng) {
-  const r = rng();
-  let n;
-  if (r < 0.5) n = randInt(rng, 10, 99);
-  else if (r < 0.85) n = randInt(rng, 100, 999);
-  else n = randInt(rng, 1000, 9999);
+// Cardinal-number magnitude scales with the place-value words the learner has
+// actually studied — a beginner is never asked to write "4592". Knowing 一–十
+// (the drill's baseline) covers 1–99; each of 百 / 千 / 万 unlocks the next band.
+// We also guarantee every character of the spoken numeral is a studied word
+// (including 零 for internal gaps), regenerating until it is — so the drill only
+// ever voices numerals the learner can actually read. Falls back to a plain
+// 1–99 number, always expressible with the required digits.
+function numberItem(has, rng) {
+  const allowed = new Set(NUMBER_TIME_DIGITS); // 一–十 are the drill's prerequisite
+  for (const w of ['零', '百', '千', '万']) if (has(w)) allowed.add(w);
+
+  const bands = [[1, 99]]; // 十 alone covers two-digit numbers
+  if (has('百')) bands.push([100, 999]);
+  if (has('千')) bands.push([1000, 9999]);
+  if (has('万')) bands.push([10000, 99999]);
+
+  const inVocab = (n) => [...numberToHanzi(n)].every((c) => allowed.has(c));
+  let n = randInt(rng, 1, 99);
+  for (let i = 0; i < 12; i++) {
+    const [lo, hi] = bands[Math.floor(rng() * bands.length)];
+    const cand = randInt(rng, lo, hi);
+    if (inVocab(cand)) { n = cand; break; }
+  }
   const expected = String(n);
   return { category: 'number', chineseText: numberToHanzi(n), expected, display: maskOf(expected) };
 }
@@ -185,6 +202,6 @@ export function generateNumberTimeItem(anchorWord, studiedIds, rng = Math.random
     case 'date': return dateItem(rng);
     case 'price': return priceItem(has, rng);
     case 'weekday': return weekdayItem(rng);
-    default: return numberItem(rng);
+    default: return numberItem(has, rng);
   }
 }
