@@ -1009,16 +1009,18 @@
 /* Desktop is landscape, but the shared ellipse above is tall+narrow (70% height
    radius) and fades out at 60% — on a wide screen that boundary lands two-thirds
    of the way down, reading as a cut-off PORTRAIT oval with a dark band below.
-   Give desktop a large, soft ellipse whose fade only reaches full transparency
-   BEYOND the viewport edges (radii ≥ the screen, transparent at 100%): there's
-   no boundary anywhere on screen, so the glow simply dims toward every edge and
-   corner and fades away naturally instead of drawing a visible oval. Brightest
-   just above centre (42%) so it still haloes the card. */
+   Give desktop a large, soft ellipse that spans well BEYOND the viewport on
+   every side (radii ~135%/120%), with a gentle two-stop falloff. Because the
+   transparent point sits far off-screen, the glow never ends at an edge — it
+   bathes the whole screen, brightest just above centre where the card sits, and
+   only keeps dimming toward the far corners. The mid stop keeps the core from
+   washing flat while the long tail carries the light out past every edge. */
 .mn-app.is-desktop .mn-stage::before {
   background:
     radial-gradient(
-      ellipse 100% 90% at 50% 42%,
+      ellipse 135% 120% at 50% 44%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 9%) * 0.45), transparent) 45%,
       transparent 100%
     );
 }

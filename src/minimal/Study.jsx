@@ -3559,6 +3559,8 @@ function NumberTimeCard({ word, studiedIds, onDone }) {
                   height: 48, borderRadius: 12, background: 'var(--mn-surface-2)',
                   border: '2px solid transparent', color: 'var(--mn-text)', fontSize: 20, fontWeight: 600,
                   cursor: 'pointer',
+                  // The global button reset left-aligns text; centre the digit in its key.
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
                 }}
               >
                 {k}
