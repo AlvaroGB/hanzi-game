@@ -4488,8 +4488,10 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       <div className="mn-stage-card">
         {/* Denser card padding on mobile reclaims ~24px of vertical space so more
             cards clear the viewport without scrolling; desktop keeps its airier
-            40/28 rhythm. */}
-        <div className="mn-card-lg" style={{
+            40/28 rhythm. key={idx} remounts the box on each advance so the
+            mn-card-swap "settle" cue replays per card (but NOT on a reveal, which
+            leaves idx unchanged). */}
+        <div key={idx} className="mn-card-lg mn-card-swap" style={{
           padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
           <CardReplayContext.Provider value={replayRef}>

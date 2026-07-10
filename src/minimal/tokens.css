@@ -638,6 +638,19 @@
 @keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
 
+/* Card-swap cue — plays on the study card box each time the learner advances to
+   a NEW card (keyed by card index, so a reveal within the same card doesn't
+   replay it). Cards differ in layout, so without a transition the next card's
+   focal point pops in somewhere the eye didn't expect. A short fade + a whisper
+   of upward settle + a hair of scale reads as the card "landing" in place — just
+   enough motion to guide the eye to the new content, never enough to feel busy.
+   Reset under reduced-motion below. */
+@keyframes mn-card-swap {
+  from { opacity: 0; transform: translateY(5px) scale(.99); }
+  to   { opacity: 1; transform: none; }
+}
+.mn-card-swap { animation: mn-card-swap 220ms cubic-bezier(.2,.7,.2,1) both; }
+
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
    palette is an urgent action, so no unmount animation). */
@@ -667,7 +680,7 @@
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, currentColor 6%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-enter { animation: none; }
+  .mn-enter, .mn-card-swap { animation: none; }
 }
 
 /* ── Rank-up celebration: the marquee reward ─────────────────────────
