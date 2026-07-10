@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { SKILLS } from './data.js';
+import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { DRILLS, LAST_UNLOCK } from './drills.js';
 import vocabAll from '../hsk-vocabulary.json';
 import { computeSkillProfile } from '../utils/srs.js';
@@ -74,6 +75,21 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   const streakCount = streak?.count || 0;
   const flameLevel = streakCount >= 100 ? 3 : streakCount >= 30 ? 2 : streakCount >= 7 ? 1 : 0;
 
+  // Each active day's RANK is a pure function of that day's word count and the
+  // current goal (getDailyTier), so we can colour every heatmap cell by the rank
+  // it earned and tally a distribution — no extra per-day storage needed. (Past
+  // days are scored against today's goal; the rank is inherently goal-relative.)
+  const dayRank = (count) => (count > 0 ? getDailyTier(count, daily.goal).current : null);
+  const rankDist = {};
+  for (const dd of allDays) {
+    const r = dayRank(dd.count);
+    if (r) rankDist[r.id] = (rankDist[r.id] || 0) + 1;
+  }
+  const topRank = DAILY_TIERS.reduce((best, t) => {
+    const n = rankDist[t.id] || 0;
+    return n > (best?.days || 0) ? { tier: t, days: n } : best;
+  }, null);
+
   return (
     <div className="mn-enter">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
@@ -123,17 +139,18 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Last {WEEKS} weeks
           <HelpTip title="Activity heatmap">
-            Each square is a day; darker means more reviews. Seeing your consistency at a glance is motivating — gaps show where the streak broke, and a steady wall of green is the single best predictor of progress.
+            Each square is a day. Its colour is the rank you earned that day — from 蛇 Snake (just getting moving) up to 龙 Dragon (a huge day). Seeing your consistency at a glance is motivating: gaps show where the streak broke, and a steady wall of colour is the single best predictor of progress.
           </HelpTip>
         </div>
         <div className="mn-card" style={{ padding: 16 }}>
-          <div style={{ display: 'flex', gap: 3, overflowX: 'auto' }} className="scrollbar-hide">
+          <div className="mn-heat-rankgrid">
             {grid.map((col, w) => (
-              <div key={w} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <div key={w}>
                 {col.map((cell, d) => {
                   const isToday = cell.date === todayStr;
                   const isFuture = cell.date > todayStr;
-                  const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${isToday ? ' · today' : ''}`;
+                  const rank = isFuture ? null : dayRank(cell.count);
+                  const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${rank ? ` · ${rank.hanzi} ${rank.en}` : ''}${isToday ? ' · today' : ''}`;
                   // Edge-clamp the tooltip so it never spills off-screen: the
                   // right-most two columns open leftward, the first opens right.
                   const edge = w >= WEEKS - 2 ? 'mn-heat-tip-end' : w === 0 ? 'mn-heat-tip-start' : '';
@@ -142,7 +159,6 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
                       key={d}
                       className={[
                         'mn-heat-cell',
-                        isFuture ? '' : `mn-heat-${cell.level}`,
                         isToday ? 'mn-heat-today' : '',
                         edge,
                       ].filter(Boolean).join(' ')}
@@ -150,24 +166,30 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
                       aria-label={label}
                       tabIndex={isFuture ? -1 : 0}
                       data-tip={isFuture ? undefined : label}
-                      style={isFuture ? { opacity: 0.25 } : undefined}
+                      style={{
+                        ...(rank ? { background: rank.color } : null),
+                        ...(isFuture ? { opacity: 0.25 } : null),
+                      }}
                     />
                   );
                 })}
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-            <span className="mn-caption">
-              {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
-            </span>
-            <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-              <span className="mn-caption">Less</span>
-              {[0, 1, 2, 3, 4].map(lvl => (
-                <div key={lvl} className={`mn-heat-cell ${lvl === 0 ? '' : `mn-heat-${lvl}`}`} />
-              ))}
-              <span className="mn-caption">More</span>
-            </div>
+          {/* Rank legend doubles as the distribution: each rank's colour + how
+              many days you reached it over the window. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px 14px', alignItems: 'center', marginTop: 14 }}>
+            {DAILY_TIERS.map(t => (
+              <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--mn-text-2)' }}>
+                <span style={{ width: 11, height: 11, borderRadius: 3, background: t.color, flexShrink: 0 }} />
+                {t.hanzi} {t.en}
+                {rankDist[t.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>·{rankDist[t.id]}</span> : null}
+              </span>
+            ))}
+          </div>
+          <div className="mn-caption" style={{ marginTop: 10 }}>
+            {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
+            {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en} (${topRank.days} ${topRank.days === 1 ? 'day' : 'days'})` : ''}
           </div>
         </div>
       </div>

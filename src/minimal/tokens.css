@@ -1711,6 +1711,14 @@
     0 0 0 3px color-mix(in oklab, var(--mn-success) 62%, transparent);
 }
 
+/* Rank heatmap: instead of fixed 12px green squares, the cells fill the card's
+   width (each week is a flex column, each day a square via aspect-ratio) so the
+   grid reads big and bold, and each active day is tinted by the RANK it earned
+   (inline background from Stats). Bigger radius suits the larger squares. */
+.mn-heat-rankgrid { display: flex; gap: 4px; width: 100%; }
+.mn-heat-rankgrid > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mn-heat-rankgrid .mn-heat-cell { width: auto; height: auto; aspect-ratio: 1; border-radius: 4px; }
+
 /* Desktop hover tooltip — a positioned label above the cell (day + reps),
    CSS-only, driven by the cell's data-tip attribute. The native title stays
    as the keyboard/AT fallback. Edge-safe: cells near the right clamp via a
