@@ -42,7 +42,9 @@ import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
 import {
   seedUnlockedBaseline, collectNewlyUnlocked,
   getUnseenUnlocked, markTalesSeen, seedTaleReadBaseline,
+  getReleasedIds, knownShare, UNLOCK_THRESHOLD,
 } from '../utils/tales.js';
+import stories from '../stories.json';
 import {
   seedDrillBaseline, collectNewlyUnlockedDrills,
   seedStreakBaseline, collectStreakMilestone,
@@ -655,6 +657,13 @@ export default function MinimalApp() {
   // then. Guests / dormant paywall have entitlementReady=true, so this is false.
   const proGatePending = paywallEnabled() && !!user && !entitlementReady;
 
+  // Tales stays fully locked (its own lock screen, like Tea House) until the
+  // FIRST story is released — a beginner has nothing readable yet, so the grid of
+  // all-locked cards is just a tease. getReleasedIds() is localStorage-backed and
+  // grows as study crosses each tale's threshold; refresh() re-renders us when the
+  // first one lands. Admin bypasses, matching the Tea House gate.
+  const talesUnlocked = admin || getReleasedIds().length > 0;
+
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
   const setTab = (t) => {
@@ -912,9 +921,11 @@ export default function MinimalApp() {
       overlayOpen={anyModalOpen}
     />;
   } else if (tab === 'tales') {
-    body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
-                  onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
-                  overlayOpen={anyModalOpen} />;
+    body = talesUnlocked
+      ? <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
+               onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
+               overlayOpen={anyModalOpen} />
+      : <TalesLocked srsMap={snapshot.srsMap} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'teahouse') {
     body = (snapshot.hsk1Complete || admin)
       ? <TeaHouse isDesktop={isDesktop} />
@@ -1092,6 +1103,9 @@ export default function MinimalApp() {
                       <LevelTag />
                     </>
                   )}
+                  {t.key === 'tales' && !talesUnlocked && (
+                    <span aria-hidden="true" style={{ lineHeight: 0, opacity: 0.75 }}><LockGlyph size={11} /></span>
+                  )}
                 </span>
               </button>
             ))}
@@ -1241,7 +1255,8 @@ export default function MinimalApp() {
               >
                 <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                   <TabIcon name={t.key} />
-                  {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
+                  {t.key === 'tales' && talesUnlocked && <TabBadge count={unseenTales.length} />}
+                  {t.key === 'tales' && !talesUnlocked && <LockBadge />}
                   {t.key === 'teahouse' && !snapshot.hsk1Complete && <LockBadge />}
                 </span>
                 <span>{t.label}</span>
@@ -1432,6 +1447,65 @@ function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
         </div>
         <div className="mn-caption" style={{ fontSize: 12, marginTop: 8, color: 'var(--mn-text-3)' }}>
           {remaining > 0 ? `${remaining} more ${remaining === 1 ? 'word' : 'words'} to go` : 'Ready — open the Tea House!'}
+        </div>
+      </div>
+
+      <button className="mn-cta" style={{ maxWidth: 320 }} onClick={onStudy}>Keep studying</button>
+    </div>
+  );
+}
+
+// Tales lock screen — shown until the first story is released (mirrors
+// TeaHouseLocked). Progress tracks the story closest to its unlock threshold, so
+// the bar actually moves as the learner studies the words that tale is built from.
+function TalesLocked({ srsMap, isDesktop, onStudy }) {
+  const bestShare = stories.reduce((m, s) => Math.max(m, knownShare(s, srsMap)), 0);
+  const pct = Math.min(100, Math.round((bestShare / UNLOCK_THRESHOLD) * 100));
+  return (
+    <div style={{
+      maxWidth: 460, margin: '0 auto',
+      padding: isDesktop ? '40px 0' : '24px 20px',
+      minHeight: '62vh', justifyContent: 'center',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
+    }}>
+      <div style={{
+        width: 84, height: 84, borderRadius: '50%', marginBottom: 18,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 40, fontFamily: 'var(--mn-font-hanzi, serif)', position: 'relative',
+        background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)',
+        color: 'var(--mn-tint)',
+      }}>
+        书
+        <span style={{
+          position: 'absolute', right: -2, bottom: -2,
+          width: 30, height: 30, borderRadius: '50%',
+          background: 'var(--mn-surface)', boxShadow: '0 0 0 2px var(--mn-bg)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'var(--mn-text-2)',
+        }}><LockGlyph size={15} /></span>
+      </div>
+
+      <div className="mn-caption" style={{ fontSize: 13, marginBottom: 4 }}>Tales</div>
+      <div className="mn-title-1" style={{ marginBottom: 12 }}>Your first story is coming</div>
+      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 14, lineHeight: 1.6 }}>
+        Tales are short stories written entirely from words you're learning, so you read real Chinese — not
+        flashcards — without constantly hitting characters you don't know.
+      </p>
+      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 24, lineHeight: 1.6 }}>
+        Each one unlocks once you've studied enough of the words it's built from. Keep studying and your
+        first tale will open on its own.
+      </p>
+
+      <div style={{ width: '100%', maxWidth: 320, marginBottom: 26 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <span className="mn-caption" style={{ fontSize: 12 }}>Closest tale</span>
+          <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>{pct}%</span>
+        </div>
+        <div style={{ height: 8, borderRadius: 999, overflow: 'hidden', background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)' }}>
+          <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: 'var(--mn-tint)', transition: 'width .4s ease' }} />
+        </div>
+        <div className="mn-caption" style={{ fontSize: 12, marginTop: 8, color: 'var(--mn-text-3)' }}>
+          {pct >= 100 ? 'Almost there — your first tale unlocks soon!' : 'Study more of its words to unlock it'}
         </div>
       </div>
 
