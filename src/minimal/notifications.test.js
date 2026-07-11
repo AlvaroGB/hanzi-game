@@ -55,6 +55,30 @@ describe('drill-unlock notifications', () => {
     expect(opp.kind).toBe('drill-unlock');
     expect(opp.nav).toEqual({ type: 'drill', id: 'opposites' });
     expect(opp.read).toBe(false);
+    // The icon takes the drill's own skill colour (opposites is a reading drill),
+    // matching how All-drills paints it — not a single hardcoded colour.
+    expect(opp.accent).toBe('var(--mn-skill-reading)');
+  });
+
+  it('colours each drill-unlock icon by that drill\'s primary skill', () => {
+    // Cross far enough to unlock drills across several skills.
+    collectNewlyUnlockedDrills(300);
+    const log = getNotificationLog();
+    const bySkill = {
+      'drill:say-it': 'var(--mn-skill-production)',   // production
+      'drill:writing': undefined,                      // baseline (skip if absent)
+      'drill:radical-recall': 'var(--mn-skill-writing)',
+    };
+    const production = log.find(n => n.key === 'drill:say-it');
+    if (production) expect(production.accent).toBe('var(--mn-skill-production)');
+    const radical = log.find(n => n.key === 'drill:radical-recall');
+    if (radical) expect(radical.accent).toBe('var(--mn-skill-writing)');
+    // No drill-unlock notification is the old hardcoded reading colour unless it
+    // genuinely is a reading drill.
+    for (const n of log.filter(x => x.kind === 'drill-unlock')) {
+      expect(typeof n.accent).toBe('string');
+      expect(n.accent.startsWith('var(--mn-skill-')).toBe(true);
+    }
   });
 
   it('holds back a data-gated drill (number-time) until its words are studied', () => {

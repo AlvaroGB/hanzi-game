@@ -5,6 +5,7 @@ import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLe
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
+import { getDrill, drillSkillColor } from './drills.js';
 import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
@@ -97,7 +98,12 @@ function timeAgo(ts) {
 // `nav` target are tappable (chevron) and jump to the unlocked item; pure
 // celebrations (a streak milestone) render as a quiet, non-tappable line.
 function NotificationRow({ note, onClick, showTime = true, index, active = false }) {
-  const accent = note.accent || 'var(--mn-text-2)';
+  // Drill-unlock icons always take their drill's skill colour (matching the
+  // All-drills menu), derived at render so entries logged before this — which
+  // baked a single hardcoded colour — display correctly too.
+  const accent = (note.kind === 'drill-unlock' && note.nav?.id)
+    ? drillSkillColor(getDrill(note.nav.id))
+    : (note.accent || 'var(--mn-text-2)');
   const clickable = !!note.nav;
   const unread = !note.read;
   return (

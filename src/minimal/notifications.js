@@ -16,7 +16,7 @@
 // New notification kinds layer in by writing a small entry-builder and calling
 // pushLog — the log shape and the read/unread machinery stay untouched.
 
-import { DRILLS, unlockedLiveDrills, drillReady } from './drills.js';
+import { DRILLS, unlockedLiveDrills, drillReady, drillSkillColor } from './drills.js';
 import { getTaleReadAt, getReadTaleIds, storiesByIds } from '../utils/tales.js';
 
 const ANNOUNCED_KEY = 'hanzi_drills_announced';       // string[] of drill ids ever announced
@@ -136,7 +136,7 @@ function drillEntry(d) {
     kind: 'drill-unlock',
     glyph: d.glyph,
     glyphHanzi: true,
-    accent: 'var(--mn-skill-reading)',
+    accent: drillSkillColor(d), // the drill's own skill colour (matches All drills)
     title: `New drill: ${d.label}`,
     body: d.blurb,
     nav: { type: 'drill', id: d.id },

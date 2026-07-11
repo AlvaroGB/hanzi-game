@@ -172,6 +172,14 @@ export function getDrill(id) {
   return DRILLS.find(d => d.id === id) || null;
 }
 
+// The colour a drill leads with — its PRIMARY skill (skills[0]), as the CSS token
+// the All-drills picker paints it with (`var(--mn-skill-<key>)`). One source of
+// truth so a drill-unlock notification's icon matches its colour in the picker.
+export function drillSkillColor(drill) {
+  const key = drill?.skills?.[0];
+  return key ? `var(--mn-skill-${key})` : 'var(--mn-skill-reading)';
+}
+
 // The drill that registers a given Study card mode — lets a running session map
 // the card it's showing back to the catalogue entry (e.g. to flag it "New").
 export function getDrillByMode(mode) {
