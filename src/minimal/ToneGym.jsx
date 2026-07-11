@@ -1,11 +1,16 @@
 // ── Tone Gym — unanchored ear-training ───────────────────────────────────────
 // A vocabulary-INDEPENDENT listening drill for the raw building blocks of Mandarin
-// sound. Two clearly separated exercises:
-//   • Tones  — one syllable across its tones; you pick the tone you heard.
-//   • Sounds — minimal pairs (b/p, s/sh, -an/-ang, u/ü …); you pick which you heard.
-// Every option is a real pre-baked Grok recording (see scripts/generate-syllable-
-// audio.mjs), so a wrong option is heard, never inferred — and because it isn't
-// tied to HSK vocabulary, beginners can train pure perception from day one.
+// sound. Each trial is EITHER a tone contrast (one syllable across its tones) or a
+// minimal sound pair (b/p, s/sh, -an/-ang, u/ü …) — mixed automatically, no
+// selectors. Every option is a real pre-baked Grok recording, so a wrong option
+// is heard, never inferred; being untied to HSK vocabulary, beginners can train
+// pure perception from day one.
+//
+// Difficulty adapts on its own (we pick what fits the learner, they don't choose):
+// starts at 2 options, climbs to 3 then 4 as they string correct answers together,
+// and eases back if they slip. Level persists across sessions. Sound pairs are
+// inherently binary, so higher levels lean toward tone trials (which carry >2
+// options) while still mixing sounds in.
 //
 // Standalone flow (mounted by MinimalApp like Sentence Bloom), not a Study card:
 // it has no SRS identity and never touches the review scheduler.
@@ -14,35 +19,53 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SYLLABLES, TONE_SETS, SOUND_SETS } from '../constants/toneDrills.js';
 import { speakSyllable } from './audio.js';
 
-const TONE_NAME = { 1: 'First (ˉ)', 2: 'Second (ˊ)', 3: 'Third (ˇ)', 4: 'Fourth (ˋ)' };
+// Tone CONTOUR, not ordinal — "rising" teaches the shape; "Second" teaches nothing.
+const CONTOUR = { 1: 'high', 2: 'rising', 3: 'dipping', 4: 'falling' };
+const LEVEL_KEY = 'hanzi_tonegym_level';
 const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 const sample = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-// Build one trial. `tones` picks a base and N of its tones as options; `sounds`
-// picks a minimal-pair set and uses both members. Either way, `target` is the id
-// to play and `options` are the ids shown (shuffled), one of them the target.
-export function buildTrial(exercise, toneCount, prevTarget) {
-  if (exercise === 'sounds') {
-    let set = sample(SOUND_SETS);
-    // Avoid repeating the exact same prompt twice in a row when we can.
-    for (let i = 0; i < 4 && set.options.includes(prevTarget); i++) set = sample(SOUND_SETS);
-    const target = sample(set.options);
-    return { target, options: shuffle(set.options), note: set.note };
-  }
+const readLevel = () => {
+  try { const n = parseInt(localStorage.getItem(LEVEL_KEY) || '', 10); return Number.isFinite(n) ? Math.min(4, Math.max(2, n)) : 2; }
+  catch { return 2; }
+};
+const writeLevel = (n) => { try { localStorage.setItem(LEVEL_KEY, String(n)); } catch { /* ignore */ } };
+
+// One tone trial: N tones of a single base (target + N-1 others), so only the tone
+// distinguishes the options. `prevBase` avoids repeating the same base back-to-back.
+export function buildToneTrial(optionCount, prevBase = null) {
   let set = sample(TONE_SETS);
-  for (let i = 0; i < 4 && set.id === (prevTarget && SYLLABLES[prevTarget]?.base); i++) set = sample(TONE_SETS);
+  for (let i = 0; i < 4 && set.id === prevBase; i++) set = sample(TONE_SETS);
   const target = sample(set.options);
-  const others = shuffle(set.options.filter(id => id !== target)).slice(0, Math.max(1, toneCount - 1));
-  return { target, options: shuffle([target, ...others]), note: `${SYLLABLES[target].base} · tones` };
+  const n = Math.max(1, Math.min(optionCount, set.options.length) - 1);
+  const others = shuffle(set.options.filter(id => id !== target)).slice(0, n);
+  return { target, options: shuffle([target, ...others]), kind: 'tone', base: set.id };
+}
+
+// One sound trial: a minimal pair (always 2 — it's a binary contrast).
+export function buildSoundTrial(prevTarget = null) {
+  let set = sample(SOUND_SETS);
+  for (let i = 0; i < 4 && set.options.includes(prevTarget); i++) set = sample(SOUND_SETS);
+  const target = sample(set.options);
+  return { target, options: shuffle(set.options), kind: 'sound', note: set.note };
+}
+
+// Mix tones + sounds. Higher levels bias toward tone trials, since only they can
+// carry 3–4 options; sound pairs stay 2 but keep the ear honest across contrasts.
+export function buildTrial(optionCount, prev = null) {
+  const toneProb = optionCount >= 3 ? 0.75 : 0.5;
+  if (Math.random() < toneProb) return buildToneTrial(optionCount, prev?.base ?? null);
+  return buildSoundTrial(prev?.kind === 'sound' ? prev?.target : null);
 }
 
 export default function ToneGym({ onExit, isDesktop }) {
-  const [exercise, setExercise] = useState('tones'); // 'tones' | 'sounds'
-  const [toneCount, setToneCount] = useState(2);       // 2 | 3 | 4 (tones only)
-  const [trial, setTrial] = useState(() => buildTrial('tones', 2, null));
-  const [picked, setPicked] = useState(null);          // syllable id | null
+  const [level, setLevel] = useState(readLevel);         // 2 | 3 | 4 — chosen FOR the learner
+  const levelRef = useRef(level); levelRef.current = level;
+  const [trial, setTrial] = useState(() => buildTrial(readLevel(), null));
+  const [picked, setPicked] = useState(null);            // syllable id | null
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [audioMissing, setAudioMissing] = useState(false);
+  const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
 
   const play = useCallback(async (id) => {
@@ -59,19 +82,31 @@ export default function ToneGym({ onExit, isDesktop }) {
 
   const next = useCallback(() => {
     setPicked(null);
-    setTrial(t => buildTrial(exercise, toneCount, t.target));
-  }, [exercise, toneCount]);
+    setTrial(t => buildTrial(levelRef.current, t));
+  }, []);
 
   const pick = (id) => {
     if (picked) return;
     const correct = id === trial.target;
     setPicked(id);
     setScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
+    // Adaptive difficulty: 4-in-a-row climbs a level; 2 misses ease back. We pick
+    // the level so it always matches where the learner actually is.
+    const st = streaks.current;
+    if (correct) {
+      st.correct += 1; st.wrong = 0;
+      if (st.correct >= 4 && levelRef.current < 4) {
+        st.correct = 0;
+        setLevel(l => { const nl = Math.min(4, l + 1); writeLevel(nl); return nl; });
+      }
+    } else {
+      st.wrong += 1; st.correct = 0;
+      if (st.wrong >= 2 && levelRef.current > 2) {
+        st.wrong = 0;
+        setLevel(l => { const nl = Math.max(2, l - 1); writeLevel(nl); return nl; });
+      }
+    }
   };
-
-  // Switching exercise or difficulty resets to a fresh trial.
-  const switchExercise = (ex) => { if (ex === exercise) return; setExercise(ex); setPicked(null); setTrial(buildTrial(ex, toneCount, null)); };
-  const switchCount = (n) => { if (n === toneCount) return; setToneCount(n); if (exercise === 'tones') { setPicked(null); setTrial(buildTrial('tones', n, null)); } };
 
   // Keyboard: 1..N pick, Space replay, Enter next (after answering), Esc exit.
   useEffect(() => {
@@ -92,7 +127,7 @@ export default function ToneGym({ onExit, isDesktop }) {
   });
 
   const accuracy = score.total ? Math.round((score.correct / score.total) * 100) : 0;
-  const optionCount = exercise === 'tones' ? toneCount : 2;
+  const optionCount = trial.options.length;
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-phonetics)' }}>
@@ -113,24 +148,8 @@ export default function ToneGym({ onExit, isDesktop }) {
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
             <div>
               <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Tone Gym</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                {exercise === 'tones' ? 'Listen, then pick the tone you hear' : 'Listen, then pick the sound you hear'}
-              </div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Listen, then tap the one you heard</div>
             </div>
-
-            {/* Exercise + difficulty selectors — the two exercises are the headline choice. */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <Seg on={exercise === 'tones'} onClick={() => switchExercise('tones')}>Tones</Seg>
-              <Seg on={exercise === 'sounds'} onClick={() => switchExercise('sounds')}>Sounds</Seg>
-            </div>
-            {exercise === 'tones' && (
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <span className="mn-caption" style={{ fontSize: 12 }}>Options</span>
-                {[2, 3, 4].map(n => (
-                  <Seg key={n} small on={toneCount === n} onClick={() => switchCount(n)}>{n}</Seg>
-                ))}
-              </div>
-            )}
 
             {/* Play button */}
             <button
@@ -141,7 +160,7 @@ export default function ToneGym({ onExit, isDesktop }) {
                 background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
                 color: 'var(--mn-skill-phonetics)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'transform 160ms ease', marginTop: 2,
+                transition: 'transform 160ms ease',
               }}
               onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
               onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
@@ -170,9 +189,9 @@ export default function ToneGym({ onExit, isDesktop }) {
                 const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
                     : 'var(--mn-surface-2)';
-                // A div (not a button) so the per-option replay control below can
-                // stay interactive after answering — nesting a button inside a
-                // disabled button would swallow its clicks.
+                // A div (not a button) so the per-option replay control can stay
+                // interactive after answering (a nested button inside a disabled
+                // button would swallow its clicks).
                 return (
                   <div
                     key={id}
@@ -191,10 +210,11 @@ export default function ToneGym({ onExit, isDesktop }) {
                   >
                     <span className="mn-mono mn-caption" style={{ minWidth: 16, textAlign: 'right', color: 'var(--mn-text-3)' }}>{i + 1}</span>
                     <span style={{ fontSize: 26, fontWeight: 600 }}>{syl.pinyin}</span>
-                    {picked && exercise === 'tones'
-                      ? <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{TONE_NAME[syl.tone]}</span>
+                    {/* After answering, a tone trial names each option's CONTOUR
+                        (rising/falling/…), teaching the shape — not a bare ordinal. */}
+                    {picked && trial.kind === 'tone'
+                      ? <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{CONTOUR[syl.tone]}</span>
                       : null}
-                    {/* Replay any option once answered, so wrong picks become a learning moment. */}
                     {picked && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); play(id); }} aria-label={`Replay ${syl.pinyin}`}
                         style={{ marginLeft: 'auto', color: 'var(--mn-text-3)', background: 'transparent', display: 'inline-flex' }}>
@@ -213,29 +233,23 @@ export default function ToneGym({ onExit, isDesktop }) {
         </div>
       </div>
 
-      <div className="mn-stage-tail" aria-hidden="true" />
-
-      {/* Desktop hint bar */}
+      {/* Keyboard hints — directly under the card, split in two rows, matching the
+          drill convention (not pinned to the bottom of the screen). */}
       {isDesktop && (
-        <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', gap: 18, padding: '0 20px 24px', fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap' }}>
-          <span><Kbd>1</Kbd>{optionCount > 1 ? <>…<Kbd>{optionCount}</Kbd></> : null} pick</span>
-          <span><Kbd>Space</Kbd> replay</span>
-          {picked && <span><Kbd>Enter</Kbd> next</span>}
-          <span><Kbd>Esc</Kbd> exit</span>
+        <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+            <span><Kbd>1</Kbd>{optionCount > 1 ? <>…<Kbd>{optionCount}</Kbd></> : null} pick</span>
+            <span><Kbd>Space</Kbd> replay</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+            {picked && <span><Kbd>Enter</Kbd> next</span>}
+            <span><Kbd>Esc</Kbd> exit</span>
+          </div>
         </div>
       )}
-    </div>
-  );
-}
 
-function Seg({ on, small, onClick, children }) {
-  return (
-    <button onClick={onClick} className="mn-pressable" style={{
-      padding: small ? '4px 10px' : '7px 16px', borderRadius: 999, fontSize: small ? 13 : 14, fontWeight: 600,
-      background: on ? 'color-mix(in oklab, var(--mn-skill-phonetics) 18%, transparent)' : 'var(--mn-surface-2)',
-      color: on ? 'var(--mn-skill-phonetics)' : 'var(--mn-text-2)',
-      border: `1px solid ${on ? 'color-mix(in oklab, var(--mn-skill-phonetics) 40%, transparent)' : 'transparent'}`,
-    }}>{children}</button>
+      <div className="mn-stage-tail" aria-hidden="true" />
+    </div>
   );
 }
 

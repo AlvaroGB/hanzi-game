@@ -2178,11 +2178,10 @@ function PhoneticsCard({ word, onDone }) {
               }}
             >
               <span className="mn-mono mn-caption" style={{ minWidth: 14, color: 'var(--mn-text-3)' }}>{i + 1}</span>
-              {/* Hearing mode: the real option shows the actual word so it reads
-                  properly (the target is random, so the hanzi isn't a tell). In the
-                  reading fallback the real word is always the target, so we hide the
-                  hanzi and keep it a pure pick-the-tones-from-pinyin challenge. */}
-              {isReal && plan.mode === 'hearing' && <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{word.hanzi}</span>}
+              {/* ONLY pinyin — never the hanzi. The whole point is that the learner
+                  can't tell which option is the real word: they must decide purely
+                  by the tones they heard. The hanzi (and meaning) are revealed only
+                  in the debrief AFTER answering. */}
               <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{isReal ? pair.correct : pair.wrong}</span>
               {/* Once answered, each option replays its own recording so a wrong
                   pick becomes an A/B learning moment. */}
