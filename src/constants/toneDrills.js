@@ -73,6 +73,64 @@ export const SYLLABLES = {
   xing1: { pinyin: 'xīng', hanzi: '星', tone: 1, base: 'xing' },
   lu4: { pinyin: 'lù', hanzi: '路', tone: 4, base: 'lu' },
   lv4: { pinyin: 'lǜ', hanzi: '绿', tone: 4, base: 'lü' },
+
+  // ── Expansion ───────────────────────────────────────────────────────────────
+  // More tone quartets (ba/ji/qi reuse their tone-1 above), then extra syllables
+  // for the added minimal pairs. Every syllable is a common HSK-range character so
+  // the recording is a real native sound. Existing ids above are NEVER changed —
+  // their baked audio must stay valid — so quartets that share a tone-1 with a
+  // minimal pair (ba1, ji1, qi1) only add the missing tones here.
+  ba2: { pinyin: 'bá', hanzi: '拔', tone: 2, base: 'ba' },
+  ba3: { pinyin: 'bǎ', hanzi: '把', tone: 3, base: 'ba' },
+  ba4: { pinyin: 'bà', hanzi: '爸', tone: 4, base: 'ba' },
+  yao1: { pinyin: 'yāo', hanzi: '腰', tone: 1, base: 'yao' },
+  yao2: { pinyin: 'yáo', hanzi: '摇', tone: 2, base: 'yao' },
+  yao3: { pinyin: 'yǎo', hanzi: '咬', tone: 3, base: 'yao' },
+  yao4: { pinyin: 'yào', hanzi: '要', tone: 4, base: 'yao' },
+  fang1: { pinyin: 'fāng', hanzi: '方', tone: 1, base: 'fang' },
+  fang2: { pinyin: 'fáng', hanzi: '房', tone: 2, base: 'fang' },
+  fang3: { pinyin: 'fǎng', hanzi: '访', tone: 3, base: 'fang' },
+  fang4: { pinyin: 'fàng', hanzi: '放', tone: 4, base: 'fang' },
+  xi1: { pinyin: 'xī', hanzi: '西', tone: 1, base: 'xi' },
+  xi2: { pinyin: 'xí', hanzi: '习', tone: 2, base: 'xi' },
+  xi3: { pinyin: 'xǐ', hanzi: '洗', tone: 3, base: 'xi' },
+  xi4: { pinyin: 'xì', hanzi: '系', tone: 4, base: 'xi' },
+  wan1: { pinyin: 'wān', hanzi: '弯', tone: 1, base: 'wan' },
+  wan2: { pinyin: 'wán', hanzi: '完', tone: 2, base: 'wan' },
+  wan3: { pinyin: 'wǎn', hanzi: '晚', tone: 3, base: 'wan' },
+  wan4: { pinyin: 'wàn', hanzi: '万', tone: 4, base: 'wan' },
+  qing1: { pinyin: 'qīng', hanzi: '清', tone: 1, base: 'qing' },
+  qing2: { pinyin: 'qíng', hanzi: '情', tone: 2, base: 'qing' },
+  qing3: { pinyin: 'qǐng', hanzi: '请', tone: 3, base: 'qing' },
+  qing4: { pinyin: 'qìng', hanzi: '庆', tone: 4, base: 'qing' },
+  xiang1: { pinyin: 'xiāng', hanzi: '香', tone: 1, base: 'xiang' },
+  xiang2: { pinyin: 'xiáng', hanzi: '详', tone: 2, base: 'xiang' },
+  xiang3: { pinyin: 'xiǎng', hanzi: '想', tone: 3, base: 'xiang' },
+  xiang4: { pinyin: 'xiàng', hanzi: '向', tone: 4, base: 'xiang' },
+  ji2: { pinyin: 'jí', hanzi: '急', tone: 2, base: 'ji' },
+  ji3: { pinyin: 'jǐ', hanzi: '几', tone: 3, base: 'ji' },
+  ji4: { pinyin: 'jì', hanzi: '记', tone: 4, base: 'ji' },
+  qi2: { pinyin: 'qí', hanzi: '骑', tone: 2, base: 'qi' },
+  qi3: { pinyin: 'qǐ', hanzi: '起', tone: 3, base: 'qi' },
+  qi4: { pinyin: 'qì', hanzi: '气', tone: 4, base: 'qi' },
+  zhu1: { pinyin: 'zhū', hanzi: '猪', tone: 1, base: 'zhu' },
+  zhu2: { pinyin: 'zhú', hanzi: '竹', tone: 2, base: 'zhu' },
+  zhu3: { pinyin: 'zhǔ', hanzi: '主', tone: 3, base: 'zhu' },
+  zhu4: { pinyin: 'zhù', hanzi: '住', tone: 4, base: 'zhu' },
+
+  // Minimal-pair extras (the other half of each new pair below).
+  zhi1: { pinyin: 'zhī', hanzi: '知', tone: 1, base: 'zhi' },
+  chi1: { pinyin: 'chī', hanzi: '吃', tone: 1, base: 'chi' },
+  shi1: { pinyin: 'shī', hanzi: '师', tone: 1, base: 'shi' },
+  zhan4: { pinyin: 'zhàn', hanzi: '站', tone: 4, base: 'zhan' },
+  zan4: { pinyin: 'zàn', hanzi: '赞', tone: 4, base: 'zan' },
+  ca1: { pinyin: 'cā', hanzi: '擦', tone: 1, base: 'ca' },
+  han4: { pinyin: 'hàn', hanzi: '汉', tone: 4, base: 'han' },
+  re4: { pinyin: 'rè', hanzi: '热', tone: 4, base: 're' },
+  le4: { pinyin: 'lè', hanzi: '乐', tone: 4, base: 'le' },
+  dao4: { pinyin: 'dào', hanzi: '到', tone: 4, base: 'dao' },
+  dou4: { pinyin: 'dòu', hanzi: '豆', tone: 4, base: 'dou' },
+  xian1: { pinyin: 'xiān', hanzi: '先', tone: 1, base: 'xian' },
 };
 
 // Tone sets — the four tones of one base. The card picks a target and asks which
@@ -84,6 +142,16 @@ export const TONE_SETS = [
   { id: 'tang', options: ['tang1', 'tang2', 'tang3', 'tang4'] },
   { id: 'fan', options: ['fan1', 'fan2', 'fan3', 'fan4'] },
   { id: 'shu', options: ['shu1', 'shu2', 'shu3', 'shu4'] },
+  { id: 'ba', options: ['ba1', 'ba2', 'ba3', 'ba4'] },
+  { id: 'yao', options: ['yao1', 'yao2', 'yao3', 'yao4'] },
+  { id: 'fang', options: ['fang1', 'fang2', 'fang3', 'fang4'] },
+  { id: 'xi', options: ['xi1', 'xi2', 'xi3', 'xi4'] },
+  { id: 'wan', options: ['wan1', 'wan2', 'wan3', 'wan4'] },
+  { id: 'qing', options: ['qing1', 'qing2', 'qing3', 'qing4'] },
+  { id: 'xiang', options: ['xiang1', 'xiang2', 'xiang3', 'xiang4'] },
+  { id: 'ji', options: ['ji1', 'ji2', 'ji3', 'ji4'] },
+  { id: 'qi', options: ['qi1', 'qi2', 'qi3', 'qi4'] },
+  { id: 'zhu', options: ['zhu1', 'zhu2', 'zhu3', 'zhu4'] },
 ];
 
 // Sound sets — minimal pairs that isolate one initial or final at a fixed tone.
@@ -101,6 +169,20 @@ export const SOUND_SETS = [
   { id: 'en-eng', contrast: 'final', note: '-en vs -eng', options: ['fen1', 'feng1'] },
   { id: 'in-ing', contrast: 'final', note: '-in vs -ing', options: ['xin1', 'xing1'] },
   { id: 'u-v', contrast: 'final', note: 'u vs ü', options: ['lu4', 'lv4'] },
+  // The palatal↔retroflex confusions (j/q/x vs zh/ch/sh) — the single hardest
+  // initial contrast for most learners.
+  { id: 'j-zh', contrast: 'initial', note: 'j vs zh', options: ['ji1', 'zhi1'] },
+  { id: 'q-ch', contrast: 'initial', note: 'q vs ch', options: ['qi1', 'chi1'] },
+  { id: 'x-sh', contrast: 'initial', note: 'x vs sh', options: ['xi1', 'shi1'] },
+  // Retroflex↔dental (zh/ch vs z/c) — the other classic tangle.
+  { id: 'zh-z', contrast: 'initial', note: 'zh vs z', options: ['zhan4', 'zan4'] },
+  { id: 'ch-c', contrast: 'initial', note: 'ch vs c', options: ['cha1', 'ca1'] },
+  // h↔f and r↔l — frequent for many first-language backgrounds.
+  { id: 'h-f', contrast: 'initial', note: 'h vs f', options: ['han4', 'fan4'] },
+  { id: 'r-l', contrast: 'initial', note: 'r vs l', options: ['re4', 'le4'] },
+  // Two more useful finals: the -ao/-ou back-vowel glide and the -ian/-iang nasal.
+  { id: 'ao-ou', contrast: 'final', note: '-ao vs -ou', options: ['dao4', 'dou4'] },
+  { id: 'ian-iang', contrast: 'final', note: '-ian vs -iang', options: ['xian1', 'xiang1'] },
 ];
 
 // Every syllable id referenced by a set — the generation script's work list.
