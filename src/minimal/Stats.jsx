@@ -119,7 +119,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
               sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
               help="Every meaning you've met across HSK 1–3 — the top of your learning funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning becomes studied (answered correctly at least once), then mastered. One that slips is never lost — it just moves to “to refresh”." />
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
-              help="Words studied today against your daily goal, and the scholar rank you've reached for it. Resets each morning." />
+              help="Cards done today against your daily goal — a card is any drill answered, so a word reviewed in three drills counts three — and the scholar rank you've reached for it. Resets each morning." />
           </div>
           {/* Vocabulary funnel — the four lifecycle states as one bar that sums to
               the discovered total: Seen (met, not yet answered correctly) →

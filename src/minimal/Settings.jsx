@@ -340,13 +340,13 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Daily goal
           <HelpTip title="Daily goal">
-            How many words you aim to study each day. It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
+            How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
           </HelpTip>
         </div>
         <div className="mn-card" style={{ padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>Words per day</div>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>Cards per day</div>
               <div className="mn-caption" style={{ marginTop: 2 }}>Drives the ring on Today</div>
             </div>
             <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
@@ -556,7 +556,7 @@ function DailyLadder({ goal }) {
       <div className="mn-card" style={{ padding: 16 }}>
         <div className="mn-caption" style={{ marginBottom: 12, lineHeight: 1.45 }}>
           Each day you climb a ladder of ranks as you study. Reaching your goal of{' '}
-          {goal} words makes you the {GOAL_TIER.en} — keep going to ascend toward the Dragon.
+          {goal} cards makes you the {GOAL_TIER.en} — keep going to ascend toward the Dragon.
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {DAILY_TIERS.map(tier => {
