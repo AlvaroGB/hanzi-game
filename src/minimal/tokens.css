@@ -998,7 +998,7 @@
   background:
     radial-gradient(
       120% 70% at 50% 34%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 5%), transparent) 0%,
       transparent 60%
     );
   /* Soft hue crossfade when the skill changes between cards. The global
@@ -1025,8 +1025,8 @@
   background:
     radial-gradient(
       ellipse 100% 100% at 50% 46%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 9%) * 0.42), transparent) 42%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 5%), transparent) 0%,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 5%) * 0.42), transparent) 42%,
       transparent 92%
     );
 }
@@ -1059,9 +1059,9 @@
 /* Dark mode wants a touch more wash to register against near-black, but still
    faint enough to never fight the surface card's contrast. */
 @media (prefers-color-scheme: dark) {
-  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 13%; }
+  .mn-root:not([data-theme="light"]) .mn-stage { --mn-stage-wash: 7%; }
 }
-.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 13%; }
+.mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 7%; }
 
 /* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps.
  * Default (no direction, e.g. first mount / non-tab nav) is a gentle fade-up.
