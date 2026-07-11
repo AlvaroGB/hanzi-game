@@ -3,9 +3,9 @@ import vocabAll from '../hsk-vocabulary.json';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
-import { speak, speakSentence } from './audio.js';
+import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
 import { SKILLS } from './data.js';
-import { makeMultiTonePair, stripTones } from './pinyinTone.js';
+import { makeMultiTonePair, makeMultiTonePairSeeded, stripTones } from './pinyinTone.js';
 import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } from './drills.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
@@ -2076,48 +2076,70 @@ function ContinueButton({ onClick }) {
   );
 }
 
-// Phonetics card has its OWN grading model — tap-to-pick instead of show-then-rate.
-// `onDone(correct)` advances; the parent maps correct→"good", wrong→"again" so
-// the SRS path stays unified.
+// Phonetics card — a true tone-DISCRIMINATION test. The two options are the real
+// word and its one deterministic tone-foil (a non-word, e.g. àiqíng → àiqīng).
+// ONE of them is played at random; the learner must pick which they HEARD — so
+// they can't reason it out, they have to hear the tone. The real option always
+// shows the real word (hanzi + pinyin); the foil shows its pinyin.
+//
+// The foil needs a pre-baked recording (scripts/generate-phonetics-audio.mjs). If
+// it isn't baked yet, the card gracefully degrades to the older "pick the correct
+// tones" mode (play the real word, pick its pinyin from text) — never broken.
+// `onDone(correct)` advances; the parent maps correct→"good", wrong→"again".
 function PhoneticsCard({ word, onDone }) {
-  const pair = useMemo(() => makeMultiTonePair(word.pinyin), [word.pinyin]);
-  // Randomise option order once per mount (the card is keyed by word id, so it
-  // remounts per word). A lazy useState initializer is the purity-safe place
-  // for the coin flip — keeping Math.random out of render.
-  const [options] = useState(() => {
-    if (!pair) return [];
-    return Math.random() < 0.5
-      ? [{ key: 'correct', text: pair.correct }, { key: 'wrong', text: pair.wrong }]
-      : [{ key: 'wrong', text: pair.wrong }, { key: 'correct', text: pair.correct }];
-  });
-  // Options are keyed by 'correct'/'wrong' (not index), so pass that id through
-  // for number-key selection.
-  const { picked, choose, advance } = useGradedAdvance(
-    onDone,
-    options.map(o => ({ id: o.key, correct: o.key === 'correct' })),
-  ); // 'correct' | 'wrong' | null
+  // Deterministic foil (seeded by word id) so it always matches the baked file.
+  const pair = useMemo(() => makeMultiTonePairSeeded(word.pinyin, word.id), [word.id]);
 
-  // Auto-play once
+  // Resolve mode + which option is the target, once per mount. `hearing` needs
+  // the foil recording; without it we fall back to `reading` (target = real).
+  const [plan, setPlan] = useState(null); // { mode, targetKey, order:[key,key] }
+  useEffect(() => {
+    if (!pair) return undefined;
+    let cancelled = false;
+    (async () => {
+      const foilBaked = await hasPhoneticsFoil(pair.wrong);
+      if (cancelled) return;
+      const order = Math.random() < 0.5 ? ['real', 'foil'] : ['foil', 'real'];
+      const mode = foilBaked ? 'hearing' : 'reading';
+      // Hearing: play EITHER option at random. Reading (no foil audio): the real
+      // word is the only thing we can voice, so it's always the target.
+      const targetKey = mode === 'hearing' ? (Math.random() < 0.5 ? 'real' : 'foil') : 'real';
+      setPlan({ mode, targetKey, order });
+    })();
+    return () => { cancelled = true; };
+  }, [pair]);
+
+  const playKey = useCallback((key) => {
+    if (key === 'foil') speakPhoneticsFoil(pair.wrong);
+    else speak(word.hanzi);
+  }, [pair, word.hanzi]);
+
+  // Auto-play the target once the plan resolves.
   const playedRef = useRef(false);
   useEffect(() => {
-    if (!playedRef.current) {
-      playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
-      return () => clearTimeout(t);
-    }
-  }, [word.hanzi]);
+    if (!plan || playedRef.current) return undefined;
+    playedRef.current = true;
+    const t = setTimeout(() => playKey(plan.targetKey), 220);
+    return () => clearTimeout(t);
+  }, [plan, playKey]);
 
-  if (!pair) return null; // shouldn't happen — pool filtering guarantees this
+  const options = plan ? plan.order.map(key => ({ id: key, correct: key === plan.targetKey })) : [];
+  const { picked, choose, advance } = useGradedAdvance(onDone, options);
 
-  const pick = (key) => choose(key, key === 'correct');
+  if (!pair) return null; // pool filtering guarantees a pair exists
+  if (!plan) return <div style={{ minHeight: 260 }} aria-busy="true" />; // brief resolve
+
+  const pick = (key) => choose(key, key === plan.targetKey);
+  const note = plan.mode === 'hearing'
+    ? 'You heard one of these — tap the one you heard'
+    : 'Listen, then pick the tones you heard';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label="Phonetics" color="var(--mn-skill-phonetics)"
-        note="Listen, then pick the tones you hear" />
+      <DrillHeading label="Phonetics" color="var(--mn-skill-phonetics)" note={note} />
       <button
-        onClick={() => speak(word.hanzi)}
-        aria-label="Play audio"
+        onClick={() => playKey(plan.targetKey)}
+        aria-label="Replay what you heard"
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
@@ -2132,43 +2154,50 @@ function PhoneticsCard({ word, onDone }) {
         <SpeakerGlyph size={44} />
       </button>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-        {options.map(opt => {
-          // Determine border / background depending on picked state
-          const showCorrect = picked && opt.key === 'correct';
-          const showWrong = picked === 'wrong' && opt.key === 'wrong';
-          const border = showCorrect ? 'var(--mn-success)'
-                       : showWrong ? 'var(--mn-danger)'
-                       : 'transparent';
+        {plan.order.map((key, i) => {
+          const isReal = key === 'real';
+          const isTarget = key === plan.targetKey;
+          // The option that actually PLAYED is the correct answer.
+          const showCorrect = picked && isTarget;
+          const showWrong = picked === key && !isTarget;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
           const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
-                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
-                   : 'var(--mn-surface-2)';
+            : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+              : 'var(--mn-surface-2)';
           return (
             <button
-              key={opt.key + opt.text}
-              onClick={() => pick(opt.key)}
-              disabled={!!picked}
-              className={'mn-mono ' + optFeedbackClass(showCorrect, showWrong)}
+              key={key}
+              onClick={() => (picked ? playKey(key) : pick(key))}
+              className={optFeedbackClass(showCorrect, showWrong)}
               style={{
-                padding: '18px 16px',
-                borderRadius: 14,
-                background: bg,
-                border: `2px solid ${border}`,
-                fontSize: 22,
-                fontWeight: 600,
-                color: 'var(--mn-text)',
-                textAlign: 'center',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                padding: '16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
                 transition: 'border-color 200ms ease, background 200ms ease',
-                cursor: picked ? 'default' : 'pointer',
+                cursor: 'pointer',
               }}
             >
-              {opt.text}
+              <span className="mn-mono mn-caption" style={{ minWidth: 14, color: 'var(--mn-text-3)' }}>{i + 1}</span>
+              {/* Hearing mode: the real option shows the actual word so it reads
+                  properly (the target is random, so the hanzi isn't a tell). In the
+                  reading fallback the real word is always the target, so we hide the
+                  hanzi and keep it a pure pick-the-tones-from-pinyin challenge. */}
+              {isReal && plan.mode === 'hearing' && <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{word.hanzi}</span>}
+              <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{isReal ? pair.correct : pair.wrong}</span>
+              {/* Once answered, each option replays its own recording so a wrong
+                  pick becomes an A/B learning moment. */}
+              {picked && (
+                <span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--mn-text-3)', display: 'inline-flex' }}>
+                  <SpeakerGlyph size={16} />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
       {picked && (
-        <div className="mn-enter mn-body" style={{ marginTop: 4, color: 'var(--mn-text-2)' }}>
-          {word.hanzi} · {word.english}
+        <div className="mn-enter mn-body" style={{ marginTop: 4, color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          {word.hanzi} · {word.pinyin} · {word.english}
         </div>
       )}
       {picked && <ContinueButton onClick={advance} />}

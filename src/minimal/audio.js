@@ -149,6 +149,60 @@ export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
   }
 }
 
+// ── Phonetics tone-foils (pre-baked Grok TTS) ────────────────────────────────
+// The anchored phonetics drill plays a real word OR its tone-swapped foil (a
+// NON-word, e.g. àiqíng → àiqīng) and asks which the learner heard. The foil has
+// no entry in the word manifest, so it's baked separately (scripts/generate-
+// phonetics-audio.mjs) into public/audio/phonetics/, keyed by the foil pinyin.
+let phoneticsManifest = null;
+async function getPhoneticsManifest() {
+  if (phoneticsManifest !== null) return phoneticsManifest;
+  try {
+    const res = await fetch('/audio/phonetics-manifest.json');
+    if (!res.ok) throw new Error('no phonetics manifest');
+    phoneticsManifest = await res.json();
+  } catch {
+    phoneticsManifest = { foils: {} };
+  }
+  return phoneticsManifest;
+}
+
+// True if a baked recording exists for this foil pinyin (the drill gates its
+// "which did you hear" mode on this — no recording ⇒ no honest hearing test).
+export async function hasPhoneticsFoil(pinyin) {
+  if (!pinyin) return false;
+  const m = await getPhoneticsManifest();
+  return !!m?.foils?.[pinyin];
+}
+
+// Play a baked tone-foil recording. Pre-baked Grok files ONLY — no Web Speech
+// fallback (a foil is a non-word; only a real recording is honest). Returns
+// true if it found and started a recording, false otherwise.
+export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}) {
+  if (!pinyin) return false;
+  const gen = claimPlayback();
+  try {
+    const manifest = await getPhoneticsManifest();
+    if (gen !== playGeneration) return false;
+    const file = manifest?.foils?.[pinyin];
+    if (!file) return false;
+    const src = file.startsWith('/') ? file : `/audio/${file}`;
+    const audio = new Audio(src);
+    audio.playbackRate = rate;
+    currentAudio = audio;
+    await audio.play();
+    if (gen !== playGeneration) { try { audio.pause(); } catch {} return false; }
+    if (wait) await new Promise(res => {
+      audio.addEventListener('ended', res, { once: true });
+      audio.addEventListener('pause', res, { once: true });
+      audio.addEventListener('error', res, { once: true });
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ── Yun's voice (xAI Grok TTS) ───────────────────────────────────────────────
 // Yun's chat lines are free-form sentences with no prerecorded audio, so they go
 // through the /api/tts endpoint (Grok, warm female zh voice) rather than the

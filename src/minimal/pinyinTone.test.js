@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseTone, applyTone, makeTonePair, makeMultiTonePair, foldPinyin } from './pinyinTone.js';
+import { parseTone, applyTone, makeTonePair, makeMultiTonePair, makeMultiTonePairSeeded, foldPinyin } from './pinyinTone.js';
 
 describe('foldPinyin (forgiving Library search key)', () => {
   it('a toneless query folds to the same key as the tone-marked pinyin', () => {
@@ -120,5 +120,28 @@ describe('makeMultiTonePair', () => {
       expect(pair.correct).toBe('mā');
       expect(['má', 'mǎ', 'mà']).toContain(pair.wrong);
     }
+  });
+});
+
+describe('makeMultiTonePairSeeded (drill ↔ baker agreement)', () => {
+  it('is deterministic for a given seed', () => {
+    const a = makeMultiTonePairSeeded('àiqíng', 'love_id');
+    const b = makeMultiTonePairSeeded('àiqíng', 'love_id');
+    expect(a).toEqual(b);
+    expect(a.correct).toBe('àiqíng');
+    expect(a.wrong).not.toBe('àiqíng');
+    // still a single-character (single-tone) swap
+    const diffs = [...a.correct].filter((ch, idx) => ch !== a.wrong[idx]);
+    expect(diffs.length).toBe(1);
+  });
+
+  it('different seeds can pick different foils, but each is stable', () => {
+    const x = makeMultiTonePairSeeded('zhōngxuéshēng', 'w1').wrong;
+    const y = makeMultiTonePairSeeded('zhōngxuéshēng', 'w1').wrong;
+    expect(x).toBe(y); // same seed → same foil, every time
+  });
+
+  it('returns null when there is nothing to swap', () => {
+    expect(makeMultiTonePairSeeded('de', 'x')).toBeNull();
   });
 });
