@@ -1016,12 +1016,18 @@
    only keeps dimming toward the far corners. The mid stop keeps the core from
    washing flat while the long tail carries the light out past every edge. */
 .mn-app.is-desktop .mn-stage::before {
+  /* One screen-filling glow: brightest just above centre (behind the card),
+     fading toward EVERY edge. Radii track the viewport (100%/100% → naturally
+     landscape on a wide screen) and the fade completes just PAST the corners
+     (transparent at 92%), so the light dissipates in all directions but its
+     boundary never lands on screen as a visible ring. The mid stop keeps the
+     core from washing flat. */
   background:
     radial-gradient(
-      ellipse 135% 120% at 50% 44%,
+      ellipse 100% 100% at 50% 46%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 9%), transparent) 0%,
-      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 9%) * 0.45), transparent) 45%,
-      transparent 100%
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 9%) * 0.42), transparent) 42%,
+      transparent 92%
     );
 }
 /* Everything the learner reads/taps sits above the wash. */
@@ -1343,6 +1349,16 @@
   max-width: 1080px;
   margin: 0 auto;
 }
+/* During a Study/Bloom/Tone-Gym session the stage IS the whole backdrop, so it
+   must span the ENTIRE viewport — otherwise it's capped to the 1080px reading
+   column and centred, and its skill glow (.mn-stage::before, inset:0) only fills
+   that column, reading as a portrait "canvas" with hard dark margins on a wide
+   screen. Drop the column cap and the scroller's padding for sessions so the
+   glow reaches every edge and dissipates in all directions. The card keeps its
+   own max-width + centring (.mn-stage-card), so only the glow widens, not the
+   content. */
+.mn-app.is-desktop.is-session .mn-scroll { padding: 0; }
+.mn-app.is-desktop.is-session .mn-scroll-inner { max-width: none; margin: 0; }
 
 /* Hover affordances for tappable rows + CTA buttons (desktop only) */
 .mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
