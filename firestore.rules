@@ -28,7 +28,11 @@ service cloud.firestore {
           'subscriptionCurrentPeriodEnd', 'subscriptionCancelAtPeriodEnd',
           'lifecycleFlags', 'pendingGrantAppliedAt',
           'lastCheckoutStartedAt', 'lastCheckoutLookupKey', 'lastCheckoutSessionId',
-          'lastCheckoutCompletedAt', 'lastAdminAccessUpdateAt'
+          'lastCheckoutCompletedAt', 'lastAdminAccessUpdateAt',
+          // Clear-all-progress fence (api/account.js op=clear-progress). If a
+          // client could bump/lower these it could forge account-wide wipes or
+          // un-fence its own stale saves — see src/utils/progressEpoch.js.
+          'progressEpoch', 'progressClearedAt'
         ];
       }
       allow read: if request.auth != null && request.auth.uid == uid;
@@ -41,8 +45,26 @@ service cloud.firestore {
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnlyFields());
       // delete stays server-only (account deletion runs through the Admin SDK).
     }
+    // The save blob. Owner-only, with a monotonic progress-epoch fence: after a
+    // "clear all progress" the server writes a tombstone stamped with the new
+    // epoch (users/{uid}.progressEpoch), and no client may overwrite it with a
+    // blob stamped below that epoch — that blob is pre-wipe residue from a
+    // device that hasn't learned of the clear yet. Updated clients stamp every
+    // save (src/utils/saveLoad.js); the two `!('progressEpoch' in …)` escapes
+    // keep PRE-epoch clients (cached bundles) writable rather than hard-broken —
+    // for them the updated clients' merge gates are the backstop.
     match /saves/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      // delete stays owner-callable for full account-data deletion flows; the
+      // clear-progress flow deliberately REPLACES with a tombstone instead.
+      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && (
+                      !('progressEpoch' in resource.data)
+                      || !('progressEpoch' in request.resource.data)
+                      || request.resource.data.progressEpoch >= resource.data.progressEpoch
+                    );
     }
     // Per-user, per-day free-tier usage counter. The docId encodes ownership as
     // `<uid>_<YYYYMMDD>` (see getDailyUsageDocId in src/utils/access.js), and

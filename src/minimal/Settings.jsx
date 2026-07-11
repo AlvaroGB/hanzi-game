@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
-import { setCloudLoadInProgress } from '../utils/saveLoad.js';
+import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
-import { firebaseConfigured, deleteCloudSave } from '../firebase';
+import { firebaseConfigured } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -76,40 +76,32 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     if (!confirmArmed || clearing) return;
     setClearError(null);
 
-    // For a SIGNED-IN user the Firestore doc saves/{uid} is the source of truth
-    // the app re-hydrates from on reload. Wiping only localStorage (the old bug)
-    // left that cloud copy intact, so the post-reload sign-in merge unioned the
-    // stale counters straight back. We must delete the cloud doc too, and the
-    // ORDER matters:
-    //
-    //   1. Set the cloud-load guard BEFORE the delete. It blocks saveGame from
-    //      writing to Firestore, so nothing can re-create saves/{uid} in the
-    //      window between the delete and the reload (a stray auto-save would
-    //      otherwise resurrect the progress we just wiped).
-    //   2. AWAIT the delete, and do it BEFORE wiping local. If it fails (offline
-    //      / permission) we restore normal syncing, surface the error, and bail
-    //      WITHOUT wiping local or reloading — the user keeps their data and can
-    //      retry. Never a false "success" that a refresh would undo.
-    //   3. Only once the cloud doc is confirmed gone do we wipe local and reload.
-    //      The reload then lands on cloud=null + local-cleared, which
-    //      resolveSignedInSave resolves to a genuine fresh start (no stale union).
+    // SIGNED-IN: the clear must be ACCOUNT-WIDE, not device-local. Deleting
+    // saves/{uid} (the old flow) was resurrectable — another device still
+    // holding the pre-wipe blob re-uploaded it on its next sync with a fresh
+    // timestamp, and the merge unioned everything straight back. The shared
+    // clearAllProgressSignedIn flow instead has the SERVER bump the account's
+    // progressEpoch and write an epoch-stamped tombstone over saves/{uid}
+    // (fencing out every stale blob), then wipes this device's local keys.
+    // Other devices wipe themselves when their profile listener sees the epoch
+    // bump. On server failure it throws WITHOUT wiping local — the user keeps
+    // their data and can retry; never a false "success" a refresh would undo.
     if (user?.uid) {
       setClearing(true);
-      setCloudLoadInProgress(true); // block saveGame's Firestore writes until reload
       try {
-        await deleteCloudSave(user.uid);
+        await clearAllProgressSignedIn();
       } catch {
-        // Cloud delete failed — undo the guard so normal cloud sync resumes,
-        // keep local progress, and let the user try again.
-        setCloudLoadInProgress(false);
         setClearing(false);
         setClearError("Couldn't clear your cloud progress. Check your connection and try again.");
         return;
       }
-      // Success: leave the guard set — we're about to reload, which resets all
-      // module state, so no lingering effect.
+      // Success: the cloud-push guard stays set — we're about to reload, which
+      // resets all module state, so no lingering effect.
+      window.location.reload();
+      return;
     }
 
+    // Guest: no cloud account to coordinate — a plain local wipe is complete.
     try {
       clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House (local)
     } catch {}
@@ -443,7 +435,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Danger zone
           <HelpTip title="Clear all progress">
-            Permanently wipes your spaced-repetition memory, streak and daily counts on this device — a fresh start. There's no undo. If you're signed in, clearing here doesn't touch other signed-in devices until they sync.
+            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. There's no undo. If you're signed in, this clears your whole account: every device wipes itself the next time it connects, and none of them can restore the old progress.
           </HelpTip>
         </div>
         {/* Type-to-confirm: the destructive action stays inert until the user

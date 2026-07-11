@@ -24,6 +24,7 @@ import {
   writeScopedStorageItem,
 } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
+import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
 import { getUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
@@ -1937,16 +1938,31 @@ export default function MainMenu({
                           Cancel
                         </button>
                         <button
-                          onClick={() => {
-                            if (eraseConfirmText === 'erase') {
-                              setShowNewGameConfirm(false);
-                              setEraseConfirmText('');
-                              setShowSettings(false);
-                              clearSave();
-                              setSrsMap({});
-                              setHskLevels(null);
-                              setGameState('hskSelect');
+                          onClick={async () => {
+                            if (eraseConfirmText !== 'erase') return;
+                            setShowNewGameConfirm(false);
+                            setEraseConfirmText('');
+                            setShowSettings(false);
+                            // Signed-in: run the shared account-wide clear (server
+                            // bumps progressEpoch + writes the tombstone, local keys
+                            // wiped) — the same flow as the minimal Settings button,
+                            // so the two can't drift. Reload for a clean slate. On
+                            // failure keep local data and surface a retry hint.
+                            if (user) {
+                              try {
+                                await clearAllProgressSignedIn();
+                                window.location.reload();
+                              } catch {
+                                setDevToast("Couldn't clear cloud progress — check your connection and try again.");
+                                setTimeout(() => setDevToast(null), 4000);
+                              }
+                              return;
                             }
+                            // Guest: device-local wipe only (no cloud account).
+                            clearSave();
+                            setSrsMap({});
+                            setHskLevels(null);
+                            setGameState('hskSelect');
                           }}
                           className="text-xs font-bold px-4 py-2 rounded-lg transition-all"
                           style={{

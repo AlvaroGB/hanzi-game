@@ -33,12 +33,15 @@ import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled } from './plan.js';
 import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
 import {
-  loadGame, saveGame, mergeSaves, srsSignature, isForeignSave,
+  loadGame, saveGame, mergeSaves, mergeSavesRespectingEpoch, srsSignature, isForeignSave,
   setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
   readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
   isCloudSyncRisky,
 } from '../utils/saveLoad.js';
-import { clearOnSignOut } from '../utils/progressReset.js';
+import { clearOnSignOut, clearAllProgress } from '../utils/progressReset.js';
+import {
+  getCachedProgressEpoch, setCachedProgressEpoch, resetCachedProgressEpoch,
+} from '../utils/progressEpoch.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
 import {
   seedUnlockedBaseline, collectNewlyUnlocked,
@@ -301,6 +304,11 @@ export default function MinimalApp() {
   // merge actually adds studied progress (srsSignature change), which keeps a
   // no-op sign-in from bouncing the page in an infinite reload loop.
   const mergedUidRef = useRef(null);
+  // Clear-progress epoch tracking for the profile listener below: last epoch
+  // seen, and whether we've received at least one snapshot this subscription
+  // (so catch-up on mount is never mistaken for a live remote clear).
+  const epochPrevRef = useRef(0);
+  const epochSeenProfileRef = useRef(false);
   useEffect(() => {
     if (!user) { mergedUidRef.current = null; return; }
     if (mergedUidRef.current === user.uid) return;
@@ -340,10 +348,22 @@ export default function MinimalApp() {
           }
         }
 
-        // Always union both sides — never a whole-blob winner. mergeSaves handles
-        // null sides fine, so even an empty cloud srsMap still carries cloud-only
-        // metadata (hskLevels, yunFacts, chatStats, grammarMap, hskGoalHistory…).
-        const merged = mergeSaves(local, cloud);
+        // Always union both sides — never a whole-blob winner — but gated by the
+        // account's clear-progress epoch: a blob stamped before the last
+        // account-wide "clear all progress" (or a cloud tombstone) is dropped,
+        // never unioned, so wiped progress can't resurrect through this merge.
+        // The effective epoch also folds in whatever the fetched cloud blob
+        // carries, covering the window before the profile listener delivers it.
+        const { merged, effectiveEpoch, localStale } =
+          mergeSavesRespectingEpoch(local, cloud, getCachedProgressEpoch());
+        setCachedProgressEpoch(effectiveEpoch);
+        if (localStale) {
+          // This device's local slate predates the account's last clear — wipe
+          // ALL its progress keys (streak, drills, tales, Tea House memory too)
+          // NOW, so the fresh-disk re-read below can't resurrect any of it.
+          try { clearAllProgress(); } catch {}
+          local = null;
+        }
 
         // Did the merge bring in studied progress we didn't already have locally?
         // Only then do we need the reload pass. srsSignature ignores metadata, so
@@ -429,7 +449,27 @@ export default function MinimalApp() {
   // See classCap.js. Consumer / non-enrolled users get hskLevel==null → no-op.
   useEffect(() => {
     if (!user) { resetClassCap(); return undefined; }
+    // Baseline for the clear-progress epoch: the FIRST profile snapshot after
+    // (re)subscribing is catch-up, not an event — only a bump seen mid-session
+    // means "another device just cleared this account" and triggers the wipe.
+    epochSeenProfileRef.current = false;
     const unsub = onUserProfile(user.uid, (profile) => {
+      // ── Account-wide clear-progress fence ──────────────────────────────────
+      // The users/{uid} profile carries progressEpoch (server-only, bumped by
+      // each "clear all progress"). Cache it so every saveGame stamp and merge
+      // gate sees the truth; on a LIVE bump, wipe this device's local progress
+      // immediately — the epoch gates ensure nothing here can re-upload first.
+      const epoch = Number(profile?.progressEpoch) || 0;
+      const prev = epochPrevRef.current;
+      setCachedProgressEpoch(epoch);
+      const isLiveBump = epochSeenProfileRef.current && epoch > prev;
+      epochSeenProfileRef.current = true;
+      epochPrevRef.current = epoch;
+      if (isLiveBump) {
+        try { clearAllProgress(); } catch {}
+        refresh();
+        return; // freshly wiped — skip class-cap seeding on this stale snapshot
+      }
       const seed = applyClassLevel(profile?.enrolledClass || null);
       if (seed) {
         const save = loadGame() || { srsMap: {}, stats: undefined, hskLevels: null };
@@ -514,6 +554,10 @@ export default function MinimalApp() {
     } catch {}
     try { await signOutUser(); } catch { /* sign out is best-effort */ }
     clearOnSignOut();
+    // The next account must not inherit this one's clear-progress epoch (its
+    // own profile listener re-seeds the cache). Reload resets it anyway; this
+    // just keeps the invariant explicit.
+    resetCachedProgressEpoch();
     window.location.reload();
   };
   const [needsOnboarding, setNeedsOnboarding] = useState(computeNeedsOnboarding);

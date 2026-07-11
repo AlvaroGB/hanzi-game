@@ -5,9 +5,16 @@ import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 import { normalizeHskGoalHistory, upsertHskGoalHistory } from './hskGoalProgress.js';
 import { isMultiEntry, healSrsIntervals } from './srs.js';
+import { SAVE_VERSION } from './saveVersion.js';
+import {
+  getCachedProgressEpoch, getSaveEpoch, isSaveStaleForEpoch, isProgressTombstone,
+} from './progressEpoch.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 11;
+// Re-exported from its own dependency-free module so the serverless
+// clear-progress endpoint can import the version without pulling in the client
+// Firebase SDK + vocab data this file depends on.
+export { SAVE_VERSION };
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
 export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
@@ -259,6 +266,17 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     existing = readLocalSaveData() || {};
   } catch (e) {}
 
+  // ── progress-epoch clobber guard ────────────────────────────────────────────
+  // A disk blob stamped BELOW the account's current epoch is residue from before
+  // the last account-wide "clear all progress" (see progressEpoch.js). Unioning
+  // it into this write would resurrect wiped words, so it's dropped wholesale —
+  // this write REPLACES it. For any account that never cleared (epoch 0, the
+  // overwhelmingly common case) this is a strict no-op.
+  const cachedEpoch = getCachedProgressEpoch();
+  if (cachedEpoch > 0 && isSaveStaleForEpoch(existing, cachedEpoch)) {
+    existing = {};
+  }
+
   // ── srsMap clobber guard ────────────────────────────────────────────────────
   // The caller hands us an in-memory `srsMap` that may be STALE relative to what's
   // already on disk. The classic race (signed-in only): the user studies a card,
@@ -292,6 +310,9 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     firstSmartTrainingCompleted: typeof existing.firstSmartTrainingCompleted === 'boolean'
       ? existing.firstSmartTrainingCompleted
       : false,
+    // Stamp the epoch this blob is written under (max of what disk already
+    // carried and the live cache) — the fence every merge/upload gate keys on.
+    progressEpoch: Math.max(getSaveEpoch(existing), cachedEpoch),
     timestamp: Date.now(),
   });
   if (metaUpdates && typeof metaUpdates === 'object') {
@@ -302,8 +323,11 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   data.hskGoalHistory = nextHskGoalHistory;
   // Local cache (instant)
   writeLocalSaveData(data);
-  // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
-  if (auth.currentUser && !_cloudLoadInProgress) {
+  // Cloud save (non-blocking) — skip if cloud load is in progress to avoid
+  // overwriting, and NEVER push a blob stamped below the account's current
+  // epoch (pre-clear residue; the Firestore rules would reject it anyway,
+  // this just avoids the doomed write + its error toast).
+  if (auth.currentUser && !_cloudLoadInProgress && !isSaveStaleForEpoch(data, getCachedProgressEpoch())) {
     _cloudSyncState.inFlight += 1;
     saveToCloud(auth.currentUser.uid, data)
       .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
@@ -698,9 +722,35 @@ const unionHskGoalHistory = (a, b) => {
   return out;
 };
 
+// The fresh-start blob a clear-progress tombstone resolves to: everything a
+// brand-new account starts with, stamped with the tombstone's epoch so it keeps
+// out-fencing stale blobs when persisted or uploaded.
+export const emptyBaselineFromTombstone = (tomb) => ({
+  version: SAVE_VERSION,
+  srsMap: {},
+  stats: defaultStats(),
+  chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
+  grammarMap: {},
+  hskLevels: null,
+  firstSmartTrainingCompleted: false,
+  progressEpoch: getSaveEpoch(tomb),
+  timestamp: Math.max(Number(tomb?.clearedAt) || 0, Number(tomb?.timestamp) || 0) || Date.now(),
+});
+
 // Union two save blobs into one (then reconcile orphaned ids — fixes stale keys
 // in cloud saves that were already at v9 and so never re-ran reconcileSrsIds).
 export const mergeSaves = (local, cloud) => {
+  // Tombstone fast-path: a clear-progress tombstone KILLS any blob stamped
+  // below its epoch (pre-wipe residue) — the union below would resurrect it.
+  // A blob stamped AT/ABOVE the tombstone's epoch is post-clear study and
+  // falls through to the normal union (where the tombstone's empty srsMap
+  // contributes nothing), so studying right after a clear is never lost.
+  if (isProgressTombstone(cloud) && isSaveStaleForEpoch(local, getSaveEpoch(cloud))) {
+    return emptyBaselineFromTombstone(cloud);
+  }
+  if (isProgressTombstone(local) && isSaveStaleForEpoch(cloud, getSaveEpoch(local))) {
+    return emptyBaselineFromTombstone(local);
+  }
   const srsMap = reconcileSrsIds(mergeSrsMaps(local?.srsMap, cloud?.srsMap));
   const localLevels = Array.isArray(local?.hskLevels) ? local.hskLevels : [];
   const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
@@ -723,8 +773,30 @@ export const mergeSaves = (local, cloud) => {
     // forecast points are dropped (see unionHskGoalHistory).
     ...(Object.keys(hskGoalHistory).length ? { hskGoalHistory } : {}),
     ...(yunFacts.length ? { yunFacts } : {}),
+    // The merge carries the HIGHER epoch stamp — a union of post-clear data is
+    // itself post-clear data (0 when neither side ever cleared).
+    progressEpoch: Math.max(getSaveEpoch(local), getSaveEpoch(cloud)),
     timestamp: Math.max(local?.timestamp || 0, cloud?.timestamp || 0),
   };
+};
+
+// Epoch-aware wrapper around mergeSaves for the sign-in cloud↔local merge: gates
+// BOTH sides against the account's progress epoch before unioning, so a blob
+// written before the last account-wide clear can never leak back in. The
+// effective epoch is the max of the profile's cached value and both blobs'
+// stamps — a tombstone (or a post-clear save) fetched from the cloud carries
+// the truth even if the users/{uid} profile listener hasn't delivered it yet.
+// Returns { merged, effectiveEpoch, localStale } so the caller can (a) cache the
+// epoch and (b) wipe local residue keys when its blob was dropped.
+export const mergeSavesRespectingEpoch = (local, cloud, epoch = 0) => {
+  const effectiveEpoch = Math.max(Number(epoch) || 0, getSaveEpoch(local), getSaveEpoch(cloud));
+  const localStale = !!local && isSaveStaleForEpoch(local, effectiveEpoch);
+  const cloudStale = !!cloud && (isProgressTombstone(cloud) || isSaveStaleForEpoch(cloud, effectiveEpoch));
+  const merged = mergeSaves(localStale ? null : local, cloudStale ? null : cloud);
+  if (effectiveEpoch > 0) {
+    merged.progressEpoch = Math.max(getSaveEpoch(merged), effectiveEpoch);
+  }
+  return { merged, effectiveEpoch, localStale };
 };
 
 // Cheap content signature for a save's studied progress — used to decide whether

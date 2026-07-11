@@ -154,6 +154,23 @@ export const loadFromCloud = async (uid) => {
 export const deleteCloudSave = (uid) =>
   dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
 
+// Account-wide "clear all progress": asks the server to bump the account's
+// progressEpoch and replace saves/{uid} with an epoch-stamped tombstone, so no
+// device can re-upload pre-wipe progress (see src/utils/progressEpoch.js and
+// api/account.js op=clear-progress). Returns { ok, progressEpoch, clearedAt }.
+// This replaced deleteCloudSave in the clear flow — a deleted doc can't fence
+// out stale re-uploads; a tombstone with a monotonic epoch can.
+export const clearProgressServer = async () => {
+  const token = await getIdToken();
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch('/api/account/clear-progress', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error('Clear failed');
+  return res.json();
+};
+
 // Admin audio-flagging — record a word/sentence whose pronunciation audio is
 // missing or wrong, so it can be re-recorded later. Writes to the `audioFlags`
 // collection (client SDK → no serverless function, no 12-fn-cap impact). The

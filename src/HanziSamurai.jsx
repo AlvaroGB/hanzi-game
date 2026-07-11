@@ -29,7 +29,11 @@ function pickDecorativeBgChar(hanzi) {
   return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
 
-import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled } from './firebase';
+import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled, onUserProfile } from './firebase';
+import {
+  getCachedProgressEpoch, setCachedProgressEpoch, getSaveEpoch, isSaveStaleForEpoch, isProgressTombstone,
+} from './utils/progressEpoch.js';
+import { clearAllProgress } from './utils/progressReset.js';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -1442,6 +1446,10 @@ export default function HanziSamurai() {
 
     const pushResolvedSaveToCloud = async (resolvedSave) => {
       if (!resolvedSave?.srsMap) return;
+      // Clear-progress fence: never push a blob stamped below the account's
+      // current epoch — it's pre-wipe residue (the Firestore rules would reject
+      // it anyway). See src/utils/progressEpoch.js.
+      if (isSaveStaleForEpoch(resolvedSave, getCachedProgressEpoch())) return;
       try {
         await saveToCloud(user.uid, resolvedSave);
       } catch (error) {
@@ -1451,6 +1459,13 @@ export default function HanziSamurai() {
     };
 
     const adoptFallbackLocalSave = async () => {
+      // Post-clear (epoch > 0): legacy/guest leftovers are unstamped pre-wipe
+      // blobs by definition — adopting one here would resurrect wiped progress
+      // and re-upload it. A cleared account starts fresh.
+      if (getCachedProgressEpoch() > 0) {
+        applyLoadedSave(null);
+        return false;
+      }
       const migratedLegacySave = loadGame({ key: userSaveKey, allowLegacy: true });
       if (migratedLegacySave) {
         applyLoadedSave(migratedLegacySave);
@@ -1477,13 +1492,30 @@ export default function HanziSamurai() {
         if (cancelled) return;
 
         const cloudSave = normalizeLoadedSaveData(cloudRawData, { key: userSaveKey });
+        // ── Clear-progress epoch gate (mirrors MinimalApp's merge gate) ──────
+        // The effective epoch folds in the fetched cloud blob's stamp, so a
+        // tombstone speaks for itself even before the profile listener runs.
+        // Either side stamped below it is pre-wipe residue and is dropped; a
+        // dropped local slate also wipes this device's progress keys so the
+        // residue can't linger and re-adopt later.
+        const epoch = Math.max(
+          getCachedProgressEpoch(), getSaveEpoch(cloudSave), getSaveEpoch(localUserSave),
+        );
+        setCachedProgressEpoch(epoch);
+        const cloudGated = (isProgressTombstone(cloudSave)
+          || (cloudSave && isSaveStaleForEpoch(cloudSave, epoch))) ? null : cloudSave;
+        let localGated = localUserSave;
+        if (localUserSave && isSaveStaleForEpoch(localUserSave, epoch)) {
+          try { clearAllProgress(); } catch { /* best-effort */ }
+          localGated = null;
+        }
         const {
           resolvedSave,
           shouldCacheLocally,
           shouldSyncToCloud,
         } = resolveSignedInSave({
-          localSave: localUserSave,
-          cloudSave,
+          localSave: localGated,
+          cloudSave: cloudGated,
         });
 
         if (!resolvedSave) {
@@ -1519,6 +1551,33 @@ export default function HanziSamurai() {
       setCloudLoadInProgress(false);
     };
   }, [applyLoadedSave, loadFromCloud, saveToCloud, user]);
+
+  // Clear-progress epoch listener (legacy-UI parity with MinimalApp): cache the
+  // account's progressEpoch from the live users/{uid} profile, and when it BUMPS
+  // mid-session — another device just ran "clear all progress" — wipe this
+  // device's local progress and reload. The legacy UI's state is scattered
+  // across many pieces (srsMap, streak, menus), so a reload is the only clean
+  // wipe. The first snapshot after subscribing is catch-up, never a wipe.
+  const epochSeenProfileRef = useRef(false);
+  const epochPrevRef = useRef(0);
+  useEffect(() => {
+    if (!user?.uid) { epochSeenProfileRef.current = false; epochPrevRef.current = 0; return undefined; }
+    epochSeenProfileRef.current = false;
+    const unsub = onUserProfile(user.uid, (profile) => {
+      const epoch = Number(profile?.progressEpoch) || 0;
+      const prev = epochPrevRef.current;
+      setCachedProgressEpoch(epoch);
+      const isLiveBump = epochSeenProfileRef.current && epoch > prev;
+      epochSeenProfileRef.current = true;
+      epochPrevRef.current = epoch;
+      if (isLiveBump) {
+        setCloudLoadInProgress(true); // no push may race the wipe before reload
+        try { clearAllProgress(); } catch { /* best-effort */ }
+        window.location.reload();
+      }
+    });
+    return unsub;
+  }, [user?.uid]);
 
   // Auto-load local save when entering as guest via PWA/TWA auto-skip
   useEffect(() => {
