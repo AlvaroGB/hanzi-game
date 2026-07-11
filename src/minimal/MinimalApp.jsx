@@ -707,8 +707,10 @@ export default function MinimalApp() {
   // FIRST story is released — a beginner has nothing readable yet, so the grid of
   // all-locked cards is just a tease. getReleasedIds() is localStorage-backed and
   // grows as study crosses each tale's threshold; refresh() re-renders us when the
-  // first one lands. Admin bypasses, matching the Tea House gate.
-  const talesUnlocked = admin || getReleasedIds().length > 0;
+  // first one lands. Unlike the Tea House study gate, admin does NOT bypass this:
+  // the lock is a pure progress gate (no paywall to skip), and the owner should
+  // see the same real state everyone else does — a released tale unlocks it.
+  const talesUnlocked = getReleasedIds().length > 0;
 
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
