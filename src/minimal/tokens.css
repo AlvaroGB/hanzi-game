@@ -646,19 +646,20 @@
 
 /* Card-swap cue — plays on the study card box each time the learner advances to
    a NEW card (keyed by card index, so a reveal within the same card doesn't
-   replay it). Cards differ in layout, so without a transition the next card's
-   focal point pops in somewhere the eye didn't expect. A short fade + a whisper
-   of upward settle + a hair of scale reads as the card "landing" in place — just
-   enough motion to guide the eye to the new content, never enough to feel busy.
-   Reset under reduced-motion below. */
+   replay it). The outgoing card unmounts instantly, so the swap has to read as a
+   quick, deliberate hand-off: keep it SHORT so there's no long "empty" beat where
+   the old card is gone and the new one is still fading up from far away. A brief
+   fade + a whisper of upward settle lands the new content crisply in place —
+   matching the ~160ms front→back flip's timing language so the two motions feel
+   like one family. Reset under reduced-motion below. */
 @keyframes mn-card-swap {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
-/* A smooth decelerating settle (expo-out curve) rather than a scale "pop": the
-   card glides up and fades in, easing gently into place. Long enough to read as
-   fluid, not a snap. */
-.mn-card-swap { animation: mn-card-swap 440ms cubic-bezier(.16, 1, .3, 1) both; }
+/* Very short (matches the flip) with a gentle ease-out settle — the new card
+   glides the last few pixels into place and is essentially there at once, so the
+   advance feels smooth and immediate rather than abrupt or sluggish. */
+.mn-card-swap { animation: mn-card-swap 170ms cubic-bezier(.2, .7, .2, 1) both; }
 
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
