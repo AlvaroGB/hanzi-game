@@ -2417,6 +2417,67 @@ function prefersReducedMotion() {
   catch { return false; }
 }
 
+// Two-phase card transition. On advance the outgoing card first fades OUT
+// (`mn-card-leave`, ~90 ms, made inert) and only THEN does the incoming card
+// mount and fade IN (`mn-card-swap`). Without this the card body is replaced in a
+// single React commit, so the hanzi visibly "rewrites" in place the instant you
+// advance — the abruptness Álvaro flagged.
+//
+// The lag is PURELY VISUAL. The parent still bumps `idx` synchronously on every
+// advance, so grading, SRS writes, markSeen and audio all fire immediately; only
+// the rendered card body trails the real index by the ~90 ms exit beat.
+//
+// Correctness guarantees:
+//  • Fast advance (Space/Enter spam) collapses straight to the LATEST card — a
+//    single bounded timer, restarted on each index change, always commits
+//    `latestRef`, so no stale intermediate cards are ever mounted and no timer
+//    leaks (cleared on every change and on unmount).
+//  • A reveal WITHIN a card re-renders with the same `swapKey`, so it never
+//    triggers the exit/enter cycle — the front→back flip is untouched.
+//  • The outgoing card is `pointer-events:none` while leaving, so a stray tap
+//    can't hit its now-stale buttons.
+//  • Under reduced motion the exit phase is skipped entirely (immediate swap, no
+//    timers); the CSS keyframes are also neutralised by the media query.
+function CardSwap({ swapKey, className = '', style, children }) {
+  const reduced = prefersReducedMotion();
+  const [renderKey, setRenderKey] = useState(swapKey);
+  const [leaving, setLeaving] = useState(false);
+  const shownRef = useRef(children);                       // node currently committed for renderKey
+  const latestRef = useRef({ key: swapKey, node: children });
+  const timer = useRef(null);
+
+  latestRef.current = { key: swapKey, node: children };
+  // While the shown card is the current one and settled, keep its node fresh so a
+  // later exit captures the up-to-date (e.g. just-revealed) card, not a stale one.
+  if (!leaving && renderKey === swapKey) shownRef.current = children;
+
+  useEffect(() => {
+    if (swapKey === renderKey) return;                     // reveal / same-card re-render → no transition
+    if (reduced) { setRenderKey(swapKey); setLeaving(false); return; }
+    setLeaving(true);                                       // fade the outgoing card out first
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setRenderKey(latestRef.current.key);                 // then mount the LATEST card (skip spammed middles)
+      setLeaving(false);
+    }, 90);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swapKey]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const node = (!leaving && renderKey === swapKey) ? children : shownRef.current;
+  const anim = leaving ? 'mn-card-leave' : 'mn-card-swap';
+  return (
+    <div
+      key={renderKey}
+      className={`${className} ${anim}`.trim()}
+      style={leaving ? { ...style, pointerEvents: 'none' } : style}
+    >
+      {node}
+    </div>
+  );
+}
+
 // Count a number up from 0 → `target` over `duration` with an ease-out curve.
 // Snaps straight to `target` when the user prefers reduced motion (no ticking).
 // Returns the current integer value to render.
@@ -4515,16 +4576,17 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       <div className="mn-stage-card">
         {/* Denser card padding on mobile reclaims ~24px of vertical space so more
             cards clear the viewport without scrolling; desktop keeps its airier
-            40/28 rhythm. key={idx} remounts the box on each advance so the
-            mn-card-swap "settle" cue replays per card (but NOT on a reveal, which
-            leaves idx unchanged). */}
-        <div key={idx} className="mn-card-lg mn-card-swap" style={{
+            40/28 rhythm. CardSwap owns the per-advance transition: keyed on `idx`,
+            it fades the outgoing card OUT then the incoming card IN (see its
+            comment) — a reveal within a card leaves `idx` unchanged, so the flip
+            is never interrupted. */}
+        <CardSwap swapKey={idx} className="mn-card-lg" style={{
           padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
           <CardReplayContext.Provider value={replayRef}>
             {cardBody}
           </CardReplayContext.Provider>
-        </div>
+        </CardSwap>
       </div>
 
       {/* Action footer — phonetics grades itself via tap */}

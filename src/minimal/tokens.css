@@ -656,10 +656,22 @@
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
-/* Very short (matches the flip) with a gentle ease-out settle — the new card
-   glides the last few pixels into place and is essentially there at once, so the
-   advance feels smooth and immediate rather than abrupt or sluggish. */
-.mn-card-swap { animation: mn-card-swap 170ms cubic-bezier(.2, .7, .2, 1) both; }
+/* Very short (matches the ~160ms flip) with a gentle ease-out settle — the new
+   card glides the last few pixels into place and is essentially there at once, so
+   the advance feels smooth and immediate rather than sluggish. */
+.mn-card-swap { animation: mn-card-swap 160ms cubic-bezier(.2, .7, .2, 1) both; }
+
+/* Exit half of the two-phase card swap (JS orchestration lives in Study.jsx's
+   CardSwap). The outgoing card fades OUT first — opacity to 0 with a whisper of
+   downward drift — so the hanzi dissolves cleanly instead of being rewritten in
+   place the instant you advance. Kept to ~90ms (matched to CardSwap's exit timer)
+   and ease-in so it accelerates away, handing off to the enter animation above.
+   Neutralised under reduced-motion below (CardSwap also skips the phase in JS). */
+@keyframes mn-card-leave {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(3px); }
+}
+.mn-card-leave { animation: mn-card-leave 90ms cubic-bezier(.4, 0, 1, 1) both; }
 
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
@@ -690,7 +702,7 @@
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, currentColor 6%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-enter, .mn-card-swap { animation: none; }
+  .mn-enter, .mn-card-swap, .mn-card-leave { animation: none; }
 }
 
 /* ── Rank-up celebration: the marquee reward ─────────────────────────
