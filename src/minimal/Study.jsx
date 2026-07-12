@@ -1037,37 +1037,23 @@ function SpeakerGlyph({ size = 16 }) {
   );
 }
 
-// The headword hanzi as the play-audio affordance: a small speaker glyph sits to
-// the LEFT of the hanzi (not on the pinyin line), so the affordance stays with
-// the character even if pinyin is later hidden. The glyph is absolutely
-// positioned so the hanzi itself stays optically centered in the card.  Pass the
-// usual `mn-hanzi-hero` sizing classes via `className`, or a custom `hanziStyle`
-// for the smaller (non-hero) variants. `glyphSize` scales the speaker.
-function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22, speaking = false }) {
+// The headword hanzi IS the play-audio affordance: tapping the character replays
+// its recording (no separate speaker icon — the drill's audio is reachable by
+// tapping the hanzi or via the keyboard Q/W keys, and it auto-plays on present).
+// Pass the usual `mn-hanzi-hero` sizing classes via `className`, or a custom
+// `hanziStyle` for the smaller (non-hero) variants.
+function HanziHero({ hanzi, onPlay, className, hanziStyle, speaking = false }) {
   return (
-    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-      <button
-        onClick={onPlay}
-        aria-label={`Play pronunciation of ${hanzi}`}
-        className={`${className || ''}${speaking ? ' mn-speaking' : ''}`}
-        // No inline background: let the .mn-speaking filled wash show through when
-        // playing (an inline `transparent` here used to suppress it, so the hero
-        // only got the ring while the example line got the full coloured block).
-        // The button reset already makes it transparent when not speaking.
-        style={{ display: 'inline-flex', alignItems: 'center', ...hanziStyle }}
-      >
-        {hanzi}
-      </button>
-      <button
-        onClick={onPlay}
-        aria-hidden="true"
-        tabIndex={-1}
-        style={{ position: 'absolute', right: 'calc(100% + 10px)', top: '50%', transform: 'translateY(-50%)',
-          color: 'var(--mn-text-3)', display: 'inline-flex', background: 'transparent', cursor: 'pointer' }}
-      >
-        <SpeakerGlyph size={glyphSize} />
-      </button>
-    </div>
+    <button
+      onClick={onPlay}
+      aria-label={`Play pronunciation of ${hanzi}`}
+      className={`${className || ''}${speaking ? ' mn-speaking' : ''}`}
+      // No inline background: let the .mn-speaking filled wash show through when
+      // playing. The button reset already makes it transparent when not speaking.
+      style={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer', ...hanziStyle }}
+    >
+      {hanzi}
+    </button>
   );
 }
 
@@ -1087,27 +1073,19 @@ function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
   );
 }
 
-// An example-sentence line: the speaker sits before the HANZI (the line you
-// read), tapping it plays the WHOLE sentence; the pinyin is a plain caption
-// below. Speaker-before-hanzi is the house rule — never before the pinyin.
+// An example-sentence line: tapping the HANZI (the line you read) plays the WHOLE
+// sentence; the pinyin is a plain caption below. No speaker icon — the hanzi
+// itself is the play affordance (and the sentence auto-plays / replays on the E
+// key).
 function SentenceLine({ zh, py, hanziStyle, style, onPlay, speaking = false }) {
-  // Center the speaker against the hanzi's FIRST line (not the whole block, so a
-  // wrapped sentence keeps the icon up top). Match the line box to the hanzi's
-  // effective font size so the 26px/28px variants both stay centered.
-  const fontSize = hanziStyle?.fontSize ?? 28;
-  const lineHeight = hanziStyle?.lineHeight ?? 1.45;
   return (
     <div style={style}>
       <button
         onClick={onPlay || (() => speakSentence(zh))}
         aria-label="Play sentence"
-        style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: 'transparent',
-          textAlign: 'left', width: '100%' }}
+        style={{ display: 'flex', alignItems: 'flex-start', background: 'transparent',
+          textAlign: 'left', width: '100%', cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ flexShrink: 0, height: fontSize * lineHeight,
-          color: 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center' }}>
-          <SpeakerGlyph size={16} />
-        </span>
         <span className={`mn-hanzi${speaking ? ' mn-speaking' : ''}`} style={{ fontSize: 28, lineHeight: 1.45, ...hanziStyle }}>{zh}</span>
       </button>
       {py && (
@@ -1130,7 +1108,6 @@ function Reveal({ word, sample, listening = false, hideSample = false,
           onPlay={onPlayWord || (() => speak(word.hanzi))}
           speaking={speakingWord}
           hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
-          glyphSize={20}
         />
       )}
       <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
@@ -1516,11 +1493,8 @@ function ClozeCard({ word, revealed }) {
         <button
           onClick={audio.playSentence}
           aria-label="Play sentence"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: 'transparent', maxWidth: 480 }}
+          style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', maxWidth: 480, cursor: 'pointer' }}
         >
-          <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
-            <SpeakerGlyph size={20} />
-          </span>
           <span className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
             {before}
             <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
@@ -1538,8 +1512,9 @@ function ClozeCard({ word, revealed }) {
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <button onClick={audio.playWord} className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
-            <SpeakerGlyph />{word.pinyin}
+            aria-label="Play pronunciation"
+            style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500, cursor: 'pointer' }}>
+            {word.pinyin}
           </button>
           <div className="mn-title-3">{word.english}</div>
           <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{sample.py}</div>
@@ -1847,12 +1822,9 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
       <button
         onClick={audio.playSentence}
         aria-label="Play sentence"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 12,
-          background: 'transparent', maxWidth: 480, padding: '8px 0' }}
+        style={{ display: 'inline-flex', alignItems: 'center',
+          background: 'transparent', maxWidth: 480, padding: '8px 0', cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
-          <SpeakerGlyph size={22} />
-        </span>
         <span className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, fontWeight: 400, textAlign: 'center' }}>
           {parts.map((p, i) => p.hit ? (
             <span
@@ -1870,11 +1842,11 @@ function ReadingCard({ word, revealed, studiedIds = null }) {
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
           <button
             onClick={audio.playWord}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-              color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
+            aria-label="Play pronunciation"
+            style={{ display: 'inline-flex', alignItems: 'center',
+              color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500, cursor: 'pointer' }}
             className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
           >
-            <SpeakerGlyph />
             {word.pinyin}
           </button>
           <div className="mn-title-2">{word.english}</div>
@@ -2183,13 +2155,9 @@ function PhoneticsCard({ word, onDone }) {
                   by the tones they heard. The hanzi (and meaning) are revealed only
                   in the debrief AFTER answering. */}
               <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{isReal ? pair.correct : pair.wrong}</span>
-              {/* Once answered, each option replays its own recording so a wrong
-                  pick becomes an A/B learning moment. */}
-              {picked && (
-                <span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--mn-text-3)', display: 'inline-flex' }}>
-                  <SpeakerGlyph size={16} />
-                </span>
-              )}
+              {/* Once answered, tapping an option replays its own recording so a
+                  wrong pick becomes an A/B learning moment (no icon — the tile
+                  itself is the tap target). */}
             </button>
           );
         })}
@@ -3165,7 +3133,7 @@ function LookAlikesCard({ word, onDone }) {
         note={`Which character means “${built.meaning}”?`} />
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
-        <SpeakerGlyph /> {word.pinyin}
+        {word.pinyin}
       </button>
       <div style={{ display: 'flex', gap: 12, width: '100%' }}>
         {built.options.map((opt, i) => {
@@ -3257,7 +3225,7 @@ function PickCharacterCard({ word, onDone }) {
       <div className="mn-title-2">{word.english}</div>
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
-        <SpeakerGlyph /> {word.pinyin}
+        {word.pinyin}
       </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
@@ -3345,7 +3313,7 @@ function ComponentBuildCard({ word, onDone }) {
       <div className="mn-title-2">{word.english}</div>
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
-        <SpeakerGlyph /> {word.pinyin}
+        {word.pinyin}
       </button>
 
       {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
@@ -3527,9 +3495,9 @@ function DictationCard({ word, onDone }) {
 
       {result != null && (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <button onClick={() => speak(word.hanzi)} className="mn-mono"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
-            <SpeakerGlyph /> {word.hanzi} · {word.pinyin}
+          <button onClick={() => speak(word.hanzi)} className="mn-mono" aria-label="Play pronunciation"
+            style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 16, cursor: 'pointer' }}>
+            {word.hanzi} · {word.pinyin}
           </button>
           <div className="mn-gloss" style={{ marginTop: 2 }}>{word.english}</div>
         </div>
@@ -3662,9 +3630,8 @@ function NumberTimeCard({ word, studiedIds, onDone }) {
         </>
       ) : (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <button onClick={audio.playSentence} className="mn-hanzi"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 30, fontWeight: 400, color: 'var(--mn-text)' }}>
-            <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', display: 'inline-flex' }}><SpeakerGlyph size={18} /></span>
+          <button onClick={audio.playSentence} className="mn-hanzi" aria-label="Play sentence"
+            style={{ display: 'inline-flex', alignItems: 'center', fontSize: 30, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {item.chineseText}
           </button>
           <div className="mn-mono" style={{ marginTop: 6, fontSize: 18, fontWeight: 600, color: result ? 'var(--mn-success)' : 'var(--mn-danger)' }}>
@@ -3778,8 +3745,7 @@ function SentenceBuilderCard({ word, studiedIds, onDone }) {
           </div>
           <button onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
             className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
-              gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)' }}>
-            <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', display: 'inline-flex', marginRight: 4 }}><SpeakerGlyph size={16} /></span>
+              gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {correctTiles.map((t, i) => (
               <span key={i} style={{ color: graded.misplaced[i] ? 'var(--mn-danger)' : 'var(--mn-text)' }}>{t}</span>
             ))}
@@ -4047,6 +4013,13 @@ export function slowSubject(mode, isIntro) {
   return SENTENCE_SLOW_MODES.has(mode) ? 'sentence' : 'word';
 }
 
+// Drills whose CARD already auto-speaks its prompt on mount (their own playedRef:
+// listening/dictation speak the word, sentence-listening/number-time/sentence-
+// shadow speak the sentence, listen-choice speaks the word, phonetics plays its
+// tone pair). The runner's generic auto-play (useAutoPlayCardAudio) skips these so
+// nothing double-plays; each keeps owning its bespoke prompt.
+const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-choice', 'phonetics', 'dictation', 'number-time', 'sentence-shadow']);
+
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
 function modeToSkill(mode) {
@@ -4248,6 +4221,58 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       setNewDrill(null);
     }
   }, [idx, pool]);
+
+  // Auto-play the relevant audio for the COMMITTED card — once on the front
+  // (mount) and again when the answer is revealed — driven by the SAME per-mode
+  // gates as the Q/E keys so the two can never disagree:
+  //   • never when the audio would hand over a hidden answer (audioRevealsAnswer),
+  //   • never for a subject that isn't on screen right now (word/sentenceOnScreen),
+  //   • never a second time on reveal for a subject already voiced on the front.
+  // The primary subject is slowSubject() (word for recall/recognition, sentence
+  // for reading/cloze/context…). Bespoke audio-prompt drills (listening family,
+  // phonetics, dictation, sentence-shadow) speak their own prompt, so they're
+  // excluded here to avoid double-play. Plays through the card's registered audio
+  // (replayRef, fresh by the time the timer fires) with a speak()/speakSentence()
+  // fallback — identical to the keyboard path. The short delay lets CardSwap
+  // settle AND makes a fast advance cancel the pending play (only the card you
+  // land on speaks); speak()/speakSentence() also claim exclusive playback, so a
+  // stale play can never stack. No global mute setting exists to gate on yet.
+  useEffect(() => {
+    if (idx >= pool.length) return undefined;
+    const card = pool[idx];
+    const mode = card?.mode;
+    const w = card?.word;
+    if (!w || AUTO_SELF_VOICED_MODES.has(mode)) return undefined;
+    const isIntroCard = !introducedAtStart.has(w.id) && !locallyTaught.current.has(w.id);
+    if (audioRevealsAnswer(mode, revealed, isIntroCard)) return undefined;
+
+    const subject = slowSubject(mode, isIntroCard); // 'word' | 'sentence' — the card's primary subject
+    const sample = cardExampleSentence(w, mode, isIntroCard);
+    const onNow = subject === 'sentence'
+      ? (sentenceOnScreen(mode, revealed, isIntroCard) && !!sample?.zh)
+      : wordOnScreen(mode, revealed, isIntroCard);
+    if (!onNow) return undefined;
+    if (revealed) {
+      // Was this subject already visible (and thus voiced) on the front? If so,
+      // don't replay it on reveal — only newly-revealed audio (the answer word in
+      // recall-produce/production, the filled sentence in cloze) plays on the back.
+      const wasVoicedOnFront = !audioRevealsAnswer(mode, false, isIntroCard) && (subject === 'sentence'
+        ? (sentenceOnScreen(mode, false, isIntroCard) && !!sample?.zh)
+        : wordOnScreen(mode, false, isIntroCard));
+      if (wasVoicedOnFront) return undefined;
+    }
+
+    const t = setTimeout(() => {
+      const audio = replayRef.current;
+      if (subject === 'sentence') {
+        if (audio?.sentence) audio.sentence();
+        else if (sample?.zh) speakSentence(sample.zh, { wait: true });
+      } else if (audio?.word) audio.word();
+      else speak(w.hanzi, { wait: true });
+    }, 180);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, revealed]);
 
   // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → word, E →
   // example sentence, S → slow (⇧S → the other subject on a both-subjects card);
