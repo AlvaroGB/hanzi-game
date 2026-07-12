@@ -68,8 +68,8 @@ export default function ToneGym({ onExit, isDesktop }) {
   const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
 
-  const play = useCallback(async (id) => {
-    const ok = await speakSyllable(id, { wait: false });
+  const play = useCallback(async (id, slow = false) => {
+    const ok = await speakSyllable(id, { rate: slow ? 0.6 : 1, wait: false });
     if (!ok) setAudioMissing(true);
   }, []);
 
@@ -116,6 +116,7 @@ export default function ToneGym({ onExit, isDesktop }) {
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (e.key === ' ') { e.preventDefault(); play(trial.target); return; }
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); play(trial.target, true); return; }
       if (picked) { if (e.key === 'Enter') { e.preventDefault(); next(); } return; }
       if (/^[1-9]$/.test(e.key)) {
         const i = e.key.charCodeAt(0) - 49;
@@ -170,6 +171,16 @@ export default function ToneGym({ onExit, isDesktop }) {
                 <path d="M4 9v6h4l5 4V5L8 9H4z" />
                 <path d="M16 8a4.5 4.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
+            </button>
+
+            {/* Slow replay — same as the listening/number drills, so a tricky tone
+                or sound can be heard at half speed (also the S key). */}
+            <button
+              onClick={() => play(trial.target, true)}
+              className="mn-pill mn-pressable"
+              style={{ background: 'color-mix(in oklab, var(--mn-skill-phonetics) 12%, transparent)', color: 'var(--mn-skill-phonetics)' }}
+            >
+              Slow ½×
             </button>
 
             {audioMissing && (
@@ -237,11 +248,14 @@ export default function ToneGym({ onExit, isDesktop }) {
           drill convention (not pinned to the bottom of the screen). */}
       {isDesktop && (
         <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
+          {/* Row 1 = audio (play + slow), on top like the other drills. */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+            <span><Kbd>Space</Kbd> play</span>
+            <span><Kbd>S</Kbd> slow</span>
+          </div>
+          {/* Row 2 = pick + navigation. */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
             <span><Kbd>1</Kbd>{optionCount > 1 ? <>…<Kbd>{optionCount}</Kbd></> : null} pick</span>
-            <span><Kbd>Space</Kbd> replay</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
             {picked && <span><Kbd>Enter</Kbd> next</span>}
             <span><Kbd>Esc</Kbd> exit</span>
           </div>

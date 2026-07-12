@@ -52,10 +52,10 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, compl
         position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center'
       }}>
-        {/* With the rank emblem inside the ring it's the hero; the card count sits
-            just under it at high (not full) opacity, and the unit label below. */}
-        {emblem && <div style={{ marginBottom: 1, lineHeight: 0 }}>{emblem}</div>}
-        <div style={{ fontSize: emblem ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, opacity: emblem ? 0.85 : 1 }}>{label}</div>
+        {/* The rank emblem is the hero, large and centred in the ring. The count
+            lives outside now ("X cards studied"), so the ring stays clean. */}
+        {emblem && <div style={{ lineHeight: 0 }}>{emblem}</div>}
+        {label != null && <div style={{ fontSize: emblem ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, opacity: emblem ? 0.85 : 1 }}>{label}</div>}
         {sub && <div className="mn-caption" style={{ marginTop: 1, color: emblem ? 'var(--mn-text-3)' : (color || undefined) }}>{sub}</div>}
       </div>
       {sealed && (
@@ -356,13 +356,13 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               color={heroColor}
               complete={tier.goalMet}
               swept={ringSwept}
-              label={`${daily.current}`}
-              sub="cards"
+              label={null}
+              sub={null}
               emblem={(
                 <div style={{ opacity: tier.current ? 1 : 0.5 }}>
                   <TierEmblem
                     id={tier.current ? tier.current.id : ENTRY_TIER.id}
-                    size={isDesktop ? 40 : 36}
+                    size={isDesktop ? 92 : 82}
                     active={tier.atApex}
                   />
                 </div>
@@ -374,6 +374,12 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 <HelpTip title="Today's rank">
                   Each card you finish today raises your imperial scholar rank, from 蛇 (snake) up to 龙 (dragon) — a card is any drill answered, so a word you review in three drills counts three. The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
                 </HelpTip>
+              </div>
+              {/* The day's card count — the ring now shows only the rank emblem, so
+                  the number lives here, right under the label. */}
+              <div style={{ marginTop: 'var(--mn-sp-1)' }}>
+                <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', color: heroColor }}>{daily.current}</span>
+                <span className="mn-caption" style={{ marginLeft: 6 }}>{daily.current === 1 ? 'card studied' : 'cards studied'}</span>
               </div>
               {/* Goal status. When met, the celebration lives on the ring (its
                   sealed glowing band + check badge), so here we give a calm,
@@ -394,18 +400,6 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                   {Math.max(0, daily.goal - daily.current) === 1 ? 'card' : 'cards'} to {GOAL_TIER.hanzi} {GOAL_TIER.en}
                 </div>
               )}
-              {/* The rank emblem now lives inside the ring, so here we just NAME the
-                  rank (hanzi + English) — the freed space keeps the block airy. */}
-              <div className="mn-title-2" style={{
-                marginTop: 'var(--mn-sp-3)',
-                display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap',
-                color: heroColor,
-              }}>
-                <span className="mn-hanzi-kai">{tier.current ? tier.current.hanzi : ENTRY_TIER.hanzi}</span>
-                <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
-                  {tier.current ? tier.current.en : 'Study one card to begin'}
-                </span>
-              </div>
               {/* Entice the next climb — only once the goal is behind you.
                   A scannable current → next rank cue: the rank you've reached,
                   a connector, and the rank you're climbing toward (tinted in its
