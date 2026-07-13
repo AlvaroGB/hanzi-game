@@ -33,6 +33,10 @@ import {
   recordTrialResult, elementForTrial, masterySummary,
 } from './phoneticsLedger.js';
 import { logToneGymMilestone } from './notifications.js';
+import { getSessionLength } from './data.js';
+
+// Friendly names for the curriculum units (for the round-complete debrief).
+const UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Tone pairs' };
 
 const LEVEL_KEY = 'hanzi_tonegym_level';
 const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
@@ -228,6 +232,12 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
   const [picked, setPicked] = useState(null);            // option id/pattern | null
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [audioMissing, setAudioMissing] = useState(false);
+  // Round length = the Smart Mix session length, read ONCE per round (not per
+  // render) so a mid-round Settings change never resizes the round in flight.
+  const [roundLen, setRoundLen] = useState(getSessionLength);
+  const [finished, setFinished] = useState(false);       // round-complete screen
+  const [finishNote, setFinishNote] = useState('');      // reassurance line, computed when the round finishes
+  const roundEvent = useRef(null);                        // 'mastered' | unitId | null — best milestone hit this round
   const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
   const isPair = trial.kind === 'pair';
@@ -275,9 +285,40 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
     return () => clearTimeout(t);
   }, [trial, play]);
 
+  // Advance to the next trial — or, once the round's worth of trials have been
+  // answered (score.total is the count of answered trials this round, reset on a
+  // new round), show the completion screen instead of building another trial.
   const next = useCallback(() => {
+    if (score.total >= roundLen) {
+      // Freeze the reassurance line from the best milestone hit this round. Done
+      // here (not in render) so the completion screen never reads a ref mid-render.
+      const ev = roundEvent.current;
+      setFinishNote(
+        ev === 'mastered'
+          ? "You've mastered every sound unit — it's all saved."
+          : ev
+            ? `You passed ${UNIT_LABEL[ev] || 'a new unit'} this round — saved to your Sound Map.`
+            : 'Your progress is saved — every answer sharpens your ear.'
+      );
+      setFinished(true);
+      return;
+    }
     setPicked(null);
     setTrial(t => makeTrial(t));
+  }, [makeTrial, score.total, roundLen]);
+
+  // Start a fresh round: same focus/bias logic and the persisted adaptive level,
+  // but reset score + streaks and re-read the (possibly changed) session length.
+  const newRound = useCallback(() => {
+    setRoundLen(getSessionLength());
+    setScore({ correct: 0, total: 0 });
+    streaks.current = { correct: 0, wrong: 0 };
+    roundEvent.current = null;
+    setPicked(null);
+    setAudioMissing(false);
+    setFinishNote('');
+    setFinished(false);
+    setTrial(makeTrial(null));
   }, [makeTrial]);
 
   const pick = (id) => {
@@ -289,8 +330,8 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
     // unit passes or the whole gym is mastered.
     try {
       const res = recordTrialResult(elementForTrial(trial), correct);
-      if (res && res.justMastered) logToneGymMilestone({ mastered: true });
-      else if (res && res.justPassedUnit) logToneGymMilestone({ unitId: res.justPassedUnit });
+      if (res && res.justMastered) { logToneGymMilestone({ mastered: true }); roundEvent.current = 'mastered'; }
+      else if (res && res.justPassedUnit) { logToneGymMilestone({ unitId: res.justPassedUnit }); if (roundEvent.current !== 'mastered') roundEvent.current = res.justPassedUnit; }
     } catch { /* ledger/storage unavailable */ }
     // Adaptive difficulty: 4-in-a-row climbs a level; 2 misses ease back. We pick
     // the level so it always matches where the learner actually is.
@@ -319,6 +360,8 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
+      // On the completion screen Space/Enter start a new round; audio/pick keys are inert.
+      if (finished) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newRound(); } return; }
       if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); playTarget(); return; }
       if (e.key === 'w' || e.key === 'W') { e.preventDefault(); playTarget(true); return; }
       if (picked) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } return; }
@@ -356,6 +399,29 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
         </div>
       </div>
 
+      {finished ? (
+        <div className="mn-stage-card">
+          <div className="mn-card-lg" style={{ padding: isDesktop ? '34px 24px 28px' : '26px 18px 22px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+              <div className="mn-hanzi" style={{ fontSize: 46, lineHeight: 1, color: 'var(--mn-skill-phonetics)' }} aria-hidden="true">听</div>
+              <div>
+                <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Round complete</div>
+                <div className="mn-caption" style={{ marginTop: 3 }}>{roundLen} trials · your ear, one round sharper</div>
+              </div>
+              <div style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                padding: '14px 26px', borderRadius: 16,
+                background: 'color-mix(in oklab, var(--mn-skill-phonetics) 12%, var(--mn-surface-2))',
+              }}>
+                <div style={{ fontSize: 34, fontWeight: 700, color: 'var(--mn-text)', lineHeight: 1.1 }}>{score.correct}/{score.total}</div>
+                <div className="mn-mono mn-caption" style={{ color: 'var(--mn-skill-phonetics)' }}>{accuracy}% accuracy</div>
+              </div>
+              <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 340, lineHeight: 1.5 }}>{finishNote}</div>
+              <button className="mn-cta mn-enter" style={{ marginTop: 2 }} onClick={newRound}>New round</button>
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="mn-stage-card">
         <div className="mn-card-lg" style={{ padding: isDesktop ? '32px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
@@ -499,10 +565,17 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
           </div>
         </div>
       </div>
+      )}
 
       {/* Keyboard hints — directly under the card, split in two rows, matching the
           drill convention (not pinned to the bottom of the screen). */}
-      {isDesktop && (
+      {isDesktop && finished && (
+        <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', gap: 18, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
+          <span><Kbd>Space</Kbd> new round</span>
+          <span><Kbd>Esc</Kbd> exit</span>
+        </div>
+      )}
+      {isDesktop && !finished && (
         <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
           {/* Row 1 = audio (play + slow), on top like the other drills — Q/W to
               match the app-wide drill audio keys. */}

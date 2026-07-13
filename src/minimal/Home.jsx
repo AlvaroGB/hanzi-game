@@ -1,13 +1,13 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
-import { dueCount, forgottenIdsInLevels } from './data.js';
+import { dueCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
-import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
-import TierEmblem from './TierEmblem.jsx';
+import { getDailyTier } from './dailyTiers.js';
+import RankMedallion from './RankMedallion.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
@@ -42,7 +42,7 @@ const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 // When `complete` (goal met), the ring closes into a full, glowing band of the
 // tier colour and the centre gains a small check badge — so the ring itself
 // unmistakably reads "goal reached" at a glance, no separate label needed.
-function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false, swept = true, emblem = null }) {
+function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false, swept = true, emblem = null, labelSize = null, subColor = null }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = complete ? 1 : (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
@@ -75,8 +75,8 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, compl
         {/* The rank emblem is the hero, large and centred in the ring. The count
             lives outside now ("X cards studied"), so the ring stays clean. */}
         {emblem && <div style={{ lineHeight: 0 }}>{emblem}</div>}
-        {label != null && <div style={{ fontSize: emblem ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, opacity: emblem ? 0.85 : 1 }}>{label}</div>}
-        {sub && <div className="mn-caption" style={{ marginTop: 1, color: emblem ? 'var(--mn-text-3)' : (color || undefined) }}>{sub}</div>}
+        {label != null && <div style={{ fontSize: labelSize ?? (emblem ? 22 : 30), fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, opacity: emblem ? 0.85 : 1 }}>{label}</div>}
+        {sub && <div className="mn-caption" style={{ marginTop: 3, color: subColor ?? (emblem ? 'var(--mn-text-3)' : (color || undefined)) }}>{sub}</div>}
       </div>
       {sealed && (
         // Check seal anchored to the ring's top edge — a small earned mark, not
@@ -231,12 +231,33 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   // Daily rank ladder for the day (蛇 → 龙). Falls back to a fresh
   // compute if an older snapshot lacks the field.
   const tier = snapshot.daily?.tier ?? getDailyTier(daily.current, daily.goal);
-  // Before the first word of the day, `tier.current` is null. Rather than a grey
-  // ring + "未入 Not started" (which reads as a dead/empty dashboard), we frame
-  // the start as an invitation: the 蛇 snake is the entry rank waiting to be
-  // earned, so the ring, glyph and accent all carry its colour even at zero.
-  const ENTRY_TIER = DAILY_TIERS[0]; // 蛇 snake
-  const heroColor = tier.current ? tier.current.color : ENTRY_TIER.color;
+  // Before the first card of the day the day starts EMPTY — no creature shown.
+  // The 蛇 snake is earned with the very first card, and you climb the ladder
+  // from there. At zero the ring, count and accent go neutral so it reads as a
+  // clean "not started yet", not a dimmed rank sitting there unearned.
+  const notStarted = !tier.current;
+  const heroColor = notStarted ? 'var(--mn-text-3)' : tier.current.color;
+  // Right hero ring — overall HSK-level progress. Target level L is the lowest
+  // of HSK 1–3 not yet fully studied; once a level is complete the ring rolls
+  // forward to the next. `studiedByHskLevel` is the monotonic ever-studied count
+  // per level (already on the snapshot), so this ring never runs backward. When
+  // all three levels are done we pin to L=3 and seal the ring (100% + check).
+  const hsk = useMemo(() => {
+    const studied = snapshot.studiedByHskLevel || { 1: 0, 2: 0, 3: 0 };
+    const levels = [1, 2, 3];
+    let level = levels.find((l) => (studied[l] || 0) < (HSK_TOTALS[l] || 0));
+    const allComplete = level == null;
+    if (allComplete) level = 3;
+    const total = HSK_TOTALS[level] || 0;
+    const done = Math.min(studied[level] || 0, total);
+    const left = Math.max(0, total - done);
+    return {
+      level,
+      left,
+      value: total > 0 ? done / total : 0,
+      complete: allComplete || left === 0,
+    };
+  }, [snapshot.studiedByHskLevel]);
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
   // accomplishment surface (and nudges return visits). Read fresh each render
@@ -337,6 +358,51 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   // (and thus the pulse) never re-fires; only a fresh mount re-evaluates it.
   const [flameMilestone] = useState(() => [7, 30, 100].includes(streak.count || 0));
 
+  // Both hero rings share one size so they read as a symmetric pair. On mobile
+  // they shrink and sit together above the text (see the hero layout below) so
+  // two rings never crowd the copy or force horizontal scroll on small phones.
+  const ringSize = isDesktop ? 144 : 104;
+  const ringDisc = ringSize - 22;
+  const ringEmblem = Math.round(ringSize * 0.64);
+
+  // Left ring — today's rank medallion (unchanged content, responsive size).
+  const rankRing = (
+    <ProgressRing
+      value={tier.ringValue}
+      size={ringSize}
+      color={heroColor}
+      complete={tier.goalMet}
+      swept={ringSwept}
+      label={null}
+      sub={null}
+      emblem={(
+        <RankMedallion
+          disc={ringDisc}
+          emblemSize={ringEmblem}
+          tierId={tier.current ? tier.current.id : null}
+          active={tier.atApex}
+        />
+      )}
+    />
+  );
+
+  // Right ring — overall HSK-level progress, mirrored on the far side. Distinct
+  // tint accent (vs the rank ring's tier colour) and centre TEXT instead of an
+  // emblem: the level on top, meanings-left as the caption beneath.
+  const hskRing = (
+    <ProgressRing
+      value={hsk.value}
+      size={ringSize}
+      color="var(--mn-tint)"
+      complete={hsk.complete}
+      swept={ringSwept}
+      label={`HSK ${hsk.level}`}
+      labelSize={isDesktop ? 28 : 24}
+      sub={hsk.complete ? 'Complete' : `${hsk.left} left`}
+      subColor="var(--mn-text-3)"
+    />
+  );
+
   return (
     <div className="mn-enter">
       {/* Header */}
@@ -380,25 +446,21 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
       {/* Hero card — today's progress */}
       <div className="mn-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
         <div className="mn-card-lg" style={{ padding: 'var(--mn-card-pad)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 'var(--mn-sp-7)' : 'var(--mn-sp-5)' }}>
-            <ProgressRing
-              value={tier.ringValue}
-              size={isDesktop ? 144 : 132}
-              color={heroColor}
-              complete={tier.goalMet}
-              swept={ringSwept}
-              label={null}
-              sub={null}
-              emblem={(
-                <div style={{ opacity: tier.current ? 1 : 0.5 }}>
-                  <TierEmblem
-                    id={tier.current ? tier.current.id : ENTRY_TIER.id}
-                    size={isDesktop ? 92 : 82}
-                    active={tier.atApex}
-                  />
-                </div>
-              )}
-            />
+          <div style={
+            isDesktop
+              ? { display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-7)' }
+              : { display: 'flex', flexDirection: 'column', gap: 'var(--mn-sp-5)' }
+          }>
+            {/* On mobile the two rings sit together above the copy so neither
+                crowds the text nor overflows narrow phones; on desktop they flank
+                it (rank left, HSK-level right). */}
+            {!isDesktop && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 'var(--mn-sp-5)' }}>
+                {rankRing}
+                {hskRing}
+              </div>
+            )}
+            {isDesktop && rankRing}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                 Today's rank
@@ -415,7 +477,8 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               {/* Goal status. When met, the celebration lives on the ring (its
                   sealed glowing band + check badge), so here we give a calm,
                   confident headline instead of the old cramped green check-line.
-                  When not met, the clear "N words to 鳄鱼" cue is unchanged. */}
+                  When not met, the cue points to the NEXT rank on the ladder —
+                  蛇 snake from an empty start, then 鳄鱼 alligator, and up. */}
               {tier.goalMet ? (
                 <div className="mn-title-3" style={{
                   marginTop: 'var(--mn-sp-2)', fontWeight: 700,
@@ -425,10 +488,9 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 </div>
               ) : (
                 <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
-                  <strong style={{ color: 'var(--mn-text)' }}>
-                    {Math.max(0, daily.goal - daily.current)}
-                  </strong>{' '}
-                  {Math.max(0, daily.goal - daily.current) === 1 ? 'card' : 'cards'} to {GOAL_TIER.hanzi} {GOAL_TIER.en}
+                  <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
+                  {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
+                  <strong style={{ color: 'var(--mn-success)' }}>{tier.next.hanzi} {tier.next.en}</strong>
                 </div>
               )}
               {/* Entice the next climb — only once the goal is behind you.
@@ -467,6 +529,7 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 )
               )}
             </div>
+            {isDesktop && hskRing}
           </div>
           {/* Stats span the full card width (not the narrow column beside the
               ring) so the three labels never collide on small phones (≤320px).

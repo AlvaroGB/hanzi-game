@@ -5,12 +5,14 @@
 // This turns it into a ladder of creatures that grow in power as you
 // study more: a lowly snake works its way up to a dragon.
 //
-//   • Below the goal you're a 蛇 snake, just getting moving.
+//   • The day starts EMPTY — no creature. Even the first rank is earned:
+//     the 蛇 snake only appears at 0.6× the goal (12 cards at the default
+//     20), so becoming a snake already takes real effort.
 //   • Reaching the goal IS the milestone — you become the 鳄鱼 alligator.
 //     This is the unmistakable "goal met" moment (see `goalMet`).
-//   • Beyond the goal you keep ascending: 熊猫 panda (2×) → 和尚 monk (3.5×)
-//     → 龙 dragon (6×). Each rank is roughly twice as far as the last, and
-//     the final two (monk, dragon) sit a notch further still.
+//   • Beyond the goal the climb gets steeper each rung: 熊猫 panda (2.5×)
+//     → 和尚 monk (4.5×) → 龙 dragon (7×). The gap to the next rank grows
+//     with every rank, so the higher forms demand progressively more.
 //
 // Thresholds are multiples of the user's chosen word goal, so the ladder
 // stays meaningful whether their goal is 5 or 100.
@@ -18,23 +20,27 @@
 
 /**
  * Each tier: a multiplier of the daily word goal at which it unlocks.
- *  - 蛇 (snake) unlocks at the first word — goal not yet met.
+ *  - 蛇 (snake) is the entry rank but no longer free — 0.6× the goal.
  *  - 鳄鱼 (alligator) IS the daily goal — the clear "you did it".
- *  - everything above is the "above and beyond" ascent toward the dragon.
+ *  - everything above is the "above and beyond" ascent toward the dragon,
+ *    with a widening gap between each rank.
  * `color` references a token in tokens.css (or a literal) so light/dark both look right.
  */
 export const DAILY_TIERS = [
-  { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0,   color: '#6b9e4e' },
+  { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0.6, color: '#6b9e4e' },
   { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,   color: 'var(--mn-success)' },
-  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 2,   color: 'var(--mn-tint)' },
-  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 3.5, color: 'var(--mn-skill-recall)' },
-  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 6,   color: 'var(--mn-gold)' },
+  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 2.5, color: 'var(--mn-tint)' },
+  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 4.5, color: 'var(--mn-skill-recall)' },
+  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 7,   color: 'var(--mn-gold)' },
 ];
 
 /** The tier whose threshold is the daily goal itself (the milestone). */
 export const GOAL_TIER = DAILY_TIERS.find(t => t.mult === 1);
 
-/** Word count at which a tier unlocks for a given goal. 蛇 always = 1. */
+/** The entry rank — the first creature earned each day (蛇 snake). */
+export const FIRST_TIER = DAILY_TIERS[0];
+
+/** Word count at which a tier unlocks for a given goal (≥ 1). */
 export const tierThreshold = (tier, goal) =>
   Math.max(1, Math.ceil(goal * tier.mult));
 

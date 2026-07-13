@@ -16,7 +16,7 @@ import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
-import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
+import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { pickComprehensibleSentence, buildStudiedIdSet } from '../utils/srs.js';
@@ -2675,9 +2675,9 @@ function Results({ stats, onExit, onAgain }) {
     { label: 'Production', n: stats.production || 0, color: 'var(--mn-skill-production)' },
   ].filter(b => b.n > 0);
 
-  // The accent for the seal + rank chip: today's tier colour, or the goal
-  // tier's when nothing's ranked yet, so the mark is never a dead grey.
-  const accent = rank.current ? rank.current.color : GOAL_TIER.color;
+  // The accent for the seal + rank chip: today's tier colour, or the entry
+  // rank's when nothing's ranked yet, so the mark is never a dead grey.
+  const accent = rank.current ? rank.current.color : FIRST_TIER.color;
 
   return (
     <div className="mn-enter" style={{ padding: 32, textAlign: 'center', minHeight: '80vh',
@@ -2693,7 +2693,7 @@ function Results({ stats, onExit, onAgain }) {
           session lands on the same "how's my day going" story. */}
       <div className="mn-card-lg mn-result-in" style={{ padding: 16, marginBottom: 14,
         display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', '--mn-stagger': '520ms' }}>
-        <TierEmblem id={rank.current ? rank.current.id : GOAL_TIER.id} size={40} active />
+        <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={40} active />
         <div style={{ flex: 1, minWidth: 0 }}>
           {rank.current ? (
             <>
@@ -2709,7 +2709,7 @@ function Results({ stats, onExit, onAgain }) {
             </>
           ) : (
             <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
-              Keep going to earn today's first rank, {GOAL_TIER.hanzi} {GOAL_TIER.en}
+              Keep going to earn today's first rank, {FIRST_TIER.hanzi} {FIRST_TIER.en}
             </div>
           )}
         </div>
