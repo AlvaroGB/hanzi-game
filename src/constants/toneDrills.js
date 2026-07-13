@@ -131,6 +131,16 @@ export const SYLLABLES = {
   dao4: { pinyin: 'dào', hanzi: '到', tone: 4, base: 'dao' },
   dou4: { pinyin: 'dòu', hanzi: '豆', tone: 4, base: 'dou' },
   xian1: { pinyin: 'xiān', hanzi: '先', tone: 1, base: 'xian' },
+
+  // Consonant-density + final-contrast extras (added to complete the 21-initial
+  // inventory and cover high-value final confusions). Each is a common, non-
+  // polyphonic character so the recording is unambiguous.
+  fa1: { pinyin: 'fā', hanzi: '发', tone: 1, base: 'fa' },   // f vs b (fā/bā)
+  zhe4: { pinyin: 'zhè', hanzi: '这', tone: 4, base: 'zhe' }, // r vs zh (rè/zhè)
+  ge1: { pinyin: 'gē', hanzi: '哥', tone: 1, base: 'ge' },   // -e vs -uo (gē/guō)
+  guo1: { pinyin: 'guō', hanzi: '锅', tone: 1, base: 'guo' },
+  xie2: { pinyin: 'xié', hanzi: '鞋', tone: 2, base: 'xie' }, // -ie vs -üe (xié/xué)
+  xue2: { pinyin: 'xué', hanzi: '学', tone: 2, base: 'xue' },
 };
 
 // Tone sets — the four tones of one base. The card picks a target and asks which
@@ -183,7 +193,100 @@ export const SOUND_SETS = [
   // Two more useful finals: the -ao/-ou back-vowel glide and the -ian/-iang nasal.
   { id: 'ao-ou', contrast: 'final', note: '-ao vs -ou', options: ['dao4', 'dou4'] },
   { id: 'ian-iang', contrast: 'final', note: '-ian vs -iang', options: ['xian1', 'xiang1'] },
+  // Complete the 21-initial inventory: m was the only initial with no contrast
+  // pair. m–n (the nasal pair) gives it coverage; m–b and f–b add bilabial/
+  // labiodental density; r–zh is extra retroflex exposure (r was thin too).
+  { id: 'm-n', contrast: 'initial', note: 'm vs n', options: ['ma4', 'na4'] },
+  { id: 'm-b', contrast: 'initial', note: 'm vs b', options: ['ma1', 'ba1'] },
+  { id: 'f-b', contrast: 'initial', note: 'f vs b', options: ['fa1', 'ba1'] },
+  { id: 'r-zh', contrast: 'initial', note: 'r vs zh', options: ['re4', 'zhe4'] },
+  // High-value final confusions. The two "i" sounds (buzzing apical -i after
+  // sh/zh/ch/r/z/c/s vs the front "ee" -i after j/q/x) can't form a true minimal
+  // pair — the vowel quality is bound to its initial — so this honestly pairs a
+  // retroflex syllable against a palatal one to expose the two vowels.
+  { id: 'i-retroflex', contrast: 'final', note: 'retroflex -i vs front -i', options: ['shi1', 'xi1'] },
+  { id: 'e-o', contrast: 'final', note: '-e vs -uo', options: ['ge1', 'guo1'] },
+  { id: 'ie-ue', contrast: 'final', note: '-ie vs -üe', options: ['xie2', 'xue2'] },
 ];
 
 // Every syllable id referenced by a set — the generation script's work list.
 export const ALL_SYLLABLE_IDS = Object.keys(SYLLABLES);
+
+// ── Tone-pair words: the advanced unit ──────────────────────────────────────
+// Two-syllable HSK 1–2 words drilled for their TONE CONTOUR pattern. The learner
+// hears the whole word and picks the contour pair (e.g. "dipping + falling"), not
+// pinyin — so, like the single-syllable sets, no vocabulary knowledge helps, only
+// the ear. Audio is one recording per word, keyed `pair-<id>` (see
+// scripts/generate-syllable-audio.mjs).
+//
+// `pattern` is the CITATION tone pair (what the tones "are"), NOT the surface
+// pronunciation: 你好 is '3-3' even though a 3-3 sequence is spoken 2-3 (third-tone
+// sandhi). Words whose first third tone shifts get `sandhi: true` so the drill can
+// explain it and the foil picker can avoid offering an audibly identical '2-3'.
+//
+// Every one of the 20 patterns (first tone 1–4 × second tone 1–4 or neutral 0) is
+// covered by 2 words. Neutral-second words use genuinely toneless second
+// syllables (妈妈, 朋友, 我们, 谢谢…). `id` is the lowercase, tone-stripped ascii.
+export const TONE_PAIRS = [
+  // 1-x
+  { id: 'jintian', hanzi: '今天', pinyin: 'jīn tiān', pattern: '1-1' },
+  { id: 'feiji', hanzi: '飞机', pinyin: 'fēi jī', pattern: '1-1' },
+  { id: 'zhongguo', hanzi: '中国', pinyin: 'zhōng guó', pattern: '1-2' },
+  { id: 'huanying', hanzi: '欢迎', pinyin: 'huān yíng', pattern: '1-2' },
+  { id: 'shenti', hanzi: '身体', pinyin: 'shēn tǐ', pattern: '1-3' },
+  { id: 'zhongwu', hanzi: '中午', pinyin: 'zhōng wǔ', pattern: '1-3' },
+  { id: 'yiyuan', hanzi: '医院', pinyin: 'yī yuàn', pattern: '1-4' },
+  { id: 'tianqi', hanzi: '天气', pinyin: 'tiān qì', pattern: '1-4' },
+  { id: 'mama', hanzi: '妈妈', pinyin: 'mā ma', pattern: '1-0' },
+  { id: 'gege', hanzi: '哥哥', pinyin: 'gē ge', pattern: '1-0' },
+  // 2-x
+  { id: 'mingtian', hanzi: '明天', pinyin: 'míng tiān', pattern: '2-1' },
+  { id: 'fangjian', hanzi: '房间', pinyin: 'fáng jiān', pattern: '2-1' },
+  { id: 'xuexi', hanzi: '学习', pinyin: 'xué xí', pattern: '2-2' },
+  { id: 'huida', hanzi: '回答', pinyin: 'huí dá', pattern: '2-2' },
+  { id: 'niunai', hanzi: '牛奶', pinyin: 'niú nǎi', pattern: '2-3' },
+  { id: 'cidian', hanzi: '词典', pinyin: 'cí diǎn', pattern: '2-3' },
+  { id: 'jieri', hanzi: '节日', pinyin: 'jié rì', pattern: '2-4' },
+  { id: 'ranhou', hanzi: '然后', pinyin: 'rán hòu', pattern: '2-4' },
+  { id: 'pengyou', hanzi: '朋友', pinyin: 'péng you', pattern: '2-0' },
+  { id: 'shihou', hanzi: '时候', pinyin: 'shí hou', pattern: '2-0' },
+  // 3-x
+  { id: 'laoshi', hanzi: '老师', pinyin: 'lǎo shī', pattern: '3-1' },
+  { id: 'shouji', hanzi: '手机', pinyin: 'shǒu jī', pattern: '3-1' },
+  { id: 'qichuang', hanzi: '起床', pinyin: 'qǐ chuáng', pattern: '3-2' },
+  { id: 'yuyan', hanzi: '语言', pinyin: 'yǔ yán', pattern: '3-2' },
+  { id: 'nihao', hanzi: '你好', pinyin: 'nǐ hǎo', pattern: '3-3', sandhi: true },
+  { id: 'shuiguo', hanzi: '水果', pinyin: 'shuǐ guǒ', pattern: '3-3', sandhi: true },
+  { id: 'kaoshi', hanzi: '考试', pinyin: 'kǎo shì', pattern: '3-4' },
+  { id: 'dasuan', hanzi: '打算', pinyin: 'dǎ suàn', pattern: '3-4' },
+  { id: 'women', hanzi: '我们', pinyin: 'wǒ men', pattern: '3-0' },
+  { id: 'xihuan', hanzi: '喜欢', pinyin: 'xǐ huan', pattern: '3-0' },
+  // 4-x
+  { id: 'shangban', hanzi: '上班', pinyin: 'shàng bān', pattern: '4-1' },
+  { id: 'mianbao', hanzi: '面包', pinyin: 'miàn bāo', pattern: '4-1' },
+  { id: 'daxue', hanzi: '大学', pinyin: 'dà xué', pattern: '4-2' },
+  { id: 'lianxi', hanzi: '练习', pinyin: 'liàn xí', pattern: '4-2' },
+  { id: 'diannao', hanzi: '电脑', pinyin: 'diàn nǎo', pattern: '4-3' },
+  { id: 'hanyu', hanzi: '汉语', pinyin: 'hàn yǔ', pattern: '4-3' },
+  { id: 'zaijian', hanzi: '再见', pinyin: 'zài jiàn', pattern: '4-4' },
+  { id: 'xianzai', hanzi: '现在', pinyin: 'xiàn zài', pattern: '4-4' },
+  { id: 'xiexie', hanzi: '谢谢', pinyin: 'xiè xie', pattern: '4-0' },
+  { id: 'baba', hanzi: '爸爸', pinyin: 'bà ba', pattern: '4-0' },
+];
+
+// Tone-contour names. 1–4 mirror the local table in ToneGym.jsx; 0 = the neutral
+// (light, unstressed) tone that only appears as the second half of a tone pair.
+export const CONTOUR = { 0: 'neutral', 1: 'high', 2: 'rising', 3: 'dipping', 4: 'falling' };
+
+// 'dipping + falling' from '3-4'. Used to label pair-trial options (contour names,
+// not pinyin) and the reveal line. Unknown tones fall back to the raw digit.
+export function patternLabel(pattern) {
+  return String(pattern)
+    .split('-')
+    .map((t) => CONTOUR[t] ?? t)
+    .join(' + ');
+}
+
+// The distinct patterns present in TONE_PAIRS (all 20). The pair-trial foil picker
+// draws wrong-answer contours from here.
+export const PAIR_PATTERNS = [...new Set(TONE_PAIRS.map((p) => p.pattern))];

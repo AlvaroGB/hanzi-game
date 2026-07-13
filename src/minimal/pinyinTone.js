@@ -119,3 +119,124 @@ function seededRng(seedStr) {
 export function makeMultiTonePairSeeded(pinyin, seed) {
   return makeMultiTonePair(pinyin, seededRng(String(seed)));
 }
+
+// ── Pinyin decomposition (Tone Gym / phonetics ledger) ───────────────────────
+// Vocab pinyin is a single tone-marked string with no syllable spaces
+// ("zhōngxuéshēng"). To diagnose *which phonetic element* a learner missed we
+// split that string into syllables and each syllable into { initial, final,
+// tone }. Pure, dependency-free, and validated against the whole vocab (see
+// pinyinTone.test.js's parse-all smoke test).
+
+// The 21 initials, longest first so the two-letter retroflexes win the match
+// (zh/ch/sh before z/c/s/h). y and w are NOT initials — they are zero-initial
+// glide spellings folded into the final by parseSyllable.
+const INITIALS = ['zh', 'ch', 'sh', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l',
+  'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's'];
+
+// Rimes that are only valid AFTER a consonant initial (their zero-initial forms
+// are spelled with y/w — see ZERO_SYLLABLES). Keeping these separate is what
+// resolves the classic segmentation ambiguity: "fanguan" must be fan+guan, not
+// fang+uan, because "uan" is not a standalone syllable.
+const INITIAL_RIMES = new Set([
+  'a', 'o', 'e', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong',
+  'i', 'ia', 'ie', 'iao', 'iu', 'iou', 'ian', 'in', 'iang', 'ing', 'iong', 'io',
+  'u', 'ua', 'uo', 'uai', 'ui', 'uei', 'uan', 'un', 'uen', 'uang',
+  'ü', 'üe', 'üan', 'ün', 'ue', 'v', 've', 'van', 'vn',
+]);
+
+// Whole syllables valid with NO initial (bare vowels + the y/w glide spellings).
+const ZERO_SYLLABLES = new Set([
+  'a', 'o', 'e', 'ê', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'er',
+  'yi', 'ya', 'ye', 'yao', 'you', 'yan', 'yin', 'yang', 'ying', 'yong', 'yo',
+  'yu', 'yue', 'yuan', 'yun', 'yai',
+  'wu', 'wa', 'wo', 'wai', 'wei', 'wan', 'wen', 'wang', 'weng',
+]);
+
+// Longest matching initial at the head of a toneless syllable, or '' (zero).
+function matchInitial(base) {
+  for (const ini of INITIALS) if (base.startsWith(ini)) return ini;
+  return '';
+}
+
+// Is `base` (toneless, lowercase) a single valid pinyin syllable? With
+// `allowErhua`, also accepts an erhua tail — "<valid syllable>r" (zhèr, wánr).
+// Erhua is only enabled on a second pass so a genuine two-syllable word wins
+// first: "dièr" (第二 dì+èr) must not be mis-read as die+r.
+function isSyllableBase(base, allowErhua) {
+  if (ZERO_SYLLABLES.has(base)) return true;
+  const ini = matchInitial(base);
+  if (ini && INITIAL_RIMES.has(base.slice(ini.length))) return true;
+  if (allowErhua && base.length > 2 && base.endsWith('r') && isSyllableBase(base.slice(0, -1), false)) return true;
+  return false;
+}
+
+// Greedy longest-first segmentation of a toneless chunk into syllable spans,
+// backtracking so only a FULLY covering parse is accepted. Returns an array of
+// [start, end) offsets (into `base`), or null if the chunk can't be covered.
+// Longest-first + full-coverage backtracking is exactly the standard
+// consonant-onset attachment rule: a trailing consonant is pulled into the next
+// syllable's onset whenever the current split would otherwise strand it.
+function segmentBase(base, allowErhua, offset = 0) {
+  if (base === '') return [];
+  const max = Math.min(base.length, 6);
+  for (let len = max; len >= 1; len--) {
+    if (!isSyllableBase(base.slice(0, len), allowErhua)) continue;
+    const rest = segmentBase(base.slice(len), allowErhua, offset + len);
+    if (rest) return [[offset, offset + len], ...rest];
+  }
+  return null;
+}
+
+// Two-pass: prefer a parse built only from real syllables; fall back to
+// allowing an erhua -r tail only if the plain pass can't cover the chunk.
+function segmentChunk(base) {
+  return segmentBase(base, false) || segmentBase(base, true);
+}
+
+// Split an (unspaced, tone-marked) pinyin string into its syllables, keeping the
+// original tone marks. Handles spaced / apostrophe / hyphen-joined entries
+// (trims and splits on them first — "xiè xie", "nǚ'ér", "yīlù-píng'ān") and
+// neutral-tone tails ("māma" → ["mā","ma"]). Never throws; if a chunk resists
+// segmentation it is returned whole (surfaced by the parse-all smoke test).
+export function splitPinyinSyllables(pinyin) {
+  if (!pinyin) return [];
+  const chunks = String(pinyin).split(/[^a-zA-Züêāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+/).filter(Boolean);
+  const out = [];
+  for (const chunk of chunks) {
+    const base = stripTones(chunk); // index-aligned with `chunk` (1:1 char swap)
+    const spans = segmentChunk(base);
+    if (spans) for (const [s, e] of spans) out.push(chunk.slice(s, e));
+    else out.push(chunk); // last-resort: keep the chunk intact rather than fail
+  }
+  return out;
+}
+
+// Fold a zero-initial (y/w) or ü-spelled rime to its phonological final.
+function normalizeRime(initial, rime) {
+  let r = rime;
+  if (initial === '') {
+    if (r.startsWith('yi')) r = r.slice(1);            // yi→i, yin→in, ying→ing
+    else if (r.startsWith('yu')) r = 'ü' + r.slice(2);  // yu→ü, yue→üe, yuan→üan, yun→ün
+    else if (r.startsWith('y')) r = 'i' + r.slice(1);   // ya→ia, ye→ie, yao→iao, you→iou…
+    else if (r === 'wu') r = 'u';                        // wu→u
+    else if (r.startsWith('w')) r = 'u' + r.slice(1);    // wa→ua, wo→uo, wei→uei, wen→uen…
+  } else if ((initial === 'j' || initial === 'q' || initial === 'x') && r.startsWith('u')) {
+    r = 'ü' + r.slice(1);                                // ju→ü, jue→üe, juan→üan, jun→ün
+  }
+  return r;
+}
+
+// Decompose one syllable into { initial, final, tone }. Zero-initial syllables
+// return initial:''. Erhua: a trailing bare 'r' (not the standalone 'er'/儿) is
+// treated as an -r suffix and dropped from the final (yīdiǎnr → { i, ian, 1 });
+// 'er'/'ér'/'èr' (儿/二) are kept intact.
+export function parseSyllable(syl) {
+  const { tone } = parseTone(syl);
+  let base = stripTones(syl).replace(/v/g, 'ü'); // stripTones lowercases; accept ASCII v
+  if (base.length > 2 && base.endsWith('r')) base = base.slice(0, -1); // erhua -r
+  const initial = matchInitial(base);
+  let rime = base.slice(initial.length);
+  if (rime === '') return { initial: '', final: base, tone }; // e.g. a lone 'n' interjection
+  rime = normalizeRime(initial, rime);
+  return { initial, final: rime, tone };
+}

@@ -6,7 +6,7 @@
 // both `studying` and `blooming` true. This is the pure core of
 // handlePaletteAction in MinimalApp.jsx.
 import { describe, expect, it } from 'vitest';
-import { planPaletteAction } from './paletteActions.js';
+import { planPaletteAction, SESSION_ENTER_ACTIONS } from './paletteActions.js';
 
 describe('planPaletteAction', () => {
   it('exits nothing when no session is active', () => {
@@ -49,8 +49,30 @@ describe('planPaletteAction', () => {
   });
 
   it('preserves the entered action key verbatim', () => {
-    for (const key of ['study', 'weak', 'bloom', 'library', 'tales', 'teahouse', 'stats', 'settings', 'teacher', 'admin']) {
+    for (const key of ['study', 'weak', 'bloom', 'tones', 'sounds', 'library', 'tales', 'teahouse', 'stats', 'settings', 'teacher', 'admin']) {
       expect(planPaletteAction(key, {}).enter).toBe(key);
     }
+  });
+
+  it('exits an active study session when jumping to Tone Gym or the Sound Map', () => {
+    // Both the ear-training session ('tones') and the Sound Map tab ('sounds')
+    // must tear the study session down first, so its streak/rank bookkeeping runs
+    // exactly once before the new destination takes over.
+    expect(planPaletteAction('tones', { studying: true }))
+      .toEqual({ exit: 'study', enter: 'tones' });
+    expect(planPaletteAction('sounds', { studying: true }))
+      .toEqual({ exit: 'study', enter: 'sounds' });
+    // Same from a Bloom session.
+    expect(planPaletteAction('tones', { blooming: true }))
+      .toEqual({ exit: 'bloom', enter: 'tones' });
+    expect(planPaletteAction('sounds', { blooming: true }))
+      .toEqual({ exit: 'bloom', enter: 'sounds' });
+  });
+
+  it('classifies Tone Gym as a session-enter action and the Sound Map as a tab switch', () => {
+    // Tone Gym is a full-screen standalone flow (like Bloom); the Sound Map just
+    // switches the Library tab, so it is deliberately NOT a session-enter action.
+    expect(SESSION_ENTER_ACTIONS.has('tones')).toBe(true);
+    expect(SESSION_ENTER_ACTIONS.has('sounds')).toBe(false);
   });
 });

@@ -398,5 +398,52 @@ export function seedWelcomeBaseline(hasStudied) {
   if (hasStudied) collectWelcome({ hasStudied: true, seedOnly: true });
 }
 
+// ── Tone Gym milestones ──────────────────────────────────────────────────────
+// Tone Gym is SRS-free — its progress lives in the phonetics ledger, not the
+// review scheduler — but its curriculum milestones still deserve a Today entry:
+// each of the four units passing, and full mastery of the ear-training ladder.
+// Keys are stable and self-deduping (a unit/mastery only ever logs once), the
+// glyph 耳 ("ear") + phonetics accent match the Tone Gym surface, and nav routes
+// back into the gym so tapping the entry resumes training.
+const TONEGYM_UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Pairs' };
+const TONEGYM_UNIT_BODY = {
+  tones: 'You can reliably tell the four tones apart by ear.',
+  initials: 'You can hear every consonant contrast.',
+  finals: 'You can distinguish the tricky finals.',
+  pairs: 'You can hear the tone-pair contours — sandhi and all.',
+};
+
+// Log a Tone Gym milestone: either a unit passing ({ unitId }) or full mastery
+// ({ mastered: true }). Dedup is free via the stable key, so re-firing on a
+// remount or a later correct trial is a no-op. Mirrors the other collect/log
+// helpers' pushLog shape.
+export function logToneGymMilestone({ unitId, mastered } = {}) {
+  if (mastered) {
+    pushLog([{
+      key: 'tonegym-mastered',
+      kind: 'tonegym',
+      glyph: '耳',
+      glyphHanzi: true,
+      accent: 'var(--mn-skill-phonetics)',
+      title: 'Tone Gym mastered — your ear is trained',
+      body: 'Every tone, consonant, final, and tone pair — trained. Your ear is ready for the real thing.',
+      nav: { type: 'tones' },
+    }]);
+    return;
+  }
+  if (!unitId) return;
+  const label = TONEGYM_UNIT_LABEL[unitId] || unitId;
+  pushLog([{
+    key: `tonegym-unit:${unitId}`,
+    kind: 'tonegym',
+    glyph: '耳',
+    glyphHanzi: true,
+    accent: 'var(--mn-skill-phonetics)',
+    title: `Tone Gym: ${label} passed`,
+    body: TONEGYM_UNIT_BODY[unitId] || `You've passed the ${label} unit.`,
+    nav: { type: 'tones' },
+  }]);
+}
+
 // Total live drills, for a "you've unlocked X of Y" progress read-out.
 export const TOTAL_LIVE_DRILLS = DRILLS.filter(d => d.status === 'live').length;

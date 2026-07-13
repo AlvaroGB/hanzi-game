@@ -10,8 +10,12 @@ import { paywallEnabled, isTrialing, TRIAL_DAYS } from './plan.js';
 
 const LAST_STEP = 2; // Welcome · Skills · Sync
 
-export default function Onboarding({ onDone, user, onSignIn, signingIn = false, authError, cloudSettled = true }) {
+export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, signingIn = false, authError, cloudSettled = true }) {
   const [step, setStep] = useState(0);
+  // Sticky choice from the Skills step: "Start in Tone Gym". It doesn't skip any
+  // step — onboarding still completes normally — but on completion we hand off to
+  // Tone Gym instead of landing on Today.
+  const [toTones, setToTones] = useState(false);
   const { isDesktop } = useViewport();
 
   // Every solo learner starts on HSK 1 and earns higher levels by beating them
@@ -27,7 +31,13 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
   const advance = () => {
     if (step === 1) commitDefaultLevel(); // persist [1] before the sign-in step
     if (step < LAST_STEP) setStep(step + 1);
-    else { commitDefaultLevel(); onDone?.(); }
+    else {
+      commitDefaultLevel();
+      // Complete onboarding exactly as normal, then (if they opted in on the
+      // Skills step) hand off into Tone Gym rather than the Today screen.
+      if (toTones && onDoneToTones) onDoneToTones();
+      else onDone?.();
+    }
   };
 
   return (
@@ -62,7 +72,7 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {step === 0 && <WelcomeStep />}
-        {step === 1 && <SkillsStep />}
+        {step === 1 && <SkillsStep toTones={toTones} onToggleTones={() => setToTones(v => !v)} />}
         {step === 2 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} cloudSettled={cloudSettled} />}
       </div>
 
@@ -140,7 +150,7 @@ function RankLadderGlimpse() {
   );
 }
 
-function SkillsStep() {
+function SkillsStep({ toTones = false, onToggleTones }) {
   return (
     <div className="mn-enter">
       <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Six skills</div>
@@ -163,6 +173,28 @@ function SkillsStep() {
             </div>
           </div>
         ))}
+      </div>
+      {/* Ear-training opt-in: give phonetics co-equal billing from day one. A
+          phonetics-tinted pill button that flags a hand-off into Tone Gym once
+          onboarding completes — it doesn't skip any remaining step. Toggling it
+          shows a selected (checked) state so the choice reads as sticky. */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
+        <button
+          onClick={onToggleTones}
+          aria-pressed={toTones}
+          className="mn-pressable"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 7,
+            padding: '9px 16px', borderRadius: 999,
+            fontSize: 14, fontWeight: 600, cursor: 'pointer',
+            color: 'var(--mn-skill-phonetics)',
+            background: `color-mix(in oklab, var(--mn-skill-phonetics) ${toTones ? 20 : 10}%, transparent)`,
+            border: `1px solid color-mix(in oklab, var(--mn-skill-phonetics) ${toTones ? 55 : 30}%, transparent)`,
+          }}
+        >
+          <span className="mn-hanzi" aria-hidden="true" style={{ fontSize: 15 }}>耳</span>
+          {toTones ? 'Starting in Tone Gym ✓' : 'Start in Tone Gym →'}
+        </button>
       </div>
     </div>
   );

@@ -32,15 +32,32 @@ describe('drills registry', () => {
     expect(DRILLS.some(d => d.unlockAt === 0)).toBe(true);
   });
 
-  it('the cadence decelerates: gaps between consecutive unlocks never shrink', () => {
-    // The "opposite of exponential growth" — frequent early, spaced out later.
-    const milestones = [...new Set(DRILLS.map(d => d.unlockAt))]
-      .filter(n => n > 0)
-      .sort((a, b) => a - b);
-    const gaps = milestones.slice(1).map((m, i) => m - milestones[i]);
-    for (let i = 1; i < gaps.length; i++) {
-      expect(gaps[i], `gap ${gaps[i]} after ${gaps[i - 1]}`).toBeGreaterThanOrEqual(gaps[i - 1]);
+  it('milestones are strictly increasing (no two live drills share an unlock count)', () => {
+    // Value order is encoded as ascending unlockAt, so the ladder must never have a
+    // tie or regression — every non-baseline drill unlocks at its own distinct count.
+    const nonZero = DRILLS.map(d => d.unlockAt).filter(n => n > 0).sort((a, b) => a - b);
+    for (let i = 1; i < nonZero.length; i++) {
+      expect(nonZero[i], `milestone ${nonZero[i]} after ${nonZero[i - 1]}`).toBeGreaterThan(nonZero[i - 1]);
     }
+  });
+
+  it('every drill is reachable within the HSK 1–3 corpus (no dead content)', () => {
+    // itemsStudied tops out at the number of distinct studyable HSK 1–3 meaning-
+    // items (~2,503 = 551 + 846 + 1,106). A drill whose unlockAt exceeds that could
+    // NEVER unlock — permanently dead content, which the HSK 1–3 guardrail forbids.
+    // The ladder is deliberately delayed (~10×) but the sparse tail tapers so the
+    // last drill stays comfortably under this ceiling. If the corpus size changes
+    // materially, revisit the ladder (see drills.js) rather than just bumping this.
+    const STUDYABLE_CEILING = 2503;
+    const maxUnlock = Math.max(...DRILLS.map(d => d.unlockAt));
+    expect(maxUnlock).toBeLessThan(STUDYABLE_CEILING);
+  });
+
+  it('the cadence is delayed: the first non-baseline reward is well past the first few words', () => {
+    // The whole point of the retuned ladder — the early game must NOT be a firehose
+    // of brand-new drills. The first unlock lands tens of words in, not at ~5.
+    const firstUnlock = Math.min(...DRILLS.map(d => d.unlockAt).filter(n => n > 0));
+    expect(firstUnlock).toBeGreaterThanOrEqual(50);
   });
 });
 
@@ -60,15 +77,15 @@ describe('drillState', () => {
   });
 
   it('tiered drills stay locked until enough items are studied', () => {
-    const opposites = getDrill('opposites'); // unlockAt 15
+    const opposites = getDrill('opposites'); // non-baseline (see ladder in drills.js)
     const need = drillUnlockAt(opposites);
     expect(drillState(opposites, need - 1)).toBe('locked');
     expect(drillState(opposites, need)).toBe('unlocked');
   });
 
   it('a later drill needs more practice than an earlier one', () => {
-    const opposites = getDrill('opposites'); // 15
-    const synonym = getDrill('synonym');     // 35
+    const opposites = getDrill('opposites'); // earlier in value order
+    const synonym = getDrill('synonym');     // later in value order
     expect(drillUnlockAt(synonym)).toBeGreaterThan(drillUnlockAt(opposites));
     const mid = drillUnlockAt(opposites);
     expect(isDrillUnlocked(opposites, mid)).toBe(true);
@@ -138,7 +155,8 @@ describe('unlockedLiveDrills / nextLockedDrill', () => {
   });
 
   it('unlockedLiveDrills grows monotonically as items studied rises', () => {
-    expect(unlockedLiveDrills(0).length).toBeLessThan(unlockedLiveDrills(40).length);
+    // 200 clears the first four non-baseline milestones (50/100/150/200).
+    expect(unlockedLiveDrills(0).length).toBeLessThan(unlockedLiveDrills(200).length);
   });
 });
 

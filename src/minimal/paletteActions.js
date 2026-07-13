@@ -18,16 +18,20 @@
 
 // Actions that ENTER a full-screen session mode. Re-selecting the mode you're
 // already in still exits-then-re-enters, which is the correct clean restart.
-export const SESSION_ENTER_ACTIONS = new Set(['study', 'weak', 'bloom']);
+// `tones` (Tone Gym) is a standalone full-screen flow like Bloom, so it belongs
+// here too. `sounds` (the Library's Sound Map view) is NOT a session — it just
+// switches the Library tab — so it stays out of this set (grouped with library/
+// tales/teahouse below): a session, if active, is still torn down first.
+export const SESSION_ENTER_ACTIONS = new Set(['study', 'weak', 'bloom', 'tones']);
 
 // Actions that switch a background tab / open a panel. These don't enter a
 // session mode, but if a session is active they should still tear it down first
-// (you're leaving the session to go look at Library/Tales/Tea House/etc.).
+// (you're leaving the session to go look at Library/Tales/Tea House/Sound Map/…).
 
 /**
  * Plan the operations for a palette action.
  *
- * @param {string} key   The action key ('study' | 'weak' | 'bloom' | 'library' | …).
+ * @param {string} key   The action key ('study' | 'weak' | 'bloom' | 'tones' | 'sounds' | 'library' | …).
  * @param {{ studying?: boolean, blooming?: boolean }} state  Current mode flags.
  * @returns {{ exit: 'study' | 'bloom' | null, enter: string }}
  *   `exit`  — which mode's teardown to run first (null if none active).

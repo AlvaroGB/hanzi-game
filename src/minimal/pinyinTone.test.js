@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseTone, applyTone, makeTonePair, makeMultiTonePair, makeMultiTonePairSeeded, foldPinyin } from './pinyinTone.js';
+import { parseTone, applyTone, makeTonePair, makeMultiTonePair, makeMultiTonePairSeeded, foldPinyin, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
+import VOCAB from '../hsk-vocabulary.json';
 
 describe('foldPinyin (forgiving Library search key)', () => {
   it('a toneless query folds to the same key as the tone-marked pinyin', () => {
@@ -143,5 +144,107 @@ describe('makeMultiTonePairSeeded (drill ↔ baker agreement)', () => {
 
   it('returns null when there is nothing to swap', () => {
     expect(makeMultiTonePairSeeded('de', 'x')).toBeNull();
+  });
+});
+
+describe('splitPinyinSyllables', () => {
+  it('splits an unspaced multi-syllable word on its tone-mark heads', () => {
+    expect(splitPinyinSyllables('zhōngxuéshēng')).toEqual(['zhōng', 'xué', 'shēng']);
+    expect(splitPinyinSyllables('nǐhǎo')).toEqual(['nǐ', 'hǎo']);
+  });
+
+  it('resolves consonant-onset attachment (fàn+guǎn, not fàng+uǎn)', () => {
+    expect(splitPinyinSyllables('fànguǎn')).toEqual(['fàn', 'guǎn']);
+    expect(splitPinyinSyllables('wǒmen')).toEqual(['wǒ', 'men']);
+  });
+
+  it('attaches a neutral-tone tail as its own syllable', () => {
+    expect(splitPinyinSyllables('māma')).toEqual(['mā', 'ma']);
+    expect(splitPinyinSyllables('xièxie')).toEqual(['xiè', 'xie']);
+    expect(splitPinyinSyllables('jìde')).toEqual(['jì', 'de']);
+  });
+
+  it('trims and splits spaced / apostrophe / hyphen entries', () => {
+    expect(splitPinyinSyllables('xiè xie')).toEqual(['xiè', 'xie']);
+    expect(splitPinyinSyllables("nǚ'ér")).toEqual(['nǚ', 'ér']);
+    expect(splitPinyinSyllables('yīlù-píng’ān')).toEqual(['yī', 'lù', 'píng', 'ān']);
+  });
+
+  it('keeps a genuine two-syllable word split even without an apostrophe (dì+èr)', () => {
+    expect(splitPinyinSyllables('dìèr')).toEqual(['dì', 'èr']);
+  });
+
+  it('handles erhua only as a last resort (trailing -r stays on its syllable)', () => {
+    expect(splitPinyinSyllables('zhèr')).toEqual(['zhèr']);
+    expect(splitPinyinSyllables('yīdiǎnr')).toEqual(['yī', 'diǎnr']);
+    expect(splitPinyinSyllables('wánr')).toEqual(['wánr']);
+  });
+
+  it('is safe on empty / nullish input', () => {
+    expect(splitPinyinSyllables('')).toEqual([]);
+    expect(splitPinyinSyllables(undefined)).toEqual([]);
+    expect(splitPinyinSyllables(null)).toEqual([]);
+  });
+});
+
+describe('parseSyllable', () => {
+  it('longest-matches the two-letter retroflex initials over z/c/s', () => {
+    expect(parseSyllable('zhōng')).toEqual({ initial: 'zh', final: 'ong', tone: 1 });
+    expect(parseSyllable('shī')).toEqual({ initial: 'sh', final: 'i', tone: 1 });
+    expect(parseSyllable('zài')).toEqual({ initial: 'z', final: 'ai', tone: 4 });
+  });
+
+  it('normalizes y/w zero-initial spellings to their phonological final', () => {
+    expect(parseSyllable('yī')).toEqual({ initial: '', final: 'i', tone: 1 });
+    expect(parseSyllable('yǎo')).toEqual({ initial: '', final: 'iao', tone: 3 });
+    expect(parseSyllable('wǔ')).toEqual({ initial: '', final: 'u', tone: 3 });
+    expect(parseSyllable('wǒ')).toEqual({ initial: '', final: 'uo', tone: 3 });
+    expect(parseSyllable('yuè')).toEqual({ initial: '', final: 'üe', tone: 4 });
+  });
+
+  it('folds u→ü after j/q/x and preserves ü after l/n', () => {
+    expect(parseSyllable('jué')).toEqual({ initial: 'j', final: 'üe', tone: 2 });
+    expect(parseSyllable('qù')).toEqual({ initial: 'q', final: 'ü', tone: 4 });
+    expect(parseSyllable('lǜ')).toEqual({ initial: 'l', final: 'ü', tone: 4 });
+    expect(parseSyllable('lù')).toEqual({ initial: 'l', final: 'u', tone: 4 });
+  });
+
+  it('reads the neutral tone as 0', () => {
+    expect(parseSyllable('ma')).toEqual({ initial: 'm', final: 'a', tone: 0 });
+    expect(parseSyllable('de')).toEqual({ initial: 'd', final: 'e', tone: 0 });
+  });
+
+  it('keeps 儿/二 (er) intact but drops the erhua -r suffix from other syllables', () => {
+    expect(parseSyllable('ér')).toEqual({ initial: '', final: 'er', tone: 2 });
+    expect(parseSyllable('diǎnr')).toEqual({ initial: 'd', final: 'ian', tone: 3 });
+    expect(parseSyllable('zhèr')).toEqual({ initial: 'zh', final: 'e', tone: 4 });
+  });
+});
+
+// The parser exists to diagnose real vocab, so it must survive every entry:
+// no throw, every syllable yields a non-empty final, and nothing is left
+// un-segmented (a syllable carrying 2+ tone marks means a chunk fell through).
+describe('parseSyllable/splitPinyinSyllables — full HSK 1–3 vocab smoke test', () => {
+  const TONE_MARK = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g;
+  it('parses every vocab entry cleanly', () => {
+    const bad = [];
+    for (const e of VOCAB) {
+      let syls;
+      try { syls = splitPinyinSyllables(e.pinyin); }
+      catch (err) { bad.push([e.id, e.pinyin, 'threw:' + err.message]); continue; }
+      if (!syls.length) { bad.push([e.id, e.pinyin, 'no-syllables']); continue; }
+      for (const s of syls) {
+        if ((s.match(TONE_MARK) || []).length >= 2) bad.push([e.id, e.pinyin, 'unsegmented:' + s]);
+        const p = parseSyllable(s);
+        if (!p.final) bad.push([e.id, e.pinyin, 'empty-final:' + s]);
+      }
+    }
+    // Coverage is 100% except syllabic-nasal INTERJECTIONS (嗯 "ń" — a bare
+    // nasal grunt with no initial/final to decompose, irrelevant to the ledger).
+    // Anything else surfaces exactly which entry the parser can't yet handle.
+    const SYLLABIC_NASALS = new Set(['嗯', '呣', '唔']);
+    const unexpected = bad.filter(([id]) => !SYLLABIC_NASALS.has(id));
+    expect({ count: unexpected.length, examples: unexpected.slice(0, 10) }).toEqual({ count: 0, examples: [] });
+    expect(VOCAB.length).toBeGreaterThan(2000);
   });
 });

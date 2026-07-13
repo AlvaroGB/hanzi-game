@@ -5,8 +5,10 @@ import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
 import { SKILLS } from './data.js';
-import { makeMultiTonePair, makeMultiTonePairSeeded, stripTones } from './pinyinTone.js';
-import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal } from './data.js';
+import { makeMultiTonePair, makeMultiTonePairSeeded, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
+import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
+import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
+import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } from './drills.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
@@ -74,6 +76,50 @@ import { segmentSentence } from '../utils/segmentSentence.js';
 import { generateNumberTimeItem, NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 import { STARTER_WORD_IDS } from '../constants/starterWords.js';
 
+// ── Phonetics diagnosis (Tone Gym reinforcement bridge) ──────────────────────
+// Precompute, per Tone Gym contrast set, which initials and finals it involves
+// (parsed from its option syllables) — mirrors the phonetics ledger's own
+// soundMapModel involvement logic, but for BOTH the initial and final so a missed
+// word can be traced to any contrast that trains one of its sounds.
+const PHONETIC_SET_INVOLVEMENT = (Array.isArray(PHONETIC_SOUND_SETS) ? PHONETIC_SOUND_SETS : []).map(set => {
+  const initials = new Set();
+  const finals = new Set();
+  for (const id of set.options || []) {
+    const syl = PHONETIC_SYLLABLES[id];
+    if (!syl) continue;
+    const p = parseSyllable(syl.pinyin || syl.base || '');
+    if (p.initial) initials.add(p.initial);
+    if (p.final) finals.add(p.final);
+  }
+  return { id: set.id, initials, finals };
+});
+
+// Diagnose a word the learner just missed (in listening/phonetics) down to its
+// phonetic elements: split its pinyin, parse each syllable, gather the ledger
+// elements it exercises (tone:N for each tone; every c:<setId> whose contrast
+// involves one of its initials/finals), and record a reinforce SUGGESTION for any
+// element the ledger currently rates 'weak'. Pure ledger write — no SRS change, no
+// UI. Returns the element keys it recorded (for testing). Exported so it can be
+// unit-tested directly rather than through a full card render.
+export function diagnoseWordComponents(word) {
+  if (!word || !word.pinyin) return [];
+  let syls;
+  try { syls = splitPinyinSyllables(word.pinyin); } catch { return []; }
+  const related = new Set();
+  for (const syl of syls) {
+    const { initial, final, tone } = parseSyllable(syl);
+    if (tone >= 1 && tone <= 4) related.add(`tone:${tone}`);
+    for (const inv of PHONETIC_SET_INVOLVEMENT) {
+      if ((initial && inv.initials.has(initial)) || (final && inv.finals.has(final))) related.add(`c:${inv.id}`);
+    }
+  }
+  const recorded = [];
+  for (const key of related) {
+    if (elementStatus(key) === 'weak') { recordSuggestion(key, word.id); recorded.push(key); }
+  }
+  return recorded;
+}
+
 // Words this word has a resolvable opposite for — gates the antonym drill.
 function antonymsFor(word) {
   return (ANTONYM_MAP.get(word.id) || []).map(id => VOCAB_BY_ID[id]).filter(Boolean);
@@ -136,6 +182,15 @@ function listeningSentence(word) {
 // no example (E is a no-op there). ONLY the modes whose cards register a sentence
 // return one here; every MC / writing / character card that shows no sentence
 // falls through to null so the E hint stays hidden.
+// number-time's utterance is GENERATED in-card (not drawn from the sentence
+// store), so there's no stored sample to hand back — but the card DOES register
+// replayable sentence audio, and the E/R keys + their chips only light when
+// cardExampleSentence is truthy (they AND on it). This marker is that truthiness
+// signal: a stable object with NO `.zh`, so the store-fallback branches
+// (`else if (sample.zh) …`) stay inert and the actual playback always routes
+// through the card's registered audio.sentence / audio.slow. AdminAudioFlag reads
+// the sentence store directly (not this helper), so it's unaffected.
+const NUMBER_TIME_AUDIO_MARKER = { generated: true };
 function cardExampleSentence(word, mode, isIntro) {
   if (!word) return null;
   if (isIntro) return sentences[word.id]?.[0] || sentences[word.hanzi]?.[0] || null;
@@ -143,6 +198,8 @@ function cardExampleSentence(word, mode, isIntro) {
     case 'cloze':
     case 'context':
       return clozeSample(word);
+    case 'number-time':
+      return NUMBER_TIME_AUDIO_MARKER;
     case 'grammar':
       return grammarInfoFor(word)?.examples?.[0] || null;
     case 'recall':
@@ -487,6 +544,22 @@ const WRITING_PER_SESSION_CAP = 2;
 // (lowered from 0.25 so writing spreads across more distinct characters; the cap bounds it).
 const WRITING_PROMOTE_P = 0.15;
 
+// --- Phonetics blend (Layer 2) knobs ---
+// Word-anchored tone-pair practice folded LIGHTLY into Smart Mix. At most this many
+// phonetics cards land per session via the blend: it caps the injected card (a plain,
+// non-due studied card converted into one tone-pair card) and — for a newcomer only —
+// also clamps naturally-due phonetics, so a run of due phonetics tracks can't flood a
+// gentle session. A veteran's due phonetics reviews stay UNCAPPED (never demoted); a
+// natural phonetics card simply consumes the cap and thereby pre-empts the injection.
+const PHONETICS_PER_SESSION_CAP = 1;
+// The blend stays OFF until the learner has this many distinct studied words, so brand-new
+// accounts see no phonetics at all (gates both the newcomer pass-through and the injection).
+const PHONETICS_MIN_STUDIED = 5;
+// Odds a plain, non-due studied card is converted into the session's one phonetics card.
+// Chosen so a newcomer with no phonetics reps still reliably meets tone pairs (the cap,
+// not this probability, is what keeps it to a single card).
+const PHONETICS_INJECT_P = 0.4;
+
 // --- Newcomer "slow lift-off" knobs (default Smart Mix only) ---
 // Until the learner has this many distinct STUDIED items, the default Smart Mix runs a
 // gentler flavour: curated fresh ordering, a hard cap on brand-new words per session,
@@ -502,9 +575,12 @@ const NEWCOMER_FRESH_CAP_MID = 5;   // 6 ≤ itemsStudied < 15 → at most 5 bra
 // real first sitting even though its new-word cap is only 3). Studied/introduced words
 // fill first; fresh words are allowed past the cap only to reach this floor.
 const NEWCOMER_MIN_SESSION = 6;
-// The only skills a newcomer's default Smart Mix may assign — no writing / production /
-// phonetics / recall-produce / sentence or discrimination promotions until past the max.
-const NEWCOMER_MODES = new Set(['recall', 'reading', 'listening']);
+// The skills a newcomer's default Smart Mix may assign. The core three are always
+// allowed; phonetics is allowed too but only once the learner has a small footing
+// (itemsStudied ≥ PHONETICS_MIN_STUDIED, enforced in the gate below) and is held to a
+// hard per-session cap — see the phonetics blend (Layer 2). Still NO writing / production
+// / recall-produce / sentence or discrimination promotions until past the max.
+const NEWCOMER_MODES = new Set(['recall', 'reading', 'listening', 'phonetics']);
 // Rank a fresh word by its position in the curated starter list (lower = met earlier);
 // non-starter words rank last (Infinity) and keep their random order behind the starters.
 const STARTER_RANK = new Map(STARTER_WORD_IDS.map((id, i) => [id, i]));
@@ -827,6 +903,10 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   const writingHanziSeen = new Set();
   const canWrite = (w) =>
     writingCount < WRITING_PER_SESSION_CAP && !!w.hanzi && !writingHanziSeen.has(w.hanzi);
+  // Phonetics blend pacing: one shared per-session cap covers both the injected card
+  // and (for a newcomer) a naturally-due phonetics card — see the assignment loop below.
+  let phoneticsCount = 0;
+  const canPhonetics = () => phoneticsCount < PHONETICS_PER_SESSION_CAP;
   return filteredForFocus.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     // Focused session: pick a renderable mode from the focus set. With a single
@@ -844,10 +924,17 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Anything filtered out falls through to the always-renderable recall fallback.
     const prefs = drillSkillPrefs(srsMap[w.id], now)
       .filter(s => canRender(w, s, sample))
-      // Newcomers only keep recall/reading/listening, and — since the antonym/synonym
-      // fallback for a sample-less reading skill is gated off below — reading only
-      // survives when there's an actual sentence to read (else it falls to recall).
-      .filter(s => !isNewcomer || (NEWCOMER_MODES.has(s) && (s !== 'reading' || !!sample)));
+      // Newcomers only keep recall/reading/listening/phonetics, and — since the
+      // antonym/synonym fallback for a sample-less reading skill is gated off below —
+      // reading only survives when there's an actual sentence to read (else it falls to
+      // recall). Phonetics survives only once the learner has a footing (below
+      // PHONETICS_MIN_STUDIED a newcomer sees no phonetics at all); the per-session cap
+      // is applied where the card is assigned, not here.
+      .filter(s => !isNewcomer || (
+        NEWCOMER_MODES.has(s)
+        && (s !== 'reading' || !!sample)
+        && (s !== 'phonetics' || itemsStudied >= PHONETICS_MIN_STUDIED)
+      ));
     const renderable = prefs.length ? prefs : ['recall'];
     let mode = renderable[0];
     if (mode === prev && renderable.length > 1) mode = renderable[1];
@@ -856,6 +943,14 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // would only re-trace identical strokes, so demote it to the next renderable skill.
     if (mode === 'writing' && !canWrite(w)) {
       mode = renderable.find(m => m !== 'writing') || 'recall';
+    }
+    // Newcomer phonetics clamp: a naturally-due phonetics track surfaced above (now that
+    // phonetics ∈ NEWCOMER_MODES) is fine for the first one, but a run of them must not
+    // flood a gentle session — past the per-session cap, demote to the next renderable
+    // non-phonetics skill. Veterans (isNewcomer false) keep their phonetics reviews
+    // uncapped; the cap for them only bounds the injected card below.
+    if (mode === 'phonetics' && isNewcomer && !canPhonetics()) {
+      mode = renderable.find(m => m !== 'phonetics') || 'recall';
     }
     // Reading-skill review on a word with an opposite or a same-meaning variant
     // becomes the antonym/synonym drill: always when there's no sentence to read,
@@ -929,6 +1024,32 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         mode = variants[Math.floor(Math.random() * variants.length)];
       }
     }
+    // Phonetics blend (Layer 2): fold ONE word-anchored tone-pair card into the session
+    // by converting a plain, non-due studied card. Mirrors the writing-promotion block —
+    // fires independently of the surfaced skill, gated by the per-session cap, a
+    // probability, renderability (a usable tone pair), and a footing (itemsStudied ≥
+    // PHONETICS_MIN_STUDIED). It only ever lands on a studied/introduced word already in
+    // the pool — never a fresh/teach word (no srsMap entry, or seen-but-not-taught) — so
+    // it consumes a studied slot and leaves the newcomer fresh-cap math untouched. It
+    // never steals a card from a due review (surfacedDue) — that overdue skill keeps its
+    // slot. This is what introduces tone pairs to a newcomer with no phonetics reps yet;
+    // for a veteran it only tops up sessions with no natural phonetics (a natural one
+    // already consumed the cap). Its own `prev` bucket keeps it off another phonetics
+    // card's heels. Runs for newcomers and veterans alike.
+    if (mode !== 'phonetics' && mode !== 'writing' && mode !== 'recall-produce'
+        && canPhonetics()
+        && prev !== 'phonetics'
+        && itemsStudied >= PHONETICS_MIN_STUDIED
+        && !!makeMultiTonePair(w.pinyin)
+        && (srsMap[w.id]?.introduced === true || isStudied(srsMap[w.id]))) {
+      const surfacedDue = (() => {
+        const sk = srsMap[w.id]?.[modeToSkill(mode)];
+        return sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now;
+      })();
+      if (!surfacedDue && Math.random() < PHONETICS_INJECT_P) {
+        mode = 'phonetics';
+      }
+    }
     // Book the writing card against the session cap + per-hanzi dedup. At most one
     // writing assignment can survive per word (every promotion path above guards on
     // canWrite / mode !== 'writing'), so a single tally here can't double-count.
@@ -936,12 +1057,30 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       writingCount++;
       writingHanziSeen.add(w.hanzi);
     }
+    // Book the phonetics card against the session cap — covers BOTH the injected card and
+    // (for a newcomer) a naturally-due one. A veteran's natural phonetics also books here,
+    // so once one phonetics card lands the injection is pre-empted for the rest of the
+    // session (a veteran's due phonetics reviews are never demoted, only counted).
+    if (mode === 'phonetics') phoneticsCount++;
     prev = (mode === 'antonym' || mode === 'synonym') ? 'reading'
          : (mode === 'recall-produce' || mode === 'writing') ? 'recall'
          : (mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') ? 'listening'
          : mode;
     return { word: w, mode };
   });
+}
+
+// Seed the skill tracks a teach card EXPOSES (Layer 2). Recall is always seeded — the
+// word enters the Library and is marked introduced. Phonetics is seeded too when the
+// word supports a tone pair, so the phonetics skill reads as "exposed" on the radar /
+// Library without granting a rep. markSeen only ever stamps lastSeen (never repetitions),
+// and the top-level lastSeen rollup deliberately excludes phonetics, so this can neither
+// inflate studied / rank / streak nor make drillSkillPrefs surface phonetics (that still
+// requires reps > 0). Idempotent: markSeen no-ops once a track is already seen + introduced.
+function seedTeachSkills(word) {
+  if (!word) return;
+  markSeen(word.id, 'recall');
+  if (makeMultiTonePair(word.pinyin)) markSeen(word.id, 'phonetics');
 }
 
 // Hints approximate the real per-skill SM-2 schedule (see sm2UpdateTuned / SKILL_SRS_PARAMS
@@ -2085,6 +2224,23 @@ function PhoneticsCard({ word, onDone }) {
     if (key === 'foil') speakPhoneticsFoil(pair.wrong);
     else speak(word.hanzi);
   }, [pair, word.hanzi]);
+  // Slow (0.6×) replay of whichever target was voiced — mirrors playKey.
+  const playKeySlow = useCallback((key) => {
+    if (key === 'foil') speakPhoneticsFoil(pair.wrong, { rate: 0.6, wait: true });
+    else speak(word.hanzi, { rate: 0.6, wait: true });
+  }, [pair, word.hanzi]);
+
+  // Hand the runner's Q / W keys a bespoke replay so "hear it again" re-plays the
+  // EXACT target this card voiced (which may be the tone-foil, not the real word).
+  // Without this, the runner's default Q/W fallback is speak(word.hanzi) — it would
+  // play the real word even on a foil trial, contradicting what the learner heard.
+  // Registered unconditionally (hooks rule); null until the plan resolves, during
+  // which the auto-play hasn't fired yet so the brief fallback is harmless.
+  useCardAudio({
+    word: plan ? () => playKey(plan.targetKey) : undefined,
+    slow: plan ? () => playKeySlow(plan.targetKey) : undefined,
+    slowTarget: 'word',
+  });
 
   // Auto-play the target once the plan resolves.
   const playedRef = useRef(false);
@@ -3971,13 +4127,34 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 // Isolated headword hanzi visible right now.
 //   • always shown  — the character/word is the standing prompt: recall,
 //     char-meaning, reading (target highlighted in the stem), grammar, writing,
-//     in-context, and the anchor-word MCs (opposites/synonym/measure-word).
+//     in-context, and the anchor-word MCs (opposites/synonym/measure-word,
+//     word-family's anchor tile, char-disc's shown pinyin prompt).
+//   • also always-on — a set of audio-prompt / self-grading MCs where the
+//     subject is legitimately replayable THROUGHOUT and hearing it hands over
+//     nothing hidden. These self-grade (no reveal phase, so `revealed` never
+//     flips — ON_REVEAL would keep the key dead forever):
+//       – phonetics    hearing IS the task; the card registers a bespoke replay
+//                      so Q/W re-play the EXACT target voiced (maybe the tone-
+//                      foil), never defaulting to the real word.
+//       – listen-choice/dictation  the prompt word auto-plays on mount; Q is the
+//                      standard "hear it again" (audio already heard → no new spoiler).
+//       – word-family  the anchor word.hanzi is one of the visible option tiles.
+//       – char-disc    the pinyin prompt is shown as text (and already tap-to-play),
+//                      so replaying its audio reveals nothing beyond the prompt.
 //   • shown on reveal — the card withholds the word until the learner checks:
 //     recall-produce (English prompt), listening/listen-sentence (audio prompt),
 //     production, cloze (blanked), radical-quiz (radical prompt; word named in the
 //     reveal's "seen in …" line).
-const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word']);
+const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc', 'phonetics', 'listen-choice', 'dictation']);
 const WORD_ON_REVEAL_MODES = new Set(['recall-produce', 'listening', 'listen-sentence', 'production', 'cloze', 'radical-quiz']);
+// Word-always modes whose headword audio is MANUAL replay only (Q/W), never an
+// auto-played prompt. word-family and char-disc show the word as an answer OPTION
+// (the anchor tile / the correct look-alike), not a prompt to voice on mount:
+// auto-speaking it would be unrequested audio AND a mild spoiler nudge (it points
+// at a specific tile). They keep Q/W live but the generic mount auto-play skips
+// them (see useAutoPlayCardAudio). Distinct from AUTO_SELF_VOICED_MODES, which
+// skip auto-play because they voice their OWN bespoke prompt instead.
+export const WORD_MANUAL_REPLAY_ONLY = new Set(['word-family', 'char-disc']);
 export function wordOnScreen(mode, revealed, isIntro) {
   if (isIntro) return true;                       // teach card shows the full word
   if (WORD_ALWAYS_MODES.has(mode)) return true;
@@ -3988,10 +4165,16 @@ export function wordOnScreen(mode, revealed, isIntro) {
 // Full example/context sentence visible right now. (The E chip AND-s this with
 // `hasExample`, since a word may simply own no sentence.)
 //   • always shown  — the sentence IS the stem: reading, cloze (blank filled in
-//     place), in-context.
+//     place), in-context. Plus number-time, whose utterance is the audio prompt:
+//     the generated number/time/price is the replay subject the whole card long
+//     (the card auto-voices it and offers an on-screen speaker), and replaying
+//     the thing you must transcribe is the intended affordance, not a spoiler.
+//     Its TEXT only appears on reveal, but E/R act on the registered audio, not
+//     the text — so it belongs in ALWAYS (and, being self-graded, ON_REVEAL would
+//     never fire). See cardExampleSentence's number-time marker.
 //   • shown on reveal — the sentence lands in the reveal block: recall,
 //     recall-produce, listening, listen-sentence, grammar, sentence-shadow.
-const SENTENCE_ALWAYS_MODES = new Set(['reading', 'cloze', 'context']);
+const SENTENCE_ALWAYS_MODES = new Set(['reading', 'cloze', 'context', 'number-time']);
 const SENTENCE_ON_REVEAL_MODES = new Set(['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow']);
 export function sentenceOnScreen(mode, revealed, isIntro) {
   if (isIntro) return !!revealed;                 // teach reveal carries the example
@@ -4205,7 +4388,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // daily counters.
   useEffect(() => {
     const c = pool[idx];
-    if (c && !introducedAtStart.has(c.word.id)) markSeen(c.word.id, 'recall');
+    if (c && !introducedAtStart.has(c.word.id)) seedTeachSkills(c.word);
   }, [idx, pool, introducedAtStart]);
 
   // Detect when the card we're about to show is a newly-unlocked drill the
@@ -4244,6 +4427,11 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     const w = card?.word;
     if (!w || AUTO_SELF_VOICED_MODES.has(mode)) return undefined;
     const isIntroCard = !introducedAtStart.has(w.id) && !locallyTaught.current.has(w.id);
+    // Manual-replay-only word drills (word-family, char-disc) keep Q/W live but
+    // must NOT auto-voice their headword on mount — it's an answer option, not a
+    // prompt. Their first-encounter card is a teach card (IntroCard), which SHOULD
+    // still voice the new word, so exempt intro cards from this skip.
+    if (!isIntroCard && WORD_MANUAL_REPLAY_ONLY.has(mode)) return undefined;
     if (audioRevealsAnswer(mode, revealed, isIntroCard)) return undefined;
 
     const subject = slowSubject(mode, isIntroCard); // 'word' | 'sentence' — the card's primary subject
@@ -4357,7 +4545,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           e.preventDefault();
           // Persist the new word now, not just on mount — quitting mid-round
           // must not lose it. markSeen is idempotent so a double-call is safe.
-          markSeen(card.word.id, 'recall');
+          seedTeachSkills(card.word);
           // Remember it's now taught so its remaining cards this session grade.
           locallyTaught.current.add(card.word.id);
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
@@ -4455,6 +4643,12 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   const rate = (ratingKey, options) => {
     const skill = modeToSkill(mode);
     try { rateWord(word.id, skill, ratingKey, options); } catch (e) { console.warn('rate failed', e); }
+    // Phonetics diagnosis: a missed listening/phonetics word may point at a weak
+    // phonetic element — record a Tone Gym reinforce suggestion (surfaced on Home).
+    // Pure ledger write; no SRS or UI effect here. See diagnoseWordComponents.
+    if (ratingKey === 'again' && (mode === 'listening' || mode === 'phonetics')) {
+      try { diagnoseWordComponents(word); } catch { /* ledger/storage unavailable */ }
+    }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
     if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
     // Reset reveal SYNCHRONOUSLY with the advance so the next card can't render for
@@ -4468,7 +4662,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   const advanceIntro = () => {
     // Persist the new word now, not just on mount — quitting mid-round must not
     // lose it. markSeen is idempotent so a double-call is safe.
-    markSeen(word.id, 'recall');
+    seedTeachSkills(word);
     // Remember it's now taught so its remaining cards this session grade normally
     // (a tale-seen word stays outside introducedAtStart for the whole session).
     locallyTaught.current.add(word.id);

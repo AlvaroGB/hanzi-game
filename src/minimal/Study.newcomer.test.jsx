@@ -8,8 +8,11 @@
 //   2. New-word ramp — brand-new words per session are capped (≤3 while
 //      itemsStudied < 6, ≤5 while < 15), freed slots back-filling from reviews, but
 //      never yielding a too-short first session (floor ~6 for a truly-zero account).
-//   3. Gentle mode gate — the default mix only assigns recall / reading / listening;
-//      no writing / production / phonetics / recall-produce promotions.
+//   3. Gentle mode gate — the default mix assigns recall / reading / listening, plus a
+//      LIGHT phonetics blend (Layer 2): ≤1 tone-pair card per session, and only once the
+//      learner has a footing (itemsStudied ≥ 5) AND a tone-pairable studied word exists —
+//      none below the footing or without a tone pair. Still never writing / production /
+//      recall-produce / sentence or discrimination promotions.
 //
 // ALL THREE apply ONLY to the default path: focus-skill, focus-drill, weak, refresh
 // and single-word sessions bypass the gate entirely. At itemsStudied ≥ 15 the path
@@ -22,6 +25,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { pickPool } from './Study.jsx';
 import { STARTER_WORD_IDS } from '../constants/starterWords.js';
+import { makeMultiTonePair } from './pinyinTone.js';
 import vocabAll from '../hsk-vocabulary.json';
 
 const hsk1 = vocabAll.filter((v) => v.hsk === 1);
@@ -96,19 +100,81 @@ describe('pickPool newcomer — new-word ramp (lever 2)', () => {
 });
 
 describe('pickPool newcomer — gentle mode gate (lever 3)', () => {
-  it('only assigns recall / reading / listening even when heavier skills are due', () => {
-    // 8 studied words, each carrying an OVERDUE writing AND phonetics track — legacy
-    // Smart Mix would surface those; a newcomer's gate must not.
-    const srsMap = {};
-    for (const w of hsk1.slice(0, 8)) srsMap[w.id] = studiedCard({ recall: true, writing: true, phonetics: true });
+  const phoneticsCount = (pool) => pool.filter((c) => c.mode === 'phonetics').length;
 
-    const allowed = new Set(['recall', 'reading', 'listening']);
+  it('never assigns writing/production, and allows ≤1 phonetics once itemsStudied ≥ 5', () => {
+    // 8 tone-pairable studied words, each carrying an OVERDUE recall AND phonetics track.
+    // Legacy Smart Mix would surface writing/production too; the gate blocks those, while
+    // the phonetics blend (now allowed) is held to a single card per session by the cap.
+    const pairable = hsk1.filter((w) => makeMultiTonePair(w.pinyin)).slice(0, 8);
+    const srsMap = {};
+    for (const w of pairable) srsMap[w.id] = studiedCard({ recall: true, phonetics: true });
+
+    const allowed = new Set(['recall', 'reading', 'listening', 'phonetics']);
+    let sawPhonetics = false;
+    for (let t = 0; t < 80; t++) {
+      const pool = pickPool([1], srsMap, 12);
+      for (const mode of modesOf(pool)) expect(allowed.has(mode)).toBe(true);
+      const n = phoneticsCount(pool);
+      expect(n).toBeLessThanOrEqual(1); // hard per-session cap
+      if (n > 0) sawPhonetics = true;
+    }
+    // The blend is live, not merely absent — phonetics is actually exercised across trials.
+    expect(sawPhonetics).toBe(true);
+  });
+
+  it('assigns 0 phonetics below the footing (itemsStudied < 5)', () => {
+    // 4 tone-pairable studied words → itemsStudied 4. The blend is OFF entirely, so the
+    // composition is the plain gentle mix (no phonetics, no writing/production).
+    const pairable = hsk1.filter((w) => makeMultiTonePair(w.pinyin)).slice(0, 4);
+    const srsMap = {};
+    for (const w of pairable) srsMap[w.id] = studiedCard({ recall: true, phonetics: true });
+
+    const gentle = new Set(['recall', 'reading', 'listening']);
+    for (let t = 0; t < 80; t++) {
+      const pool = pickPool([1], srsMap, 12);
+      expect(phoneticsCount(pool)).toBe(0);
+      for (const mode of modesOf(pool)) expect(gentle.has(mode)).toBe(true);
+    }
+  });
+
+  it('assigns 0 phonetics when no studied word is tone-pairable (even at itemsStudied ≥ 5)', () => {
+    // 8 studied words that CANNOT host a tone pair (neutral-tone particles). itemsStudied
+    // clears the footing, but with no tone-pairable word both the natural pass-through and
+    // the injection are gated off by makeMultiTonePair — an empty phonetics fallback that
+    // leaves the gentle composition otherwise unchanged.
+    const notPairable = hsk1.filter((w) => !makeMultiTonePair(w.pinyin)).slice(0, 8);
+    expect(notPairable.length).toBeGreaterThanOrEqual(5);
+    const srsMap = {};
+    for (const w of notPairable) srsMap[w.id] = studiedCard({ recall: true });
+
+    const gentle = new Set(['recall', 'reading', 'listening']);
     for (let t = 0; t < 60; t++) {
       const pool = pickPool([1], srsMap, 12);
-      for (const mode of modesOf(pool)) {
-        expect(allowed.has(mode)).toBe(true);
-      }
+      expect(phoneticsCount(pool)).toBe(0);
+      for (const mode of modesOf(pool)) expect(gentle.has(mode)).toBe(true);
     }
+  });
+});
+
+describe('pickPool — phonetics blend per-session cap (Layer 2)', () => {
+  // Maximum phonetics pressure — many studied words all carrying an overdue phonetics
+  // track — must still yield at most ONE phonetics card per session (the cap), across
+  // both the natural pass-through and the injection paths.
+  it('never assigns more than 1 phonetics card in a newcomer session, across many trials', () => {
+    const pairable = hsk1.filter((w) => makeMultiTonePair(w.pinyin)).slice(0, 12);
+    const srsMap = {};
+    for (const w of pairable) srsMap[w.id] = studiedCard({ recall: true, phonetics: true });
+
+    let maxPhon = 0;
+    for (let t = 0; t < 100; t++) {
+      const pool = pickPool([1], srsMap, 12);
+      const n = pool.filter((c) => c.mode === 'phonetics').length;
+      maxPhon = Math.max(maxPhon, n);
+      expect(n).toBeLessThanOrEqual(1);
+    }
+    // Sanity: phonetics is actually exercised (the cap is a ceiling, not a shut-off).
+    expect(maxPhon).toBe(1);
   });
 });
 

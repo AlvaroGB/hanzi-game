@@ -7,7 +7,7 @@
 // the chip and its key can never drift. These pin their contract.
 import { describe, expect, it } from 'vitest';
 
-import { wordOnScreen, sentenceOnScreen, slowSubject } from './Study.jsx';
+import { wordOnScreen, sentenceOnScreen, slowSubject, WORD_MANUAL_REPLAY_ONLY } from './Study.jsx';
 
 describe('wordOnScreen', () => {
   it('is true on every intro/teach card (the full word is the prompt)', () => {
@@ -17,7 +17,18 @@ describe('wordOnScreen', () => {
   });
 
   it('is true regardless of reveal for word-always modes', () => {
-    for (const mode of ['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word']) {
+    for (const mode of ['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc']) {
+      expect(wordOnScreen(mode, false, false)).toBe(true);
+      expect(wordOnScreen(mode, true, false)).toBe(true);
+    }
+  });
+
+  // Audio-prompt / self-grading MCs whose subject is replayable throughout: the
+  // word key must be live even though these never reveal (self-grade → `revealed`
+  // stays false). phonetics registers a bespoke replay (target may be the foil);
+  // listen-choice/dictation replay the already-heard prompt word.
+  it('is true throughout for audio-prompt MCs whose word is replayable', () => {
+    for (const mode of ['phonetics', 'listen-choice', 'dictation']) {
       expect(wordOnScreen(mode, false, false)).toBe(true);
       expect(wordOnScreen(mode, true, false)).toBe(true);
     }
@@ -30,8 +41,10 @@ describe('wordOnScreen', () => {
     }
   });
 
-  it('conservatively hides for audio-prompt / answer-is-the-word MCs', () => {
-    for (const mode of ['phonetics', 'char-pick', 'dictation', 'listen-choice', 'number-time', 'sentence-builder', 'sentence-shadow']) {
+  it('conservatively hides for answer-is-the-word MCs with no isolated headword', () => {
+    // number-time/sentence-builder/sentence-shadow are sentence-subject drills;
+    // char-pick withholds the character (the learner assembles/picks it).
+    for (const mode of ['char-pick', 'number-time', 'sentence-builder', 'sentence-shadow']) {
       expect(wordOnScreen(mode, false, false)).toBe(false);
       expect(wordOnScreen(mode, true, false)).toBe(false);
     }
@@ -46,6 +59,14 @@ describe('sentenceOnScreen', () => {
     }
   });
 
+  // number-time's generated utterance is the audio prompt — replayable the whole
+  // card (E/R route through the card's registered audio). Self-graded, so it must
+  // be ALWAYS: ON_REVEAL would never fire since `revealed` never flips.
+  it('is true throughout for number-time (audio prompt is the replay subject)', () => {
+    expect(sentenceOnScreen('number-time', false, false)).toBe(true);
+    expect(sentenceOnScreen('number-time', true, false)).toBe(true);
+  });
+
   it('tracks reveal where the sentence lands in the reveal block', () => {
     for (const mode of ['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
@@ -57,9 +78,31 @@ describe('sentenceOnScreen', () => {
   });
 
   it('conservatively hides for cards that show no sentence', () => {
-    for (const mode of ['char-meaning', 'phonetics', 'antonym', 'writing', 'number-time']) {
+    for (const mode of ['char-meaning', 'phonetics', 'antonym', 'writing', 'listen-choice', 'dictation']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
       expect(sentenceOnScreen(mode, true, false)).toBe(false);
+    }
+  });
+});
+
+// word-family and char-disc expose Q/W as MANUAL replay (their word is on
+// screen), but their headword is an answer OPTION, not a prompt — the generic
+// mount auto-play must skip them so they don't auto-voice (unrequested audio +
+// a mild spoiler nudge toward a specific tile). This pins that exclusion so it
+// can't regress when the modes were added to WORD_ALWAYS_MODES.
+describe('WORD_MANUAL_REPLAY_ONLY', () => {
+  it('excludes word-family and char-disc from mount auto-play while keeping their word on screen', () => {
+    for (const mode of ['word-family', 'char-disc']) {
+      expect(WORD_MANUAL_REPLAY_ONLY.has(mode)).toBe(true); // auto-play skips these
+      expect(wordOnScreen(mode, false, false)).toBe(true);  // …but Q/W stay live
+    }
+  });
+
+  it('does NOT exclude genuinely self-voiced or prompt-voiced modes', () => {
+    // phonetics/listen-choice/dictation self-voice their own prompt (AUTO_SELF_VOICED);
+    // recall/antonym legitimately auto-voice the headword prompt on mount.
+    for (const mode of ['phonetics', 'listen-choice', 'dictation', 'recall', 'antonym']) {
+      expect(WORD_MANUAL_REPLAY_ONLY.has(mode)).toBe(false);
     }
   });
 });

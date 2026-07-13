@@ -13,7 +13,7 @@ const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 export default function CommandPalette({
   open,
   onClose,
-  onAction,         // (action: string) => void  — keys: 'study' | 'weak' | 'library' | 'stats' | 'settings'
+  onAction,         // (action: string) => void  — keys: 'study' | 'weak' | 'bloom' | 'tones' | 'sounds' | 'library' | 'tales' | 'teahouse' | 'stats' | 'settings'
   onPickWord,       // (word) => void
   weakCount = 0,    // when > 0, surfaces a "Review weak words" action
   isAdmin = false,  // admin-only: surfaces the "Teacher mode" action
@@ -43,6 +43,8 @@ export default function CommandPalette({
       ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
       : []),
     { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
+    { key: 'tones',    label: 'Tone Gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'sounds',   label: 'Sound Map',             hint: 'Your pronunciation progress', icon: '声', accent: 'var(--mn-skill-phonetics)' },
     { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字', accent: 'var(--mn-skill-reading)' },
     { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书', accent: 'var(--mn-skill-phonetics)' },
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶', accent: 'var(--mn-skill-listening)' },

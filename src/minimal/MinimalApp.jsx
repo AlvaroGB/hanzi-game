@@ -133,6 +133,12 @@ export default function MinimalApp() {
   const [studyRunId, setStudyRunId] = useState(0);
   const [blooming, setBlooming] = useState(false);
   const [toneGym, setToneGym] = useState(false);
+  // Optional focus element for Tone Gym ('c:zh-z' | 'tone:3' | 'pair:3-3') — set
+  // by a Sound Map "Train" tap or a Home "Reinforce" row; cleared on exit.
+  const [toneFocus, setToneFocus] = useState(null);
+  // One-shot flag: open the Library on its Sounds (Sound Map) view. Mirrors the
+  // pendingWord pattern — Library consumes it once and flips back to reading it.
+  const [pendingSounds, setPendingSounds] = useState(false);
   const [bloomSeed, setBloomSeed] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -749,6 +755,9 @@ export default function MinimalApp() {
       markTalesSeen();
       setUnseenTales([]);
       setTabRaw('tales');
+    } else if (note.nav?.type === 'tones') {
+      // Tone Gym milestone pings (logToneGymMilestone) jump back into the gym.
+      goToneGym();
     } else if (note.nav?.type === 'tab') {
       setTab(note.nav.id);
     }
@@ -833,9 +842,14 @@ export default function MinimalApp() {
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
   // Tone Gym is a standalone ear-training flow (like Bloom) with no SRS identity,
-  // so it needs no rank/streak bookkeeping — just swap the body in and out.
-  const goToneGym = () => { setStudying(false); setBlooming(false); setToneGym(true); };
-  const exitToneGym = () => { setToneGym(false); };
+  // so it needs no rank/streak bookkeeping — just swap the body in and out. An
+  // optional `focus` element (from the Sound Map or a Home reinforce row) pins the
+  // session to that tone/contrast/pattern; it's cleared on exit.
+  const goToneGym = (opts = {}) => { setStudying(false); setBlooming(false); setToneFocus(opts.focus || null); setToneGym(true); };
+  const exitToneGym = () => { setToneGym(false); setToneFocus(null); };
+  // Leave the gym straight into the Library's Sound Map (phonetics progress lives
+  // there now, not on the drill).
+  const goSoundMapFromGym = () => { exitToneGym(); setTab('library'); setPendingSounds(true); };
 
   // Guest path: signing in starts the free trial. A new account lands in the
   // 7-day trial automatically (bootstrapAccount → server), so the entitlement
@@ -923,6 +937,8 @@ export default function MinimalApp() {
     if (key === 'study') goStudy();
     else if (key === 'weak') goStudy(null, { weakOnly: true });
     else if (key === 'bloom') goBloom();
+    else if (key === 'tones') goToneGym();
+    else if (key === 'sounds') { setTab('library'); setPendingSounds(true); }
     else if (key === 'library') setTab('library');
     else if (key === 'tales') setTab('tales');
     else if (key === 'teahouse') setTab('teahouse');
@@ -949,7 +965,7 @@ export default function MinimalApp() {
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
-    body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} />;
+    body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} focus={toneFocus} onOpenSoundMap={goSoundMapFromGym} />;
   } else if (tab === 'home') {
     scrollFixed = true;
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
@@ -968,6 +984,10 @@ export default function MinimalApp() {
       onConsumePreselect={() => setPendingWord(null)}
       onStudyWord={(w) => goStudy(null, { wordId: w.id })}
       onBloomWord={(w) => goBloom(w)}
+      // Sound Map "Train" taps exit the Library into a focused Tone Gym.
+      onToneGym={goToneGym}
+      pendingSounds={pendingSounds}
+      onConsumeSounds={() => setPendingSounds(false)}
       // HSK 2/3 are Pro. When a free user reaches for that (locked) content, open
       // the paywall instead of silently filtering it away. No-op while dormant.
       onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
@@ -1081,6 +1101,14 @@ export default function MinimalApp() {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
               setNeedsOnboarding(false);
               refresh();
+            }}
+            // Same completion as onDone, then hand off into Tone Gym (the learner
+            // opted in on the Skills step).
+            onDoneToTones={() => {
+              try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+              setNeedsOnboarding(false);
+              refresh();
+              goToneGym();
             }}
             user={user}
             onSignIn={handleSignIn}

@@ -11,6 +11,26 @@ import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
+import { masterySummary, takeSuggestions, consumeSuggestion } from './phoneticsLedger.js';
+import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
+
+// Human-readable label for a phonetics ledger element key, for the "Reinforce"
+// row: `c:<setId>` → the contrast note ("zh vs z"), `tone:N` → the contour name,
+// `pair:<pattern>` → the contour-pair label.
+function reinforceLabel(key) {
+  if (!key) return 'sounds';
+  if (key.startsWith('c:')) {
+    const set = SOUND_SETS.find(s => s.id === key.slice(2));
+    return set ? set.note : key.slice(2);
+  }
+  if (key.startsWith('tone:')) {
+    const n = key.slice(5);
+    return `${CONTOUR[n] || n} tone`;
+  }
+  if (key.startsWith('pair:')) return patternLabel(key.slice(5));
+  return key;
+}
 
 // Build watermark — git short-hash + build date, both stamped at build time
 // (see vite.config.js `define`). Falls back to 'dev' on `vite dev`, where the
@@ -227,6 +247,15 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
     for (const id in store) if (Array.isArray(store[id])) n += store[id].length;
     return n;
   })();
+  // Tone Gym mastery + reinforce suggestions, read fresh each render (cheap
+  // localStorage parse; Home remounts on return from ToneGym, same freshness
+  // pattern as grownBlooms). While unmastered, Tone Gym takes the hero slot.
+  const gym = masterySummary();
+  const suggestions = takeSuggestions();
+  // The freshest weak-element suggestion (newest last), surfaced as a Reinforce
+  // row; the rest are folded into a compact "+N more" caption.
+  const suggestion = suggestions.length ? suggestions[suggestions.length - 1] : null;
+  const showToneHero = !gym.mastered && !!onToneGym;
   const [pickerOpen, setPickerOpen] = useState(false);
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
@@ -316,27 +345,29 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
           <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
         </div>
-        {onOpenSettings && (
-          <button
-            onClick={onOpenSettings}
-            aria-label="Settings"
-            className="mn-pressable"
-            style={{
-              width: 36, height: 36, borderRadius: 999,
-              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--mn-text-2)',
-            }}
-          >
-            {/* Gear (not a circle-with-rays — that reads as "brightness" and now
-                collides with the Today tab's sun icon). */}
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-          </button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {onOpenSettings && (
+            <button
+              onClick={onOpenSettings}
+              aria-label="Settings"
+              className="mn-pressable"
+              style={{
+                width: 36, height: 36, borderRadius: 999,
+                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'var(--mn-text-2)',
+              }}
+            >
+              {/* Gear (not a circle-with-rays — that reads as "brightness" and now
+                  collides with the Today tab's sun icon). */}
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Trial status / trial-ended nudge — a quiet strip above the grid, shown
@@ -507,34 +538,88 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             Our adaptive session picks what to show you next — blending words due for review with the skills your radar says are weakest. You don't plan a study session; the algorithm does, so every minute targets what moves your Chinese forward fastest.
           </HelpTip>
         </div>
-        {/* Primary path — Smart Mix gets its own raised, tint-washed card so the
-            eye lands here first. The due count is surfaced as a prominent badge
-            (the one number that decides whether there's work waiting), and the
-            recommended session reads as a destination, not a list item. The
-            three remaining options sit below as a quiet grouped list, clearly
-            secondary but still inviting. */}
-        <button className="mn-row-tap mn-practice-hero" onClick={() => onStudy()}>
-          <div className="mn-practice-hero-icon">◐</div>
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Smart Mix</span>
-              <span className="mn-pill-recommend">Recommended</span>
+        {/* Primary path — a single raised, tint-washed hero card so the eye lands
+            here first. Until the ear is trained Tone Gym owns this slot (curriculum
+            says hear the sounds before the words); once mastered it reverts to
+            Smart Mix. The demoted option drops to a normal row in the list below. */}
+        {showToneHero ? (
+          // Tone Gym hero — the whole card is re-tinted to the phonetics accent by
+          // overriding --mn-tint locally, so the wash, icon, pill and unit badge all
+          // carry the ear-training colour without duplicating the hero's CSS.
+          <button
+            className="mn-row-tap mn-practice-hero"
+            onClick={() => onToneGym()}
+            style={{ '--mn-tint': 'var(--mn-skill-phonetics)' }}
+          >
+            <div className="mn-practice-hero-icon mn-hanzi">耳</div>
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Tone Gym</span>
+                <span className="mn-pill-recommend">Recommended</span>
+              </div>
+              <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
+                Train your ear first — tones, consonants, and tricky sounds
+              </div>
             </div>
-            <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
-              {due > 0
-                ? <>An adaptive blend of all six skills, starting with your <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
-                : 'An adaptive blend of all six skills, tuned to your radar.'}
+          </button>
+        ) : (
+          <button className="mn-row-tap mn-practice-hero" onClick={() => onStudy()}>
+            <div className="mn-practice-hero-icon">◐</div>
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Smart Mix</span>
+                <span className="mn-pill-recommend">Recommended</span>
+              </div>
+              <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
+                {due > 0
+                  ? <>An adaptive blend of all six skills, starting with your <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
+                  : 'An adaptive blend of all six skills, tuned to your radar.'}
+              </div>
             </div>
-          </div>
-          {due > 0 && (
-            <div className="mn-practice-due">
-              <span className="mn-mono mn-practice-due-n">{due}</span>
-              <span className="mn-practice-due-l">due</span>
-            </div>
-          )}
-        </button>
+            {due > 0 && (
+              <div className="mn-practice-due">
+                <span className="mn-mono mn-practice-due-n">{due}</span>
+                <span className="mn-practice-due-l">due</span>
+              </div>
+            )}
+          </button>
+        )}
 
         <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
+          {/* Reinforce sounds — a targeted follow-up when a missed listening/
+              phonetics word diagnosed a weak component. Tapping consumes the
+              suggestion and drops the learner into a focused Tone Gym. */}
+          {onToneGym && suggestion && (
+            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
+                    onClick={() => { consumeSuggestion(suggestion.key); onToneGym({ focus: suggestion.key }); }}>
+              <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Reinforce: {reinforceLabel(suggestion.key)}</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>
+                  {suggestion.wordId && VOCAB_BY_ID[suggestion.wordId]
+                    ? `from ${VOCAB_BY_ID[suggestion.wordId].hanzi}`
+                    : 'from a missed word'}
+                  {suggestions.length > 1 ? ` · +${suggestions.length - 1} more` : ''}
+                </div>
+              </div>
+              <Chevron />
+            </button>
+          )}
+          {/* Smart Mix demoted to a normal row while Tone Gym holds the hero. */}
+          {showToneHero && (
+            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onStudy()}>
+              <IconCircle color="var(--mn-tint)" symbol="◐" />
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>
+                  {due > 0
+                    ? `Adaptive blend of all six skills · ${due} due`
+                    : 'Adaptive blend of all six skills'}
+                </div>
+              </div>
+              <Chevron />
+            </button>
+          )}
           {forgottenCount > 0 && (
             <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
                     onClick={() => onStudy(null, { refreshOnly: true })}>
@@ -557,6 +642,21 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                   {grownBlooms > 0
                     ? `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
                     : 'Grow one word into a sentence · speak aloud'}
+                </div>
+              </div>
+              <Chevron />
+            </button>
+          )}
+          {/* Tone Gym as a normal row once mastered — with a quiet "Ear trained"
+              badge of honour. (While unmastered it lives in the hero above.) */}
+          {onToneGym && !showToneHero && (
+            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onToneGym()}>
+              <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Tone Gym</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>
+                  Ear training — tones &amp; tricky sounds ·{' '}
+                  <span style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600 }}>✓ Ear trained</span>
                 </div>
               </div>
               <Chevron />

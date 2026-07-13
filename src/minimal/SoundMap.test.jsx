@@ -1,0 +1,49 @@
+/* @vitest-environment jsdom */
+// Light render guard for the Sound Map (Step 8). It must mount cleanly from an
+// empty ledger and lay out the full phonetic inventory: 5 tone tiles (four
+// contours + neutral) and 21 initial tiles across the six teaching series.
+import './__testReactGlobal.js';
+import React, { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+
+import SoundMap from './SoundMap.jsx';
+
+const INITIALS = ['b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h',
+                  'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's'];
+
+let container;
+beforeEach(() => { try { localStorage.clear(); } catch { /* no storage */ } });
+afterEach(() => { if (container) { container.remove(); container = null; } });
+
+function render(props) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  act(() => { root.render(<SoundMap onTrain={vi.fn()} isDesktop={false} {...props} />); });
+  return container;
+}
+
+describe('SoundMap', () => {
+  it('renders the four tone contours plus neutral (5 tone tiles)', () => {
+    const c = render();
+    for (const name of ['high', 'rising', 'dipping', 'falling', 'neutral']) {
+      expect(c.textContent).toContain(name);
+    }
+  });
+
+  it('renders every one of the 21 initials', () => {
+    const c = render();
+    // Each initial glyph appears as a play button label ("Play <initial>").
+    for (const ini of INITIALS) {
+      expect(c.querySelector(`[aria-label="Play ${ini}"]`)).toBeTruthy();
+    }
+  });
+
+  it('shows the four Sound Map sections', () => {
+    const c = render();
+    for (const head of ['Tones', 'Initials', 'Finals', 'Tone pairs']) {
+      expect(c.textContent).toContain(head);
+    }
+  });
+});

@@ -118,6 +118,16 @@ async function getSyllableManifest() {
   return syllableManifest;
 }
 
+// True if a baked recording exists for this syllable/pair id. The UI gates its
+// "recordings aren't generated yet" hint on THIS, not on speakSyllable's return —
+// a play() rejection (e.g. autoplay blocked before the first tap) means the sound
+// didn't start, not that the file is missing.
+export async function hasSyllable(id) {
+  if (!id) return false;
+  const m = await getSyllableManifest();
+  return !!m?.syllables?.[id];
+}
+
 // Play a pre-baked Tone-Gym syllable recording by id. Pre-baked Grok files ONLY —
 // deliberately NO Web Speech fallback: isolated syllables (and non-words) don't
 // voice reliably there, and the whole point of the drill is a faithful native

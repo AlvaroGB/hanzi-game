@@ -14,6 +14,7 @@ import { speak } from './audio.js';
 import { foldPinyin } from './pinyinTone.js';
 import HelpTip from './HelpTip.jsx';
 import { useListNav } from './keyboard/useListNav.js';
+import SoundMap from './SoundMap.jsx';
 
 // "How to tell them apart" tip for a confusable pair. The tips file is keyed by
 // the two characters joined with "|" in sorted (code-point) order, so build that
@@ -165,19 +166,24 @@ function masteryFor(card) {
 }
 
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord, onProGate, overlayOpen = false }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord, onProGate, onToneGym, pendingSounds = false, onConsumeSounds, overlayOpen = false }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
   const [sort, setSort] = useState('default');
   const [selected, setSelected] = useState(null);
+  // 'words' (the vocabulary shelf) | 'sounds' (the Sound Map). The Library is the
+  // record of everything known — words and sounds — so both live under one screen,
+  // toggled by a segmented control in the header.
+  const [view, setView] = useState('words');
   const listRef = useRef(null);
 
   // When a word is pushed in from the command palette, select it then consume.
   // Clear every filter so the incoming word is guaranteed visible.
   useEffect(() => {
     if (preselect) {
+      setView('words');
       setSelected(preselect);
       setHsk('all');
       setStatus('all');
@@ -187,6 +193,15 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       onConsumePreselect?.();
     }
   }, [preselect, onConsumePreselect]);
+
+  // Command-palette "Sound Map" action / a deep-link lands here with a pending
+  // flag — flip to the sounds view once, then consume (mirrors the preselect flow).
+  useEffect(() => {
+    if (pendingSounds) {
+      setView('sounds');
+      onConsumeSounds?.();
+    }
+  }, [pendingSounds, onConsumeSounds]);
 
   const srsMap = snapshot.srsMap || {};
   const studiedTotal = useMemo(
@@ -282,12 +297,48 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           </HelpTip>
         </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
-          {studiedTotal === 0
-            ? 'Meanings you see in drills will collect here'
-            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} seen across HSK 1–3`}
+          {view === 'sounds'
+            ? 'Your pronunciation progress across tones, consonants and pairs'
+            : studiedTotal === 0
+              ? 'Meanings you see in drills will collect here'
+              : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} seen across HSK 1–3`}
         </div>
       </div>
 
+      {/* Words | Sounds — the Library holds everything known: vocabulary AND the
+          phonetic inventory. A segmented control (built from the pill idiom) flips
+          between the two; the sounds view hides search/filters and shows the map. */}
+      <div style={{ padding: isDesktop ? '10px 0 0' : '10px 20px 0' }}>
+        <div style={{
+          display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999,
+          background: 'var(--mn-surface-2)',
+        }}>
+          {[{ key: 'words', label: 'Words' }, { key: 'sounds', label: 'Sounds' }].map(seg => {
+            const on = view === seg.key;
+            return (
+              <button
+                key={seg.key}
+                onClick={() => setView(seg.key)}
+                aria-pressed={on}
+                className="mn-pressable"
+                style={{
+                  padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+                  background: on ? 'var(--mn-surface)' : 'transparent',
+                  color: on ? 'var(--mn-text)' : 'var(--mn-text-2)',
+                  boxShadow: on ? 'var(--mn-shadow-1)' : 'none',
+                }}
+              >{seg.label}</button>
+            );
+          })}
+        </div>
+      </div>
+
+      {view === 'sounds' ? (
+        <div style={{ marginTop: 16 }}>
+          <SoundMap onTrain={(focus) => onToneGym?.({ focus })} isDesktop={isDesktop} />
+        </div>
+      ) : (
+      <>
       {/* Search */}
       <div style={{ padding: isDesktop ? '12px 0 0' : '12px 20px 0' }}>
         <div className="mn-search" style={isDesktop ? { maxWidth: 460 } : undefined}>
@@ -466,9 +517,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           </div>
         )}
       </div>
+      </>
+      )}
 
       {/* Mobile bottom sheet */}
-      {!isDesktop && selected && (
+      {view === 'words' && !isDesktop && selected && (
         <WordSheet
           word={selected}
           srsMap={snapshot.srsMap}

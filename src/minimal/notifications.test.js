@@ -8,6 +8,7 @@ import {
   isDrillNew, markDrillPractised, getNewDrills, hasPractisedDrill, seedNotificationLogIfEmpty,
   collectRustyReads, RUSTY_AFTER_DAYS,
   collectWelcome, seedWelcomeBaseline,
+  logToneGymMilestone,
 } from './notifications.js';
 import { unlockedLiveDrills } from './drills.js';
 import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
@@ -41,13 +42,13 @@ describe('drill-unlock notifications', () => {
   });
 
   it('seedDrillBaseline records the baseline silently (no log entries for a returning learner)', () => {
-    seedDrillBaseline(40);                  // returning user already past several unlocks
+    seedDrillBaseline(300);                 // returning user already past several unlocks
     expect(getNotificationLog()).toEqual([]);       // nothing logged
-    expect(collectNewlyUnlockedDrills(40)).toEqual([]); // already announced
+    expect(collectNewlyUnlockedDrills(300)).toEqual([]); // already announced
   });
 
   it('logs each unlocked drill as a persistent, navigable notification', () => {
-    collectNewlyUnlockedDrills(40);         // crosses opposites (unlockAt 40)
+    collectNewlyUnlockedDrills(250);        // crosses opposites (unlockAt 250)
     const log = getNotificationLog();
     expect(log.length).toBeGreaterThan(0);
     const opp = log.find(n => n.key === 'drill:opposites');
@@ -64,11 +65,6 @@ describe('drill-unlock notifications', () => {
     // Cross far enough to unlock drills across several skills.
     collectNewlyUnlockedDrills(300);
     const log = getNotificationLog();
-    const bySkill = {
-      'drill:say-it': 'var(--mn-skill-production)',   // production
-      'drill:writing': undefined,                      // baseline (skip if absent)
-      'drill:radical-recall': 'var(--mn-skill-writing)',
-    };
     const production = log.find(n => n.key === 'drill:say-it');
     if (production) expect(production.accent).toBe('var(--mn-skill-production)');
     const radical = log.find(n => n.key === 'drill:radical-recall');
@@ -82,21 +78,21 @@ describe('drill-unlock notifications', () => {
   });
 
   it('holds back a data-gated drill (number-time) until its words are studied', () => {
-    // Past number-time's milestone (20) but the digit words are NOT studied:
+    // Past number-time's milestone (200) but the digit words are NOT studied:
     // with a studiedSet supplied, it must NOT announce yet…
     const noDigits = new Set(['foo', 'bar']);
-    const crossed = collectNewlyUnlockedDrills(80, { studiedSet: noDigits }).map(d => d.id);
+    const crossed = collectNewlyUnlockedDrills(200, { studiedSet: noDigits }).map(d => d.id);
     expect(crossed).not.toContain('number-time');
     // …and because it was held back (not just unlogged), a later pass once the
     // digits ARE studied announces it for real.
     const withDigits = new Set([...noDigits, ...NUMBER_TIME_DIGITS]);
-    const later = collectNewlyUnlockedDrills(80, { studiedSet: withDigits }).map(d => d.id);
+    const later = collectNewlyUnlockedDrills(200, { studiedSet: withDigits }).map(d => d.id);
     expect(later).toContain('number-time');
   });
 
   it('never double-logs the same drill even as more are earned', () => {
     collectNewlyUnlockedDrills(0);          // baselines
-    collectNewlyUnlockedDrills(110);        // adds opposites (40) + synonym (110) + …
+    collectNewlyUnlockedDrills(1050);       // adds opposites (250) + synonym (1050) + …
     const keys = getNotificationLog().map(n => n.key);
     const unique = new Set(keys);
     expect(unique.size).toBe(keys.length);  // no duplicates
@@ -163,12 +159,12 @@ describe('"New" drill flagging', () => {
     seedDrillBaseline(0);
     expect(getNewDrills()).toEqual([]);
     // Crossing a real milestone flags the earned drills New.
-    collectNewlyUnlockedDrills(40);
+    collectNewlyUnlockedDrills(250);
     expect(isDrillNew('opposites')).toBe(true);
     // Practising spends the novelty; re-collecting doesn't re-flag.
     markDrillPractised('opposites');
     expect(isDrillNew('opposites')).toBe(false);
-    collectNewlyUnlockedDrills(40);
+    collectNewlyUnlockedDrills(250);
     expect(isDrillNew('opposites')).toBe(false);
   });
 
@@ -178,7 +174,7 @@ describe('"New" drill flagging', () => {
     expect(hasPractisedDrill('opposites')).toBe(true);
     expect(isDrillNew('opposites')).toBe(false);
     // A later unlock scan tries to (re-)add it to the new-list — it must be ignored.
-    collectNewlyUnlockedDrills(40);
+    collectNewlyUnlockedDrills(250);
     expect(getNewDrills()).not.toContain('opposites');
     expect(isDrillNew('opposites')).toBe(false);
     // Even a raw storage re-seed of the transient new-list can't resurrect New:
@@ -192,11 +188,11 @@ describe('"New" drill flagging', () => {
     // Banner-gate = the exact condition Study.jsx checks before showing the
     // "New drill unlocked" banner: flagged New AND never practised.
     const bannerShows = (id) => isDrillNew(id);
-    collectNewlyUnlockedDrills(40);            // opposites earned → flagged New
+    collectNewlyUnlockedDrills(250);            // opposites earned → flagged New
     expect(bannerShows('opposites')).toBe(true);
     markDrillPractised('opposites');            // first practise fires the banner once
     expect(bannerShows('opposites')).toBe(false); // and never again
-    collectNewlyUnlockedDrills(40);             // re-scan can't bring it back
+    collectNewlyUnlockedDrills(250);             // re-scan can't bring it back
     expect(bannerShows('opposites')).toBe(false);
   });
 });
@@ -275,6 +271,36 @@ describe('the unified log: ordering + read state', () => {
     expect(getNotificationLog().find(n => n.key === 'tale:s1').read).toBe(true);
     markAllNotificationsRead();
     expect(unreadNotificationCount()).toBe(0);
+  });
+});
+
+describe('Tone Gym milestone notifications', () => {
+  it('logs a unit pass once, with the phonetics accent and a tones nav', () => {
+    logToneGymMilestone({ unitId: 'initials' });
+    logToneGymMilestone({ unitId: 'initials' });   // dedup by key → no-op
+    const entries = getNotificationLog().filter(n => n.kind === 'tonegym');
+    expect(entries.length).toBe(1);
+    const e = entries[0];
+    expect(e.key).toBe('tonegym-unit:initials');
+    expect(e.title).toBe('Tone Gym: Initials passed');
+    expect(e.accent).toBe('var(--mn-skill-phonetics)');
+    expect(e.glyph).toBe('耳');
+    expect(e.nav).toEqual({ type: 'tones' });
+    expect(e.read).toBe(false);
+  });
+
+  it('logs full mastery once under its own stable key', () => {
+    logToneGymMilestone({ mastered: true });
+    logToneGymMilestone({ mastered: true });       // dedup → no-op
+    const mastered = getNotificationLog().filter(n => n.key === 'tonegym-mastered');
+    expect(mastered.length).toBe(1);
+    expect(mastered[0].title).toBe('Tone Gym mastered — your ear is trained');
+    expect(mastered[0].nav).toEqual({ type: 'tones' });
+  });
+
+  it('ignores an empty call (no unitId, not mastered)', () => {
+    logToneGymMilestone({});
+    expect(getNotificationLog().filter(n => n.kind === 'tonegym')).toEqual([]);
   });
 });
 
