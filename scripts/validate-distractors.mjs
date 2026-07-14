@@ -12,7 +12,10 @@
  *   2. equals its own target id,
  *   3. is a true SYNONYM of the target (would be a correct answer — the subtle bug),
  *   4. duplicates another distractor for the same target,
- *   5. leaves the target with fewer than 3 valid distractors.
+ *   5. is too advanced for the target (distractor HSK > target HSK + 1 — a foil the
+ *      learner cannot possibly know yet is not a fair test of the target's meaning),
+ *   6. carries a confusion tag outside the fixed taxonomy, and
+ *   7. leaves the target with fewer than 3 valid distractors.
  *
  * Usage: node scripts/validate-distractors.mjs   (exit 0 = clean, 1 = errors)
  */
@@ -46,6 +49,11 @@ const isSynonym = (a, b) => {
   return primaryMeaning(a.english) === primaryMeaning(b.english);
 };
 
+// Confusion-tag taxonomy — must match DISTRACTOR_TAGS in generate-distractors.mjs.
+const TAG_SET = new Set([
+  'same-radical', 'near-pinyin', 'same-tone-family', 'semantic-neighbour', 'classic-L2-trap',
+]);
+
 const bank = JSON.parse(readFileSync(BANK, 'utf-8'));
 const errors = [];
 
@@ -61,6 +69,9 @@ for (const [targetId, list] of Object.entries(bank)) {
     if (id === targetId) { errors.push(`${targetId} → ${id}: distractor equals target`); continue; }
     if (seen.has(id)) { errors.push(`${targetId} → ${id}: duplicate distractor`); continue; }
     if (isSynonym(target, BY_ID[id])) { errors.push(`${targetId} → ${id}: SYNONYM of target (would be a correct answer)`); continue; }
+    if ((BY_ID[id].hsk || 1) > (target.hsk || 1) + 1) { errors.push(`${targetId} → ${id}: HSK ${BY_ID[id].hsk} > target HSK ${target.hsk} + 1 (too advanced)`); continue; }
+    // Tag is optional on legacy entries but, when present, must be in the taxonomy.
+    if (d?.tag != null && !TAG_SET.has(d.tag)) { errors.push(`${targetId} → ${id}: unknown tag "${d.tag}"`); continue; }
     seen.add(id);
     valid++;
   }

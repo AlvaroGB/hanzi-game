@@ -4,6 +4,61 @@
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 
 import { getLoadedSentenceVocab } from './sentenceVocab.js';
+import SEMANTIC_DISTRACTORS from '../constants/semanticDistractors.json';
+
+// ============================================================
+// SMART-DISTRACTOR BANK — pedagogically confusable MC foils
+// ============================================================
+// `semanticDistractors.json` is keyed by meaning-based vocab id and maps each
+// target to a RANK-ORDERED array of { id, tag, reason } foil entries (the LLM's
+// best foil first). Coverage is partial and grows over time (a background job
+// backfills all ~2,668 words in the same shape), so code depends only on the
+// SHAPE, never on any word being present.
+//
+// `bankDistractors` draws up to `count` foils for a target, resolving each
+// candidate id to a real vocab object via the caller's `resolve` fn (so this
+// module never has to import the vocab index and risk a cycle). Rules:
+//   - No entry / nothing resolves → returns []  (caller MUST fall back to its
+//     own same-HSK random logic to fill the shortfall; a word with no entry then
+//     behaves exactly as before).
+//   - Skips the target itself, anything in `exclude`, unresolvable ids, and dupes.
+//   - When more foils survive than needed, samples WITH RANK WEIGHTING (top foils
+//     favoured, weaker ones still possible) so repeat encounters aren't identical.
+//   - When `count` or fewer survive, returns them all (caller shuffles the final
+//     option list, as every MC card already does).
+// Never throws.
+export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = Math.random } = {}) {
+  if (!targetId || typeof resolve !== 'function' || count <= 0) return [];
+  const entry = SEMANTIC_DISTRACTORS[targetId];
+  if (!Array.isArray(entry) || entry.length === 0) return [];
+  const ex = exclude instanceof Set ? exclude : new Set(exclude || []);
+  ex.add(targetId);
+  // Resolve ranked candidates to real vocab, preserving rank order, de-duping by id.
+  const seen = new Set();
+  const resolved = [];
+  for (const d of entry) {
+    const id = d && d.id;
+    if (!id || ex.has(id) || seen.has(id)) continue;
+    const v = resolve(id);
+    if (!v) continue; // id not in this build's vocab (partial coverage) → skip
+    seen.add(id);
+    resolved.push(v);
+  }
+  if (resolved.length <= count) return resolved; // take all → caller fills remainder
+  // Rank-weighted sampling without replacement: weight 1/(rank+1) favours the
+  // higher-ranked foils while still surfacing lower ones on repeat encounters.
+  const pool = resolved.map((v, i) => ({ v, w: 1 / (i + 1) }));
+  const out = [];
+  while (out.length < count && pool.length) {
+    const total = pool.reduce((s, p) => s + p.w, 0);
+    let r = (typeof rng === 'function' ? rng() : Math.random()) * total;
+    let idx = 0;
+    for (; idx < pool.length - 1; idx++) { r -= pool[idx].w; if (r <= 0) break; }
+    out.push(pool[idx].v);
+    pool.splice(idx, 1);
+  }
+  return out;
+}
 
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
@@ -1233,7 +1288,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 
     case 'context': {
       if (!drillData?.exampleSentences || !drillData?.vocabById) return null;
-      const { exampleSentences } = drillData;
+      const { exampleSentences, vocabById } = drillData;
       const hanziToVocabs = new Map();
       allVocab.forEach(v => { if (!hanziToVocabs.has(v.hanzi)) hanziToVocabs.set(v.hanzi, []); hanziToVocabs.get(v.hanzi).push(v); });
       const pool = studied
@@ -1266,15 +1321,32 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           || (a.s.zh.length - b.s.zh.length) || (a.i - b.i)
         )[0].s;
         const correctMeaning = v.english;
+        const normEn = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+        // Bank-first: pedagogically confusable foils for THIS exact meaning, drawn
+        // from the smart-distractor bank. Drop any that read as the same meaning as
+        // the answer (a true synonym would make a "wrong" option secretly correct).
+        const bankFoils = bankDistractors(v.id, {
+          count: 2,
+          exclude: new Set([v.id]),
+          resolve: id => (vocabById ? vocabById[id] : allVocab.find(x => x.id === id)),
+        }).filter(d => normEn(d.english) !== normEn(correctMeaning));
+        // Same-hanzi siblings then random fill the remainder (unchanged fallback).
         const siblings = (hanziToVocabs.get(v.hanzi) || []).filter(s => s.id !== v.id && s.english !== correctMeaning);
-        const distractorVocabs = siblings.length >= 1
-          ? siblings.slice(0, 8)
-          : allVocab.filter(x => x.id !== v.id && x.english !== correctMeaning).sort(() => Math.random() - 0.5).slice(0, 8);
+        const distractorVocabs = [
+          ...bankFoils,
+          ...(siblings.length >= 1
+            ? siblings.slice(0, 8)
+            : allVocab.filter(x => x.id !== v.id && x.english !== correctMeaning).sort(() => Math.random() - 0.5).slice(0, 8)),
+        ];
         const uniqueDistractors = [];
         const seenIds = new Set();
+        const seenEn = new Set([normEn(correctMeaning)]);
         for (const distractor of distractorVocabs) {
           if (seenIds.has(distractor.id)) continue;
+          const en = normEn(distractor.english);
+          if (seenEn.has(en)) continue; // keep options meaning-distinct
           seenIds.add(distractor.id);
+          seenEn.add(en);
           uniqueDistractors.push(distractor);
           if (uniqueDistractors.length >= 2) break;
         }

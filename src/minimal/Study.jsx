@@ -19,7 +19,7 @@ import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
-import { pickComprehensibleSentence, buildStudiedIdSet } from '../utils/srs.js';
+import { pickComprehensibleSentence, buildStudiedIdSet, bankDistractors } from '../utils/srs.js';
 import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
 
 // Kick off the comprehensible-input index load when the study module mounts so
@@ -2830,14 +2830,27 @@ function InContextCard({ word, onDone }) {
     if (!sample) return null;
     const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
     const used = new Set([norm(word.english)]);
-    const sameType = vocab.filter(v => v.id !== word.id && v.type === word.type && !used.has(norm(v.english)));
-    const pool = sameType.length >= 2 ? sameType : vocab.filter(v => v.id !== word.id && !used.has(norm(v.english)));
     const distractors = [];
-    for (const v of [...pool].sort(() => Math.random() - 0.5)) {
-      const k = norm(v.english);
+    // Bank-first: pedagogically confusable meanings for this exact word. Each
+    // resolves to a real vocab; keep its english as the foil option. Anything
+    // sharing the answer's meaning is dropped so no "wrong" option is secretly
+    // right; unresolved/absent entries just leave the shortfall to the fallback.
+    for (const d of bankDistractors(word.id, { count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
+      const k = norm(d.english);
       if (used.has(k)) continue;
-      used.add(k); distractors.push(v.english);
+      used.add(k); distractors.push(d.english);
       if (distractors.length >= 2) break;
+    }
+    // Fallback fill: same word-type, then any word — original behaviour, unchanged.
+    if (distractors.length < 2) {
+      const sameType = vocab.filter(v => v.id !== word.id && v.type === word.type && !used.has(norm(v.english)));
+      const pool = sameType.length >= 2 ? sameType : vocab.filter(v => v.id !== word.id && !used.has(norm(v.english)));
+      for (const v of [...pool].sort(() => Math.random() - 0.5)) {
+        const k = norm(v.english);
+        if (used.has(k)) continue;
+        used.add(k); distractors.push(v.english);
+        if (distractors.length >= 2) break;
+      }
     }
     if (distractors.length < 2) return null;
     const options = [{ text: word.english, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]
@@ -3357,14 +3370,40 @@ function PickCharacterCard({ word, onDone }) {
   const built = useMemo(() => {
     const random = pickCharDistractors(word);
     if (!random) return null; // gate: need 3 meaning-distinct foils
-    // Swap one random foil for a look-alike (personal confusion first, else a
-    // curated confusable) so this MC also trains look-alike discrimination. Capped
-    // at one; the rest stay meaning-distinct random foils so difficulty holds. The
-    // confusable is real vocab (id:null sub-character foils are filtered out), and
-    // never the answer or a duplicate of another option.
-    const used = new Set([word.id, ...random.map(v => v.id)]);
+    const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+    // Bank-first: pedagogically confusable words make sharper hanzi foils than
+    // random ones. Draw up to 3, keeping them meaning-distinct from the answer and
+    // from each other; whatever the bank can't supply is filled from the random
+    // pool below (so a word with no bank entry behaves exactly as before).
+    const usedEn = new Set([norm(word.english)]);
+    // Options render as bare hanzi (opt.word.hanzi), so a foil that's a DIFFERENT
+    // meaning-entry of the SAME character (distinct id + english, e.g. 钟 "bell"
+    // vs 钟 "clock") would show as a second identical glyph — an unanswerable card.
+    // Guard every foil on hanzi too, seeded with the answer's own character.
+    const usedHanzi = new Set([word.hanzi]);
+    const bankFoils = [];
+    for (const d of bankDistractors(word.id, { count: 3, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
+      const k = norm(d.english);
+      if (usedEn.has(k) || usedHanzi.has(d.hanzi)) continue;
+      usedEn.add(k); usedHanzi.add(d.hanzi); bankFoils.push(d);
+    }
+    // Merge bank foils + random fill to 3 meaning-distinct foils.
+    const merged = [...bankFoils];
+    const mergedIds = new Set([word.id, ...merged.map(v => v.id)]);
+    for (const v of random) {
+      if (merged.length >= 3) break;
+      if (mergedIds.has(v.id) || usedEn.has(norm(v.english)) || usedHanzi.has(v.hanzi)) continue;
+      merged.push(v); mergedIds.add(v.id); usedEn.add(norm(v.english)); usedHanzi.add(v.hanzi);
+    }
+    const baseFoils = merged.slice(0, 3);
+    // Swap one foil for a look-alike (personal confusion first, else a curated
+    // confusable) so this MC also trains look-alike discrimination. Capped at one;
+    // the rest stay meaning-distinct foils so difficulty holds. The confusable is
+    // real vocab (id:null sub-character foils are filtered out), never the answer
+    // or a duplicate of another option.
+    const used = new Set([word.id, ...baseFoils.map(v => v.id)]);
     const confusable = confusableVocabDistractor(word, used);
-    const distractors = confusable ? [confusable, ...random.slice(0, 2)] : random;
+    const distractors = confusable ? [confusable, ...baseFoils.slice(0, 2)] : baseFoils;
     const options = [word, ...distractors]
       .map(w => ({ word: w, correct: w.id === word.id }))
       .sort(() => Math.random() - 0.5);
