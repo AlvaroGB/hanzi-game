@@ -435,6 +435,9 @@ const NUMBER_TIME_PREREQ = {
   date: ['月', '号_date'],
   price: ['块_mw'],
   weekday: ['星期'],
+  year: ['年'],
+  temperature: ['度_degree'],
+  age: ['岁'],
 };
 const NUMBER_TIME_ANCHORS = new Map(
   Object.entries(NUMBER_TIME_CATEGORY).map(([id, category]) => [
@@ -3725,7 +3728,7 @@ function NumberTimeCard({ word, studiedIds, onDone }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
       <DrillHeading label="Numbers & time" color="var(--mn-skill-listening)"
-        note="Type the number, time or price you hear" />
+        note="Type the number, time, date, price, year, age or temperature you hear" />
       <button
         onClick={audio.playSentence}
         aria-label="Play audio"

@@ -100,7 +100,7 @@ export const DRILLS = [
   // actually STUDIED the number words it dictates — otherwise generation has no
   // digits to speak. `requiresReady` (a studied-word-Set predicate) + `readyHint`
   // let the picker/notifications treat it as still-locked until the data exists.
-  { id: 'number-time', label: 'Numbers & time', blurb: 'Hear a number, time or price — type it in',
+  { id: 'number-time', label: 'Numbers & time', blurb: 'Hear a number, time, date, price, year, age or temperature — type it in',
     skills: ['listening'], launch: 'study', mode: 'number-time', status: 'live', unlockAt: 200, glyph: '数',
     requiresReady: numberTimeReady, readyHint: 'Learn your number words first' },
   { id: 'listen-choice', label: 'Which word', blurb: 'Hear it, pick the word you heard from sound-alikes',

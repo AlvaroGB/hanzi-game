@@ -38,6 +38,9 @@ export const NUMBER_TIME_CATEGORY = (() => {
   map['块_mw'] = 'price';
   map['毛_mw'] = 'price';
   map['星期'] = 'weekday';
+  map['年'] = 'year';
+  map['度_degree'] = 'temperature';
+  map['岁'] = 'age';
   return map;
 })();
 
@@ -63,6 +66,9 @@ const CATEGORY_CORE = {
   date: ['月', '号_date'],
   price: ['块_mw'],
   weekday: ['星期'],
+  year: ['年'],
+  temperature: ['度_degree'],
+  age: ['岁'],
 };
 
 const DIGIT_HANZI = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -84,6 +90,13 @@ export function numberToHanzi(n) {
   if (rem === 0) return s;
   if (rem < 1000) s += '零'; // gap in the thousands place after 万
   return s + under10000(rem);
+}
+
+// Chinese reads YEARS digit-by-digit (never as a cardinal): 2024 → 二零二四,
+// 1999 → 一九九九, 1949 → 一九四九. Each digit maps through DIGIT_HANZI (0 → 零, 2 → 二,
+// never 两). Callers append 年.
+export function yearToHanzi(y) {
+  return [...String(Math.trunc(y))].map((d) => DIGIT_HANZI[+d]).join('');
 }
 
 function under10000(n) {
@@ -111,6 +124,8 @@ function under10000(n) {
 const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
 const pad2 = (n) => String(n).padStart(2, '0');
 const maskOf = (expected) => expected.replace(/[0-9]/g, '＿');
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+const rangeArr = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 // 两 for a standalone 2 before a measure word (两点/两块), else the plain numeral.
 const quantityHanzi = (n) => (n === 2 ? '两' : numberToHanzi(n));
 
@@ -142,18 +157,23 @@ function numberItem(has, rng) {
 }
 
 function timeItem(has, rng) {
-  const h = randInt(rng, 1, 12);
+  // 两点 is the idiom for 2 o'clock (never 二点); if 两 isn't studied, skip hour 2
+  // rather than voice an unread character — the drill only speaks what's readable.
+  const hours = has('两') ? rangeArr(1, 12) : rangeArr(1, 12).filter((n) => n !== 2);
+  const h = pick(rng, hours);
   const hourHz = quantityHanzi(h);
   const styles = ['oclock'];
   if (has('半')) styles.push('half');
   if (has('分_minute')) styles.push('minutes');
-  const style = styles[Math.floor(rng() * styles.length)];
+  const style = pick(rng, styles);
   if (style === 'half') {
     const expected = `${h}:30`;
     return { category: 'time', chineseText: `${hourHz}点半`, expected, display: maskOf(expected) };
   }
   if (style === 'minutes') {
-    const m = randInt(rng, 1, 59);
+    // Minutes < 10 are spoken with a leading 零 (十二点零五分); if 零 isn't studied,
+    // restrict to 10–59 so no unread 零 is voiced. (点/分/半 gate the style itself.)
+    const m = randInt(rng, has('零') ? 1 : 10, 59);
     const minHz = m < 10 ? `零${numberToHanzi(m)}` : numberToHanzi(m);
     const expected = `${h}:${pad2(m)}`;
     return { category: 'time', chineseText: `${hourHz}点${minHz}分`, expected, display: maskOf(expected) };
@@ -170,10 +190,14 @@ function dateItem(rng) {
 }
 
 function priceItem(has, rng) {
-  const yuan = randInt(rng, 1, 99);
+  // 两块 / 两毛 are the idiom for a quantity of 2 (never 二块); if 两 isn't studied,
+  // skip 2 in both the yuan and jiao slots so no unread character is voiced.
+  const quantities = has('两') ? rangeArr(1, 99) : rangeArr(1, 99).filter((n) => n !== 2);
+  const yuan = pick(rng, quantities);
   const yuanHz = quantityHanzi(yuan);
   if (has('毛_mw')) {
-    const jiao = randInt(rng, 1, 9);
+    const jiaoPool = has('两') ? rangeArr(1, 9) : rangeArr(1, 9).filter((n) => n !== 2);
+    const jiao = pick(rng, jiaoPool);
     const expected = `${yuan}.${jiao}`;
     return { category: 'price', chineseText: `${yuanHz}块${quantityHanzi(jiao)}毛`, expected, display: maskOf(expected) };
   }
@@ -181,11 +205,57 @@ function priceItem(has, rng) {
   return { category: 'price', chineseText: `${yuanHz}块`, expected, display: maskOf(expected) };
 }
 
-function weekdayItem(rng) {
-  const day = randInt(rng, 1, 7);
+function weekdayItem(has, rng) {
+  // 星期日 (day 7) uses 日; if 日 isn't studied, restrict to 1–6 so the drill never
+  // voices an unread character. 星期天 is a synonym but 日 is the drill's form.
+  const day = randInt(rng, 1, has('日') ? 7 : 6);
   const chineseText = day === 7 ? '星期日' : `星期${numberToHanzi(day)}`;
   const expected = String(day);
   return { category: 'weekday', chineseText, expected, display: maskOf(expected) };
+}
+
+// A calendar year, read digit-by-digit + 年 (二零二四年). Digits 1–9 are the drill's
+// prerequisite, so the only character that can leak is 零 (the 0 digit) — if 零 isn't
+// studied, restrict to years with no 0 digit (there are always some in the band, e.g.
+// 1999), regenerating until valid, matching numberItem's studied-only guarantee. 年 is
+// the anchor prereq so it's always studied here.
+function yearItem(has, rng) {
+  const inVocab = (y) => has('零') || !String(y).includes('0');
+  let y = 1999; // safe fallback: no 0 digit, inside the band
+  for (let i = 0; i < 24; i++) {
+    const cand = randInt(rng, 1949, 2035);
+    if (inVocab(cand)) { y = cand; break; }
+  }
+  const expected = String(y);
+  return { category: 'year', chineseText: `${yearToHanzi(y)}年`, expected, display: maskOf(expected) };
+}
+
+// A temperature in 度. Positive: numberToHanzi(t)度 with the 两度 idiom for t=2 (never
+// 二度) — so t=2 is skipped until 两 is studied, exactly like 两块. Negative (零下N度)
+// only when 零下 is studied; expected carries a leading "-" (e.g. -5 → 零下五度), which
+// the card's data-driven keypad surfaces as a fixed "-" key (like the "." in a price).
+// 度_degree is the anchor prereq so it's always studied here; ranges are realistic
+// (positive ~1–45, negative 零下 1–20).
+function temperatureItem(has, rng) {
+  const poolFor = (hi) => (has('两') ? rangeArr(1, hi) : rangeArr(1, hi).filter((n) => n !== 2));
+  if (has('零下') && rng() < 0.4) {
+    const t = pick(rng, poolFor(20));
+    const expected = `-${t}`;
+    return { category: 'temperature', chineseText: `零下${quantityHanzi(t)}度`, expected, display: maskOf(expected) };
+  }
+  const t = pick(rng, poolFor(45));
+  const expected = `${t}`;
+  return { category: 'temperature', chineseText: `${quantityHanzi(t)}度`, expected, display: maskOf(expected) };
+}
+
+// An age in 岁, e.g. 二十岁 → "20". 两岁 is the idiom for age 2 (never 二岁); if 两 isn't
+// studied, skip 2 so no unread character is voiced. 岁 is the anchor prereq (always
+// studied here); range ~1–80.
+function ageItem(has, rng) {
+  const pool = has('两') ? rangeArr(1, 80) : rangeArr(1, 80).filter((n) => n !== 2);
+  const a = pick(rng, pool);
+  const expected = `${a}`;
+  return { category: 'age', chineseText: `${quantityHanzi(a)}岁`, expected, display: maskOf(expected) };
 }
 
 // Build one dictation item for an anchor word. `studiedIds` is the learner's
@@ -201,7 +271,10 @@ export function generateNumberTimeItem(anchorWord, studiedIds, rng = Math.random
     case 'time': return timeItem(has, rng);
     case 'date': return dateItem(rng);
     case 'price': return priceItem(has, rng);
-    case 'weekday': return weekdayItem(rng);
+    case 'weekday': return weekdayItem(has, rng);
+    case 'year': return yearItem(has, rng);
+    case 'temperature': return temperatureItem(has, rng);
+    case 'age': return ageItem(has, rng);
     default: return numberItem(has, rng);
   }
 }

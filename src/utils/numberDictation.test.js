@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   numberToHanzi,
+  yearToHanzi,
   generateNumberTimeItem,
   numberTimeReady,
   NUMBER_TIME_DIGITS,
@@ -189,5 +190,175 @@ describe('generateNumberTimeItem', () => {
       expect(item.category).toBe('number');
       expect(item.expected).toMatch(/^\d+$/);
     }
+  });
+
+  // The drill only ever voices characters the learner can read. 两 (2 before a
+  // measure word), 零 (leading zero in minutes) and 日 (星期日) are studiable words,
+  // but they're NOT category gate-words — so the item builders must avoid them
+  // until they're studied, then use them once they are.
+  describe('never voices 两 / 零 / 日 before they are studied', () => {
+    it('time: no 两 (2 o\'clock) or 零 (leading-zero minutes) until studied', () => {
+      // Gate word 点 + enrichments 半/分 studied, but NOT 两 and NOT 零.
+      const without = new Set([...NUMBER_TIME_DIGITS, '点_oclock', '半', '分_minute']);
+      for (let seed = 0; seed < 250; seed++) {
+        const { chineseText } = generateNumberTimeItem({ id: '点_oclock' }, without, mulberry32(seed));
+        expect(chineseText.includes('两')).toBe(false);
+        expect(chineseText.includes('零')).toBe(false);
+      }
+      // With 两 + 零 studied, both forms (两点… and …点零X分) reappear.
+      const withSpecials = new Set([...without, '两', '零']);
+      const texts = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '点_oclock' }, withSpecials, mulberry32(s)).chineseText);
+      expect(texts.some((t) => t.includes('两'))).toBe(true); // e.g. 两点
+      expect(texts.some((t) => t.includes('零'))).toBe(true); // e.g. 十二点零五分
+    });
+
+    it('price: no 两 (两块 / 两毛) until studied', () => {
+      // Gate 块 + enrichment 毛 studied (零 present, harmless), but NOT 两.
+      const without = new Set([...NUMBER_TIME_DIGITS, '零', '块_mw', '毛_mw']);
+      for (let seed = 0; seed < 250; seed++) {
+        const { chineseText } = generateNumberTimeItem({ id: '块_mw' }, without, mulberry32(seed));
+        expect(chineseText.includes('两')).toBe(false);
+      }
+      const withLiang = new Set([...without, '两']);
+      const texts = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '块_mw' }, withLiang, mulberry32(s)).chineseText);
+      expect(texts.some((t) => t.includes('两'))).toBe(true); // 两块 or 两毛
+    });
+
+    it('weekday: no 日 (星期日, day 7) until studied', () => {
+      const without = new Set([...NUMBER_TIME_DIGITS, '星期']);
+      for (let seed = 0; seed < 250; seed++) {
+        const item = generateNumberTimeItem({ id: '星期' }, without, mulberry32(seed));
+        expect(item.chineseText.includes('日')).toBe(false);
+        expect(item.expected).not.toBe('7');
+      }
+      const withRi = new Set([...without, '日']);
+      const items = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '星期' }, withRi, mulberry32(s)));
+      expect(items.some((i) => i.chineseText.includes('日'))).toBe(true);
+      expect(items.some((i) => i.expected === '7')).toBe(true);
+    });
+  });
+
+  // ── YEAR / TEMPERATURE / AGE ────────────────────────────────────────────────
+  const withYear = new Set([...NUMBER_TIME_DIGITS, '年']); // 一–十 + 年, deliberately NO 零
+  const withTemp = new Set([...digitsStudied, '度_degree']);
+  const withAge = new Set([...digitsStudied, '岁']);
+
+  describe('year', () => {
+    it('reads a 4-digit year digit-by-digit + 年', () => {
+      for (let seed = 0; seed < 60; seed++) {
+        const item = generateNumberTimeItem({ id: '年' }, withYear, mulberry32(seed));
+        expect(item.category).toBe('year');
+        expect(item.expected).toMatch(/^\d{4}$/);
+        // chineseText is exactly the per-digit reading followed by 年.
+        expect(item.chineseText).toBe(`${yearToHanzi(Number(item.expected))}年`);
+        expect(item.display).toBe('＿＿＿＿'); // no separator, all four digits masked
+        assertMaskInvariant(item);
+        // realistic band
+        expect(Number(item.expected)).toBeGreaterThanOrEqual(1949);
+        expect(Number(item.expected)).toBeLessThanOrEqual(2035);
+      }
+    });
+
+    it('renders a 零 (0-digit) year only once 零 is studied', () => {
+      expect(yearToHanzi(2008)).toBe('二零零八'); // digit-by-digit, 0 → 零
+      expect(yearToHanzi(2024)).toBe('二零二四');
+      expect(yearToHanzi(1949)).toBe('一九四九');
+      // Without 零: no year may contain a 0 digit (so no unread 零 is voiced).
+      for (let seed = 0; seed < 250; seed++) {
+        const item = generateNumberTimeItem({ id: '年' }, withYear, mulberry32(seed));
+        expect(item.expected.includes('0')).toBe(false);
+        expect(item.chineseText.includes('零')).toBe(false);
+      }
+      // With 零 studied, 0-digit years (and thus 零) reappear.
+      const withZero = new Set([...withYear, '零']);
+      const items = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '年' }, withZero, mulberry32(s)));
+      expect(items.some((i) => i.expected.includes('0'))).toBe(true);
+      expect(items.some((i) => i.chineseText.includes('零'))).toBe(true);
+    });
+  });
+
+  describe('temperature', () => {
+    it('reads a positive temperature as N度', () => {
+      for (let seed = 0; seed < 60; seed++) {
+        const item = generateNumberTimeItem({ id: '度_degree' }, withTemp, mulberry32(seed));
+        expect(item.category).toBe('temperature');
+        expect(item.expected).toMatch(/^\d+$/);
+        const t = Number(item.expected);
+        expect(item.chineseText).toBe(`${t === 2 ? '两' : numberToHanzi(t)}度`);
+        expect(item.chineseText.endsWith('度')).toBe(true);
+        expect(t).toBeGreaterThanOrEqual(1);
+        expect(t).toBeLessThanOrEqual(45);
+        assertMaskInvariant(item);
+      }
+    });
+
+    it('no negatives (零下) until 零下 is studied; then 零下N度 → -N appears', () => {
+      // No 零下 → strictly positive, never a leading "-" nor a 零下 utterance.
+      for (let seed = 0; seed < 250; seed++) {
+        const item = generateNumberTimeItem({ id: '度_degree' }, withTemp, mulberry32(seed));
+        expect(item.expected.startsWith('-')).toBe(false);
+        expect(item.chineseText.includes('零下')).toBe(false);
+      }
+      // With 零下 studied, negatives (零下N度 → "-N") show up, and expected never
+      // goes negative without a matching 零下 in the utterance.
+      const withBelow = new Set([...withTemp, '零下', '两']);
+      const items = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '度_degree' }, withBelow, mulberry32(s)));
+      const negatives = items.filter((i) => i.expected.startsWith('-'));
+      expect(negatives.length).toBeGreaterThan(0);
+      for (const item of negatives) {
+        expect(item.chineseText.startsWith('零下')).toBe(true);
+        expect(item.chineseText.endsWith('度')).toBe(true);
+        const abs = Number(item.expected.slice(1));
+        expect(item.chineseText).toBe(`零下${abs === 2 ? '两' : numberToHanzi(abs)}度`);
+        expect(abs).toBeGreaterThanOrEqual(1);
+        expect(abs).toBeLessThanOrEqual(20);
+        expect(item.display).toBe(item.expected.replace(/[0-9]/g, '＿')); // leading "-" preserved
+      }
+    });
+
+    it('never voices 两 (两度) until 两 is studied', () => {
+      const withBelow = new Set([...withTemp, '零下']); // 零下 present, 两 NOT
+      for (let seed = 0; seed < 250; seed++) {
+        const item = generateNumberTimeItem({ id: '度_degree' }, withBelow, mulberry32(seed));
+        expect(item.chineseText.includes('两')).toBe(false);
+        expect(Number(item.expected.replace('-', ''))).not.toBe(2);
+      }
+      const withLiang = new Set([...withBelow, '两']);
+      const texts = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '度_degree' }, withLiang, mulberry32(s)).chineseText);
+      expect(texts.some((t) => t.includes('两度'))).toBe(true);
+    });
+  });
+
+  describe('age', () => {
+    it('reads an age as N岁', () => {
+      for (let seed = 0; seed < 60; seed++) {
+        const item = generateNumberTimeItem({ id: '岁' }, withAge, mulberry32(seed));
+        expect(item.category).toBe('age');
+        expect(item.expected).toMatch(/^\d+$/);
+        const a = Number(item.expected);
+        expect(item.chineseText).toBe(`${a === 2 ? '两' : numberToHanzi(a)}岁`);
+        expect(a).toBeGreaterThanOrEqual(1);
+        expect(a).toBeLessThanOrEqual(80);
+        assertMaskInvariant(item);
+      }
+    });
+
+    it('never voices 两 (两岁) until 两 is studied', () => {
+      for (let seed = 0; seed < 250; seed++) {
+        const item = generateNumberTimeItem({ id: '岁' }, withAge, mulberry32(seed)); // 两 NOT studied
+        expect(item.chineseText.includes('两')).toBe(false);
+        expect(Number(item.expected)).not.toBe(2);
+      }
+      const withLiang = new Set([...withAge, '两']);
+      const texts = Array.from({ length: 250 }, (_, s) =>
+        generateNumberTimeItem({ id: '岁' }, withLiang, mulberry32(s)).chineseText);
+      expect(texts.some((t) => t.includes('两岁'))).toBe(true);
+    });
   });
 });
