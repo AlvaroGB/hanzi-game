@@ -293,14 +293,48 @@ function voiceForText(text) {
   return SENTENCE_VOICES[Math.abs(h) % SENTENCE_VOICES.length];
 }
 
-// Whole-sentence playback for the listening drills. The browser's Web Speech
-// API mangles connected Chinese speech (the "terrible quality" learners hear),
-// so route full sentences through Grok TTS — the same /api/tts path as Yun —
-// with word-level Web Speech only as a last-resort fallback. This is on-demand
-// and cached per session: nothing is prerecorded, so revising a sentence never
-// leaves stale audio behind (the cache is keyed by the exact text + voice).
+// Whole-sentence playback for the listening drills. Prefer the prerecorded,
+// loudness-normalized recording (public/audio/sentences/, keyed in the manifest
+// by exact Chinese text) — it runs through the SAME speech pipeline and -18 LUFS
+// target as the word audio, so the sample sentence sits at the same volume as the
+// main term instead of the raw, un-levelled Grok output that caused the two to
+// mismatch. Only normal-speed recordings are baked, so slow mode — and any
+// sentence not yet in the manifest (e.g. freshly revised text) — falls back to
+// on-demand Grok TTS (/api/tts, session-cached), with word-level Web Speech as a
+// last resort. Falling back on a manifest miss means revised sentences are never
+// stuck on stale audio: the new text simply isn't found and synthesises live.
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
+  const { rate = 1, wait = false } = opts;
+  // Claim exclusive playback up front — synchronously, before the manifest await —
+  // so a rapid re-tap stops the previous sound immediately (the exclusivity
+  // invariant that speak() also upholds). We then re-check `gen` after each await.
+  const gen = claimPlayback();
+  if (rate === 1) {
+    try {
+      const manifest = await getManifest();
+      if (gen !== playGeneration) return; // superseded during manifest fetch
+      const file = manifest?.sentences?.[text];
+      if (file) {
+        const src = file.startsWith('/') ? file : `/audio/${file}`;
+        const audio = new Audio(src);
+        // Assign synchronously — no await between the gen check and here — so stop
+        // stays exclusive (see claimPlayback / speak()).
+        currentAudio = audio;
+        await audio.play();
+        if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
+        if (wait) await new Promise(res => {
+          audio.addEventListener('ended', res, { once: true });
+          audio.addEventListener('pause', res, { once: true });
+          audio.addEventListener('error', res, { once: true });
+        });
+        return;
+      }
+    } catch { /* fall through to synthesis */ }
+  }
+  // No baked recording (or slow mode): synthesize on demand. speakYun re-claims
+  // playback; guard against a tap that landed during the manifest await first.
+  if (gen !== playGeneration) return;
   return speakYun(text, { voice: voiceForText(text), ...opts });
 }
 
