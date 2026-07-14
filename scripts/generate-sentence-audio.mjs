@@ -15,7 +15,7 @@
  *   --force              Regenerate even if the file already exists
  *   --fix "s1","s2"      Regenerate specific sentences (comma-separated zh texts)
  *   --replace-voices id1,id2  Regenerate all sentences originally assigned to these voice IDs
- *   --normalize          Run loudness normalization (EBU R128, -16 LUFS) after generation
+ *   --normalize          Run loudness normalization (EBU R128, -18 LUFS) after generation
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
@@ -159,12 +159,16 @@ function getOriginalVoice(index) {
   return ORIGINAL_VOICES[index % ORIGINAL_VOICES.length];
 }
 
-// ── Loudness normalization (EBU R128, -16 LUFS) ────────────────────────────
+// ── Loudness normalization (EBU R128, -18 LUFS) ────────────────────────────
+// Match the project-wide speech target (-18 LUFS / -1.5 dBTP) used by
+// ensure-audio.mjs and normalize-sentence-audio.mjs, so freshly generated
+// sentence recordings sit at the same volume as word audio and the rest of the
+// bundled corpus. (Was -16, which left new bakes ~2 dB hotter than the words.)
 function normalizeFile(filePath) {
   try {
     const tmpPath = filePath.replace('.mp3', '_norm.mp3');
     execSync(
-      `ffmpeg -y -i "${filePath}" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 44100 -b:a 128k "${tmpPath}" 2>/dev/null`,
+      `ffmpeg -y -i "${filePath}" -af loudnorm=I=-18:TP=-1.5:LRA=11 -ar 44100 -b:a 128k "${tmpPath}" 2>/dev/null`,
       { stdio: 'pipe' }
     );
     execSync(`mv "${tmpPath}" "${filePath}"`, { stdio: 'pipe' });
