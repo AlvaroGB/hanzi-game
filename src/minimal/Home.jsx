@@ -398,7 +398,7 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
       swept={ringSwept}
       label={`HSK ${hsk.level}`}
       labelSize={isDesktop ? 28 : 24}
-      sub={hsk.complete ? 'Complete' : `${hsk.left} left`}
+      sub={hsk.complete ? 'Complete' : `${hsk.left} meanings left`}
       subColor="var(--mn-text-3)"
     />
   );
