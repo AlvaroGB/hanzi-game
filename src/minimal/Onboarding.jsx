@@ -193,7 +193,7 @@ function SkillsStep({ toTones = false, onToggleTones }) {
           }}
         >
           <span className="mn-hanzi" aria-hidden="true" style={{ fontSize: 15 }}>耳</span>
-          {toTones ? 'Starting in Tone Gym ✓' : 'Start in Tone Gym →'}
+          {toTones ? 'Starting with ear training ✓' : 'Start with ear training →'}
         </button>
       </div>
     </div>
