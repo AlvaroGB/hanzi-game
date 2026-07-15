@@ -33,7 +33,7 @@ stabilization commits. Surfaces are free to claim again.
 | `src/minimal/Stats.jsx` | `ui-next-level` (dashboard pass, landed 2026-07-04) | ✅ released |
 | `src/minimal/Library.jsx` | `library-nav` (grouped sections, landed 2026-07-15) | ✅ released |
 | `src/minimal/Study.jsx` | `hsk-mock-exam` (extraction landed 122d16ef) | ✅ released |
-| `api/ai.js` + `api/_ai/*` | `micro-coach` (claimed 2026-07-15) | 🔒 claimed |
+| `api/ai.js` + `api/_ai/*` | `micro-coach` (landed ad235bd9) | ✅ released |
 | `src/minimal/TeaHouse.jsx` | `tales-teahouse` | ✅ released |
 | `src/minimal/Tales.jsx` | `ui-next-level` (sealed-scroll cards, landed 2026-07-04) | ✅ released |
 | `src/constants/confusables*` | `confusables` | ✅ released |
@@ -59,12 +59,12 @@ stabilization commits. Surfaces are free to claim again.
 - ref: 2026-07-14 brainstorm #2
 
 ### `micro-coach` — one-line LLM coaching on a missed card (B1, cached Tier B)
-- **status:** active · **owner:** llm-engineer (+ backend for cache rules)
-- **owned-surfaces:** `api/ai.js` 🔒 (new action, NO new function), `api/_ai/coach.js` (new), `src/minimal/drillCards.jsx` (miss-slot display)
-- **gate:** test + build + api-function-budget respected (12-fn cap) + preview
-- **next-action:** iteration 1 — llm-engineer builds coach action (keyed (wordId, skill, wrongId), Firestore-cached, cheap tier, turn caps) + minimal client display reusing the post-miss tip slot
+- **status:** done (landed 2026-07-15 as ad235bd9) · **owner:** llm-engineer
+- **owned-surfaces:** released
+- **gate:** ✅ 785 tests + build + firestore.rules dry-run compile + qa PASS (entitlement/guard/cache-poisoning review)
+- **next-action:** — (op=coach in api/ai.js, coaching/ Firestore cache keyed on (targetId,mode,wrongId), guest-gated fail-silent client, wired into LookAlikes/Antonym/Synonym/PickCharacter post-miss slot; exam mode excluded). Auth-loop in the local dev shell (pre-existing, unrelated to this session) blocked live verification of the signed-in path — static+guard review only
 - **last-verified:** 2026-07-15 · **blocked-by:** —
-- ref: `docs/LLM_LEVERAGE_IDEAS.md` B1; user approval 2026-07-14 (/loop names micro-coach)
+- ref: `docs/LLM_LEVERAGE_IDEAS.md` B1; user approval 2026-07-14
 
 ### `library-nav` — Library UI navigation overhaul
 - **status:** done (landed 2026-07-15 as 954df54e) · **owner:** frontend-engineer
