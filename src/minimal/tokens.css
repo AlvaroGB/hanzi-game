@@ -1393,6 +1393,52 @@
 .mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
 .mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
 
+/* ── Library: grouped, collapsible list sections ──────────────────────────────
+   A section header for the HSK-level / lifecycle-status groupings. It STICKS to
+   the top of its scroll container (the desktop list pane, or the page scroller on
+   mobile) so the learner always knows which level/stage they're scrolling
+   through — the iOS grouped-table idiom. A translucent, blurred paper backdrop
+   keeps rows readable as they slide underneath. */
+.mn-lib-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 6px 7px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  /* Frosted paper so scrolled rows don't bleed through the label. color-mix keeps
+     it warm-neutral and it inverts correctly in dark mode via the tokens. */
+  background: color-mix(in oklab, var(--mn-bg) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+/* On desktop the list pane has its own scrollbar, so headers stick within it. On
+   mobile the whole screen scrolls and the controls bar (below) also pins, so nudge
+   the header down by the pinned controls' height to avoid the two overlapping. */
+.mn-app:not(.is-desktop) .mn-lib-group-head { top: var(--mn-lib-controls-h, 0px); }
+
+/* ── Library: pinned controls (mobile) ────────────────────────────────────────
+   The search + filter pills + group/type/sort row stay pinned to the top of the
+   scroller on a phone, so filtering a long shelf never means scrolling all the
+   way back up. Desktop keeps them static (the list scrolls in its own pane). */
+.mn-app:not(.is-desktop) .mn-lib-controls {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: color-mix(in oklab, var(--mn-bg) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+
 /* Home wide layout. Both columns stretch to the same row height so the screen
    reads as one balanced composition: the taller column (usually Hero + Skills)
    sets the height, and the Notifications log absorbs the other column's

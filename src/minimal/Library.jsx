@@ -59,7 +59,37 @@ const SORT_OPTIONS = [
   { key: 'strong',  label: 'Strongest first' },
   { key: 'weak',    label: 'Weakest first' },
   { key: 'az',      label: 'Pinyin A–Z' },
-  { key: 'hsk',     label: 'HSK 1 → 3' },
+];
+
+// How the flat result is broken into collapsible, sticky-headed sections. HSK
+// level is the default because it's a stable, meaningful landmark for scanning a
+// long shelf; Status groups by lifecycle stage (the same funnel the chips use);
+// None keeps one flat list that follows the Sort order only. ('hsk' used to be a
+// sort mode — it's now a grouping, which reads far better than a re-order.)
+const GROUP_OPTIONS = [
+  { key: 'hsk',    label: 'HSK level' },
+  { key: 'status', label: 'Status' },
+  { key: 'none',   label: 'None' },
+];
+
+// Which lifecycle stage a seen word sits in — the mutually-exclusive partition
+// the status chips and the Status grouping share. Mirrors the chip predicates in
+// allMatches: mastered ⟂ refresh ⟂ learning ⟂ new (Seen). Order of checks
+// matters (mastered wins, then the everStudied split).
+function statusOf(card) {
+  if (isWordMastered(card)) return 'mastered';
+  if (everStudied(card)) return isStudied(card) ? 'learning' : 'refresh';
+  return 'new';
+}
+
+// Section metadata per grouping mode — label, accent, and display order. Status
+// leads with the most actionable stage (To refresh) and ends on Mastered, so the
+// words wanting attention sit at the top of the shelf.
+const STATUS_GROUPS = [
+  { key: 'refresh',  label: 'To refresh', accent: 'var(--mn-warn)' },
+  { key: 'learning', label: 'Learning',   accent: 'var(--mn-tint)' },
+  { key: 'new',      label: 'Seen',       accent: 'var(--mn-text-3)' },
+  { key: 'mastered', label: 'Mastered',   accent: 'var(--mn-success)' },
 ];
 
 // Title-case a raw word type ("measure word" → "Measure word") for the dropdown.
@@ -172,7 +202,15 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
   const [sort, setSort] = useState('default');
+  // How the list is broken into sections, and which section keys are folded away.
+  const [groupBy, setGroupBy] = useState('hsk');
+  const [collapsed, setCollapsed] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
+  // Measured height of the pinned controls bar, fed to CSS so mobile sticky group
+  // headers park just BELOW it instead of hiding behind it (desktop ignores this —
+  // its headers stick inside the list pane at top:0).
+  const controlsRef = useRef(null);
+  const [controlsH, setControlsH] = useState(0);
   // 'words' (the vocabulary shelf) | 'sounds' (the Sound Map). The Library is the
   // record of everything known — words and sounds — so both live under one screen,
   // toggled by a segmented control in the header.
@@ -189,10 +227,24 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       setStatus('all');
       setType('all');
       setSort('default');
+      setCollapsed(new Set()); // expand every section so the incoming word is visible
       setQ('');
       onConsumePreselect?.();
     }
   }, [preselect, onConsumePreselect]);
+
+  // Track the pinned controls' height (mobile only) so the sticky group headers
+  // can offset beneath it. ResizeObserver keeps it correct as the filter pills
+  // wrap/unwrap across widths. No-op on desktop where the CSS offset is 0.
+  useEffect(() => {
+    const el = controlsRef.current;
+    if (!el || isDesktop || view !== 'words') { setControlsH(0); return undefined; }
+    const measure = () => setControlsH(el.offsetHeight || 0);
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [isDesktop, view]);
 
   // Command-palette "Sound Map" action / a deep-link lands here with a pending
   // flag — flip to the sounds view once, then consume (mirrors the preselect flow).
@@ -259,7 +311,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           case 'weak':     return masteryFor(ca) - masteryFor(cb);
           case 'confused': return (confused.totals.get(b.id) || 0) - (confused.totals.get(a.id) || 0);
           case 'az':       return a.pinyin.localeCompare(b.pinyin);
-          case 'hsk':      return a.hsk - b.hsk;
           default:         return 0;
         }
       });
@@ -271,24 +322,81 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
   const truncated = allMatches.length > filtered.length;
 
-  // On desktop, default-select the first row so the right pane isn't empty
-  const detailWord = isDesktop ? (selected || filtered[0] || null) : selected;
+  // Per-status tallies for the chip labels — computed over the seen set passing
+  // every OTHER filter (HSK, type, search) but NOT the status chip itself, so
+  // each chip shows how many words it would surface. Makes an empty stage obvious
+  // before it's tapped and gives the funnel a legible shape at a glance.
+  const statusCounts = useMemo(() => {
+    const c = { all: 0, new: 0, learning: 0, refresh: 0, mastered: 0, confused: 0 };
+    for (const w of vocab) {
+      const card = srsMap[w.id];
+      if (!isSeen(card)) continue;
+      if (isHskLevelLocked(w.hsk)) continue;
+      if (hsk !== 'all' && w.hsk !== hsk) continue;
+      if (type !== 'all' && w.type !== type) continue;
+      if (!matches(w, q)) continue;
+      c.all += 1;
+      c[statusOf(card)] += 1;
+      if (confused.ids.has(w.id)) c.confused += 1;
+    }
+    return c;
+  }, [hsk, type, q, srsMap, confused]);
+
+  // Break the (already sorted, capped) matches into collapsible sections. HSK and
+  // Status each partition the list; None is a single unheaded flat list that just
+  // follows the Sort order. Empty buckets are dropped so no stray "0" header shows.
+  const sections = useMemo(() => {
+    if (groupBy === 'none' || filtered.length === 0) {
+      return [{ key: '__all', label: null, rows: filtered }];
+    }
+    if (groupBy === 'status') {
+      const buckets = { refresh: [], learning: [], new: [], mastered: [] };
+      for (const w of filtered) buckets[statusOf(srsMap[w.id])].push(w);
+      return STATUS_GROUPS
+        .filter(g => buckets[g.key].length)
+        .map(g => ({ ...g, rows: buckets[g.key] }));
+    }
+    // hsk
+    const buckets = {};
+    for (const w of filtered) (buckets[w.hsk] ||= []).push(w);
+    return [1, 2, 3]
+      .filter(h => buckets[h]?.length)
+      .map(h => ({ key: `hsk${h}`, label: `HSK ${h}`, accent: 'var(--mn-tint)', rows: buckets[h] }));
+  }, [filtered, groupBy, srsMap]);
+
+  // The flat, visual-order list of rows currently ON SCREEN — excludes any row in
+  // a collapsed section. This is the single source of truth for both the desktop
+  // default selection and arrow-key navigation, so folding a section can never
+  // strand the cursor on a hidden row.
+  const visibleRows = useMemo(
+    () => sections.flatMap(s => (collapsed.has(s.key) ? [] : s.rows)),
+    [sections, collapsed],
+  );
+
+  const toggleSection = (key) => setCollapsed(prev => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+
+  // On desktop, default-select the first visible row so the right pane isn't empty
+  const detailWord = isDesktop ? (selected || visibleRows[0] || null) : selected;
 
   // Arrow-key row navigation (desktop) via the shared list-nav hook — ↑↓ / j k /
   // Home / End move the selection; it stands down while a modal overlay sits on
   // top of the Library (overlayOpen) so arrows never drive the hidden list, and
   // ignores keys while the search input is focused (the hook's text-field guard).
-  const navIndex = Math.max(0, filtered.findIndex(w => w.id === detailWord?.id));
+  const navIndex = Math.max(0, visibleRows.findIndex(w => w.id === detailWord?.id));
   useListNav({
-    items: filtered,
+    items: visibleRows,
     index: navIndex,
-    setIndex: (i) => setSelected(filtered[i]),
-    enabled: isDesktop && !overlayOpen && filtered.length > 0,
+    setIndex: (i) => setSelected(visibleRows[i]),
+    enabled: isDesktop && !overlayOpen && visibleRows.length > 0,
     getRowEl: (w) => listRef.current?.querySelector(`[data-row-id="${w.id.replace(/"/g, '\\"')}"]`),
   });
 
   return (
-    <div className="mn-enter">
+    <div className="mn-enter" style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}>
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Library
@@ -339,6 +447,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         </div>
       ) : (
       <>
+      {/* Controls — search + filter pills + group/type/sort. Wrapped as one unit
+          so it can pin to the top of the scroller on mobile (see .mn-lib-controls
+          in tokens.css); the long list then scrolls beneath an always-reachable
+          filter bar instead of the filters scrolling away. */}
+      <div className="mn-lib-controls" ref={controlsRef}>
       {/* Search */}
       <div style={{ padding: isDesktop ? '12px 0 0' : '12px 20px 0' }}>
         <div className="mn-search" style={isDesktop ? { maxWidth: 460 } : undefined}>
@@ -400,6 +513,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                        : f.key === 'confused' ? 'var(--mn-danger)'
                        : f.key === 'learning' ? 'var(--mn-tint)'
                        : 'var(--mn-tint)';
+          // Count for this chip (Any → the full seen total). A dimmed trailing
+          // number so the funnel's shape reads at a glance and an empty stage is
+          // obvious before it's tapped.
+          const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
           return (
             <button
               key={f.key}
@@ -411,14 +528,27 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               } : {}}
             >
               {f.label}
+              <span style={{
+                fontVariantNumeric: 'tabular-nums',
+                color: on ? accent : 'var(--mn-text-3)',
+                opacity: on ? 0.8 : 1,
+              }}>{n}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Type + sort dropdowns — a quieter second row beneath the pills */}
+      {/* Group + type + sort dropdowns — a quieter second row beneath the pills.
+          Group is first because it's the primary way to organise the shelf. */}
       {studiedTotal > 0 && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: isDesktop ? '4px 0 0' : '4px 20px 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: isDesktop ? '4px 0 0' : '4px 20px 0' }}>
+          <LibSelect
+            value={groupBy}
+            onChange={setGroupBy}
+            active={groupBy !== 'hsk'}
+            prefix="Group: "
+            options={GROUP_OPTIONS}
+          />
           <LibSelect
             value={type}
             onChange={setType}
@@ -438,6 +568,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         </div>
       )}
 
+      </div>{/* /.mn-lib-controls */}
+
       {/* Split-pane on desktop, single column on mobile */}
       <div className={isDesktop ? 'mn-lib-split' : ''} style={{ marginTop: 12 }}>
         {/* List pane */}
@@ -450,44 +582,15 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                   · showing first {LIST_CAP}, search to narrow
                 </span>
               )}
-              {isDesktop && filtered.length > 0 && !truncated && (
+              {isDesktop && visibleRows.length > 0 && !truncated && (
                 <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · ↑↓ to navigate
                 </span>
               )}
             </div>
-            <div className="mn-list">
-              {filtered.map(w => {
-                const card = snapshot.srsMap[w.id];
-                const m = masteryFor(card);
-                const isSelected = isDesktop && detailWord?.id === w.id;
-                return (
-                  <button
-                    key={w.id}
-                    data-row-id={w.id}
-                    className="mn-row mn-row-tap mn-pressable"
-                    style={{
-                      width: '100%', textAlign: 'left',
-                      background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
-                    }}
-                    onClick={() => setSelected(w)}
-                  >
-                    <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                        <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
-                        <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
-                      </div>
-                      <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
-                                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {w.english}
-                      </div>
-                    </div>
-                    <MasteryDot value={m} />
-                  </button>
-                );
-              })}
-              {filtered.length === 0 && (
+
+            {filtered.length === 0 ? (
+              <div className="mn-list">
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
                   {q
                     ? `No studied words match “${q}”`
@@ -503,8 +606,71 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                               ? 'Nothing waiting — every meaning you’ve met is already in rotation'
                               : 'No studied words yet — words you practice will appear here'}
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              // Grouped, collapsible sections. Each section carries a sticky header
+              // (label · count · chevron) so you always know which HSK level /
+              // stage you're scrolling through and can fold one away. The 'none'
+              // grouping renders a single headerless list (the classic flat shelf).
+              sections.map(sec => {
+                const isCollapsed = sec.label != null && collapsed.has(sec.key);
+                return (
+                  <div key={sec.key} style={{ marginBottom: sec.label ? 10 : 0 }}>
+                    {sec.label && (
+                      <button
+                        onClick={() => toggleSection(sec.key)}
+                        aria-expanded={!isCollapsed}
+                        className="mn-lib-group-head mn-pressable"
+                      >
+                        <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+                             style={{ color: sec.accent, flexShrink: 0,
+                               transform: isCollapsed ? 'rotate(-90deg)' : 'none',
+                               transition: 'transform 140ms ease' }}>
+                          <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <span style={{ color: sec.accent }}>{sec.label}</span>
+                        <span style={{ marginLeft: 'auto', color: 'var(--mn-text-3)',
+                          fontVariantNumeric: 'tabular-nums' }}>{sec.rows.length}</span>
+                      </button>
+                    )}
+                    {!isCollapsed && (
+                      <div className="mn-list">
+                        {sec.rows.map(w => {
+                          const card = snapshot.srsMap[w.id];
+                          const m = masteryFor(card);
+                          const isSelected = isDesktop && detailWord?.id === w.id;
+                          return (
+                            <button
+                              key={w.id}
+                              data-row-id={w.id}
+                              className="mn-row mn-row-tap mn-pressable"
+                              style={{
+                                width: '100%', textAlign: 'left',
+                                background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
+                              }}
+                              onClick={() => setSelected(w)}
+                            >
+                              <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                                  <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                                  <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
+                                </div>
+                                <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
+                                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {w.english}
+                                </div>
+                              </div>
+                              <MasteryDot value={m} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
