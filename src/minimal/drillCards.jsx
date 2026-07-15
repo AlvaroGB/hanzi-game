@@ -1,0 +1,1785 @@
+// Objectively-graded multiple-choice / tile-assembly drill cards, extracted from
+// Study.jsx so the Mock Exam screen can reuse them without pulling in the whole
+// study runner. Behaviour is identical to when these lived in Study.jsx; the
+// shared item/foil builders and reveal-card fallbacks (RecallCard / ListeningCard
+// / ReadingCard) and audio/UI primitives still live in Study.jsx and are imported
+// back here. Study.jsx re-imports the card components from this module. The
+// Study <-> drillCards import cycle is safe: every cross-module reference is used
+// at render/call time only (never at module-evaluation time), and all imported
+// Study symbols are hoisted function declarations.
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import vocabAll from '../hsk-vocabulary.json';
+const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
+import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
+import { makeMultiTonePairSeeded } from './pinyinTone.js';
+import DrillHeading from './DrillHeading.jsx';
+import WordMeta from './WordMeta.jsx';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { MW_DEFS } from '../constants/measureWords.js';
+import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
+import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
+import { bankDistractors } from '../utils/srs.js';
+import { generateNumberTimeItem } from '../utils/numberDictation.js';
+import {
+  antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
+  measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
+  dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
+  wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
+  HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
+  RecallCard, ListeningCard, ReadingCard,
+} from './Study.jsx';
+
+
+// Once a self-grading drill is answered, Enter/Space advances on desktop —
+// mirroring a tap on Continue. Held in a ref so the listener always calls the
+// latest advance() without re-subscribing on every render.
+export function useAdvanceOnKey(active, advance) {
+  const ref = useRef(advance);
+  useEffect(() => { ref.current = advance; });
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ref.current(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
+}
+
+// A short, feature-detected haptic tap fired the instant a graded MC option is
+// locked in — the physical half of the answer-feedback beat (the visual half is
+// the .mn-opt-* pop/sink in tokens.css). Silently no-ops where vibration is
+// unsupported (desktop, iOS Safari). ~12ms: a single confident tick, not a buzz.
+// No settings gate exists yet for haptics; a brief tap is unobtrusive enough to
+// run always-on. Purely presentational — never affects grading or advance.
+export function hapticTap() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch { /* vibrate can throw in some embedded webviews — ignore */ }
+}
+
+// The shared motion class for a graded MC option tile. Every MC drill computes
+// showCorrect / showWrong the same way (post-answer: the correct option, or the
+// wrong one the learner picked); this maps those booleans to the single shared
+// feedback treatment so the pop/sink/check-badge lands ONCE (tokens.css) rather
+// than being forked per drill. The colour swap stays in each tile's inline
+// style; this only adds the physical beat. `.mn-opt` is always on so the badge
+// has a positioning context.
+export function optFeedbackClass(showCorrect, showWrong) {
+  return 'mn-opt' + (showCorrect ? ' mn-opt-correct' : showWrong ? ' mn-opt-wrong' : '');
+}
+
+// Shared answer pacing for the self-grading multiple-choice drills. The learner
+// taps an option; the answer reveals immediately and STAYS up until they tap
+// Continue (or press Enter/Space on desktop). This replaces the old fixed
+// auto-advance timer, which moved on before slower readers could read the
+// revealed English/answer. `picked` is the chosen option (index or key; null =
+// unanswered), `choose` locks it in with its correctness, `advance` reports it.
+export function useGradedAdvance(onDone, options) {
+  const [picked, setPicked] = useState(null);
+  const resultRef = useRef(false);
+  const choose = (id, correct) => {
+    if (picked != null) return;
+    setPicked(id);
+    resultRef.current = !!correct;
+    hapticTap();
+  };
+  const advance = () => onDone(resultRef.current);
+  useAdvanceOnKey(picked != null, advance);
+
+  // Number-key option selection: while the card is unanswered, pressing 1–9
+  // picks the Nth option in display order — exactly like tapping that button.
+  // This lets every multiple-choice drill be answered without leaving the
+  // keyboard. `options` is the card's display-order list; an entry may carry an
+  // explicit `id` (else its index is used) and a truthy `correct` flag. Read
+  // through refs so the single window listener always sees the latest options
+  // and answered-state without re-subscribing each render.
+  const optsRef = useRef(options); optsRef.current = options;
+  const pickedRef = useRef(picked); pickedRef.current = picked;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
+      if (pickedRef.current != null) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const opts = optsRef.current;
+      if (!opts || !opts.length) return;
+      if (e.key < '1' || e.key > '9') return;
+      const i = e.key.charCodeAt(0) - 49; // '1' → 0
+      if (i >= opts.length) return;
+      e.preventDefault();
+      const opt = opts[i];
+      const id = opt.id != null ? opt.id : i;
+      pickedRef.current = id; // guard against key-mash before the re-render lands
+      setPicked(id);
+      resultRef.current = !!opt.correct;
+      hapticTap();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return { picked, choose, advance };
+}
+
+// Keyboard control for the tile-assembly drills (Build-the-word, Dictation):
+// press 1–9 to drop the matching rack tile into the next slot, Backspace to pop
+// the last placed tile. So they're solvable without touching the rack. Returns
+// a ref the card fills each render (after its early return, where the tile data
+// exists) with the latest { active, tileCount, place, popLast }.
+export function useTileKeys() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
+      const s = ref.current;
+      if (!s || !s.active) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'Backspace') { e.preventDefault(); s.popLast(); return; }
+      if (e.key < '1' || e.key > '9') return;
+      const n = e.key.charCodeAt(0) - 49; // '1' → 0
+      if (n >= s.tileCount) return;
+      e.preventDefault();
+      s.place(n);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return ref;
+}
+
+// "How to tell them apart" tip for a confusable pair. The tips file is keyed by
+// the two characters joined with "|" in sorted (code-point) order, so build that
+// key regardless of argument order. Returns the { tip, contrast, etymology }
+// object, or null when the pair has no curated tip (e.g. sub-character foils).
+export function tipForPair(a, b) {
+  if (!a || !b) return null;
+  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+  return CONFUSABLE_TIPS[key] || null;
+}
+
+// Listening-discrimination drill — "which word did you hear?". Plays the word's
+// audio; the learner picks it from sound-confusable foils (segmental minimal
+// pairs — never tone-only twins, which would be unsolvable from isolated audio)
+// shown as hanzi only, so the choice is made by ear, not by reading pinyin.
+// Self-grading MC with an explicit Continue (the current MC
+// convention). Reveals each option's pinyin + meaning after answering so the
+// learner sees exactly how the sounds differed → graded on listening.
+export function ListenChoiceCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const foils = soundAlikeFoils(word).slice(0, 2);
+    if (foils.length < 2) return null;
+    const options = [{ word, correct: true }, ...foils.map(f => ({ word: f, correct: false }))]
+      .sort(() => Math.random() - 0.5);
+    return { options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!playedRef.current) {
+      playedRef.current = true;
+      const t = setTimeout(() => speak(word.hanzi), 220);
+      return () => clearTimeout(t);
+    }
+  }, [word.hanzi]);
+
+  if (!built) return <ListeningCard word={word} revealed />; // safety: shouldn't be picked
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Which word" color="var(--mn-skill-listening)"
+        note="Listen, then pick the word you heard" />
+      <button
+        onClick={() => speak(word.hanzi)}
+        aria-label="Play audio"
+        style={{
+          width: 108, height: 108, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
+          color: 'var(--mn-skill-listening)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={44} />
+      </button>
+      <button
+        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
+                 color: 'var(--mn-skill-listening)' }}
+      >
+        Slow ½×
+      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.word.id}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
+                padding: '14px 16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 30, lineHeight: 1, fontWeight: 400 }}>{opt.word.hanzi}</span>
+              {picked != null && (
+                <span style={{ minWidth: 0 }}>
+                  <span className="mn-mono mn-caption" style={{ display: 'block' }}>{opt.word.pinyin}</span>
+                  <span className="mn-caption mn-enter" style={{ display: 'block', color: 'var(--mn-text-3)' }}>
+                    {(opt.word.english || '').split(/[,;(]/)[0].trim()}
+                  </span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Phonetics card — a true tone-DISCRIMINATION test. The two options are the real
+// word and its one deterministic tone-foil (a non-word, e.g. àiqíng → àiqīng).
+// ONE of them is played at random; the learner must pick which they HEARD — so
+// they can't reason it out, they have to hear the tone. The real option always
+// shows the real word (hanzi + pinyin); the foil shows its pinyin.
+//
+// The foil needs a pre-baked recording (scripts/generate-phonetics-audio.mjs). If
+// it isn't baked yet, the card gracefully degrades to the older "pick the correct
+// tones" mode (play the real word, pick its pinyin from text) — never broken.
+// `onDone(correct)` advances; the parent maps correct→"good", wrong→"again".
+export function PhoneticsCard({ word, onDone }) {
+  // Deterministic foil (seeded by word id) so it always matches the baked file.
+  const pair = useMemo(() => makeMultiTonePairSeeded(word.pinyin, word.id), [word.id]);
+
+  // Resolve mode + which option is the target, once per mount. `hearing` needs
+  // the foil recording; without it we fall back to `reading` (target = real).
+  const [plan, setPlan] = useState(null); // { mode, targetKey, order:[key,key] }
+  useEffect(() => {
+    if (!pair) return undefined;
+    let cancelled = false;
+    (async () => {
+      const foilBaked = await hasPhoneticsFoil(pair.wrong);
+      if (cancelled) return;
+      const order = Math.random() < 0.5 ? ['real', 'foil'] : ['foil', 'real'];
+      const mode = foilBaked ? 'hearing' : 'reading';
+      // Hearing: play EITHER option at random. Reading (no foil audio): the real
+      // word is the only thing we can voice, so it's always the target.
+      const targetKey = mode === 'hearing' ? (Math.random() < 0.5 ? 'real' : 'foil') : 'real';
+      setPlan({ mode, targetKey, order });
+    })();
+    return () => { cancelled = true; };
+  }, [pair]);
+
+  const playKey = useCallback((key) => {
+    if (key === 'foil') speakPhoneticsFoil(pair.wrong);
+    else speak(word.hanzi);
+  }, [pair, word.hanzi]);
+  // Slow (0.6×) replay of whichever target was voiced — mirrors playKey.
+  const playKeySlow = useCallback((key) => {
+    if (key === 'foil') speakPhoneticsFoil(pair.wrong, { rate: 0.6, wait: true });
+    else speak(word.hanzi, { rate: 0.6, wait: true });
+  }, [pair, word.hanzi]);
+
+  // Hand the runner's Q / W keys a bespoke replay so "hear it again" re-plays the
+  // EXACT target this card voiced (which may be the tone-foil, not the real word).
+  // Without this, the runner's default Q/W fallback is speak(word.hanzi) — it would
+  // play the real word even on a foil trial, contradicting what the learner heard.
+  // Registered unconditionally (hooks rule); null until the plan resolves, during
+  // which the auto-play hasn't fired yet so the brief fallback is harmless.
+  useCardAudio({
+    word: plan ? () => playKey(plan.targetKey) : undefined,
+    slow: plan ? () => playKeySlow(plan.targetKey) : undefined,
+    slowTarget: 'word',
+  });
+
+  // Auto-play the target once the plan resolves.
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!plan || playedRef.current) return undefined;
+    playedRef.current = true;
+    const t = setTimeout(() => playKey(plan.targetKey), 220);
+    return () => clearTimeout(t);
+  }, [plan, playKey]);
+
+  const options = plan ? plan.order.map(key => ({ id: key, correct: key === plan.targetKey })) : [];
+  const { picked, choose, advance } = useGradedAdvance(onDone, options);
+
+  if (!pair) return null; // pool filtering guarantees a pair exists
+  if (!plan) return <div style={{ minHeight: 260 }} aria-busy="true" />; // brief resolve
+
+  const pick = (key) => choose(key, key === plan.targetKey);
+  const note = plan.mode === 'hearing'
+    ? 'You heard one of these — tap the one you heard'
+    : 'Listen, then pick the tones you heard';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      <DrillHeading label="Phonetics" color="var(--mn-skill-phonetics)" note={note} />
+      <button
+        onClick={() => playKey(plan.targetKey)}
+        aria-label="Replay what you heard"
+        style={{
+          width: 108, height: 108, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
+          color: 'var(--mn-skill-phonetics)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={44} />
+      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {plan.order.map((key, i) => {
+          const isReal = key === 'real';
+          const isTarget = key === plan.targetKey;
+          // The option that actually PLAYED is the correct answer.
+          const showCorrect = picked && isTarget;
+          const showWrong = picked === key && !isTarget;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+            : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+              : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={key}
+              onClick={() => (picked ? playKey(key) : pick(key))}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                padding: '16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: 'pointer',
+              }}
+            >
+              <span className="mn-mono mn-caption" style={{ minWidth: 14, color: 'var(--mn-text-3)' }}>{i + 1}</span>
+              {/* ONLY pinyin — never the hanzi. The whole point is that the learner
+                  can't tell which option is the real word: they must decide purely
+                  by the tones they heard. The hanzi (and meaning) are revealed only
+                  in the debrief AFTER answering. */}
+              <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{isReal ? pair.correct : pair.wrong}</span>
+              {/* Once answered, tapping an option replays its own recording so a
+                  wrong pick becomes an A/B learning moment (no icon — the tile
+                  itself is the tap target). */}
+            </button>
+          );
+        })}
+      </div>
+      {picked && (
+        <div className="mn-enter mn-body" style={{ marginTop: 4, color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          {word.hanzi} · {word.pinyin} · {word.english}
+        </div>
+      )}
+      {picked && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Antonym drill — "which is the opposite?" Self-grading multiple choice, same
+// interaction model as PhoneticsCard. Graded on the reading skill (an opposite
+// is a meaning relationship surfaced through reading), matching the live app.
+export function AntonymCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const answers = antonymsFor(word);
+    if (!answers.length) return null;
+    const correct = answers[0];
+    const correctIds = new Set(answers.map(a => a.id)); // any linked opposite grades correct
+    // Distractors: prefer same word-type, never the answer/word itself or any of
+    // its own opposites, so no option is also "correct".
+    const exclude = new Set([word.id, ...answers.map(a => a.id)]);
+    // Prefer one look-alike foil (the learner's own confused pair, else a curated
+    // confusable) so a wrong option doubles as passive look-alike training. Capped
+    // at one — the other slot stays a plain random distractor so difficulty holds.
+    const confusable = confusableVocabDistractor(word, exclude);
+    if (confusable) exclude.add(confusable.id);
+    const need = confusable ? 1 : 2;
+    const sameType = vocab.filter(v => !exclude.has(v.id) && v.type && v.type === word.type);
+    const pool = (sameType.length >= 2 ? sameType : vocab.filter(v => !exclude.has(v.id)));
+    const filler = [...pool].sort(() => Math.random() - 0.5).slice(0, need);
+    const distractors = confusable ? [confusable, ...filler] : filler;
+    const options = [correct, ...distractors]
+      .map(o => ({ word: o, correct: correctIds.has(o.id) }))
+      .sort(() => Math.random() - 0.5);
+    return { correct, options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Opposite" color="var(--mn-skill-reading)"
+        note="Pick the word that means the opposite" />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        {/* Standard hero ladder — the focus word must read at the same scale
+            as in every other drill (a bespoke 64px here looked shrunken). */}
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
+        />
+        <WordMeta word={word} />
+      </div>
+      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} fontSize={16} />
+      <div className="mn-gloss">{word.english}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.word.id}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
+                padding: '14px 16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, lineHeight: 1, fontWeight: 400 }}>{opt.word.hanzi}</span>
+              <span style={{ minWidth: 0 }}>
+                <span className="mn-mono mn-caption" style={{ display: 'block' }}>{opt.word.pinyin}</span>
+                {picked != null && (
+                  <span className="mn-caption mn-enter" style={{ display: 'block' }}>{opt.word.english}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Synonym drill — "which means the same?" Same self-grading MC model as the
+// antonym card. The pairs are same-meaning variant forms (short/long, e.g.
+// 记 ↔ 记得), so the correct option almost always shares a character with the
+// focus word. That overlap would give the answer away for free — so when it
+// holds, we require the distractors to also share a character, hiding the tell.
+// Graded on the reading skill, like the antonym drill.
+export function SynonymCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const answers = synonymsFor(word);
+    if (!answers.length) return null;
+    const correct = answers[0];
+    const correctIds = new Set(answers.map(a => a.id)); // any linked synonym grades correct
+    // Distractors must not be the word, the answer, or any other synonym of it.
+    const exclude = new Set([word.id, ...answers.map(a => a.id)]);
+    // Also bar any entry written identically to the word or answer — multi-meaning
+    // characters (e.g. 分 "minute" vs 分 "to divide") would otherwise surface a
+    // decoy that looks/sounds exactly like the prompt or the right answer.
+    const excludeHanzi = new Set([word.hanzi, ...answers.map(a => a.hanzi)]);
+    const wordChars = new Set([...word.hanzi]);
+    const sharesChar = (v) => [...v.hanzi].some(c => wordChars.has(c));
+    // Only enforce the overlap when the correct answer itself overlaps — that's
+    // the case where "shares a hanzi" leaks the answer (short/long variants).
+    const answerShares = sharesChar(correct);
+
+    const eligible = vocab.filter(v => !exclude.has(v.id) && !excludeHanzi.has(v.hanzi));
+    const sameType = (list) => list.filter(v => v.type && v.type === word.type);
+    // First candidate pool with at least 2 options; broadest list as final fallback.
+    const firstUsable = (...lists) => lists.find(l => l.length >= 2) || lists[lists.length - 1];
+
+    const pool = answerShares
+      // Prefer overlapping + same-type, then any overlapping, then same-type, then anything.
+      ? firstUsable(sameType(eligible).filter(sharesChar), eligible.filter(sharesChar), sameType(eligible), eligible)
+      : firstUsable(sameType(eligible), eligible);
+
+    // One look-alike foil (personal confusion first, else curated) for passive
+    // look-alike training — but only when the answer doesn't itself overlap the
+    // prompt. In the overlap case the distractors must share a character to hide
+    // the tell, and a confusable foil usually won't, so we skip it there to keep
+    // the answer hidden. Excludes anything written like the prompt/answer too.
+    let confusable = null;
+    if (!answerShares) {
+      confusable = confusableVocabDistractor(word, exclude);
+      // excludeHanzi guards identical-glyph decoys (multi-meaning words written the
+      // same as the prompt/answer); confusableVocabDistractor skips foils written
+      // like the word/answer too, but enforce the explicit excludeHanzi set as well.
+      if (confusable && excludeHanzi.has(confusable.hanzi)) confusable = null;
+    }
+    const need = confusable ? 1 : 2;
+    const filler = [...pool].filter(v => !confusable || v.id !== confusable.id)
+      .sort(() => Math.random() - 0.5).slice(0, need);
+    const distractors = confusable ? [confusable, ...filler] : filler;
+    const options = [correct, ...distractors]
+      .map(o => ({ word: o, correct: correctIds.has(o.id) }))
+      .sort(() => Math.random() - 0.5);
+    return { correct, options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Same meaning" color="var(--mn-skill-reading)"
+        note="Pick the word that means the same" />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        {/* Standard hero ladder — the focus word must read at the same scale
+            as in every other drill (a bespoke 64px here looked shrunken). */}
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
+        />
+        <WordMeta word={word} />
+      </div>
+      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} fontSize={16} />
+      <div className="mn-gloss">{word.english}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.word.id}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
+                padding: '14px 16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, lineHeight: 1, fontWeight: 400 }}>{opt.word.hanzi}</span>
+              <span style={{ minWidth: 0 }}>
+                <span className="mn-mono mn-caption" style={{ display: 'block' }}>{opt.word.pinyin}</span>
+                {picked != null && (
+                  <span className="mn-caption mn-enter" style={{ display: 'block' }}>{opt.word.english}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Measure-word drill — "which measure word does this noun take?" Self-grading
+// multiple choice (same model as the antonym/synonym cards). The options are
+// classifiers from MW_DEFS; the correct one(s) come from the noun's NOUN_MW
+// entry. Graded on recall (knowing a noun's classifier is lexical knowledge).
+export function MeasureWordCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const keys = measureWordKeys(word);
+    if (!keys.length) return null;
+    const correctKeys = new Set(keys);
+    const pool = Object.keys(MW_DEFS).filter(k => !correctKeys.has(k));
+    const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    const options = [keys[0], ...distractors]
+      .map(k => ({ key: k, def: MW_DEFS[k], correct: correctKeys.has(k) }))
+      .sort(() => Math.random() - 0.5);
+    return { options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Measure word" color="var(--mn-skill-recall)"
+        note="Which measure word does this noun take?" />
+      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+              style={{ fontSize: 56, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
+        {word.hanzi}
+      </button>
+      <div className="mn-gloss">{word.pinyin} · {word.english}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.key}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
+                padding: '14px 16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, lineHeight: 1, fontWeight: 400 }}>{opt.def.hz}</span>
+              <span style={{ minWidth: 0 }}>
+                <span className="mn-mono mn-caption" style={{ display: 'block' }}>{opt.def.py}</span>
+                {picked != null && (
+                  <span className="mn-caption mn-enter" style={{ display: 'block' }}>{opt.def.en}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// In-context drill — the word inside a sentence, "what does it mean HERE?".
+// Self-grading MC: the correct English vs two distractor meanings. Trains
+// reading comprehension (working a word's sense out from its context), so it's
+// graded on reading. Reuses clozeSample for a sentence that contains the word.
+export function InContextCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const sample = clozeSample(word);
+    if (!sample) return null;
+    const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+    const used = new Set([norm(word.english)]);
+    const distractors = [];
+    // Bank-first: pedagogically confusable meanings for this exact word. Each
+    // resolves to a real vocab; keep its english as the foil option. Anything
+    // sharing the answer's meaning is dropped so no "wrong" option is secretly
+    // right; unresolved/absent entries just leave the shortfall to the fallback.
+    for (const d of bankDistractors(word.id, { count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
+      const k = norm(d.english);
+      if (used.has(k)) continue;
+      used.add(k); distractors.push(d.english);
+      if (distractors.length >= 2) break;
+    }
+    // Fallback fill: same word-type, then any word — original behaviour, unchanged.
+    if (distractors.length < 2) {
+      const sameType = vocab.filter(v => v.id !== word.id && v.type === word.type && !used.has(norm(v.english)));
+      const pool = sameType.length >= 2 ? sameType : vocab.filter(v => v.id !== word.id && !used.has(norm(v.english)));
+      for (const v of [...pool].sort(() => Math.random() - 0.5)) {
+        const k = norm(v.english);
+        if (used.has(k)) continue;
+        used.add(k); distractors.push(v.english);
+        if (distractors.length >= 2) break;
+      }
+    }
+    if (distractors.length < 2) return null;
+    const options = [{ text: word.english, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]
+      .sort(() => Math.random() - 0.5);
+    return { sample, options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  // The sentence is the subject: E plays it, S slows it; R plays the isolated
+  // headword. Hook before the early return to keep hook order stable.
+  const bz = built?.sample?.zh;
+  const audio = useCardAudio({
+    word: () => speak(word.hanzi, { wait: true }),
+    sentence: bz ? () => speakSentence(bz, { wait: true }) : null,
+    slow: bz ? () => speakSentence(bz, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const { sample } = built;
+  const idx = sample.zh.indexOf(word.hanzi);
+  const before = sample.zh.slice(0, idx);
+  const after = sample.zh.slice(idx + word.hanzi.length);
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="In context" color="var(--mn-skill-reading)"
+        note="What does the highlighted word mean here?" />
+      <button onClick={audio.playSentence} className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
+        style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
+        {before}
+        <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
+        {after}
+      </button>
+      <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.text + i}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                padding: '14px 16px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                fontSize: 16, fontWeight: 500, textAlign: 'center',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              {opt.text}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter mn-body" style={{ marginTop: 2, color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          {sample.en}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Collocation drill — "which word completes the sentence?" A curated sentence
+// with a blank where only ONE of two near-synonyms fits; the foil is the
+// plausible wrong choice. Self-grading 2-option MC; the rule note is revealed
+// after answering. Production output practice → graded on production.
+export function CollocationCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const pairs = collocationPairsFor(word);
+    if (!pairs.length) return null;
+    const pair = pairs[0];
+    const pyOf = (hz) => vocab.find(v => v.hanzi === hz)?.pinyin || '';
+    const options = [
+      { hanzi: pair.correctHanzi, py: word.pinyin, correct: true },
+      { hanzi: pair.foilHanzi, py: pyOf(pair.foilHanzi), correct: false },
+    ].sort(() => Math.random() - 0.5);
+    return { pair, options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const { pair } = built;
+  const [before, after] = pair.sentence.split('＿＿');
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Collocation" color="var(--mn-skill-production)"
+        note="Which word completes the sentence?" />
+      <div className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
+        {before}
+        <span style={{ color: picked != null ? 'var(--mn-skill-production)' : 'var(--mn-text-3)', fontWeight: 500 }}>
+          {picked != null ? pair.correctHanzi : '＿＿'}
+        </span>
+        {after}
+      </div>
+      <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{pair.pinyin}</div>
+      <div style={{ display: 'flex', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.hanzi}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{opt.hanzi}</span>
+              {opt.py && <span className="mn-mono mn-caption">{opt.py}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <div className="mn-gloss">{pair.english}</div>
+          {pair.note && (
+            <div className="mn-caption" style={{ color: 'var(--mn-text-3)', marginTop: 6 }}>{pair.note}</div>
+          )}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Spot-the-radical drill — show a character; pick which radical it contains.
+// Self-grading MC. Distractors are other radicals' glyphs, excluding any radical
+// the character actually has (so there's exactly one right answer). Reveals the
+// radical's meaning. Character-structure awareness → graded on writing.
+export function SpotRadicalCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const r = radicalForWord(word);
+    if (!r) return null;
+    const { char, def } = r;
+    const correctGlyph = def.form || def.hz;
+    // Glyphs of every radical this char contains — never offer one as a foil.
+    const charGlyphs = new Set(
+      getRadicalsForChar(char).map(k => RADICAL_DEFS[k]?.form || RADICAL_DEFS[k]?.hz).filter(Boolean)
+    );
+    const seen = new Set([correctGlyph]);
+    const distractors = [];
+    for (const d of Object.values(RADICAL_DEFS).sort(() => Math.random() - 0.5)) {
+      const g = d.form || d.hz;
+      if (charGlyphs.has(g) || seen.has(g)) continue;
+      seen.add(g); distractors.push(g);
+      if (distractors.length >= 3) break;
+    }
+    if (distractors.length < 3) return null;
+    const options = [correctGlyph, ...distractors]
+      .map(g => ({ glyph: g, correct: g === correctGlyph }))
+      .sort(() => Math.random() - 0.5);
+    return { char, def, options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Spot the radical" color="var(--mn-skill-writing)"
+        note="Which radical does this character contain?" />
+      <button onClick={() => speak(built.char)} className="mn-hanzi"
+        style={{ fontSize: 80, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
+        {built.char}
+      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.glyph + i}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                padding: '14px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 32, fontWeight: 400, lineHeight: 1 }}>{opt.glyph}</span>
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          {built.def.form || built.def.hz} · {built.def.meaning}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Word-family drill — "spot the odd one out". Three members of a curated lexical
+// family (Four Seasons, Compass Points, …) plus one intruder; tap the word that
+// doesn't belong. Self-grading; the family name is revealed after. Trains the
+// semantic grouping that aids reading recall → graded on reading.
+export function WordFamilyCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const wf = wordFamilyFor(word);
+    if (!wf) return null;
+    const { family, members } = wf;
+    const memberIds = new Set(members.map(m => m.id));
+    const others = members.filter(m => m.id !== word.id).sort(() => Math.random() - 0.5).slice(0, 2);
+    if (others.length < 2) return null;
+    const fam3 = [word, ...others];
+    // Intruder: not in this family, ideally a different type so it reads as a
+    // genuine outsider rather than a near-member.
+    const pool = vocab.filter(v => !memberIds.has(v.id));
+    const diffType = pool.filter(v => v.type && v.type !== word.type);
+    const from = diffType.length ? diffType : pool;
+    const intruder = from[Math.floor(Math.random() * from.length)];
+    if (!intruder) return null;
+    const options = [...fam3.map(m => ({ word: m, intruder: false })), { word: intruder, intruder: true }]
+      .sort(() => Math.random() - 0.5);
+    return { family, options };
+  }, [word.id]);
+
+  // Odd-one-out: the "correct" pick is the intruder, so map it onto `correct`
+  // for the shared number-key selection.
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options?.map(o => ({ correct: o.intruder })));
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].intruder);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Word family" color="var(--mn-skill-reading)"
+        note="Which word doesn't belong?" />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          // After answering: the intruder is the right pick → green; a wrong pick
+          // (a real family member) → red.
+          const showCorrect = picked != null && opt.intruder;
+          const showWrong = picked === i && !opt.intruder;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.word.id}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                padding: '16px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400, lineHeight: 1 }}>{opt.word.hanzi}</span>
+              <span className="mn-mono mn-caption">{opt.word.pinyin}</span>
+              {picked != null && <span className="mn-caption mn-enter">{opt.word.english}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          Family: {built.family.icon} {built.family.name}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Look-alikes drill — two visually confusable characters; pick the one that
+// means the prompt. Self-grading 2-option MC. After answering, both options show
+// their pinyin/meaning so the learner sees exactly how the look-alike differs.
+// On a wrong pick we also surface the curated "how to tell them apart" tip (when
+// one exists) — that's the teaching moment. Visual identification → graded on reading.
+export function LookAlikesCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const foil = confusableFoilFor(word);
+    if (!foil) return null;
+    const meaning = (word.english || '').split(/[,;(]/)[0].trim();
+    const options = [
+      { hanzi: word.hanzi, py: word.pinyin, en: meaning, correct: true },
+      { hanzi: foil.char, py: foil.pinyin, en: foil.english, correct: false },
+    ].sort(() => Math.random() - 0.5);
+    // Foil's vocab id (or null for a sub-character component with no vocab entry).
+    // On a wrong answer this becomes the confusedWith key so the teacher
+    // "confused pairs" analytics see this look-alike mix-up. null → record nothing.
+    // Curated disambiguation tip for this pair (null for the many sub-character
+    // foils absent from the 188-entry tips file) — shown as post-answer feedback.
+    return { meaning, options, foilVocabId: foil.id || null, tip: tipForPair(word.hanzi, foil.char) };
+  }, [word.id]);
+
+  // Wrap onDone so a WRONG pick carries the foil's vocab id through to grading,
+  // matching classic's charDisc confusedWith tracking. A correct pick passes no id.
+  const done = (ok) => onDone(ok, !ok && built?.foilVocabId ? { confusedWithId: built.foilVocabId } : undefined);
+  const { picked, choose, advance } = useGradedAdvance(done, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Look-alikes" color="var(--mn-skill-reading)"
+        note={`Which character means “${built.meaning}”?`} />
+      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
+        {word.pinyin}
+      </button>
+      <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.hanzi + i}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                flex: 1, padding: '20px 12px', borderRadius: 16, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 52, fontWeight: 400, lineHeight: 1 }}>{opt.hanzi}</span>
+              {picked != null && (
+                <span className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  {opt.py && <span className="mn-mono mn-caption">{opt.py}</span>}
+                  {opt.en && <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{opt.en}</span>}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {/* After a WRONG pick, surface the curated "how to tell them apart" tip when
+          one exists. Degrades cleanly: no tip → nothing renders (no empty space). */}
+      {picked != null && !built.options[picked].correct && built.tip && (
+        <div className="mn-enter" style={{
+          width: '100%', padding: '12px 14px', borderRadius: 12,
+          background: 'var(--mn-surface-2)', textAlign: 'left',
+          display: 'flex', flexDirection: 'column', gap: 4,
+        }}>
+          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+            {built.tip.tip}
+          </span>
+          {built.tip.contrast && (
+            <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+              {built.tip.contrast}
+            </span>
+          )}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Pick-the-character drill — meaning (+ pinyin) → choose the right hanzi from
+// four. The inverse of Recall (which goes character → meaning); tests that the
+// learner can summon a word's WRITTEN form, so it's graded on writing.
+export function PickCharacterCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const random = pickCharDistractors(word);
+    if (!random) return null; // gate: need 3 meaning-distinct foils
+    const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+    // Bank-first: pedagogically confusable words make sharper hanzi foils than
+    // random ones. Draw up to 3, keeping them meaning-distinct from the answer and
+    // from each other; whatever the bank can't supply is filled from the random
+    // pool below (so a word with no bank entry behaves exactly as before).
+    const usedEn = new Set([norm(word.english)]);
+    // Options render as bare hanzi (opt.word.hanzi), so a foil that's a DIFFERENT
+    // meaning-entry of the SAME character (distinct id + english, e.g. 钟 "bell"
+    // vs 钟 "clock") would show as a second identical glyph — an unanswerable card.
+    // Guard every foil on hanzi too, seeded with the answer's own character.
+    const usedHanzi = new Set([word.hanzi]);
+    const bankFoils = [];
+    for (const d of bankDistractors(word.id, { count: 3, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
+      const k = norm(d.english);
+      if (usedEn.has(k) || usedHanzi.has(d.hanzi)) continue;
+      usedEn.add(k); usedHanzi.add(d.hanzi); bankFoils.push(d);
+    }
+    // Merge bank foils + random fill to 3 meaning-distinct foils.
+    const merged = [...bankFoils];
+    const mergedIds = new Set([word.id, ...merged.map(v => v.id)]);
+    for (const v of random) {
+      if (merged.length >= 3) break;
+      if (mergedIds.has(v.id) || usedEn.has(norm(v.english)) || usedHanzi.has(v.hanzi)) continue;
+      merged.push(v); mergedIds.add(v.id); usedEn.add(norm(v.english)); usedHanzi.add(v.hanzi);
+    }
+    const baseFoils = merged.slice(0, 3);
+    // Swap one foil for a look-alike (personal confusion first, else a curated
+    // confusable) so this MC also trains look-alike discrimination. Capped at one;
+    // the rest stay meaning-distinct foils so difficulty holds. The confusable is
+    // real vocab (id:null sub-character foils are filtered out), never the answer
+    // or a duplicate of another option.
+    const used = new Set([word.id, ...baseFoils.map(v => v.id)]);
+    const confusable = confusableVocabDistractor(word, used);
+    const distractors = confusable ? [confusable, ...baseFoils.slice(0, 2)] : baseFoils;
+    const options = [word, ...distractors]
+      .map(w => ({ word: w, correct: w.id === word.id }))
+      .sort(() => Math.random() - 0.5);
+    return { options };
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Pick character" color="var(--mn-skill-writing)"
+        note="Choose the character for this word" />
+      <div className="mn-title-2">{word.english}</div>
+      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
+        {word.pinyin}
+      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.word.id}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                padding: '16px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 32, fontWeight: 400, lineHeight: 1.1 }}>{opt.word.hanzi}</span>
+              {picked != null && <span className="mn-mono mn-caption mn-enter">{opt.word.pinyin}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Build-the-word drill — assemble a compound from its component characters in
+// order. Given the meaning + pinyin, tap the component tiles (mixed with two
+// distractor characters) into the slots; it auto-grades when full. Tapping a
+// placed tile pops it back while you're still filling. Self-grading → writing.
+export function ComponentBuildCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const parts = buildWordParts(word);
+    if (!parts) return null;
+    const chars = parts.map(p => p.char);
+    const compSet = new Set(chars);
+    const pool = vocab.filter(v => [...v.hanzi].length === 1 && !compSet.has(v.hanzi)).map(v => v.hanzi);
+    const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 2);
+    const tiles = [...chars, ...distractors].sort(() => Math.random() - 0.5);
+    return { parts, chars, tiles, target: word.hanzi };
+  }, [word.id]);
+
+  const [placed, setPlaced] = useState([]); // tile indices, in tap order
+  const [result, setResult] = useState(null); // null | true | false
+  useAdvanceOnKey(result != null, () => onDone(result));
+  const tileKeys = useTileKeys();
+
+  if (!built) return <RecallCard word={word} revealed />;
+  const { tiles, target } = built;
+  const used = new Set(placed);
+
+  const tapTile = (idx) => {
+    if (result != null || used.has(idx) || placed.length >= target.length) return;
+    const next = [...placed, idx];
+    setPlaced(next);
+    if (next.length === target.length) {
+      const assembled = next.map(i => tiles[i]).join('');
+      setResult(assembled === target);
+    }
+  };
+  const popPlaced = (pos) => {
+    if (result != null) return; // locked once graded
+    setPlaced(placed.filter((_, i) => i !== pos));
+  };
+  tileKeys.current = {
+    active: result == null, tileCount: tiles.length,
+    place: tapTile, popLast: () => popPlaced(placed.length - 1),
+  };
+
+  const slotBorder = result == null ? 'var(--mn-text-3)'
+    : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Build the word" color="var(--mn-skill-writing)"
+        note="Tap the characters in order to build the word" />
+      <div className="mn-title-2">{word.english}</div>
+      <button onClick={() => speak(word.hanzi)} className="mn-mono"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
+        {word.pinyin}
+      </button>
+
+      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {Array.from({ length: target.length }).map((_, pos) => {
+          const tileIdx = placed[pos];
+          const filled = tileIdx != null;
+          return (
+            <button
+              key={pos}
+              onClick={() => filled && popPlaced(pos)}
+              disabled={!filled || result != null}
+              style={{
+                width: 56, height: 56, borderRadius: 12,
+                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && result == null ? 'pointer' : 'default',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 30, fontWeight: 400 }}>{filled ? tiles[tileIdx] : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tile rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {tiles.map((c, idx) => (
+          <button
+            key={idx}
+            onClick={() => tapTile(idx)}
+            disabled={used.has(idx) || result != null}
+            style={{
+              minWidth: 52, height: 52, padding: '0 12px', borderRadius: 12,
+              background: 'var(--mn-surface-2)', border: '2px solid transparent',
+              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: used.has(idx) || result != null ? 'default' : 'pointer',
+              transition: 'opacity 160ms ease',
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 28, fontWeight: 400 }}>{c}</span>
+          </button>
+        ))}
+      </div>
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
+    </div>
+  );
+}
+
+// Dictation drill — hear the word with no text on screen, then spell it out by
+// tapping its characters (mixed with two distractor chars) into the slots in
+// order. The audio-only prompt makes this a listening task that also exercises
+// orthography → graded on listening. Reveals the word + pinyin + meaning once
+// solved. Multi-character words only (gated by dictationChars).
+export function DictationCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const chars = dictationChars(word);
+    if (!chars) return null;
+    const compSet = new Set(chars);
+    const pool = vocab.filter(v => [...v.hanzi].length === 1 && !compSet.has(v.hanzi)).map(v => v.hanzi);
+    const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 2);
+    const tiles = [...chars, ...distractors].sort(() => Math.random() - 0.5);
+    return { chars, tiles, target: word.hanzi };
+  }, [word.id]);
+
+  const [placed, setPlaced] = useState([]); // tile indices, in tap order
+  const [result, setResult] = useState(null); // null | true | false
+  useAdvanceOnKey(result != null, () => onDone(result));
+  const tileKeys = useTileKeys();
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!playedRef.current) {
+      playedRef.current = true;
+      const t = setTimeout(() => speak(word.hanzi), 220);
+      return () => clearTimeout(t);
+    }
+  }, [word.hanzi]);
+
+  if (!built) return <ListeningCard word={word} revealed />; // safety: shouldn't be picked
+  const { tiles, target } = built;
+  const used = new Set(placed);
+
+  const tapTile = (idx) => {
+    if (result != null || used.has(idx) || placed.length >= target.length) return;
+    const next = [...placed, idx];
+    setPlaced(next);
+    if (next.length === target.length) {
+      const assembled = next.map(i => tiles[i]).join('');
+      setResult(assembled === target);
+    }
+  };
+  const popPlaced = (pos) => {
+    if (result != null) return; // locked once graded
+    setPlaced(placed.filter((_, i) => i !== pos));
+  };
+  tileKeys.current = {
+    active: result == null, tileCount: tiles.length,
+    place: tapTile, popLast: () => popPlaced(placed.length - 1),
+  };
+
+  const slotBorder = result == null ? 'var(--mn-text-3)'
+    : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Dictation" color="var(--mn-skill-listening)"
+        note="Listen, then spell the word with the tiles" />
+      <button
+        onClick={() => speak(word.hanzi)}
+        aria-label="Play audio"
+        style={{
+          width: 96, height: 96, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
+          color: 'var(--mn-skill-listening)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={40} />
+      </button>
+      <button
+        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
+                 color: 'var(--mn-skill-listening)' }}
+      >
+        Slow ½×
+      </button>
+
+      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {Array.from({ length: target.length }).map((_, pos) => {
+          const tileIdx = placed[pos];
+          const filled = tileIdx != null;
+          return (
+            <button
+              key={pos}
+              onClick={() => filled && popPlaced(pos)}
+              disabled={!filled || result != null}
+              style={{
+                width: 56, height: 56, borderRadius: 12,
+                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && result == null ? 'pointer' : 'default',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 30, fontWeight: 400 }}>{filled ? tiles[tileIdx] : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tile rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {tiles.map((c, idx) => (
+          <button
+            key={idx}
+            onClick={() => tapTile(idx)}
+            disabled={used.has(idx) || result != null}
+            style={{
+              minWidth: 52, height: 52, padding: '0 12px', borderRadius: 12,
+              background: 'var(--mn-surface-2)', border: '2px solid transparent',
+              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: used.has(idx) || result != null ? 'default' : 'pointer',
+              transition: 'opacity 160ms ease',
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 28, fontWeight: 400 }}>{c}</span>
+          </button>
+        ))}
+      </div>
+
+      {result != null && (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <button onClick={() => speak(word.hanzi)} className="mn-mono" aria-label="Play pronunciation"
+            style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 16, cursor: 'pointer' }}>
+            {word.hanzi} · {word.pinyin}
+          </button>
+          <div className="mn-gloss" style={{ marginTop: 2 }}>{word.english}</div>
+        </div>
+      )}
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
+    </div>
+  );
+}
+
+// Numbers & time dictation — hear a spoken number, time, date or price and type
+// its normalized digit answer on an on-screen keypad. Audio-only prompt makes it
+// a listening task; self-grades on an exact match → graded on listening. The item
+// is generated once per word (Math.random kept out of render via useMemo).
+export function NumberTimeCard({ word, studiedIds, onDone }) {
+  const item = useMemo(() => generateNumberTimeItem(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState(null); // null | true | false
+  useAdvanceOnKey(result != null, () => onDone(result));
+
+  // Hearing IS the task, so the audio is the prompt (not a spoiler): E/S replay
+  // the generated Chinese; there's no isolated "word" to play.
+  const audio = useCardAudio({
+    sentence: item?.chineseText ? () => speakSentence(item.chineseText, { wait: true }) : null,
+    slow: item?.chineseText ? () => speakSentence(item.chineseText, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!item || playedRef.current) return;
+    playedRef.current = true;
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  // Separator keys the answer needs (: for a time, / for a date, . for a price) —
+  // shown on the keypad only when the mask contains them.
+  const sepKeys = useMemo(() => (item ? [...new Set([...item.display].filter(c => c !== '＿'))] : []), [item]);
+
+  const typeChar = (ch) => {
+    if (result != null || !item || input.length >= item.display.length) return;
+    const next = input + ch;
+    setInput(next);
+    if (next.length === item.expected.length) setResult(next === item.expected); // auto-check at mask length
+  };
+  const backspace = () => { if (result == null) setInput(v => v.slice(0, -1)); };
+  const check = () => { if (result == null && input.length) setResult(input === item.expected); };
+
+  // Physical keyboard: digits + the item's separator keys type; Backspace deletes;
+  // Enter checks. Post-grade, useAdvanceOnKey owns Enter (advance).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (result != null) return; // graded → Enter is advance (useAdvanceOnKey)
+      if (e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); check(); return; }
+      if (/^[0-9]$/.test(e.key) || sepKeys.includes(e.key)) { e.preventDefault(); typeChar(e.key); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const shown = item ? [...item.display].map((ch, i) => (i < input.length ? input[i] : ch)).join('') : '';
+  const boxColor = result == null ? 'var(--mn-text)' : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...sepKeys, '0', '⌫'];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <DrillHeading label="Numbers & time" color="var(--mn-skill-listening)"
+        note="Type the number, time, date, price, year, age or temperature you hear" />
+      <button
+        onClick={audio.playSentence}
+        aria-label="Play audio"
+        className={audio.playing === 'sentence' ? 'mn-speaking' : undefined}
+        style={{
+          width: 96, height: 96, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
+          color: 'var(--mn-skill-listening)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={40} />
+      </button>
+      <button
+        onClick={audio.playSlow}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
+                 color: 'var(--mn-skill-listening)' }}
+      >
+        Slow ½×
+      </button>
+
+      {/* Answer display — the mask filled with what's typed so far. */}
+      <div className="mn-mono" style={{
+        fontSize: 34, letterSpacing: 4, fontWeight: 600, color: boxColor,
+        minHeight: 44, display: 'flex', alignItems: 'center',
+      }}>
+        {shown}
+      </div>
+
+      {result == null ? (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 260 }}>
+            {keys.map((k) => (
+              <button
+                key={k}
+                onClick={() => (k === '⌫' ? backspace() : typeChar(k))}
+                className="mn-mono"
+                style={{
+                  height: 48, borderRadius: 12, background: 'var(--mn-surface-2)',
+                  border: '2px solid transparent', color: 'var(--mn-text)', fontSize: 20, fontWeight: 600,
+                  cursor: 'pointer',
+                  // The global button reset left-aligns text; centre the digit in its key.
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+                }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <button className="mn-cta" onClick={check} disabled={!input.length} style={{ opacity: input.length ? 1 : 0.5 }}>
+            Check
+          </button>
+        </>
+      ) : (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <button onClick={audio.playSentence} className="mn-hanzi" aria-label="Play sentence"
+            style={{ display: 'inline-flex', alignItems: 'center', fontSize: 30, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
+            {item.chineseText}
+          </button>
+          <div className="mn-mono" style={{ marginTop: 6, fontSize: 18, fontWeight: 600, color: result ? 'var(--mn-success)' : 'var(--mn-danger)' }}>
+            {item.expected}
+          </div>
+          {!result && (
+            <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>you typed {input || '—'}</div>
+          )}
+        </div>
+      )}
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
+    </div>
+  );
+}
+
+// Sentence builder — arrange shuffled word tiles into a correct sentence. Tapping
+// a rack tile drops it in the next slot (and speaks that single word); tapping a
+// placed tile pops it back. Grades the exact order on full placement → graded on
+// reading. The sentence audio is NOT offered before solving (it would leak the
+// order); a replay button appears only in the reveal.
+export function SentenceBuilderCard({ word, studiedIds, onDone }) {
+  const built = useMemo(() => {
+    const s = sentenceBuilderSample(word, studiedIds);
+    if (!s) return null;
+    const rack = s.tiles.map((tile, i) => ({ tile, id: i })).sort(() => Math.random() - 0.5);
+    return { ...s, rack };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  const [placed, setPlaced] = useState([]); // rack indices, in tap order
+  const [graded, setGraded] = useState(null); // null | { correct, misplaced }
+  useAdvanceOnKey(graded != null, () => onDone(graded.correct));
+  const tileKeys = useTileKeys();
+
+  if (!built) return <ReadingCard word={word} revealed studiedIds={studiedIds} />;
+  const { rack, tiles: correctTiles, trailing, sample } = built;
+  const used = new Set(placed);
+
+  const place = (idx) => {
+    if (graded != null || used.has(idx) || placed.length >= correctTiles.length) return;
+    speak(rack[idx].tile); // speaking the single tile is a helpful, non-leaking aid
+    const next = [...placed, idx];
+    setPlaced(next);
+    if (next.length === correctTiles.length) {
+      setGraded(gradeSentenceBuilder(next.map(i => rack[i].tile), correctTiles));
+    }
+  };
+  const popPlaced = (pos) => { if (graded == null) setPlaced(placed.filter((_, i) => i !== pos)); };
+  tileKeys.current = {
+    active: graded == null, tileCount: rack.length,
+    place, popLast: () => popPlaced(placed.length - 1),
+  };
+
+  const slotBorder = graded == null ? 'var(--mn-text-3)' : graded.correct ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Sentence builder" color="var(--mn-skill-reading)"
+        note="Tap the words in order to build the sentence" />
+      <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
+
+      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+        {Array.from({ length: correctTiles.length }).map((_, pos) => {
+          const tileIdx = placed[pos];
+          const filled = tileIdx != null;
+          return (
+            <button
+              key={pos}
+              onClick={() => filled && popPlaced(pos)}
+              disabled={!filled || graded != null}
+              style={{
+                minWidth: 48, height: 48, padding: '0 8px', borderRadius: 10,
+                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && graded == null ? 'pointer' : 'default',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{filled ? rack[tileIdx].tile : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tile rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {rack.map((t, idx) => (
+          <button
+            key={idx}
+            onClick={() => place(idx)}
+            disabled={used.has(idx) || graded != null}
+            style={{
+              minWidth: 48, height: 48, padding: '0 12px', borderRadius: 10,
+              background: 'var(--mn-surface-2)', border: '2px solid transparent',
+              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: used.has(idx) || graded != null ? 'default' : 'pointer',
+              transition: 'opacity 160ms ease',
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{t.tile}</span>
+          </button>
+        ))}
+      </div>
+
+      {graded != null && (
+        <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
+          <div className="mn-caption" style={{ color: graded.correct ? 'var(--mn-success)' : 'var(--mn-text-2)', marginBottom: 6 }}>
+            {graded.correct ? 'Correct order' : 'One correct order:'}
+          </div>
+          <button onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
+            className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
+              gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
+            {correctTiles.map((t, i) => (
+              <span key={i} style={{ color: graded.misplaced[i] ? 'var(--mn-danger)' : 'var(--mn-text)' }}>{t}</span>
+            ))}
+            <span>{trailing}</span>
+          </button>
+          <div className="mn-mono mn-caption" style={{ fontSize: 15, marginTop: 6 }}>{sample.py}</div>
+          <div className="mn-gloss" style={{ marginTop: 2 }}>{sample.en}</div>
+        </div>
+      )}
+      {graded != null && <ContinueButton onClick={() => onDone(graded.correct)} />}
+    </div>
+  );
+}
+
+// Register — "which near-synonym fits this situation?". A curated context with a
+// blank; the learner picks the word that belongs, then sees the correctness and a
+// one-line explanation of the register/usage distinction. Self-grading MC (same
+// idiom as Collocation) → graded on production.
+export function RegisterCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const items = registerItemsFor(word);
+    if (!items.length) return null;
+    const item = items[Math.floor(Math.random() * items.length)];
+    const options = item.options
+      .map(hz => ({ hanzi: hz, py: vocab.find(v => v.hanzi === hz)?.pinyin || '', correct: hz === item.correctHanzi }))
+      .sort(() => Math.random() - 0.5);
+    return { item, options };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word.id]);
+
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+
+  if (!built) return <RecallCard word={word} revealed />;
+  const { item } = built;
+  const [before, after] = item.context.split('＿＿');
+  const pick = (i) => choose(i, built.options[i].correct);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Register" color="var(--mn-skill-production)"
+        note="Which word fits this situation?" />
+      <div className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.6, textAlign: 'center' }}>
+        {before}
+        <span style={{ color: picked != null ? 'var(--mn-skill-production)' : 'var(--mn-text-3)', fontWeight: 500 }}>
+          {picked != null ? item.correctHanzi : '＿＿'}
+        </span>
+        {after}
+      </div>
+      <div style={{ display: 'flex', gap: 10, width: '100%' }}>
+        {built.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.hanzi}
+              onClick={() => pick(i)}
+              disabled={picked != null}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              style={{
+                flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
+                border: `2px solid ${border}`, color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked != null ? 'default' : 'pointer',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400 }}>{opt.hanzi}</span>
+              {opt.py && <span className="mn-mono mn-caption">{opt.py}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <div className="mn-enter mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-2)', lineHeight: 1.5 }}>
+          {item.note}
+        </div>
+      )}
+      {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
