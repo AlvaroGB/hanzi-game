@@ -506,6 +506,10 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.grammarMap) data.grammarMap = {};
+    // Additive, back-compatible default (no version bump): legacy blobs written
+    // before mock exams shipped simply gain an empty history in-memory, matching
+    // how stats/chatStats/grammarMap default above.
+    if (!Array.isArray(data.mockExams)) data.mockExams = [];
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
@@ -722,6 +726,57 @@ const unionHskGoalHistory = (a, b) => {
   return out;
 };
 
+// ── Mock-exam result history ────────────────────────────────────────────────
+// A completed HSK mock-exam sitting (see src/minimal/mockExam.js `scoreExam`)
+// yields a result blob { level, dateISO, seed, sections, scaledTotal, scaledMax,
+// passed, durationSec }. We keep a bounded, most-recent history of them ON the
+// synced game save (under `mockExams`) so a learner's practice-exam record
+// follows them across devices via the existing cloud sync — exactly like
+// yunFacts / hskGoalHistory. A sitting's identity is (dateISO, seed, level): the
+// same seed re-sat on another day is a different sitting, and one clock instant
+// can't host two different seeds. The union merges by that key so neither
+// device's sittings are dropped, then keeps only the MAX_MOCK_EXAMS most recent.
+export const MAX_MOCK_EXAMS = 20;
+
+const mockExamKey = (r) => `${r?.dateISO || ''}|${r?.seed ?? ''}|${r?.level ?? ''}`;
+
+// Drop anything that isn't a plausible result blob (must at least carry the
+// dateISO the identity + recency ordering key on).
+const normalizeMockExams = (list) => (Array.isArray(list)
+  ? list.filter((r) => r && typeof r === 'object' && r.dateISO)
+  : []);
+
+// Keep only the MAX_MOCK_EXAMS most recent by dateISO (ISO-8601 strings sort
+// lexicographically by time), oldest dropped first.
+export const capMockExams = (list) => normalizeMockExams(list)
+  .slice()
+  .sort((a, b) => String(a.dateISO).localeCompare(String(b.dateISO)))
+  .slice(-MAX_MOCK_EXAMS);
+
+// Union two devices' mock-exam histories: dedup by (dateISO, seed, level) with
+// last-seen winning a same-key collision, then cap to the most-recent window.
+// Mirrors unionYunFacts (dedup + cap) rather than a whole-side winner, so a
+// sitting present on only one device is never lost on a cloud↔local merge.
+export const unionMockExams = (a, b) => {
+  const byKey = new Map();
+  for (const r of [...normalizeMockExams(a), ...normalizeMockExams(b)]) {
+    byKey.set(mockExamKey(r), r);
+  }
+  return capMockExams([...byKey.values()]);
+};
+
+// Append one sitting to the synced history (deduped + capped) and persist it.
+// Rides the game save's cloud sync exactly like yunMemory.writeFacts: saveGame
+// preserves every other field and pushes to Firestore when signed in. The mock
+// exam is gated behind substantial study, so a save always exists by the time
+// this runs; the `?? {}` fallbacks only guard the degenerate no-save case.
+export const saveMockExamResult = (result) => {
+  if (!result || typeof result !== 'object' || !result.dateISO) return null;
+  const existing = readLocalSaveData();
+  const nextList = unionMockExams(existing?.mockExams, [result]);
+  return saveGame(existing?.srsMap || {}, undefined, undefined, { mockExams: nextList });
+};
+
 // The fresh-start blob a clear-progress tombstone resolves to: everything a
 // brand-new account starts with, stamped with the tombstone's epoch so it keeps
 // out-fencing stale blobs when persisted or uploaded.
@@ -733,6 +788,7 @@ export const emptyBaselineFromTombstone = (tomb) => ({
   grammarMap: {},
   hskLevels: null,
   firstSmartTrainingCompleted: false,
+  mockExams: [],
   progressEpoch: getSaveEpoch(tomb),
   timestamp: Math.max(Number(tomb?.clearedAt) || 0, Number(tomb?.timestamp) || 0) || Date.now(),
 });
@@ -757,6 +813,7 @@ export const mergeSaves = (local, cloud) => {
   const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
+  const mockExams = unionMockExams(local?.mockExams, cloud?.mockExams);
   return {
     version: SAVE_VERSION,
     srsMap,
@@ -773,6 +830,10 @@ export const mergeSaves = (local, cloud) => {
     // forecast points are dropped (see unionHskGoalHistory).
     ...(Object.keys(hskGoalHistory).length ? { hskGoalHistory } : {}),
     ...(yunFacts.length ? { yunFacts } : {}),
+    // mockExams: union of both devices' sittings, deduped by (dateISO,seed,level)
+    // and capped to the most-recent window (see unionMockExams). Conditionally
+    // spread so a legacy/never-sat merge stays byte-clean (no empty array).
+    ...(mockExams.length ? { mockExams } : {}),
     // The merge carries the HIGHER epoch stamp — a union of post-clear data is
     // itself post-clear data (0 when neither side ever cleared).
     progressEpoch: Math.max(getSaveEpoch(local), getSaveEpoch(cloud)),

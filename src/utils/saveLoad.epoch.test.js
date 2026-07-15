@@ -78,6 +78,19 @@ describe('mergeSaves tombstone fast-path', () => {
     expect(merged.srsMap).toEqual({});
   });
 
+  it('a cleared account never resurrects pre-clear mock-exam results', () => {
+    setCachedProgressEpoch(2);
+    const local = {
+      progressEpoch: 1,
+      srsMap: { word1: card },
+      timestamp: 999999,
+      mockExams: [{ level: 1, dateISO: '2026-07-01T00:00:00.000Z', seed: 5, passed: true }],
+    };
+    const merged = mergeSaves(local, tombstone(2));
+    expect(merged.srsMap).toEqual({});
+    expect(merged.mockExams).toEqual([]);
+  });
+
   it('post-clear study on this device SURVIVES the tombstone (same epoch)', () => {
     const local = { progressEpoch: 2, srsMap: { fresh_word: card }, timestamp: 6000 };
     const merged = mergeSaves(local, tombstone(2));

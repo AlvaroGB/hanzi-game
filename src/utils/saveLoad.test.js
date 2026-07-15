@@ -21,6 +21,12 @@ import {
   readScopedStorageItem,
   writeScopedStorageItem,
   mergeSrsMaps,
+  saveMockExamResult,
+  unionMockExams,
+  capMockExams,
+  mergeSaves,
+  emptyBaselineFromTombstone,
+  MAX_MOCK_EXAMS,
 } from './saveLoad.js';
 import { getLocalDateKey } from './hskGoalProgress.js';
 
@@ -340,5 +346,139 @@ describe('mergeSrsMaps keeps everCorrect sticky (monotonic studied funnel / Tea 
     const a = multi({ everCorrect: false, lastSeen: 5 });
     const b = multi({ everCorrect: false, lastSeen: 9 });
     expect(mergeSrsMaps({ w: a }, { w: b }).w.everCorrect).not.toBe(true);
+  });
+});
+
+// ── Mock-exam result persistence (Phase 2 of hsk-mock-exam) ──────────────────
+// The engine's scoreExam blob rides the synced game save under `mockExams`, the
+// same idiom as yunFacts: append-capped locally, unioned on cloud merge, and
+// fenced out by the clear-progress epoch/tombstone path.
+describe('mock-exam result persistence', () => {
+  // A minimal scoreExam-shaped result blob; identity is (dateISO, seed, level).
+  const result = (dateISO, { seed = 1, level = 1, passed = true } = {}) => ({
+    level,
+    dateISO,
+    seed,
+    sections: {
+      listening: { raw: 10, items: 15, scaled: 67 },
+      reading: { raw: 12, items: 15, scaled: 80 },
+    },
+    scaledTotal: 147,
+    scaledMax: 200,
+    passed,
+    durationSec: 512,
+  });
+
+  beforeEach(() => {
+    global.localStorage = createStorage();
+    global.window = { dispatchEvent: vi.fn() };
+    setActiveSaveScope({});
+  });
+
+  it('defaults to an empty history on a legacy blob that predates mock exams', () => {
+    localStorage.setItem(getUserSaveKey('legacy'), JSON.stringify({
+      version: 9,
+      srsMap: { w: { lastSeen: 1 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: null,
+      timestamp: Date.now(),
+    }));
+
+    const save = loadGame({ key: getUserSaveKey('legacy') });
+    expect(save.mockExams).toEqual([]);
+  });
+
+  it('round-trips an appended sitting through save + load', () => {
+    // Seed a save with study progress so the srsMap is preserved.
+    saveGame({ studied_word: { lastSeen: 1 } }, defaultStats(), null);
+
+    const r = result('2026-07-15T10:00:00.000Z');
+    saveMockExamResult(r);
+
+    const save = loadGame({ key: getGuestSaveKey() });
+    expect(save.mockExams).toHaveLength(1);
+    expect(save.mockExams[0]).toEqual(r);
+    // The appended write preserves the pre-existing srsMap.
+    expect(save.srsMap.studied_word).toBeDefined();
+  });
+
+  it('caps the history at the 20 most recent, dropping the oldest', () => {
+    saveGame({ studied_word: { lastSeen: 1 } }, defaultStats(), null);
+
+    // Append 25 sittings with strictly increasing timestamps (distinct seeds).
+    for (let i = 0; i < 25; i++) {
+      const dateISO = `2026-07-${String(i + 1).padStart(2, '0')}T09:00:00.000Z`;
+      saveMockExamResult(result(dateISO, { seed: i }));
+    }
+
+    const save = loadGame({ key: getGuestSaveKey() });
+    expect(save.mockExams).toHaveLength(MAX_MOCK_EXAMS);
+    // Oldest five (days 1–5) dropped; newest (day 25) kept.
+    const days = save.mockExams.map((r) => r.dateISO);
+    expect(days).not.toContain('2026-07-01T09:00:00.000Z');
+    expect(days).toContain('2026-07-25T09:00:00.000Z');
+  });
+
+  it('dedups a same-day/same-seed replay (last write wins), never duplicating', () => {
+    saveGame({ studied_word: { lastSeen: 1 } }, defaultStats(), null);
+    const dateISO = '2026-07-15T10:00:00.000Z';
+    saveMockExamResult(result(dateISO, { seed: 7, passed: false }));
+    saveMockExamResult(result(dateISO, { seed: 7, passed: true })); // same identity
+
+    const save = loadGame({ key: getGuestSaveKey() });
+    expect(save.mockExams).toHaveLength(1);
+    expect(save.mockExams[0].passed).toBe(true); // last write won
+  });
+
+  it('unionMockExams merges both devices’ sittings by (dateISO,seed,level)', () => {
+    const a = [result('2026-07-10T09:00:00.000Z', { seed: 1 })];
+    const b = [
+      result('2026-07-10T09:00:00.000Z', { seed: 1 }), // shared identity
+      result('2026-07-11T09:00:00.000Z', { seed: 2 }), // device-b only
+    ];
+    const merged = unionMockExams(a, b);
+    expect(merged).toHaveLength(2);
+    expect(merged.map((r) => r.seed).sort()).toEqual([1, 2]);
+  });
+
+  it('mergeSaves unions mockExams so neither device loses a sitting', () => {
+    const local = {
+      version: 11,
+      srsMap: {},
+      timestamp: 100,
+      mockExams: [result('2026-07-10T09:00:00.000Z', { seed: 1 })],
+    };
+    const cloud = {
+      version: 11,
+      srsMap: {},
+      timestamp: 200,
+      mockExams: [result('2026-07-11T09:00:00.000Z', { seed: 2 })],
+    };
+    const merged = mergeSaves(local, cloud);
+    expect(merged.mockExams).toHaveLength(2);
+    expect(merged.mockExams.map((r) => r.seed).sort()).toEqual([1, 2]);
+  });
+
+  it('leaves no empty mockExams array on a legacy merge (byte-clean)', () => {
+    const merged = mergeSaves(
+      { version: 11, srsMap: {}, timestamp: 1 },
+      { version: 11, srsMap: {}, timestamp: 2 },
+    );
+    expect('mockExams' in merged).toBe(false);
+  });
+
+  it('a cleared account (tombstone baseline) starts with an empty history', () => {
+    const base = emptyBaselineFromTombstone({ progressEpoch: 3, clearedAt: 7777 });
+    expect(base.mockExams).toEqual([]);
+  });
+
+  it('capMockExams discards malformed entries lacking a dateISO', () => {
+    const cleaned = capMockExams([
+      result('2026-07-10T09:00:00.000Z'),
+      null,
+      { seed: 9 }, // no dateISO
+    ]);
+    expect(cleaned).toHaveLength(1);
   });
 });
