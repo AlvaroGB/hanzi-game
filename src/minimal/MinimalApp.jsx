@@ -865,10 +865,6 @@ export default function MinimalApp() {
     window.addEventListener('hanzi-open-mock-exam', open);
     return () => window.removeEventListener('hanzi-open-mock-exam', open);
   }, []);
-  // Leave the gym straight into the Library's Sound Map (phonetics progress lives
-  // there now, not on the drill).
-  const goSoundMapFromGym = () => { exitToneGym(); setTab('library'); setPendingSounds(true); };
-
   // Guest path: signing in starts the free trial. A new account lands in the
   // 7-day trial automatically (bootstrapAccount → server), so the entitlement
   // listener flips to Pro and closes the paywall. If the account's trial is
@@ -983,7 +979,7 @@ export default function MinimalApp() {
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
-    body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} focus={toneFocus} onOpenSoundMap={goSoundMapFromGym} />;
+    body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} focus={toneFocus} />;
   } else if (mockExam) {
     body = <MockExam onExit={exitMockExam} isDesktop={isDesktop}
                      onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;

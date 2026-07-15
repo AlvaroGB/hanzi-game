@@ -24,6 +24,7 @@
 // full mastery are logged to the Today feed (notifications.logToneGymMilestone).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   SYLLABLES, TONE_SETS, SOUND_SETS, TONE_PAIRS, PAIR_PATTERNS, CONTOUR, patternLabel,
 } from '../constants/toneDrills.js';
@@ -34,6 +35,7 @@ import {
 } from './phoneticsLedger.js';
 import { logToneGymMilestone } from './notifications.js';
 import { getSessionLength } from './data.js';
+import SoundMap from './SoundMap.jsx';
 
 // Friendly names for the curriculum units (for the round-complete debrief).
 const UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Tone pairs' };
@@ -210,18 +212,40 @@ function focusLabel(focus) {
   return null;
 }
 
-export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMap = null }) {
+export default function ToneGym({ onExit, isDesktop, focus = null }) {
   const [level, setLevel] = useState(readLevel);         // 2 | 3 | 4 — chosen FOR the learner
   const levelRef = useRef(level); levelRef.current = level;
 
+  // The element the session is currently pinned to (an element key like 'tone:2'
+  // or 'c:bp', or null for the free/biased mix). Seeded from the `focus` prop
+  // (an external deep-link, e.g. a Today milestone) but can also be set FROM
+  // INSIDE the session by the in-drill Sound Map (`trainFocus`), so tapping
+  // "Train" there refocuses the live round rather than exiting/re-entering.
+  const [activeFocus, setActiveFocus] = useState(focus);
+  // The in-drill Sound Map overlay — a self-contained popup over the live round,
+  // not a navigation away from it.
+  const [soundMapOpen, setSoundMapOpen] = useState(false);
+  const activeFocusRef = useRef(activeFocus); activeFocusRef.current = activeFocus;
+
+  // Keep the internal focus in step if the parent hands us a new `focus` prop
+  // (a fresh external deep-link into the gym) — but not on the initial mount,
+  // where activeFocus already seeds from it.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!mountedRef.current) { mountedRef.current = true; return; }
+    setActiveFocus(focus);
+  }, [focus]);
+
   // Build the next trial for the current mode: focus mode pins an element; else we
   // read the ledger's active-units bias fresh each time (a cheap localStorage read)
-  // so the mix keeps pace as units are passed mid-session.
+  // so the mix keeps pace as units are passed mid-session. Reads activeFocus via a
+  // ref so a mid-round refocus takes effect on the very next trial.
   const makeTrial = useCallback((prev) => {
     const lvl = levelRef.current;
-    if (focus) return buildTrial(lvl, prev, null, focus);
+    const f = activeFocusRef.current;
+    if (f) return buildTrial(lvl, prev, null, f);
     return buildTrial(lvl, prev, masterySummary().nextUnits, null);
-  }, [focus]);
+  }, []);
 
   // Initial trial reads the persisted level (not levelRef, which mustn't be read
   // during render) but the same bias/focus logic as makeTrial.
@@ -241,7 +265,7 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
   const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
   const isPair = trial.kind === 'pair';
-  const focusCaption = focus ? focusLabel(focus) : null;
+  const focusCaption = activeFocus ? focusLabel(activeFocus) : null;
 
   // After answering, coach how to physically make the sound just tested: sound
   // trials → the mouth/tongue guide for that contrast; tone trials → the target
@@ -321,6 +345,18 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
     setTrial(makeTrial(null));
   }, [makeTrial]);
 
+  // Hand-off from the in-drill Sound Map: pin the LIVE session to the tapped
+  // element and drop straight into a focused trial for it — no exit/re-enter, so
+  // the round's score and streaks carry through untouched. Closes the overlay.
+  const trainFocus = useCallback((key) => {
+    if (!key) return;
+    setActiveFocus(key);
+    activeFocusRef.current = key;           // so the immediate build below sees it
+    setPicked(null);
+    setSoundMapOpen(false);
+    setTrial(buildTrial(levelRef.current, null, null, key));
+  }, []);
+
   const pick = (id) => {
     if (picked) return;
     const correct = id === trial.target;
@@ -359,6 +395,10 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      // While the Sound Map overlay owns the screen it handles its own keys
+      // (Esc closes it, in capture phase) — the gym stands down entirely so a
+      // stray number/Q never grades or replays behind the popup.
+      if (soundMapOpen) return;
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       // On the completion screen Space/Enter start a new round; audio/pick keys are inert.
       if (finished) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newRound(); } return; }
@@ -385,14 +425,12 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
           <button onClick={onExit} aria-label="Exit Tone Gym"
             style={{ fontSize: 26, lineHeight: 1, color: 'var(--mn-text-3)', padding: '4px 10px 8px 0', background: 'transparent' }}>‹</button>
           <div style={{ flex: 1 }} />
-          {onOpenSoundMap && (
-            <button onClick={onOpenSoundMap} className="mn-pressable"
-              aria-label="Open your Sound Map"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 14, background: 'transparent', color: 'var(--mn-skill-phonetics)', fontSize: 12, fontWeight: 600 }}>
-              <span className="mn-hanzi" style={{ fontSize: 13 }}>声</span>
-              <span>Sound map</span>
-            </button>
-          )}
+          <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
+            aria-label="Open your Sound Map"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 14, background: 'transparent', color: 'var(--mn-skill-phonetics)', fontSize: 12, fontWeight: 600 }}>
+            <span className="mn-hanzi" style={{ fontSize: 13 }}>声</span>
+            <span>Sound map</span>
+          </button>
           <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
             {score.correct}/{score.total}{score.total ? ` · ${accuracy}%` : ''}
           </span>
@@ -593,8 +631,100 @@ export default function ToneGym({ onExit, isDesktop, focus = null, onOpenSoundMa
       )}
 
       <div className="mn-stage-tail" aria-hidden="true" />
+
+      {soundMapOpen && (
+        <SoundMapOverlay
+          isDesktop={isDesktop}
+          onClose={() => setSoundMapOpen(false)}
+          onTrain={trainFocus}
+        />
+      )}
     </div>
   );
+}
+
+// The in-drill Sound Map: the full Library Sound Map presented as a popup ON TOP
+// of the live round. Follows the app's sheet idiom (Settings/ConfirmDialog):
+// scrim + card, centered on desktop / bottom-sheet on mobile, portalled to
+// .mn-root so it escapes the stage's stacking/overflow, Esc (capture-phase, so it
+// beats the gym's own Esc-exits handler) + backdrop-tap + a Close button all
+// return to the drill. Tapping any tile's "Train ›" calls onTrain, which refocuses
+// the live round and closes this — the drill underneath never unmounts.
+function SoundMapOverlay({ onClose, onTrain, isDesktop }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose?.(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  const node = (
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sound Map"
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.42)',
+        backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
+        display: 'flex',
+        alignItems: isDesktop ? 'center' : 'flex-end',
+        justifyContent: 'center',
+        zIndex: 80, animation: 'mn-fade-up 200ms ease-out',
+        padding: isDesktop ? 24 : 0,
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        className="mn-card-lg"
+        style={{
+          background: 'var(--mn-surface)', width: '100%', maxWidth: 560,
+          borderTopLeftRadius: isDesktop ? 22 : 28,
+          borderTopRightRadius: isDesktop ? 22 : 28,
+          borderBottomLeftRadius: isDesktop ? 22 : 0,
+          borderBottomRightRadius: isDesktop ? 22 : 0,
+          maxHeight: isDesktop ? '86dvh' : '90dvh',
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
+          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+        }}
+      >
+        {/* Header — title + close, on a hairline so the scroll body reads apart */}
+        <div style={{
+          flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          gap: 12, padding: isDesktop ? '18px 22px 14px' : '10px 18px 12px',
+          borderBottom: '0.5px solid var(--mn-divider)',
+        }}>
+          {!isDesktop && (
+            <div aria-hidden="true" style={{
+              position: 'absolute', left: '50%', top: 8, transform: 'translateX(-50%)',
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
+          )}
+          <div style={{ marginTop: isDesktop ? 0 : 8 }}>
+            <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Sound Map</div>
+            <div className="mn-caption" style={{ marginTop: 2 }}>Tap to hear · Train › to drill it here</div>
+          </div>
+          <button
+            onClick={onClose}
+            className="mn-pill mn-pressable"
+            aria-label="Close Sound Map"
+            style={{ flex: '0 0 auto', background: 'var(--mn-surface-2)', marginTop: isDesktop ? 0 : 8 }}
+          >Done</button>
+        </div>
+
+        {/* Scroll body — the Sound Map itself, kept in the same idiom as Library */}
+        <div className="mn-scroll" style={{ flex: '1 1 auto', overflowY: 'auto', padding: '14px 16px 20px' }}>
+          <SoundMap onTrain={onTrain} isDesktop={isDesktop} />
+        </div>
+      </div>
+    </div>
+  );
+
+  const root = typeof document !== 'undefined' ? document.querySelector('.mn-root') : null;
+  return root ? createPortal(node, root) : node;
 }
 
 function Kbd({ children }) {
