@@ -31,7 +31,9 @@ stabilization commits. Surfaces are free to claim again.
 | `src/utils/srs.js` | `word-lifecycle` | ✅ released |
 | `src/utils/saveLoad.js` | `word-lifecycle` (everCorrect merge) | ✅ released |
 | `src/minimal/Stats.jsx` | `ui-next-level` (dashboard pass, landed 2026-07-04) | ✅ released |
-| `src/minimal/Library.jsx` | `word-lifecycle` (filters) | ✅ released |
+| `src/minimal/Library.jsx` | `library-nav` (grouped sections, landed 2026-07-15) | ✅ released |
+| `src/minimal/Study.jsx` | `hsk-mock-exam` (extraction landed 122d16ef) | ✅ released |
+| `api/ai.js` + `api/_ai/*` | `micro-coach` (claimed 2026-07-15) | 🔒 claimed |
 | `src/minimal/TeaHouse.jsx` | `tales-teahouse` | ✅ released |
 | `src/minimal/Tales.jsx` | `ui-next-level` (sealed-scroll cards, landed 2026-07-04) | ✅ released |
 | `src/constants/confusables*` | `confusables` | ✅ released |
@@ -39,6 +41,38 @@ stabilization commits. Surfaces are free to claim again.
 ---
 
 ## Active / in-flight loops
+
+### `smart-distractors` — pedagogically confusable MC foils (LLM Tier A, build-time)
+- **status:** done (landed 2026-07-15) · **owner:** llm-engineer + drill-designer
+- **owned-surfaces:** released (srs.js, Study.jsx; drills.js never needed edits)
+- **gate:** ✅ validate-distractors.mjs clean + 726 tests + build (qa PASS ×2: initial FAIL on same-hanzi PickCharacterCard foils, fixed with usedHanzi guard, re-gate PASS with 0 glyph collisions)
+- **next-action:** — (shipped as 2b9655c6 wiring + 733f5732 full bank: 2,580 entries / 13,904 foils, $2.16 one-time, 88 low-coverage words fall back to random path)
+- **last-verified:** 2026-07-15 · **blocked-by:** —
+- ref: `docs/LLM_LEVERAGE_IDEAS.md` A1; user approval 2026-07-14 (/loop "implement top prio new features")
+
+### `hsk-mock-exam` — timed HSK 1–3 mock test with pass verdict
+- **status:** done (landed 2026-07-15) · **owner:** tech-lead + frontend-engineer + drill-designer + content-curator
+- **owned-surfaces:** released
+- **gate:** ✅ 780 tests + build + qa PASS ×2 (phase 1 + phase 2) + live HSK1 end-to-end + jsdom HSK3 书写 drive
+- **next-action:** — (shipped as 122d16ef extraction, 07d9ae7c engine, ebf39977 persistence, ed783dbd screen; HSK1 free / HSK2-3 Pro, seen-filter OFF — owner-vetoable defaults). Later ideas: Stats surfacing of exam history, full-length toggle, Home card once today-dashboard releases
+- **last-verified:** 2026-07-15 · **blocked-by:** —
+- ref: 2026-07-14 brainstorm #2
+
+### `micro-coach` — one-line LLM coaching on a missed card (B1, cached Tier B)
+- **status:** active · **owner:** llm-engineer (+ backend for cache rules)
+- **owned-surfaces:** `api/ai.js` 🔒 (new action, NO new function), `api/_ai/coach.js` (new), `src/minimal/drillCards.jsx` (miss-slot display)
+- **gate:** test + build + api-function-budget respected (12-fn cap) + preview
+- **next-action:** iteration 1 — llm-engineer builds coach action (keyed (wordId, skill, wrongId), Firestore-cached, cheap tier, turn caps) + minimal client display reusing the post-miss tip slot
+- **last-verified:** 2026-07-15 · **blocked-by:** —
+- ref: `docs/LLM_LEVERAGE_IDEAS.md` B1; user approval 2026-07-14 (/loop names micro-coach)
+
+### `library-nav` — Library UI navigation overhaul
+- **status:** done (landed 2026-07-15 as 954df54e) · **owner:** frontend-engineer
+- **owned-surfaces:** released
+- **gate:** ✅ 726 tests + build + lint + qa diff review PASS + orchestrator in-browser pass (sticky headers, collapse, chip counts, mobile pinned controls, 0 console errors)
+- **next-action:** — (grouped collapsible sections w/ sticky headers + counts, live chip counts, pinned mobile controls, keyboard nav on visibleRows, HSK sort retired)
+- **last-verified:** 2026-07-15 · **blocked-by:** —
+- ref: user feedback 2026-07-14 "UI of Library is quite poor to navigate"
 
 ### `ui-next-level` — elevate the minimal UI's design quality
 - **status:** idle (all 14 queued roadmap items landed 2026-07-04; awaiting user direction on the two held items) · **owner:** frontend-engineer
