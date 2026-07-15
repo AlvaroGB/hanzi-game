@@ -143,6 +143,42 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
         </div>
 
+        {/* Mock Exam — a distinct top-level launcher (it's a timed test, not a
+            drill). Opening it is decoupled from onPick: DrillPicker lives under
+            Home, which we don't wire through, so the tile dispatches a window
+            event that MinimalApp listens for (goMockExam) and we just close. */}
+        <button
+          className="mn-row mn-row-tap mn-pressable"
+          style={{
+            width: '100%', marginTop: 10, borderRadius: 16,
+            background: 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))',
+            boxShadow: 'inset 0 0 0 1.5px color-mix(in oklab, var(--mn-tint) 30%, transparent)',
+          }}
+          onClick={() => { onClose?.(); window.dispatchEvent(new CustomEvent('hanzi-open-mock-exam')); }}
+        >
+          <div
+            className="mn-hanzi"
+            style={{
+              width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'color-mix(in oklab, var(--mn-tint) 20%, transparent)',
+              color: 'var(--mn-tint)', fontSize: 19, fontWeight: 500,
+            }}
+          >考</div>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              Mock exam
+              <span style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
+                color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 15%, transparent)',
+                padding: '1px 6px', borderRadius: 999,
+              }}>Timed</span>
+            </div>
+            <div className="mn-caption" style={{ marginTop: 2 }}>A full HSK sitting — sections, a clock, one shot each</div>
+          </div>
+          <Chevron />
+        </button>
+
         {/* Adaptive sessions */}
         <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>Adaptive</div>
         <div className="mn-list">

@@ -26,6 +26,7 @@ import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import SentenceBloom from './SentenceBloom.jsx';
 import ToneGym from './ToneGym.jsx';
+import MockExam from './MockExam.jsx';
 import TeacherMode from './TeacherMode.jsx';
 import Admin from './Admin.jsx';
 import { isAdmin } from './admin.js';
@@ -133,6 +134,10 @@ export default function MinimalApp() {
   const [studyRunId, setStudyRunId] = useState(0);
   const [blooming, setBlooming] = useState(false);
   const [toneGym, setToneGym] = useState(false);
+  // Mock Exam is a standalone timed sitting (like Tone Gym), opened from the
+  // All-drills picker via a window event (DrillPicker lives under Home, which we
+  // don't wire through) — see the goMockExam listener below.
+  const [mockExam, setMockExam] = useState(false);
   // Optional focus element for Tone Gym ('c:zh-z' | 'tone:3' | 'pair:3-3') — set
   // by a Sound Map "Train" tap or a Home "Reinforce" row; cleared on exit.
   const [toneFocus, setToneFocus] = useState(null);
@@ -845,8 +850,21 @@ export default function MinimalApp() {
   // so it needs no rank/streak bookkeeping — just swap the body in and out. An
   // optional `focus` element (from the Sound Map or a Home reinforce row) pins the
   // session to that tone/contrast/pattern; it's cleared on exit.
-  const goToneGym = (opts = {}) => { setStudying(false); setBlooming(false); setToneFocus(opts.focus || null); setToneGym(true); };
+  const goToneGym = (opts = {}) => { setStudying(false); setBlooming(false); setMockExam(false); setToneFocus(opts.focus || null); setToneGym(true); };
   const exitToneGym = () => { setToneGym(false); setToneFocus(null); };
+  // Mock Exam: another standalone body swap, no rank/streak bookkeeping (it has no
+  // SRS identity). HSK 1 is free; a locked HSK 2/3 pick routes to the Paywall from
+  // inside the exam's intro (onProGate), matching the Library/Tales gate pattern.
+  const goMockExam = () => { setStudying(false); setBlooming(false); setToneGym(false); setMockExam(true); };
+  const exitMockExam = () => setMockExam(false);
+  // The All-drills picker (rendered under Home) launches the exam by dispatching a
+  // window event, so the tile can reach this routing without threading a callback
+  // through Home. Cleaned up on unmount.
+  useEffect(() => {
+    const open = () => goMockExam();
+    window.addEventListener('hanzi-open-mock-exam', open);
+    return () => window.removeEventListener('hanzi-open-mock-exam', open);
+  }, []);
   // Leave the gym straight into the Library's Sound Map (phonetics progress lives
   // there now, not on the drill).
   const goSoundMapFromGym = () => { exitToneGym(); setTab('library'); setPendingSounds(true); };
@@ -891,7 +909,7 @@ export default function MinimalApp() {
   // ownership of the keyboard and the Esc ladder, so nothing double-fires. The
   // same `anyModalOpen` flag also suspends the per-screen list navigation
   // (Library/Tales/Home) so arrows never drive a list hidden behind an overlay.
-  const sessionActive = studying || blooming || toneGym;
+  const sessionActive = studying || blooming || toneGym || mockExam;
   const anyModalOpen = paletteOpen || settingsOpen || teacherOpen || shortcutsOpen
     || !!paywallFor || !!celebrate || !!signOutPrompt;
   useGlobalKeys({
@@ -966,6 +984,9 @@ export default function MinimalApp() {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
     body = <ToneGym onExit={exitToneGym} isDesktop={isDesktop} focus={toneFocus} onOpenSoundMap={goSoundMapFromGym} />;
+  } else if (mockExam) {
+    body = <MockExam onExit={exitMockExam} isDesktop={isDesktop}
+                     onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
   } else if (tab === 'home') {
     scrollFixed = true;
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
@@ -1127,9 +1148,9 @@ export default function MinimalApp() {
     <div className="mn-root" data-theme={themeAttr}>
       {/* is-session: a Study/Bloom session swaps the paper texture for a clean
           fill so the stage's skill-coloured glow owns the backdrop (tokens.css). */}
-      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym) ? ' is-session' : ''}`}>
+      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym || mockExam) ? ' is-session' : ''}`}>
         {/* Desktop sidebar */}
-        {isDesktop && !studying && !blooming && !toneGym && (
+        {isDesktop && !studying && !blooming && !toneGym && !mockExam && (
           <aside className="mn-sidebar">
             <div className="mn-sidebar-brand">
               <BrandMark size={28} />
@@ -1223,7 +1244,7 @@ export default function MinimalApp() {
         <div className={`mn-scroll${scrollFixed ? ' is-fixed' : ''}`}>
           <div
             className="mn-scroll-inner mn-page"
-            key={studying ? 'study' : blooming ? 'bloom' : toneGym ? 'tonegym' : tab}
+            key={studying ? 'study' : blooming ? 'bloom' : toneGym ? 'tonegym' : mockExam ? 'mockexam' : tab}
             data-dir={(studying || blooming || !pageDir) ? undefined : pageDir}
           >{body}</div>
         </div>
@@ -1296,7 +1317,7 @@ export default function MinimalApp() {
           <Toast
             message={toast}
             onDismiss={() => setToast(null)}
-            bottom={!isDesktop && !studying && !blooming && !toneGym ? 84 : 24}
+            bottom={!isDesktop && !studying && !blooming && !toneGym && !mockExam ? 84 : 24}
           />
         )}
 
@@ -1320,7 +1341,7 @@ export default function MinimalApp() {
           />
         )}
 
-        {!isDesktop && !studying && !blooming && !toneGym && (
+        {!isDesktop && !studying && !blooming && !toneGym && !mockExam && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
             <span
               className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}
