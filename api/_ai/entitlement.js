@@ -36,6 +36,9 @@ function capFor(op) {
     chat: Number(process.env.AI_DAILY_CHAT_CAP || 80),
     expand: Number(process.env.AI_DAILY_EXPAND_CAP || 30),
     tts: Number(process.env.AI_DAILY_TTS_CAP || 240),
+    // Micro-coach: only COLD-cache misses reach the counter (warm hits are a
+    // client-side Firestore read), so a generous ceiling still bounds spend.
+    coach: Number(process.env.AI_DAILY_COACH_CAP || 60),
   };
   return caps[op] ?? 80;
 }

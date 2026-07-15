@@ -110,5 +110,16 @@ service cloud.firestore {
       allow read, write: if request.auth != null
                          && request.auth.token.email == 'alvaro.mieres@gmail.com';
     }
+    // "Why am I wrong?" micro-coach cache (B1). Keyed by the confusion tuple
+    // (targetId__mode__wrongId) — see src/utils/coachCacheKey.js. The line is
+    // identical for every learner, so this is a SHARED, world-readable cache the
+    // client reads directly before falling back to /api/coach. Writes are
+    // server-only (the Admin SDK bypasses these rules): a client-writable cache
+    // could be poisoned with arbitrary text shown to every user. Non-sensitive,
+    // generic pedagogy, so open reads are fine.
+    match /coaching/{pairId} {
+      allow read: if true;
+      allow write: if false;
+    }
   }
 }

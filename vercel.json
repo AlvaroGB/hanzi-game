@@ -9,6 +9,7 @@
     { "source": "/api/chat", "destination": "/api/ai?op=chat" },
     { "source": "/api/expand", "destination": "/api/ai?op=expand" },
     { "source": "/api/tts", "destination": "/api/ai?op=tts" },
+    { "source": "/api/coach", "destination": "/api/ai?op=coach" },
     { "source": "/api/marketing/confirm", "destination": "/api/marketing" },
     { "source": "/api/marketing/preferences", "destination": "/api/marketing" },
     { "source": "/api/account/bootstrap", "destination": "/api/account?op=bootstrap" },

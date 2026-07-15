@@ -60,6 +60,19 @@ export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = M
   return out;
 }
 
+// Why a given wrong choice is a plausible foil for a target, per the smart-
+// distractor bank — used to seed the micro-coach prompt (B1) with the bank's own
+// reason tag when the confused pair is one it predicted. Returns a short string
+// ("same-radical: shares '到' character") or null when the pair isn't in the bank.
+export function bankReasonFor(targetId, wrongId) {
+  if (!targetId || !wrongId) return null;
+  const entry = SEMANTIC_DISTRACTORS[targetId];
+  if (!Array.isArray(entry)) return null;
+  const hit = entry.find((d) => d && d.id === wrongId);
+  if (!hit) return null;
+  return hit.tag ? `${hit.tag}: ${hit.reason || ''}`.trim() : (hit.reason || null);
+}
+
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
 // ============================================================

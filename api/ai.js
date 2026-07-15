@@ -12,11 +12,13 @@
 //   /api/chat   -> /api/ai?op=chat
 //   /api/expand -> /api/ai?op=expand
 //   /api/tts    -> /api/ai?op=tts
+//   /api/coach  -> /api/ai?op=coach
 import { applyGuards } from './_guard.js';
 import { checkAiEntitlement } from './_ai/entitlement.js';
 import { generateYunReply } from './_ai/chat.js';
 import { generateExpansion, generateSequence } from './_ai/expand.js';
 import { synthesizeYun } from './_ai/tts.js';
+import { getOrCreateCoachLine } from './_ai/coach.js';
 
 // Map a thrown DeepSeek/xAI error to a user-facing message + HTTP status.
 function errorResponse(err, fallback) {
@@ -36,8 +38,10 @@ export default async function handler(req, res) {
   const op = (req.query?.op || 'chat').toString();
 
   // TTS can fan out to several short calls per Tea House reply, so it gets a
-  // higher rate-limit ceiling than the text endpoints.
-  const limit = op === 'tts' ? 40 : 20;
+  // higher rate-limit ceiling than the text endpoints. Coach can fire a few
+  // times per rough drill stretch (one per missed card), so it sits a notch
+  // above chat/expand — still bounded, and warm-cache misses never reach here.
+  const limit = op === 'tts' ? 40 : op === 'coach' ? 30 : 20;
   const guard = await applyGuards(req, res, { limit });
   if (!guard.ok) return;
 
@@ -73,6 +77,20 @@ export default async function handler(req, res) {
       }
       const parsed = await generateExpansion({ seed, sentence, step, maxSteps, vocabContext });
       return res.status(200).json(parsed);
+    }
+
+    if (op === 'coach') {
+      if (!process.env.DEEPSEEK_API_KEY) {
+        return res.status(500).json({ error: 'DEEPSEEK_API_KEY not configured' });
+      }
+      const { target, wrong, mode, reason, tip } = req.body || {};
+      // Need a concrete confusion pair with real ids to key the cache; anything
+      // else is a client bug — reject rather than spend a call on a junk tuple.
+      if (!target?.id || !target?.hanzi || !wrong?.id || !wrong?.hanzi) {
+        return res.status(400).json({ error: 'Missing target/wrong word' });
+      }
+      const { line } = await getOrCreateCoachLine({ target, wrong, mode, reason, tip });
+      return res.status(200).json({ line });
     }
 
     // Default: Tea House chat.

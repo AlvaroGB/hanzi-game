@@ -24,6 +24,7 @@ function teaHouseDevApi() {
       const { generateYunReply } = await import('./api/_ai/chat.js');
       const { generateExpansion, generateSequence } = await import('./api/_ai/expand.js');
       const { synthesizeYun } = await import('./api/_ai/tts.js');
+      const { generateCoachLine } = await import('./api/_ai/coach.js');
 
       // Lazily pull a key out of .env into process.env (so you can paste it and
       // hit Retry without restarting the dev server).
@@ -98,6 +99,27 @@ function teaHouseDevApi() {
           const m = (err?.status === 401 || err?.status === 402)
             ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY in .env and that the account has credit.'
             : ('Sentence Bloom error: ' + (err?.message || err));
+          return send(res, err?.status || 500, { error: m });
+        }
+      });
+
+      // Micro-coach — one discriminating line for a missed MC pair (DeepSeek,
+      // same key). No Firestore in dev (no Admin SDK), so this just generates;
+      // the prod path (api/ai.js → getOrCreateCoachLine) adds the shared cache.
+      server.middlewares.use('/api/coach', async (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+        const { target, wrong, mode, reason, tip } = await readJson(req);
+        if (!target?.id || !target?.hanzi || !wrong?.id || !wrong?.hanzi) {
+          return send(res, 400, { error: 'Missing target/wrong word' });
+        }
+        if (!ensureKey()) return send(res, 500, { error: 'Micro-coach (dev): set DEEPSEEK_API_KEY in your .env file.' });
+        try {
+          const line = await generateCoachLine({ target, wrong, mode, reason, tip });
+          return send(res, 200, { line });
+        } catch (err) {
+          const m = (err?.status === 401 || err?.status === 402)
+            ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY in .env and that the account has credit.'
+            : ('Micro-coach error: ' + (err?.message || err));
           return send(res, err?.status || 500, { error: m });
         }
       });

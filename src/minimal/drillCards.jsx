@@ -18,7 +18,8 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { MW_DEFS } from '../constants/measureWords.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
-import { bankDistractors } from '../utils/srs.js';
+import { bankDistractors, bankReasonFor } from '../utils/srs.js';
+import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
@@ -162,6 +163,46 @@ export function tipForPair(a, b) {
   if (!a || !b) return null;
   const key = a < b ? `${a}|${b}` : `${b}|${a}`;
   return CONFUSABLE_TIPS[key] || null;
+}
+
+// "Why am I wrong?" micro-coach (B1). Rendered in a graded MC card's post-miss
+// slot when the learner picked a CONCRETE wrong word and no curated confusable
+// tip already covers the pair. Fetches one targeted line cache-first (see
+// utils/microCoach.js: guest-gated, world-readable Firestore cache, DeepSeek
+// only on a cold miss). Shows NOTHING while loading or on any failure — no
+// spinner, never blocks the drill — so it only ever appears as a bonus.
+//
+// Visual is byte-for-byte the LookAlikes curated-tip box, so a coach line and a
+// static tip read identically. Fires exactly once per mount (a fresh miss);
+// exam mode never renders these study cards, so it can't fire there.
+function MicroCoach({ target, wrong, mode, reason, tip }) {
+  const [line, setLine] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    // Bank reason tag for this exact pair (when predicted) enriches the prompt;
+    // callers may also pass an explicit reason/tip. Best-effort — never throws.
+    const bankReason = reason || (target?.id && wrong?.id ? bankReasonFor(target.id, wrong.id) : null);
+    fetchCoachLine({ target, wrong, mode, reason: bankReason, tip })
+      .then((l) => { if (!cancelled) setLine(l); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+    // One shot per confusion — keyed on the pair so a new miss refetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.id, wrong?.id, mode]);
+
+  if (!line) return null; // loading or failed → render nothing (no empty box)
+
+  return (
+    <div className="mn-enter" style={{
+      width: '100%', padding: '12px 14px', borderRadius: 12,
+      background: 'var(--mn-surface-2)', textAlign: 'left',
+      display: 'flex', flexDirection: 'column', gap: 4,
+    }}>
+      <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+        {line}
+      </span>
+    </div>
+  );
 }
 
 // Listening-discrimination drill — "which word did you hear?". Plays the word's
@@ -487,6 +528,10 @@ export function AntonymCard({ word, onDone }) {
           );
         })}
       </div>
+      {/* Missed with a concrete wrong word → micro-coach the meaning contrast. */}
+      {picked != null && !built.options[picked].correct && (
+        <MicroCoach target={word} wrong={built.options[picked].word} mode="antonym" />
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -604,6 +649,10 @@ export function SynonymCard({ word, onDone }) {
           );
         })}
       </div>
+      {/* Missed with a concrete wrong word → micro-coach the meaning contrast. */}
+      {picked != null && !built.options[picked].correct && (
+        <MicroCoach target={word} wrong={built.options[picked].word} mode="synonym" />
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -1095,22 +1144,38 @@ export function LookAlikesCard({ word, onDone }) {
         })}
       </div>
       {/* After a WRONG pick, surface the curated "how to tell them apart" tip when
-          one exists. Degrades cleanly: no tip → nothing renders (no empty space). */}
-      {picked != null && !built.options[picked].correct && built.tip && (
-        <div className="mn-enter" style={{
-          width: '100%', padding: '12px 14px', borderRadius: 12,
-          background: 'var(--mn-surface-2)', textAlign: 'left',
-          display: 'flex', flexDirection: 'column', gap: 4,
-        }}>
-          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
-            {built.tip.tip}
-          </span>
-          {built.tip.contrast && (
-            <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
-              {built.tip.contrast}
+          one exists. When it doesn't (the many sub-character / uncurated pairs),
+          the micro-coach fills the gap with an LLM line — but only when the foil
+          is a concrete vocab word (foilVocabId) so the confusion has a real key.
+          Both degrade cleanly to nothing (no tip / not signed in / cold miss). */}
+      {picked != null && !built.options[picked].correct && (
+        built.tip ? (
+          <div className="mn-enter" style={{
+            width: '100%', padding: '12px 14px', borderRadius: 12,
+            background: 'var(--mn-surface-2)', textAlign: 'left',
+            display: 'flex', flexDirection: 'column', gap: 4,
+          }}>
+            <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+              {built.tip.tip}
             </span>
-          )}
-        </div>
+            {built.tip.contrast && (
+              <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+                {built.tip.contrast}
+              </span>
+            )}
+          </div>
+        ) : built.foilVocabId ? (
+          <MicroCoach
+            target={word}
+            wrong={{
+              id: built.foilVocabId,
+              hanzi: built.options[picked].hanzi,
+              pinyin: built.options[picked].py,
+              english: built.options[picked].en,
+            }}
+            mode="char-disc"
+          />
+        ) : null
       )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
@@ -1207,6 +1272,10 @@ export function PickCharacterCard({ word, onDone }) {
           );
         })}
       </div>
+      {/* Missed with a concrete wrong character → micro-coach the difference. */}
+      {picked != null && !built.options[picked].correct && (
+        <MicroCoach target={word} wrong={built.options[picked].word} mode="char-pick" />
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
