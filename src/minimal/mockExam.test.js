@@ -10,7 +10,9 @@ import {
   verdict,
   mulberry32,
   isVettedWordOrderSentence,
+  blankAnchorTokens,
 } from './mockExam.js';
+import { segmentSentence } from '../utils/segmentSentence.js';
 
 const VOCAB_BY_ID = Object.fromEntries(vocabAll.map(v => [v.id, v]));
 const LEVELS = [1, 2, 3];
@@ -220,6 +222,51 @@ describe('item-type mix is achievable per level', () => {
       }
     }
     expect(spiced.size).toBeGreaterThan(0);
+  });
+});
+
+describe('cloze blanking — the answer never leaks (bug-hunt iter2 #1)', () => {
+  // blankAnchorTokens must blank EVERY standalone occurrence of the anchor word so a
+  // reduplicated / repeated answer can't stay visible, and must never blank the
+  // anchor as a substring inside a larger compound. These are the exact leaking
+  // sentences the report proved with `s.zh.replace(hanzi, '＿＿')` (first-only).
+  it('blanks all occurrences in reduplication / repeated-answer sentences', () => {
+    expect(blankAnchorTokens('他高兴地拍了拍手。', '拍')).toBe('他高兴地＿＿了＿＿手。');
+    expect(blankAnchorTokens('我想一想。', '想')).toBe('我＿＿一＿＿。');
+    expect(blankAnchorTokens('你得改一改。', '改')).toBe('你得＿＿一＿＿。');
+    expect(blankAnchorTokens('帮帮我。', '帮')).toBe('＿＿＿＿我。');
+    // None of the blanked prompts still show the answer character.
+    for (const [zh, hz] of [['他高兴地拍了拍手。', '拍'], ['我想一想。', '想'], ['你得改一改。', '改'], ['帮帮我。', '帮']]) {
+      expect(blankAnchorTokens(zh, hz)).not.toContain(hz);
+    }
+  });
+
+  it('never blanks the anchor inside a larger compound (中 must not blank 中国)', () => {
+    // 中 appears only inside the compound 中国 → not a standalone token → rejected.
+    expect(blankAnchorTokens('我是中国人。', '中')).toBeNull();
+    // The whole compound 中国 blanks cleanly, leaving 人 as context.
+    expect(blankAnchorTokens('我是中国人。', '中国')).toBe('我是＿＿人。');
+  });
+
+  it('rejects a sentence that would blank to nothing but the gap + punctuation', () => {
+    expect(blankAnchorTokens('想。', '想')).toBeNull();      // no readable context left
+    expect(blankAnchorTokens('好吗？', '不')).toBeNull();     // anchor absent entirely
+  });
+
+  it('every generated cloze blanks the answer, keeps context, and never shows it', () => {
+    for (const lvl of LEVELS) {
+      for (const seed of SEEDS) {
+        for (const it of allItems(generateExam(lvl, seed))) {
+          if (it.type !== 'cloze') continue;
+          const { sentence, answerHanzi } = it.prompt;
+          expect(sentence).toContain('＿＿');           // there is a blank
+          expect(sentence).not.toContain(answerHanzi);  // the answer is nowhere visible
+          // Readable context remains: at least one non-blank word token survives.
+          const context = segmentSentence(sentence.split('＿＿').join(''));
+          expect(context.some(t => t.type === 'word')).toBe(true);
+        }
+      }
+    }
   });
 });
 

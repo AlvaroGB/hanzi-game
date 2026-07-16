@@ -115,7 +115,7 @@ function PlayButton({ onClick, color, size = 100 }) {
 // Renders the engine item's prompt + options. Tapping an option locks it, flashes
 // correct/incorrect, then reports the chosen index up so the parent records it and
 // advances. Keyed by item id in the parent, so it remounts fresh per question.
-function ExamMcItem({ item, color, onDone }) {
+function ExamMcItem({ item, color, onDone, onPick }) {
   const [picked, setPicked] = useState(null); // chosen option index | null
   const pickedRef = useRef(null);
   const advanceTimer = useRef(null);
@@ -140,8 +140,9 @@ function ExamMcItem({ item, color, onDone }) {
     if (pickedRef.current != null) return;
     pickedRef.current = i;
     setPicked(i);
-    advanceTimer.current = setTimeout(() => onDone(i), FLASH_MS);
-  }, [onDone]);
+    onPick(i); // record now — survives a section auto-submit that fires during the flash
+    advanceTimer.current = setTimeout(() => onDone(), FLASH_MS);
+  }, [onPick, onDone]);
 
   // Number-key selection (1..N), until answered.
   useEffect(() => {
@@ -263,7 +264,7 @@ function renderCloze(sentence, color) {
 // ── Sentence-builder exam item ───────────────────────────────────────────────
 // Tap the scrambled word tiles into order; grades on full placement, flashes, then
 // reports the placed order up. Tapping a placed tile pops it back (while unlocked).
-function ExamBuilderItem({ item, color, onDone }) {
+function ExamBuilderItem({ item, color, onDone, onPick }) {
   const [placed, setPlaced] = useState([]); // rack indices, in tap order
   const [result, setResult] = useState(null); // null | boolean
   const lockedRef = useRef(false);
@@ -277,8 +278,9 @@ function ExamBuilderItem({ item, color, onDone }) {
     lockedRef.current = true;
     const ok = arraysEqual(placedValues, target);
     setResult(ok);
-    advanceTimer.current = setTimeout(() => onDone(placedValues), FLASH_MS + 140);
-  }, [onDone, target]);
+    onPick(placedValues); // record now — survives a section auto-submit during the flash (see ExamMcItem)
+    advanceTimer.current = setTimeout(() => onDone(), FLASH_MS + 140);
+  }, [onPick, onDone, target]);
 
   const tapTile = (idx) => {
     if (lockedRef.current || used.has(idx) || placed.length >= target.length) return;
@@ -430,12 +432,22 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
     }
   }, [sectionIndex, sectionKeys.length, finishExam]);
 
-  // Record an answer and advance to the next item (or next section).
-  const handleItemDone = useCallback((response) => {
+  // Record an answer the instant it's picked — SYNCHRONOUSLY, before the right/wrong
+  // flash and the delayed advance. If the section wall-clock deadline passes during
+  // that flash, the item unmounts and its pending advance timer is cleared, so its
+  // onDone never fires; recording here means the answer is still scored instead of
+  // being silently dropped. Keyed by item id, so a re-record with the same value is
+  // a harmless no-op. (See ExamMcItem/ExamBuilderItem, which call this at pick time.)
+  const recordResponse = useCallback((response) => {
     if (item) responsesRef.current[item.id] = response;
+  }, [item]);
+
+  // Advance to the next item (or next section). The response was already recorded at
+  // pick time by recordResponse, so this only moves the cursor — it never grades.
+  const handleItemDone = useCallback(() => {
     if (section && itemIndex + 1 < section.items.length) setItemIndex(i => i + 1);
     else nextSection();
-  }, [item, section, itemIndex, nextSection]);
+  }, [section, itemIndex, nextSection]);
 
   // Timer tick + wall-clock auto-submit. Runs only during the answering phase.
   useEffect(() => {
@@ -523,8 +535,8 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
         <div className="mn-stage-card">
           <div className="mn-card-lg" style={{ padding: isDesktop ? '30px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460 }}>
             {item.type === 'sentence-builder'
-              ? <ExamBuilderItem key={item.id} item={item} color={color} onDone={handleItemDone} />
-              : <ExamMcItem key={item.id} item={item} color={color} onDone={handleItemDone} />}
+              ? <ExamBuilderItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} />
+              : <ExamMcItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} />}
           </div>
         </div>
       )}

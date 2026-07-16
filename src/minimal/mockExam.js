@@ -165,18 +165,29 @@ const sentenceInLevel = (zh, level) => {
   return h != null && h <= level;
 };
 
-// The first example sentence for a word that's fully in-level (and, when
-// `mustContain`, actually contains the word's hanzi so there's something to
-// blank / hear). Null gates any sentence-based item.
-function inLevelSentenceFor(word, level, { mustContain = false } = {}) {
-  const arr = sentences[word.id] || sentences[word.hanzi] || [];
-  for (const s of arr) {
-    if (!s || !s.zh) continue;
-    if (mustContain && !s.zh.includes(word.hanzi)) continue;
-    if (!sentenceInLevel(s.zh, level)) continue;
-    return s;
+// Segmentation-aware blanking for a cloze. Replaces EVERY standalone occurrence of
+// the anchor word — a segmentation token whose text equals word.hanzi — with the
+// ＿＿ gap. Two guarantees the old raw `zh.replace(hanzi, …)` couldn't make:
+//   • a repeated answer (拍了拍 → both 拍, 想一想 → both 想) is fully blanked, so the
+//     answer never stays visible elsewhere in the prompt; and
+//   • the anchor is never blanked as a substring inside a larger compound
+//     (中 must not blank inside 中国) — only whole word tokens match.
+// Returns null when the anchor isn't a standalone token in this sentence (so it
+// only appears inside a compound), or when blanking would leave nothing but the
+// gap(s) and punctuation (an all-blank / trivially unreadable prompt). Such a
+// sentence isn't a usable cloze host — the caller tries the next candidate.
+export function blankAnchorTokens(zh, hanzi) {
+  const tokens = segmentSentence(zh);
+  let blanks = 0;
+  let otherWords = 0;
+  const parts = [];
+  for (const t of tokens) {
+    if (t.type === 'word' && t.text === hanzi) { parts.push('＿＿'); blanks++; }
+    else { parts.push(t.text); if (t.type === 'word') otherWords++; }
   }
-  return null;
+  if (blanks === 0) return null;     // anchor only appears inside a compound → don't mis-blank
+  if (otherWords === 0) return null; // nothing but the blank(s) left → no sentence to read
+  return parts.join('');
 }
 
 // Time/place adverbials whose position Chinese lets float, so a scrambled
@@ -324,13 +335,24 @@ function buildListenChoice(word, rng) {
   };
 }
 
-// Fill the blank in a fully-in-level sentence with the word (hanzi options).
+// Fill the blank in a fully-in-level sentence with the word (hanzi options). Walks
+// the word's example sentences in order and takes the FIRST that is in-level AND
+// blanks cleanly (see blankAnchorTokens) — skipping any where the answer would leak
+// or the anchor only appears inside a compound. Deterministic (file order).
 function buildCloze(word, level, rng) {
-  const s = inLevelSentenceFor(word, level, { mustContain: true });
-  if (!s) return null;
+  const arr = sentences[word.id] || sentences[word.hanzi] || [];
+  let sentence = null;
+  let blanked = null;
+  for (const s of arr) {
+    if (!s || !s.zh || !s.zh.includes(word.hanzi)) continue;
+    if (!sentenceInLevel(s.zh, level)) continue;
+    const b = blankAnchorTokens(s.zh, word.hanzi);
+    if (!b) continue;
+    sentence = s; blanked = b; break;
+  }
+  if (!sentence) return null;
   const foils = wordFoils(word, rng, 3, { sameLen: true });
   if (!foils) return null;
-  const blanked = s.zh.replace(word.hanzi, '＿＿');
   const options = mcOptions(
     { text: word.hanzi, wordId: word.id },
     foils.map(f => ({ text: f.hanzi, wordId: f.id })),
@@ -338,7 +360,7 @@ function buildCloze(word, level, rng) {
   );
   return {
     section: 'reading', type: 'cloze', wordId: word.id,
-    prompt: { sentence: blanked, pinyin: s.py, english: s.en, answerHanzi: word.hanzi },
+    prompt: { sentence: blanked, pinyin: sentence.py, english: sentence.en, answerHanzi: word.hanzi },
     options,
   };
 }
