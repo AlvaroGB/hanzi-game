@@ -1,6 +1,6 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
-import { dueCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
+import { dueCount, dueTomorrowCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
@@ -259,6 +259,9 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
     };
   }, [snapshot.studiedByHskLevel]);
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
+  // Quiet forecast: words that fall due tomorrow (local day) and aren't already in
+  // today's Due pile. Zero → render nothing (no visual noise for an empty forecast).
+  const dueTomorrow = useMemo(() => dueTomorrowCount(srsMap), [srsMap]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
   // accomplishment surface (and nudges return visits). Read fresh each render
   // (cheap localStorage parse) so a just-grown bloom shows on return to Home.
@@ -552,6 +555,17 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             <Stat label="Studied" value={studiedEverCount}
               help="Meanings you've answered correctly at least once (each sense counts on its own). It only ever goes up — even if one slips, it stays counted and just moves to “to refresh” in your Library." />
           </div>
+          {/* Quiet forecast of tomorrow's review load — only when there's something
+              coming, so an empty forecast adds no noise. Sits just under the stats
+              row, dimmer than the Due number it previews (text-3). */}
+          {dueTomorrow > 0 && (
+            <div
+              className="mn-caption"
+              style={{ marginTop: 'var(--mn-sp-3)', textAlign: 'center', color: 'var(--mn-text-3)' }}
+            >
+              {dueTomorrow} due tomorrow
+            </div>
+          )}
           <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
           </button>

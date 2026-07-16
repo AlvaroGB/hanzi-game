@@ -547,6 +547,43 @@ export function dueBySkill(srsMap, now = Date.now()) {
   return out;
 }
 
+// Words that fall due TOMORROW (local calendar day) — the quiet forecast line on
+// Today. Mirrors dueCount's semantics exactly so the two figures stay consistent:
+// same HSK 1–3 scope (inScope), same per-skill test (reps>0 && nextReview set),
+// and each word counted at most once (break on the first qualifying skill). The
+// only difference is the time window:
+//   • NOT already in today's pile — a word with ANY skill due now (nextReview
+//     <= now) is excluded, so today's Due count and tomorrow's forecast can never
+//     overlap (no double-counting the same word).
+//   • due tomorrow — some studied skill's nextReview lands on the local calendar
+//     day after today, i.e. within [start of tomorrow, start of the day after).
+//     "Later today" (now < nextReview < next local midnight) is neither due-now
+//     nor due-tomorrow, so it is intentionally not forecast by this line.
+// Day edges are the machine's LOCAL midnight (built via the Date constructor, so
+// they're DST-correct), matching how a learner reads the word "tomorrow". Pure;
+// safe on empty/null.
+export function dueTomorrowCount(srsMap, now = Date.now()) {
+  if (!srsMap) return 0;
+  const d = new Date(now);
+  const startOfTomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const startOfDayAfter = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2).getTime();
+  let n = 0;
+  for (const [id, card] of Object.entries(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    if (!inScope(id)) continue;
+    let dueNow = false;
+    let dueTomorrow = false;
+    for (const s of SKILLS) {
+      const sk = card[s.key];
+      if (!sk || !(sk.repetitions > 0) || !sk.nextReview) continue;
+      if (sk.nextReview <= now) { dueNow = true; break; } // in today's pile → skip word
+      if (sk.nextReview >= startOfTomorrow && sk.nextReview < startOfDayAfter) dueTomorrow = true;
+    }
+    if (!dueNow && dueTomorrow) n += 1;
+  }
+  return n;
+}
+
 // Per-skill studied counts — words with at least one successful rep on a skill.
 export function studiedBySkill(srsMap) {
   const out = {};

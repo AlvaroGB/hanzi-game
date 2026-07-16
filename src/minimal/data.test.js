@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { computeSkillMastery, dueCount, dueBySkill, weakIds, forgottenIds, drillSkillPrefs,
+import { computeSkillMastery, dueCount, dueBySkill, dueTomorrowCount, weakIds, forgottenIds, drillSkillPrefs,
   isStudied, everStudied, isWordForgotten } from './data.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
@@ -106,6 +106,70 @@ describe('dueCount', () => {
     expect(dueCount(srsMap, now)).toBeLessThanOrEqual(everCorrectInScope);
     expect(dueCount(srsMap, now)).toBe(2);
     expect(everCorrectInScope).toBe(2);
+  });
+});
+
+describe('dueTomorrowCount', () => {
+  const now = 1_000_000;
+  const [id0, id1, id2, id3] = IN_SCOPE_IDS;
+  // Local-calendar day edges, computed the SAME way the selector does so the test
+  // is timezone-independent (both derive midnight from the machine's local tz).
+  const d = new Date(now);
+  const startOfTomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const startOfDayAfter = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2).getTime();
+  const midTomorrow = startOfTomorrow + 12 * 3_600_000; // noon tomorrow, safely inside the window
+
+  it('returns 0 for an empty or null map', () => {
+    expect(dueTomorrowCount({}, now)).toBe(0);
+    expect(dueTomorrowCount(null, now)).toBe(0);
+  });
+
+  it("counts a word whose skill falls due tomorrow, but not one due today or a reps-0 card", () => {
+    const srsMap = {
+      [id0]: entry({ recall: card(1, 2.5, midTomorrow) }),          // due tomorrow → counts
+      [id1]: entry({ reading: card(2, 2.5, now - 1) }),             // already due (today's pile) → excluded
+      [id2]: entry({ recall: card(0, 2.5, midTomorrow) }),          // reps 0 → not a real review → excluded
+    };
+    expect(dueTomorrowCount(srsMap, now)).toBe(1);
+  });
+
+  it("does NOT double-count today's pile: a word due now is skipped even if another skill is due tomorrow", () => {
+    const srsMap = {
+      [id0]: entry({ recall: card(1, 2.5, now - 1), reading: card(1, 2.5, midTomorrow) }),
+    };
+    // Already in today's Due count → must not also appear in tomorrow's forecast.
+    expect(dueTomorrowCount(srsMap, now)).toBe(0);
+  });
+
+  it('excludes "later today" (before next local midnight) — that is not tomorrow', () => {
+    const srsMap = {
+      [id0]: entry({ recall: card(1, 2.5, startOfTomorrow - 1) }),  // last ms of today → excluded
+    };
+    expect(dueTomorrowCount(srsMap, now)).toBe(0);
+  });
+
+  it('boundary: start of tomorrow counts (inclusive); start of the day after does not (exclusive)', () => {
+    const atStart = { [id0]: entry({ recall: card(1, 2.5, startOfTomorrow) }) };
+    const lastMs  = { [id0]: entry({ recall: card(1, 2.5, startOfDayAfter - 1) }) };
+    const dayAfter = { [id0]: entry({ recall: card(1, 2.5, startOfDayAfter) }) };
+    expect(dueTomorrowCount(atStart, now)).toBe(1);   // [startOfTomorrow, …) inclusive
+    expect(dueTomorrowCount(lastMs, now)).toBe(1);    // …startOfDayAfter) inclusive of last ms
+    expect(dueTomorrowCount(dayAfter, now)).toBe(0);  // start of day after → out of window
+  });
+
+  it('counts each word at most once across the six skills', () => {
+    const srsMap = {
+      [id0]: entry({ recall: card(1, 2.5, midTomorrow), reading: card(1, 2.5, midTomorrow + 1) }),
+    };
+    expect(dueTomorrowCount(srsMap, now)).toBe(1);
+  });
+
+  it('mirrors dueCount scope: an out-of-scope / unknown id never forecasts', () => {
+    const srsMap = {
+      __not_a_real_word__: entry({ recall: card(1, 2.5, midTomorrow) }),
+      [id3]: entry({ listening: card(1, 2.5, midTomorrow) }),        // in-scope on a non-recall skill → counts
+    };
+    expect(dueTomorrowCount(srsMap, now)).toBe(1);
   });
 });
 
