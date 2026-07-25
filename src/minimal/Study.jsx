@@ -1967,9 +1967,9 @@ function prefersReducedMotion() {
 // Phase machine: idle → leave → hold → (commit + rAF) → enter → idle.
 // prefers-reduced-motion: instant commit, no timers.
 //
-// onPhaseChange: parent hides the action footer during leave/hold. After commit,
-// displayIdx already matches idx (transitioning=false) but the card is still
-// empty-hold — without phase, "Show meaning" / rating buttons flash alone.
+// onPhaseChange: parent can gate input during leave/hold. Prefer putting the
+// action footer *inside* CardSwap children so card + buttons share one fade
+// (footer outside used to snap-hide while the card left slowly).
 function CardSwap({
   swapKey, displayKey, onCommitDisplay, onPhaseChange,
   className = '', style, children,
@@ -2711,9 +2711,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // Index CardSwap is actually painting. Lags `idx` for the leave beat so the
   // body stays on the OUTGOING card until leave+hold finish.
   const [displayIdx, setDisplayIdx] = useState(0);
-  // CardSwap phase — footer must stay hidden through leave AND hold. After
-  // commit, displayIdx===idx (so "transitioning" is false) while phase is still
-  // hold: without this, Show meaning / rating CTAs flash alone in empty space.
+  // CardSwap phase — gate input during leave/hold (footer fades inside the unit).
   const [cardPhase, setCardPhase] = useState('idle');
   // Snapshot of the outgoing card at advance — while displayIdx lags we keep
   // painting that back (revealed + intro teach shell). Without freezing intro,
@@ -3054,14 +3052,22 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     : null;
 
   // Logical idx advances on rate/Continue; displayIdx lags until leave+hold
-  // finishes (CardSwap onCommitDisplay). ALWAYS paint body from displayIdx so
-  // the outgoing card stays mounted through leave.
-  // Body lag (idx vs display) OR card still in leave/hold → hide footer chrome.
+  // finishes (CardSwap onCommitDisplay). ALWAYS paint body+footer from displayIdx
+  // so the outgoing unit stays mounted through leave (shared fade).
   const bodyLagging = displayIdx !== idx;
   const chromeHidden = bodyLagging || cardPhase === 'leave' || cardPhase === 'hold';
   const transitioning = bodyLagging; // paint snap: freeze shell while body lags
   const viewIdx = displayIdx;
   const viewCard = pool[viewIdx];
+
+  // Episode mid-beats — quiet captions on the painted card only (not chrome flash).
+  const episodeBeat = (() => {
+    if (pool.length < 4) return null;
+    const n = viewIdx + 1;
+    if (n === Math.ceil(pool.length / 2)) return 'Halfway · finish strong';
+    if (n === pool.length && pool.length >= 3) return 'Last card · close it out';
+    return null;
+  })();
   const word = viewCard.word;
   const mode = viewCard.mode;
   // First-ever encounter → teach card, no grading (see IntroCard). A word is an
@@ -3263,113 +3269,124 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
         </div>
       )}
 
-      {/* Card + action footer fade as one unit. Painted from displayIdx so the
-          outgoing back (and its Again/Hard/Good/Easy or in-card Continue) stays
-          mounted through leave — never a flash of the next card's chrome. */}
+      {/* Card + footer share ONE leave/enter fade (outer unit). Inner shell is
+          the paper card; actions sit under it but animate in lockstep — no
+          buttons vanishing while the card is still fading. */}
       <div className="mn-stage-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
         <CardSwap
           swapKey={idx}
           displayKey={displayIdx}
           onCommitDisplay={commitDisplayIdx}
           onPhaseChange={handleCardPhase}
-          className="mn-card-lg"
+          className="mn-card-swap-unit"
           style={{
-            padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px',
-            width: '100%', maxWidth: 480, textAlign: 'center',
+            width: '100%', maxWidth: 560,
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
           }}
         >
-          <CardReplayContext.Provider value={replayRef}>
-            {cardBody}
-          </CardReplayContext.Provider>
-        </CardSwap>
-
-        {/* Footer under the card. Hidden for the whole leave+hold (not just while
-            displayIdx lags) — after commit the next card's "Show meaning" would
-            otherwise appear alone in empty space before the card fades in. */}
-        <div
-          style={{
-            flex: '0 0 auto', padding: isDesktop ? '12px 20px 28px' : '10px 20px 16px',
-            minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%', margin: '0 auto',
-            opacity: chromeHidden ? 0 : 1,
-            visibility: chromeHidden ? 'hidden' : 'visible',
-            pointerEvents: chromeHidden ? 'none' : undefined,
-          }}
-        >
-          {isIntro ? (
-            !viewRevealed ? (
-              <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
-            ) : (
-              <ContinueButton onClick={advanceIntro} />
-            )
-          ) : SELF_GRADED_MODES.has(mode) ? null : !viewRevealed ? (
-            <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
-          ) : (
-            <>
-              {/* Quiet context line — names the dimension being rated for THIS card's
-                  mode, so interleaved Smart Mix never leaves the learner guessing what
-                  Again/Hard/Good/Easy is assessing. Reveal+rate state only. */}
-              <div style={{
-                textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
-                lineHeight: 1.25, margin: '0 0 10px',
-              }}>
-                {(() => {
-                  const { pre, key, post } = ratingQuestionParts(mode);
-                  const tail = post.endsWith('?') ? post.slice(0, -1) : post;
-                  return (
-                    <>
-                      {pre}
-                      <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
-                      {post.endsWith('?') ? '?' : ''}
-                    </>
-                  );
-                })()}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                {RATINGS.map(r => (
-                <button
-                  key={r.key}
-                  className="mn-cta mn-cta-tonal"
-                  onClick={() => rate(r.key)}
-                  style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
-                  onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
-                  onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-                  onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-                >
-                  <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
-                  <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
-                </button>
-                ))}
-              </div>
-            </>
-          )}
-          {isDesktop && (
-            <div className="mn-caption" style={{
-              display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
-              fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
-            }}>
-              {isIntro ? (
-                !viewRevealed ? (
-                  <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
-                ) : (
-                  <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
-                )
-              ) : TILE_MODES.has(mode) ? (
-                <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
-              ) : SELF_GRADED_MODES.has(mode) ? (
-                <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
-              ) : !viewRevealed ? (
-                <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
-              ) : (
-                <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
-              )}
-              {showWord && <span><Kbd active={pressedKey === 'q'}>Q</Kbd> word</span>}
-              {showWord && <span><Kbd active={pressedKey === 'w'}>W</Kbd> slow word</span>}
-              {showSentence && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
-              {showSentence && <span><Kbd active={pressedKey === 'r'}>R</Kbd> slow sentence</span>}
-              <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
+          {episodeBeat && (
+            <div
+              className="mn-caption"
+              style={{
+                textAlign: 'center', marginBottom: 8, color: modeInfo.tint,
+                fontWeight: 600, letterSpacing: '0.02em',
+              }}
+            >
+              {episodeBeat}
             </div>
           )}
-        </div>
+          <div
+            className="mn-card-lg"
+            style={{
+              padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px',
+              width: '100%', maxWidth: 480, textAlign: 'center',
+            }}
+          >
+            <CardReplayContext.Provider value={replayRef}>
+              {cardBody}
+            </CardReplayContext.Provider>
+          </div>
+
+          <div
+            style={{
+              flex: '0 0 auto', padding: isDesktop ? '12px 20px 28px' : '10px 20px 16px',
+              minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%', margin: '0 auto',
+            }}
+          >
+            {isIntro ? (
+              !viewRevealed ? (
+                <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
+              ) : (
+                <ContinueButton onClick={advanceIntro} />
+              )
+            ) : SELF_GRADED_MODES.has(mode) ? null : !viewRevealed ? (
+              <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
+            ) : (
+              <>
+                {/* Quiet context line — names the dimension being rated for THIS card. */}
+                <div style={{
+                  textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
+                  lineHeight: 1.25, margin: '0 0 10px',
+                }}>
+                  {(() => {
+                    const { pre, key, post } = ratingQuestionParts(mode);
+                    const tail = post.endsWith('?') ? post.slice(0, -1) : post;
+                    return (
+                      <>
+                        {pre}
+                        <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
+                        {post.endsWith('?') ? '?' : ''}
+                      </>
+                    );
+                  })()}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                  {RATINGS.map(r => (
+                  <button
+                    key={r.key}
+                    className="mn-cta mn-cta-tonal"
+                    onClick={() => rate(r.key)}
+                    style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
+                    onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+                    onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                    onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                  >
+                    <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
+                    <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
+                  </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {isDesktop && (
+              <div className="mn-caption" style={{
+                display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
+                fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
+              }}>
+                {isIntro ? (
+                  !viewRevealed ? (
+                    <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
+                  ) : (
+                    <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
+                  )
+                ) : TILE_MODES.has(mode) ? (
+                  <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+                ) : SELF_GRADED_MODES.has(mode) ? (
+                  <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+                ) : !viewRevealed ? (
+                  <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
+                ) : (
+                  <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
+                )}
+                {showWord && <span><Kbd active={pressedKey === 'q'}>Q</Kbd> word</span>}
+                {showWord && <span><Kbd active={pressedKey === 'w'}>W</Kbd> slow word</span>}
+                {showSentence && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
+                {showSentence && <span><Kbd active={pressedKey === 'r'}>R</Kbd> slow sentence</span>}
+                <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
+              </div>
+            )}
+          </div>
+        </CardSwap>
       </div>
 
       {/* Tail spacer — claims leftover tall-viewport room below the card group
