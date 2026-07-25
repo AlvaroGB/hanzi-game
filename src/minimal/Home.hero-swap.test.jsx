@@ -72,7 +72,7 @@ describe('Home hero swap — empty ledger (Tone Gym recommended)', () => {
     // Tone Gym hero + its Start-here pill (ear first, then Smart Mix for vocab).
     expect(c.textContent).toContain('Tone Gym');
     expect(c.textContent).toContain('Start here');
-    expect(c.textContent).toMatch(/Smart Mix below for vocabulary|Main vocab path/);
+    expect(c.textContent).toMatch(/Warm up your ear|Main vocab path/);
     // Smart Mix is demoted to a normal list row, not gone.
     expect(c.textContent).toContain('Smart Mix');
   });
@@ -90,8 +90,13 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     seedMasteredLedger();
     const c = render();
     expect(c.textContent).toContain('Smart Mix');
-    expect(c.textContent).toContain('Recommended');
-    // Tone Gym is now a quiet row with the trained badge.
+    // Primary path pill is "Continue" (was "Recommended"); secondary tools sit under More.
+    expect(c.textContent).toContain('Continue');
+    expect(c.textContent).toContain('More practice');
+    // Expand More to surface the trained Tone Gym badge.
+    const more = Array.from(c.querySelectorAll('button')).find(b => /More practice/i.test(b.textContent || ''));
+    expect(more).toBeTruthy();
+    act(() => { more.click(); });
     expect(c.textContent).toContain('Ear trained');
   });
 });

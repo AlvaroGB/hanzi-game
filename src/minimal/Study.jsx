@@ -1046,11 +1046,13 @@ function seedTeachSkills(word) {
 // in src/utils/srs.js): again resets to now (same session), hard drops to a 1-day interval,
 // good/easy grow in days (good ~1 day then ×3+; easy the same but ease climbs faster, so
 // intervals stretch further with each success). Kept short and day-scale, never "minutes".
+// Grade labels are human first; SRS timing stays in the quiet hint.
+// Keys stay again/hard/good/easy for the scheduler — only the face changes.
 const RATINGS = [
-  { key: 'again', label: 'Again',  color: 'var(--mn-danger)',  hint: 'Right away' },
-  { key: 'hard',  label: 'Hard',   color: 'var(--mn-warn)',    hint: 'Tomorrow' },
-  { key: 'good',  label: 'Good',   color: 'var(--mn-success)', hint: 'A few days' },
-  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)',    hint: 'Longer' },
+  { key: 'again', label: 'Missed', color: 'var(--mn-danger)',  hint: 'Soon' },
+  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)',    hint: 'Tomorrow' },
+  { key: 'good',  label: 'Got it', color: 'var(--mn-success)', hint: 'Days' },
+  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)',    hint: 'Weeks' },
 ];
 
 export const MODE_LABEL = {
@@ -2112,11 +2114,26 @@ function ResultSeal({ color }) {
   );
 }
 
-function Results({ stats, onExit, onAgain, itemsStudied = 0 }) {
+function Results({ stats, onExit, onAgain, itemsStudied = 0, sessionKind = 'mix' }) {
   const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
   const pct = Math.round((correct / Math.max(1, total)) * 100);
   const pctShown = useCountUp(pct, 700);
+  // Episode headline — mood from accuracy, not a flat "Nice session".
+  const storyTitle = pct >= 90 ? 'Sharp session'
+    : pct >= 70 ? 'Solid session'
+    : pct >= 45 ? 'Good work'
+    : total > 0 ? 'Keep going'
+    : 'Session complete';
+  const storyBlurb = sessionKind === 'refresh'
+    ? 'You brought slipped meanings back into the light.'
+    : sessionKind === 'weak'
+      ? 'You trained the skills that needed the most care.'
+      : sessionKind === 'word'
+        ? 'One meaning, many angles — that’s how it sticks.'
+        : pct >= 70
+          ? 'Reviews locked in · new ground covered.'
+          : 'Every card moves the needle — come back tomorrow.';
 
   // Live daily rank at session end (same data the Home hero uses). Read fresh
   // from the day counter so the "N cards to <tier>" line reflects work just done.
@@ -2150,9 +2167,12 @@ function Results({ stats, onExit, onAgain, itemsStudied = 0 }) {
       display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 480, margin: '0 auto' }}>
       <ResultSeal color={accent} />
 
-      <div className="mn-display mn-result-in" style={{ marginBottom: 6, '--mn-stagger': '360ms' }}>Nice session</div>
-      <div className="mn-body mn-result-in" style={{ color: 'var(--mn-text-2)', marginBottom: 24, '--mn-stagger': '440ms' }}>
-        {correct}/{total} cards right the first time · <span className="mn-mono">{pctShown}%</span>
+      <div className="mn-display mn-result-in" style={{ marginBottom: 6, '--mn-stagger': '360ms' }}>{storyTitle}</div>
+      <div className="mn-body mn-result-in" style={{ color: 'var(--mn-text-2)', marginBottom: 8, '--mn-stagger': '400ms' }}>
+        {storyBlurb}
+      </div>
+      <div className="mn-caption mn-result-in" style={{ marginBottom: 24, '--mn-stagger': '440ms' }}>
+        {correct}/{total} cards right first try · <span className="mn-mono">{pctShown}%</span>
       </div>
 
       {/* Daily rank (cards) — dual meter with next drill unlock (meanings). */}
@@ -3006,15 +3026,32 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // Results only after CardSwap has finished leaving the last card — otherwise
   // the final answer would hard-cut to the summary mid-fade.
   if (displayIdx >= pool.length) {
+    const sessionKind = refreshOnly ? 'refresh'
+      : weakOnly ? 'weak'
+      : wordId ? 'word'
+      : focusSkill ? 'skill'
+      : 'mix';
     return (
       <Results
         stats={statsRef.current}
         onExit={onExit}
         onAgain={onAgain}
         itemsStudied={startSnapshot.itemsStudied || getItemsStudied(startSnapshot.srsMap) || 0}
+        sessionKind={sessionKind}
       />
     );
   }
+
+  // Cold-open line — one sentence of intent for the first card only, so the
+  // session feels like an episode, not a queue. Hides after the first advance.
+  const sessionIntent = idx === 0 && displayIdx === 0
+    ? (refreshOnly ? 'Bringing slipped meanings back'
+      : weakOnly ? 'Training what’s shaky'
+      : wordId ? 'One meaning · every angle'
+      : focusSkill ? `Focus · ${SKILLS.find(s => s.key === focusSkill)?.label || focusSkill}`
+      : focusDrill ? `Drill · ${getDrillByMode(focusDrill)?.label || 'practice'}`
+      : 'Smart Mix · today’s path')
+    : null;
 
   // Logical idx advances on rate/Continue; displayIdx lags until leave+hold
   // finishes (CardSwap onCommitDisplay). ALWAYS paint body from displayIdx so
@@ -3193,6 +3230,17 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
           }} />
         </div>
+        {sessionIntent && (
+          <div
+            className="mn-caption"
+            style={{
+              textAlign: 'center', marginTop: 6, color: 'var(--mn-text-3)',
+              letterSpacing: '0.01em',
+            }}
+          >
+            {sessionIntent}
+          </div>
+        )}
       </div>
 
       {/* Newly-unlocked drill — a celebratory banner so reaching a drill you

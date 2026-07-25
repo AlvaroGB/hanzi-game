@@ -286,9 +286,35 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   const suggestion = suggestions.length ? suggestions[suggestions.length - 1] : null;
   const showToneHero = !gym.mastered && !!onToneGym;
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Secondary practice rows (Bloom, trained Tone Gym, All drills) sit behind a
+  // disclosure so Today leads with one path — not a menu of equally loud CTAs.
+  const [morePracticeOpen, setMorePracticeOpen] = useState(false);
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
+
+  // One-line world state under the title — what matters *today*, not a metric dump.
+  const worldLine = (() => {
+    if (due > 0) {
+      return due === 1
+        ? '1 meaning is ready to review — catch it while it’s warm'
+        : `${due} meanings are ready to review — catch them while they’re warm`;
+    }
+    if (forgottenCount > 0) {
+      return forgottenCount === 1
+        ? '1 meaning slipped — a quick refresh brings it back'
+        : `${forgottenCount} meanings slipped — a quick refresh brings them back`;
+    }
+    if (notStarted) {
+      return `Start today’s climb — first stop ${tier.next.hanzi} ${tier.next.en}`;
+    }
+    if (tier.goalMet) {
+      return tier.atApex
+        ? '龙 Dragon day — the highest form. Legendary work.'
+        : `${tier.current.hanzi} ${tier.current.en} · ${tier.toNext} more to ${tier.next.hanzi} ${tier.next.en}`;
+    }
+    return `${tier.toNext} ${tier.toNext === 1 ? 'card' : 'cards'} to ${tier.next.hanzi} ${tier.next.en}`;
+  })();
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
   // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
   // their study defaults to it (see classCap.js). A null value (all levels / not
@@ -421,6 +447,12 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
               title, so the header row (title vs settings gear) looked off-center. */}
           <h1 className="mn-display" style={{ margin: '2px 0 0' }}>Today</h1>
+          <div className="mn-caption" style={{
+            marginTop: 6, maxWidth: isDesktop ? 420 : 280, lineHeight: 1.4,
+            color: 'var(--mn-text-2)',
+          }}>
+            {worldLine}
+          </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {onOpenSettings && (
@@ -571,8 +603,8 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             <Stat label="Due" value={due}
               accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
               help="Meanings spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks one in for longest." />
-            <Stat label="Studied" value={studiedEverCount}
-              help="Meanings you've answered correctly at least once (each sense counts on its own). It only ever goes up — even if one slips, it stays counted and just moves to “to refresh” in your Library." />
+            <Stat label="Discovered" value={snapshot.discoveredCount ?? studiedEverCount}
+              help="Meanings you've met in a drill across HSK 1–3. Each sense counts on its own. The shelf only ever grows — if one slips, it stays discovered and just needs a refresh." />
           </div>
           {/* Quiet forecast of tomorrow's review load — only when there's something
               coming, so an empty forecast adds no noise. Sits just under the stats
@@ -654,18 +686,13 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           drills" picker, and Library is a top-level tab, so none are duplicated. */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          Practice
-          <HelpTip title="Smart Mix">
-            Our adaptive session picks what to show you next — blending words due for review with the skills your radar says are weakest. You don't plan a study session; the algorithm does, so every minute targets what moves your Chinese forward fastest.
+          Today&apos;s path
+          <HelpTip title="Today’s path">
+            One recommended start — Tone Gym while your ear is new, then Smart Mix for vocabulary. Extra tools (Bloom, all drills, refresh) stay a tap away under More, so the screen stays a path, not a menu.
           </HelpTip>
         </div>
-        {/* Primary path — a single raised, tint-washed hero card so the eye lands
-            here first. Until the ear is trained Tone Gym owns this slot (curriculum
-            says hear the sounds before the words); once mastered it reverts to
-            Smart Mix. The demoted option drops to a normal row in the list below. */}
+        {/* Primary path — a single raised hero so the eye lands here first. */}
         {showToneHero ? (
-          // Tone Gym hero — phonetics accent; Smart Mix sits just below as the
-          // main vocab path so newcomers aren't left wondering where words live.
           <button
             className="mn-row-tap mn-practice-hero"
             onClick={() => onToneGym()}
@@ -678,22 +705,22 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 <span className="mn-pill-recommend">Start here</span>
               </div>
               <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
-                Warm up your ear first — then use Smart Mix below for vocabulary
+                Warm up your ear — then Smart Mix for words
               </div>
             </div>
           </button>
         ) : (
           <button className="mn-row-tap mn-practice-hero" onClick={() => onStudy()}>
-            <div className="mn-practice-hero-icon">◐</div>
+            <div className="mn-practice-hero-icon mn-hanzi">学</div>
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Smart Mix</span>
-                <span className="mn-pill-recommend">Recommended</span>
+                <span className="mn-pill-recommend">Continue</span>
               </div>
               <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
                 {due > 0
-                  ? <>Your main study path — reviews and new words, starting with <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
-                  : 'Your main study path — adaptive mix of all six skills, tuned to your radar.'}
+                  ? <>Reviews and new words — <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong> now.</>
+                  : 'Adaptive mix of all six skills, tuned to your radar.'}
               </div>
             </div>
             {due > 0 && (
@@ -706,9 +733,7 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
         )}
 
         <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
-          {/* Reinforce sounds — a targeted follow-up when a missed listening/
-              phonetics word diagnosed a weak component. Tapping consumes the
-              suggestion and drops the learner into a focused Tone Gym. */}
+          {/* Actionable side-paths only — reinforce, demoted Smart Mix, refresh. */}
           {onToneGym && suggestion && (
             <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
                     onClick={() => { consumeSuggestion(suggestion.key); onToneGym({ focus: suggestion.key }); }}>
@@ -725,16 +750,15 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               <Chevron />
             </button>
           )}
-          {/* Smart Mix demoted while Tone Gym holds the hero — still the vocab spine. */}
           {showToneHero && (
             <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onStudy()}>
-              <IconCircle color="var(--mn-tint)" symbol="◐" />
+              <IconHanzi glyph="学" color="var(--mn-tint)" />
               <div style={{ flex: 1, textAlign: 'left' }}>
                 <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
                   {due > 0
                     ? `Main vocab path · ${due} due for review`
-                    : 'Main vocab path — words, meaning, and the six skills'}
+                    : 'Main vocab path — words and the six skills'}
                 </div>
               </div>
               <Chevron />
@@ -743,53 +767,75 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           {forgottenCount > 0 && (
             <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
                     onClick={() => onStudy(null, { refreshOnly: true })}>
-              <IconCircle color="var(--mn-warn)" symbol="↻" />
+              <IconHanzi glyph="复" color="var(--mn-warn)" />
               <div style={{ flex: 1, textAlign: 'left' }}>
                 <div style={{ fontSize: 16, fontWeight: 500 }}>To refresh</div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {forgottenCount} {forgottenCount === 1 ? 'word has' : 'words have'} slipped — bring {forgottenCount === 1 ? 'it' : 'them'} back
+                  {forgottenCount} {forgottenCount === 1 ? 'meaning has' : 'meanings have'} slipped — bring {forgottenCount === 1 ? 'it' : 'them'} back
                 </div>
               </div>
               <Chevron />
             </button>
           )}
-          {onBloom && (
-            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={onBloom}>
-              <IconHanzi glyph="长" color="var(--mn-skill-production)" />
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Sentence Bloom</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {grownBlooms > 0
-                    ? `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
-                    : 'Grow one word into a sentence · speak aloud'}
-                </div>
-              </div>
-              <Chevron />
-            </button>
-          )}
-          {/* Tone Gym as a normal row once mastered — with a quiet "Ear trained"
-              badge of honour. (While unmastered it lives in the hero above.) */}
-          {onToneGym && !showToneHero && (
-            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onToneGym()}>
-              <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Tone Gym</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  Ear training — tones &amp; tricky sounds ·{' '}
-                  <span style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600 }}>✓ Ear trained</span>
-                </div>
-              </div>
-              <Chevron />
-            </button>
-          )}
-          <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => setPickerOpen(true)}>
-            <IconCircle color="var(--mn-text-2)" symbol="⊞" />
+
+          {/* Optional tools — collapsed so the path stays obvious. */}
+          <button
+            type="button"
+            className="mn-row mn-row-tap mn-pressable"
+            style={{ width: '100%' }}
+            onClick={() => setMorePracticeOpen(v => !v)}
+            aria-expanded={morePracticeOpen}
+          >
+            <IconHanzi glyph="多" color="var(--mn-text-2)" />
             <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>All drills</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>Every skill and session type</div>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>More practice</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>
+                Bloom, drills{onToneGym && !showToneHero ? ', Tone Gym' : ''}
+              </div>
             </div>
-            <Chevron />
+            <span style={{ color: 'var(--mn-text-3)', fontSize: 12, marginRight: 4 }} aria-hidden="true">
+              {morePracticeOpen ? '▾' : '▸'}
+            </span>
           </button>
+          {morePracticeOpen && (
+            <>
+              {onBloom && (
+                <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={onBloom}>
+                  <IconHanzi glyph="长" color="var(--mn-skill-production)" />
+                  <div style={{ flex: 1, textAlign: 'left' }}>
+                    <div style={{ fontSize: 16, fontWeight: 500 }}>Sentence Bloom</div>
+                    <div className="mn-caption" style={{ marginTop: 2 }}>
+                      {grownBlooms > 0
+                        ? `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
+                        : 'Grow one word into a sentence · speak aloud'}
+                    </div>
+                  </div>
+                  <Chevron />
+                </button>
+              )}
+              {onToneGym && !showToneHero && (
+                <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onToneGym()}>
+                  <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
+                  <div style={{ flex: 1, textAlign: 'left' }}>
+                    <div style={{ fontSize: 16, fontWeight: 500 }}>Tone Gym</div>
+                    <div className="mn-caption" style={{ marginTop: 2 }}>
+                      Ear training ·{' '}
+                      <span style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600 }}>✓ Ear trained</span>
+                    </div>
+                  </div>
+                  <Chevron />
+                </button>
+              )}
+              <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => setPickerOpen(true)}>
+                <IconHanzi glyph="练" color="var(--mn-text-2)" />
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>All drills</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>Every skill and session type</div>
+                </div>
+                <Chevron />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
