@@ -183,7 +183,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
 
       {/* Reveal — clicking Show answer (parent CTA) sets revealed=true and we show full word */}
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <button
             onClick={() => speak(word.hanzi)}
             className="mn-hanzi"

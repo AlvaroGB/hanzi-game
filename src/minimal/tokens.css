@@ -722,6 +722,41 @@
 }
 .mn-enter { animation: mn-fade-up var(--mn-dur-slow) var(--mn-ease-out) both; }
 
+/* ── Reveal slip-down (front → back of a study card) ─────────────────────
+   When "Show answer / meaning" expands the card downward, content should
+   arrive by slipping down into place — not a hard pop and not the generic
+   fade-up used for page entry. transform-origin top keeps the expand
+   reading as growth below the prompt. */
+@keyframes mn-slip-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mn-slip-down {
+  animation: mn-slip-down 300ms cubic-bezier(.2, .7, .2, 1) both;
+  transform-origin: top center;
+}
+
+/* Height expand for reveal blocks: grid 0fr → 1fr so the paper card grows
+   smoothly instead of jumping. Pair with .mn-slip-down on the inner content. */
+.mn-reveal-shell {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms cubic-bezier(.2, .7, .2, 1);
+}
+.mn-reveal-shell.is-open {
+  grid-template-rows: 1fr;
+}
+.mn-reveal-shell-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 /* ── Staggered cascade ───────────────────────────────────────────────────
    Parent gets `.mn-stagger`; each direct child fades up with a stepped delay.
    Use on Home body columns, Settings groups, empty-state stacks — anywhere a
@@ -830,7 +865,10 @@
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, currentColor 6%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-enter, .mn-card-swap, .mn-card-leave { animation: none; }
+  .mn-enter, .mn-card-swap, .mn-card-leave, .mn-slip-down { animation: none; }
+  .mn-reveal-shell { transition: none; }
+  .mn-reveal-shell.is-open { grid-template-rows: 1fr; }
+}
 }
 
 /* ── Rank-up celebration: the marquee reward ─────────────────────────

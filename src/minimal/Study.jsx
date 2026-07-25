@@ -1195,32 +1195,54 @@ function SentenceLine({ zh, py, hanziStyle, style, onPlay, speaking = false }) {
   );
 }
 
+/** Front→back expand: grid height opens, content slips down into place. */
+export function RevealBlock({ children, style, className = '' }) {
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    // Mount closed so 0fr → 1fr can animate; open on next frame.
+    const id = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <div
+      className={`mn-reveal-shell${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
+      style={style}
+    >
+      <div className="mn-reveal-shell-inner">
+        <div className="mn-slip-down">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function Reveal({ word, sample, listening = false, hideSample = false,
   onPlayWord, speakingWord = false, onPlaySentence, speakingSentence = false }) {
   return (
-    <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-      {/* Listening reveal is the first place the hanzi appears, so the speaker
-          affordance lives to its LEFT here. In the non-listening cards the prompt
-          already shows a HanziHero above, so the reveal pinyin stays a plain label. */}
-      {listening && (
-        <HanziHero
-          hanzi={word.hanzi}
-          onPlay={onPlayWord || (() => speak(word.hanzi))}
-          speaking={speakingWord}
-          hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
-        />
-      )}
-      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
-      <div className="mn-title-2">{word.english}</div>
-      {sample && !hideSample && (
-        <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
-          background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
-            onPlay={onPlaySentence} speaking={speakingSentence} />
-          <div className="mn-gloss">{sample.en}</div>
-        </div>
-      )}
-    </div>
+    <RevealBlock>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        {/* Listening reveal is the first place the hanzi appears, so the speaker
+            affordance lives to its LEFT here. In the non-listening cards the prompt
+            already shows a HanziHero above, so the reveal pinyin stays a plain label. */}
+        {listening && (
+          <HanziHero
+            hanzi={word.hanzi}
+            onPlay={onPlayWord || (() => speak(word.hanzi))}
+            speaking={speakingWord}
+            hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
+          />
+        )}
+        <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
+        <div className="mn-title-2">{word.english}</div>
+        {sample && !hideSample && (
+          <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
+            background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
+            <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
+              onPlay={onPlaySentence} speaking={speakingSentence} />
+            <div className="mn-gloss">{sample.en}</div>
+          </div>
+        )}
+      </div>
+    </RevealBlock>
   );
 }
 
@@ -1483,7 +1505,7 @@ function RecallProduceCard({ word, revealed }) {
         <span style={{ color: 'var(--mn-text-3)', fontWeight: 400 }}>in Chinese</span>
       </div>
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <HanziHero
             hanzi={word.hanzi}
             onPlay={audio.playWord}
@@ -1537,7 +1559,7 @@ function CharMeaningCard({ word, revealed }) {
         <WordMeta word={word} showType={word.hanzi.length === 1} />
       </div>
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <div className="mn-title-2" style={{ color: 'var(--mn-skill-recall)' }}>{t.meaning}</div>
           {!t.parts && (
             <PinyinLabel hanzi={t.char} pinyin={word.pinyin} onPlay={() => speak(t.char)} />
@@ -1619,7 +1641,7 @@ function ClozeCard({ word, revealed }) {
       )}
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <button onClick={audio.playWord} className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
             aria-label="Play pronunciation"
             style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500, cursor: 'pointer' }}>
@@ -1777,7 +1799,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
           Slow ½×
         </button>
       ) : (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
           <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
             {parts.map((p, i) => p.hit ? (
               <span key={i} style={{
@@ -1848,7 +1870,7 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
         </span>
       </button>
       {!revealed ? null : (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
           <button
             onClick={audio.playWord}
             aria-label="Play pronunciation"
@@ -1932,9 +1954,11 @@ export function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {})
 // revealed answer so the learner advances at their own pace.
 export function ContinueButton({ onClick }) {
   return (
-    <button className="mn-cta mn-enter" onClick={onClick} style={{ marginTop: 4 }}>
-      Continue
-    </button>
+    <RevealBlock style={{ width: '100%' }}>
+      <button className="mn-cta" onClick={onClick} style={{ marginTop: 4 }}>
+        Continue
+      </button>
+    </RevealBlock>
   );
 }
 
@@ -2274,7 +2298,7 @@ function RadicalRecallCard({ word, revealed }) {
         <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>standalone form {def.hz}</div>
       )}
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <div className="mn-title-2" style={{ color: 'var(--mn-skill-writing)' }}>{def.meaning}</div>
           <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 320, textAlign: 'center' }}>{def.mnemonic}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 8 }}>
@@ -2322,7 +2346,7 @@ function GrammarCard({ word, revealed }) {
       </button>
       <div className="mn-mono mn-caption">{word.pinyin}</div>
       {revealed && (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%' }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%' }}>
           <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)' }}>{g.function}</div>
           {g.pattern && <div className="mn-mono mn-caption" style={{ color: 'var(--mn-text-2)' }}>{g.pattern}</div>}
           {g.tip && (
@@ -2411,7 +2435,7 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
           Slow ½×
         </button>
       ) : (
-        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
+        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
           <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 32, lineHeight: 1.5, textAlign: 'center' }}>
             {sample.zh}
           </div>
@@ -3322,7 +3346,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             ) : SELF_GRADED_MODES.has(mode) ? null : !viewRevealed ? (
               <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
             ) : (
-              <>
+              <RevealBlock>
                 {/* Quiet context line — names the dimension being rated for THIS card. */}
                 <div style={{
                   textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
@@ -3356,7 +3380,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
                   </button>
                   ))}
                 </div>
-              </>
+              </RevealBlock>
             )}
             {isDesktop && (
               <div className="mn-caption" style={{
