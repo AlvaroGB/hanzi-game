@@ -38,7 +38,8 @@ import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
 // ── Extracted constants ──
-import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP, FAMILY_DEFS } from './constants/vocabData.js';
+import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP, FAMILY_DEFS } from './constants/vocabData.js';
+import { EXAMPLE_SENTENCES } from './constants/exampleSentences.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
 import TYPE_STYLES from './constants/typeStyles.js';
 import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
@@ -1233,8 +1234,7 @@ export default function HanziSamurai() {
     mwDefs: MW_DEFS,
     antonymMap: ANTONYM_MAP,
     vocabById: VOCAB_BY_ID,
-    exampleSentences: EXAMPLE_SENTENCES,
-    wordBreakdown: WORD_BREAKDOWN,
+    exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
     phoneticsUnlocked: true,
     tonePairs: getTonePairs(VOCAB_BY_ID),
     soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),

@@ -33,8 +33,6 @@ describe('drills registry', () => {
   });
 
   it('milestones are strictly increasing (no two live drills share an unlock count)', () => {
-    // Value order is encoded as ascending unlockAt, so the ladder must never have a
-    // tie or regression — every non-baseline drill unlocks at its own distinct count.
     const nonZero = DRILLS.map(d => d.unlockAt).filter(n => n > 0).sort((a, b) => a - b);
     for (let i = 1; i < nonZero.length; i++) {
       expect(nonZero[i], `milestone ${nonZero[i]} after ${nonZero[i - 1]}`).toBeGreaterThan(nonZero[i - 1]);
@@ -42,22 +40,29 @@ describe('drills registry', () => {
   });
 
   it('every drill is reachable within the HSK 1–3 corpus (no dead content)', () => {
-    // itemsStudied tops out at the number of distinct studyable HSK 1–3 meaning-
-    // items (~2,503 = 551 + 846 + 1,106). A drill whose unlockAt exceeds that could
-    // NEVER unlock — permanently dead content, which the HSK 1–3 guardrail forbids.
-    // The ladder is deliberately delayed (~10×) but the sparse tail tapers so the
-    // last drill stays comfortably under this ceiling. If the corpus size changes
-    // materially, revisit the ladder (see drills.js) rather than just bumping this.
     const STUDYABLE_CEILING = 2503;
     const maxUnlock = Math.max(...DRILLS.map(d => d.unlockAt));
     expect(maxUnlock).toBeLessThan(STUDYABLE_CEILING);
   });
 
-  it('the cadence is delayed: the first non-baseline reward is well past the first few words', () => {
-    // The whole point of the retuned ladder — the early game must NOT be a firehose
-    // of brand-new drills. The first unlock lands tens of words in, not at ~5.
+  it('ids are unique', () => {
+    const ids = DRILLS.map(d => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('trial-first: first unlock lands early enough to fire in week 1 for light users', () => {
+    // Light user ~3 meanings/day → day 7 ≈ 21 meanings; first unlock must be ≤ 21.
     const firstUnlock = Math.min(...DRILLS.map(d => d.unlockAt).filter(n => n > 0));
-    expect(firstUnlock).toBeGreaterThanOrEqual(50);
+    expect(firstUnlock).toBeLessThanOrEqual(21);
+    // But not day-0 firehose — still after a few successful meanings.
+    expect(firstUnlock).toBeGreaterThanOrEqual(8);
+  });
+
+  it('first-month core toolkit: cloze (or earlier toolkit end) by ~160 meanings', () => {
+    // Regular @5/day × 30d ≈ 150 meanings; dictation/builder/cloze should be in reach.
+    expect(drillUnlockAt(getDrill('dictation'))).toBeLessThanOrEqual(160);
+    expect(drillUnlockAt(getDrill('sentence-builder'))).toBeLessThanOrEqual(160);
+    expect(drillUnlockAt(getDrill('cloze'))).toBeLessThanOrEqual(200);
   });
 });
 
@@ -69,23 +74,21 @@ describe('drillState', () => {
   });
 
   it('a not-yet-ported (soon) drill is never launchable, regardless of progress', () => {
-    // All catalogue drills are currently live, so exercise the soon mechanism
-    // with a synthetic drill — a future-added drill marked 'soon' must stay off.
     const fake = { id: '__fake__', status: 'soon', unlockAt: 0, skills: ['reading'], mode: 'fake' };
     expect(drillState(fake, 99999)).toBe('soon');
     expect(isDrillUnlocked(fake, 99999)).toBe(false);
   });
 
   it('tiered drills stay locked until enough items are studied', () => {
-    const opposites = getDrill('opposites'); // non-baseline (see ladder in drills.js)
+    const opposites = getDrill('opposites');
     const need = drillUnlockAt(opposites);
     expect(drillState(opposites, need - 1)).toBe('locked');
     expect(drillState(opposites, need)).toBe('unlocked');
   });
 
   it('a later drill needs more practice than an earlier one', () => {
-    const opposites = getDrill('opposites'); // earlier in value order
-    const synonym = getDrill('synonym');     // later in value order
+    const opposites = getDrill('opposites');
+    const synonym = getDrill('synonym');
     expect(drillUnlockAt(synonym)).toBeGreaterThan(drillUnlockAt(opposites));
     const mid = drillUnlockAt(opposites);
     expect(isDrillUnlocked(opposites, mid)).toBe(true);
@@ -95,7 +98,7 @@ describe('drillState', () => {
 
 describe('data-readiness gate (drillReady / drillPickerState)', () => {
   const nt = getDrill('number-time');
-  const need = drillUnlockAt(nt);              // its items-studied milestone (20)
+  const need = drillUnlockAt(nt);
   const allDigits = new Set(NUMBER_TIME_DIGITS);
 
   it('the number-time drill carries a readiness predicate and a hint', () => {
@@ -106,7 +109,7 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
 
   it('drillReady needs the number words: false without the digits, true with them', () => {
     expect(drillReady(nt, new Set())).toBe(false);
-    expect(drillReady(nt, null)).toBe(false);         // no set → not ready
+    expect(drillReady(nt, null)).toBe(false);
     expect(drillReady(nt, allDigits)).toBe(true);
   });
 
@@ -116,8 +119,7 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
   });
 
   it('count-unlocked but prereq-blocked reads as LOCKED, not launchable', () => {
-    // Past the milestone, but the digit words aren't studied → still locked.
-    expect(drillState(nt, need)).toBe('unlocked');            // count alone would open it
+    expect(drillState(nt, need)).toBe('unlocked');
     expect(drillPickerState(nt, need, new Set())).toBe('locked');
   });
 
@@ -141,7 +143,6 @@ describe('unlockedLiveDrills / nextLockedDrill', () => {
     expect(unlocked.every(d => d.unlockAt === 0)).toBe(true);
     expect(unlocked.length).toBeGreaterThan(0);
     const next = nextLockedDrill(0);
-    // The lowest non-zero live unlockAt — whichever live drill that currently is.
     const expected = DRILLS
       .filter(d => d.status === 'live' && d.unlockAt > 0)
       .sort((a, b) => a.unlockAt - b.unlockAt)[0];
@@ -155,8 +156,7 @@ describe('unlockedLiveDrills / nextLockedDrill', () => {
   });
 
   it('unlockedLiveDrills grows monotonically as items studied rises', () => {
-    // 200 clears the first four non-baseline milestones (50/100/150/200).
-    expect(unlockedLiveDrills(0).length).toBeLessThan(unlockedLiveDrills(200).length);
+    expect(unlockedLiveDrills(0).length).toBeLessThan(unlockedLiveDrills(100).length);
   });
 });
 
@@ -174,8 +174,6 @@ describe('liveModesForSkill (unlock-aware)', () => {
   });
 
   it('never surfaces a soon (unported) drill in any skill blend', () => {
-    // Robust to which drills are currently live — collect every soon mode and
-    // assert none leak into any skill's unlocked blend.
     const soonModes = new Set(DRILLS.filter(d => d.status !== 'live' && d.mode).map(d => d.mode));
     for (const key of SKILL_KEYS) {
       for (const m of liveModesForSkill(key, 9999)) {

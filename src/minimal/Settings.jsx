@@ -4,7 +4,7 @@ import { clearAllProgress } from '../utils/progressReset.js';
 import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
-import { firebaseConfigured } from '../firebase';
+import { deleteUserData, firebaseConfigured } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -23,6 +23,9 @@ const GOAL_KEY = 'hanzi_daily_word_goal';
 // The word the user must type to arm "Clear all progress" (matched
 // case-insensitively after trimming). Replaces the old two-tap confirm.
 const CLEAR_CONFIRM_WORD = 'delete';
+
+// Separate confirm word for permanent account deletion (harder to fat-finger).
+const DELETE_ACCOUNT_CONFIRM_WORD = 'delete my account';
 
 function readGoal() {
   try {
@@ -45,6 +48,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [confirmText, setConfirmText] = useState('');
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState(null);
   const { isDesktop } = useViewport();
 
   // Trial state for the Plan card. trialDaysLeft() floors at 1 while the trial
@@ -56,6 +62,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
   // Case-insensitive, trimmed match — the ONLY thing that arms the wipe.
   const confirmArmed = confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
+  const deleteAccountArmed = deleteConfirmText.trim().toLowerCase() === DELETE_ACCOUNT_CONFIRM_WORD;
 
   const setSessionAndSave = (n) => {
     setSessionLen(n);
@@ -108,17 +115,35 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     window.location.reload();
   };
 
+  // Permanent account deletion (GDPR erasure): cloud save + profile + Firebase
+  // Auth user. Local progress is wiped after success; reload lands as guest.
+  const doDeleteAccount = async () => {
+    if (!user?.uid || !deleteAccountArmed || deletingAccount) return;
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+    try {
+      await deleteUserData();
+      try { clearAllProgress(); } catch { /* best-effort */ }
+      window.location.reload();
+    } catch {
+      setDeletingAccount(false);
+      setDeleteAccountError(
+        "Couldn't delete your account. Try again, or email hello@alvaroga.com.",
+      );
+    }
+  };
+
   return (
     <div
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
-        backdropFilter: 'blur(2px)',
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.36)',
+        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: isDesktop ? 'center' : 'flex-end',
         justifyContent: 'center',
         zIndex: 20,
-        animation: 'mn-fade-up 200ms ease-out',
+        animation: 'mn-scrim-in 200ms ease-out both',
         padding: isDesktop ? 24 : 0,
       }}
     >
@@ -137,7 +162,10 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           padding: isDesktop ? '24px 28px 28px' : '12px 20px 32px',
           maxHeight: isDesktop ? '82vh' : '88vh',
           overflowY: 'auto',
-          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+          // Desktop: soft pop-in. Mobile: sheet rises from the bottom.
+          animation: isDesktop
+            ? 'mn-pop 320ms cubic-bezier(.2,.8,.2,1) both'
+            : 'mn-sheet-up 340ms cubic-bezier(.2,.7,.2,1) both',
           boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
         }}
       >
@@ -280,13 +308,25 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       </div>
                     </>
                   ) : (
-                    <button
-                      onClick={onManageSubscription}
-                      className="mn-callout"
-                      style={{ display: 'block', width: '100%', textAlign: 'center', color: 'var(--mn-text-2)', padding: 12, marginTop: 12 }}
-                    >
-                      Manage subscription
-                    </button>
+                    <>
+                      {/* Soft-launch billing is Ko-fi + manual grant (or company gift).
+                          Stripe portal only helps once a real Stripe subscription exists;
+                          gift/Ko-fi users get support contact instead. */}
+                      {typeof onManageSubscription === 'function' && (
+                        <button
+                          onClick={onManageSubscription}
+                          className="mn-callout"
+                          style={{ display: 'block', width: '100%', textAlign: 'center', color: 'var(--mn-text-2)', padding: 12, marginTop: 12 }}
+                        >
+                          Manage card subscription
+                        </button>
+                      )}
+                      <div className="mn-caption" style={{ textAlign: 'center', marginTop: 8, lineHeight: 1.45 }}>
+                        Ko-fi or company license? Email{' '}
+                        <a href="mailto:hello@alvaroga.com" style={{ color: 'var(--mn-tint)' }}>hello@alvaroga.com</a>
+                        {' '}for help.
+                      </div>
+                    </>
                   )}
                 </>
               ) : (
@@ -505,6 +545,86 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             )}
           </div>
         </div>
+
+        {/* Delete account — signed-in only. Separate from clear progress so guests
+            aren't offered a no-op, and so erasure is explicit (GDPR). */}
+        {user?.uid && (
+          <div className="mn-card" style={{ padding: 16, marginTop: 16 }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--mn-danger)' }}>
+              Delete account
+            </div>
+            <div className="mn-caption" style={{ marginTop: 2 }}>
+              Permanently removes your cloud save, license record, and Google sign-in
+              for this App. Local progress on this device is also wiped. This cannot be undone.
+            </div>
+
+            <label
+              htmlFor="mn-delete-account-confirm"
+              className="mn-caption"
+              style={{ display: 'block', marginTop: 14, marginBottom: 6 }}
+            >
+              Type{' '}
+              <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>
+                {DELETE_ACCOUNT_CONFIRM_WORD}
+              </span>{' '}
+              to confirm
+            </label>
+            <input
+              id="mn-delete-account-confirm"
+              type="text"
+              value={deleteConfirmText}
+              onChange={e => {
+                setDeleteConfirmText(e.target.value);
+                if (deleteAccountError) setDeleteAccountError(null);
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && deleteAccountArmed && !deletingAccount) doDeleteAccount();
+              }}
+              placeholder={DELETE_ACCOUNT_CONFIRM_WORD}
+              aria-label={`Type ${DELETE_ACCOUNT_CONFIRM_WORD} to confirm account deletion`}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={deletingAccount}
+              className="mn-mono"
+              style={{
+                width: '100%', height: 44, padding: '0 14px', fontSize: 16,
+                borderRadius: 10,
+                background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
+              }}
+            />
+
+            <button
+              onClick={doDeleteAccount}
+              disabled={!deleteAccountArmed || deletingAccount}
+              className="mn-row-tap"
+              aria-disabled={!deleteAccountArmed || deletingAccount}
+              style={{
+                width: '100%', marginTop: 12, padding: '12px 16px', borderRadius: 12,
+                fontSize: 16, fontWeight: 500, textAlign: 'center',
+                color: 'var(--mn-danger)',
+                background: deleteAccountArmed
+                  ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
+                  : 'color-mix(in oklab, var(--mn-danger) 6%, transparent)',
+                border: `1px solid ${deleteAccountArmed ? 'var(--mn-danger)' : 'transparent'}`,
+                cursor: deleteAccountArmed && !deletingAccount ? 'pointer' : 'not-allowed',
+                opacity: deleteAccountArmed ? 1 : 0.55,
+                transition: 'background 160ms ease, border-color 160ms ease, opacity 160ms ease',
+              }}
+            >
+              {deletingAccount ? 'Deleting…' : 'Delete my account'}
+            </button>
+
+            <div aria-live="polite">
+              {deleteAccountError && (
+                <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)' }}>
+                  {deleteAccountError}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
         {isDesktop && onShowShortcuts && (

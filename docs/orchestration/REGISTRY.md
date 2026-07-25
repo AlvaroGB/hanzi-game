@@ -58,6 +58,14 @@ stabilization commits. Surfaces are free to claim again.
 - **last-verified:** 2026-07-15 · **blocked-by:** —
 - ref: 2026-07-14 brainstorm #2
 
+### `bloom-srs-credit` — Sentence Bloom grants SRS exposure credit
+- **status:** active (opened 2026-07-16, /loop "keep improving the app") · **owner:** drill-designer
+- **owned-surfaces:** `src/utils/srs.js` 🔒, `src/minimal/data.js` 🔒 (credit paths); minimal touch to `SentenceBloom.jsx` via existing hooks only
+- **gate:** test + build
+- **next-action:** iteration 1 — passive multi-word exposure credit for known words used in a completed Bloom sentence (backlog from `[[sentence-bloom-feature]]`: Bloom is currently a fun dead-end that moves no schedules)
+- **last-verified:** — · **blocked-by:** —
+- ref: `[[sentence-bloom-feature]]` backlog; `docs/IMPROVEMENT_PLAN.md` Phase 1 multi-word exposure credit
+
 ### `micro-coach` — one-line LLM coaching on a missed card (B1, cached Tier B)
 - **status:** done (landed 2026-07-15 as ad235bd9) · **owner:** llm-engineer
 - **owned-surfaces:** released
@@ -88,16 +96,16 @@ stabilization commits. Surfaces are free to claim again.
 - **status:** active · **owner:** frontend-engineer (+ tech-lead for additions ideation)
 - **owned-surfaces:** `src/minimal/Home.jsx`
 - **gate:** test + build + preview (light+dark, mobile+desktop)
-- **next-action:** iteration 2 — build top additions unless user re-ranks: (a) "N due tomorrow" forecast line (drill-designer forecast selector + frontend display), then (b) "Next up" hanzi preview row on Smart Mix hero. Full ranked list (7 proposals) delivered 2026-07-07; #3/#4 routed to `daily-rank`, #7 to `llm-leverage`/`confusables` P3. Iteration 1 landed as 1d288c71 (Smart Mix top-align + Mark-all-read hardening, qa PASS). DEFERRED ~17:10: concurrent session has large uncommitted in-flight edits (srs.js +345, tokens.css, and a notif-rail hunk on Home.jsx — note Home.jsx is locked by this loop; hunk looks benign but flagging the lock bypass). Resume forecast build when the tree settles.
-- **last-verified:** 2026-07-07 (293 tests, build clean) · **blocked-by:** concurrent in-flight tree edits (srs.js/Home.jsx/tokens.css)
+- **next-action:** iteration 2b IN FLIGHT (2026-07-16) — "Next up" hanzi preview row on the Smart Mix hero. 2a ✅ LANDED as 1fd92bc6 (dueTomorrowCount in data.js co-located with dueCount — calendar-day window, disjoint from Due; qa PASS 792 tests).
+- **last-verified:** 2026-07-16 (798 tests, build clean) · **blocked-by:** —
 - ref: user /loop 2026-07-07 "refine the today dashboard and come up with potential additions that add value to the user"
 
 ### `bug-hunt` — find bugs in the app (recurring sweep)
 - **status:** active · **owner:** qa-reviewer (+ domain specialists for verification)
 - **owned-surfaces:** none (read-only; findings reported, fixes routed to owning loops/specialists)
 - **gate:** n/a (reports only; any fix it spawns goes through the normal qa gate)
-- **next-action:** iteration 2 — adversarially verify top findings (entitlement leak, heatmap double-count, reset key, ASR double-grade), then sweep uncovered domains (audio, Tea House/LLM client, content JSON, PWA). Iteration 1 done: 19 findings (6 high-confidence) in `docs/orchestration/reports/2026-07-07-bug-hunt-iter1.md`; gates green (293 tests, build); task chips filed for the 6 high-confidence bugs. Fixes route to owners: #1/#2 backend (`prod-readiness` surfaces; #1 landed 50e0e5d6), #3/#4/#5 drill-designer, #6 frontend (✅ landed 14635218 with #15/#16, qa PASS).
-- **last-verified:** 2026-07-07 · **blocked-by:** —
+- **next-action:** iteration 2 ✅ DONE (2026-07-16, report `2026-07-16-bug-hunt-iter2.md`): 2 MEDIUM confirmed on the new slate (cloze answer leak + last-moment answer drop), both fixed same-day (342e87ec, qa PASS); iter-1 carry-overs #3/#4/#5 verified already-fixed; all other suspicions cleared. LOW notes (micro-coach session-caches failures; malformed-cache-doc render) left for llm-engineer optional hardening. Iteration 3: fresh sweep after the next feature lands.
+- **last-verified:** 2026-07-16 · **blocked-by:** —
 - ref: user /loop 2026-07-07 "find bugs in the app" · report: `docs/orchestration/reports/2026-07-07-bug-hunt-iter1.md`
 
 ### `prod-readiness` — ship minimal UI to prod

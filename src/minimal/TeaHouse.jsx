@@ -39,6 +39,14 @@ async function fetchYunReply(history) {
       signal: controller.signal,
     });
     if (!resp.ok) {
+      // 401/402 are the Pro gate (not signed in / not entitled). Don't surface a
+      // raw "API 402" — call out the paywall so the UI can hand off to upgrade.
+      if (resp.status === 401 || resp.status === 402) {
+        const err = new Error('Tea House is a Pro feature — sign in and start your free trial to chat with Yun.');
+        err.paywall = true;
+        err.retryable = false;
+        throw err;
+      }
       const err = new Error(`API ${resp.status}`);
       err.retryable = resp.status >= 500;
       throw err;
@@ -173,7 +181,7 @@ const readTapHintSeen = () => {
   try { return localStorage.getItem(TAP_HINT_KEY) === '1'; } catch { return true; }
 };
 
-export default function TeaHouse({ isDesktop }) {
+export default function TeaHouse({ isDesktop, onUpgrade }) {
   // Restore the prior conversation so scrolling up shows past chats (and Yun
   // picks up where she left off). Brand-new learners get just her greeting.
   const [messages, setMessages] = useState(() => {
@@ -288,6 +296,11 @@ export default function TeaHouse({ isDesktop }) {
       // learner's turn is already persisted; a fresh mount can retry cleanly.)
       if (!mountedRef.current) return;
       if (lastErr || !data) {
+        if (lastErr?.paywall) {
+          setError(lastErr.message);
+          onUpgrade?.();
+          return;
+        }
         const msg = lastErr?.name === 'AbortError' ? 'Yun took too long to reply' : (lastErr?.message || 'Could not reach Yun');
         setError(msg);
         return; // keep the learner's message visible so they can retry

@@ -44,7 +44,7 @@ export default function Toast({ message, onDismiss, duration = 3500, bottom = 24
           boxShadow: 'var(--mn-shadow-3)',
           borderRadius: 14, padding: '12px 18px',
           fontSize: 14, fontWeight: 500, lineHeight: 1.4, textAlign: 'center',
-          animation: 'mn-fade-up 260ms cubic-bezier(.2,.7,.2,1)',
+          animation: 'mn-toast-in 320ms cubic-bezier(.2,.7,.2,1) both',
         }}
       >
         {message}

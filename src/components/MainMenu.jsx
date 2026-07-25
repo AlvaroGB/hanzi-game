@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Settings2, BarChart2, Menu, X } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
+import { EXAMPLE_SENTENCES } from '../constants/exampleSentences.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
@@ -119,7 +120,7 @@ export default function MainMenu({
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
   signInWithGoogle, signOutUser, deleteUserData,
-  NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
+  NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, WORD_BREAKDOWN,
   setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
   uiLanguage, setUiLanguage,

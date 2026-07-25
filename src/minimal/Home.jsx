@@ -1,7 +1,7 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
 import { dueCount, dueTomorrowCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
-import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
+import { allowedHskLevels, paywallEnabled, isPro, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
@@ -10,6 +10,7 @@ import { getDailyTier } from './dailyTiers.js';
 import RankMedallion from './RankMedallion.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
+import { previewSessionWords } from './sessionPreview.js';
 import { useListNav } from './keyboard/useListNav.js';
 import { masterySummary, takeSuggestions, consumeSuggestion } from './phoneticsLedger.js';
 import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
@@ -182,17 +183,16 @@ function NotificationRow({ note, onClick, showTime = true, index, active = false
   );
 }
 
-// Bucket notifications into coarse date groups ("Today" / "Yesterday" / "Earlier")
-// for a scannable, sectioned log instead of one undifferentiated run of rows.
-// Order is preserved (the list arrives newest-first). Within a group, the
-// timestamp is shown only on the first row, since a burst of unlocks share the
-// same stamp and the repetition is what reads as monotonous.
+// Bucket notifications into coarse date groups for a scannable log.
+// Labels stay unique from the page title "Today" and the nav tab (a11y + clarity).
+// Order is preserved (newest-first). Within a group, the timestamp is shown only
+// on the first row, since a burst of unlocks share the same stamp.
 function groupNotifications(list) {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfYesterday = startOfToday - 86400000;
   const labelFor = (ts) => {
-    if (!ts || ts >= startOfToday) return 'Today';
+    if (!ts || ts >= startOfToday) return 'Updates today';
     if (ts >= startOfYesterday) return 'Yesterday';
     return 'Earlier';
   };
@@ -262,6 +262,11 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   // Quiet forecast: words that fall due tomorrow (local day) and aren't already in
   // today's Due pile. Zero → render nothing (no visual noise for an empty forecast).
   const dueTomorrow = useMemo(() => dueTomorrowCount(srsMap), [srsMap]);
+  // "Next up" — a quiet, read-only peek at the words the Smart Mix CTA will lead
+  // with (its most-due review head). Memoized on the srsMap snapshot so the chips
+  // are stable across re-renders within a visit and only refresh once a study
+  // session reschedules words (a new srsMap). Empty on a fresh account → row hidden.
+  const nextUp = useMemo(() => previewSessionWords(srsMap, snapshot.hsk, 5), [srsMap, snapshot.hsk]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
   // accomplishment surface (and nudges return visits). Read fresh each render
   // (cheap localStorage parse) so a just-grown bloom shows on return to Home.
@@ -407,12 +412,15 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   );
 
   return (
-    <div className="mn-enter">
+    <div className="mn-stagger">
       {/* Header */}
       <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
-          <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
+          {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
+              Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
+              title, so the header row (title vs settings gear) looked off-center. */}
+          <h1 className="mn-display" style={{ margin: '2px 0 0' }}>Today</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {onOpenSettings && (
@@ -444,6 +452,17 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           the Ko-fi path + how-it-works); we never link Ko-fi from here directly. */}
       <TrialBanner isDesktop={isDesktop} onUpgrade={onUpgrade} />
 
+      {/* Early-product tour for free/trial learners only (hidden for paid Pro
+          and admin). Surfaces that exist at unlock 0 but sit outside primary nav. */}
+      <DiscoverStrip
+        isDesktop={isDesktop}
+        itemsStudied={snapshot.itemsStudied || studiedEverCount || 0}
+        onStudy={() => onStudy?.()}
+        onBloom={onBloom}
+        onToneGym={onToneGym}
+        onOpenDrills={() => { setHighlightDrill(null); setPickerOpen(true); }}
+      />
+
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
       {/* Hero card — today's progress */}
@@ -466,9 +485,9 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             {isDesktop && rankRing}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-                Today's rank
-                <HelpTip title="Today's rank">
-                  Each card you finish today raises your imperial scholar rank, from 蛇 (snake) up to 龙 (dragon) — a card is any drill answered, so a word you review in three drills counts three. The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
+                Daily rank
+                <HelpTip title="Daily rank">
+                  Each card you finish today raises your scholar rank, from 蛇 (snake) up to 龙 (dragon) — a card is any drill answered, so a word you review in three drills counts three. The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
                 </HelpTip>
               </div>
               {/* The day's card count — the ring now shows only the rank emblem, so
@@ -569,6 +588,31 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
           </button>
+          {/* "Next up" preview — a concrete peek at the first few words the CTA
+              will serve, so the button isn't a black box. Display only (no tap
+              handlers): a quiet label + a wrapping row of hanzi chips, most-due
+              first. Hidden entirely when nothing's scheduled (fresh account). */}
+          {nextUp.length > 0 && (
+            <div style={{
+              marginTop: 'var(--mn-sp-3)', display: 'flex', alignItems: 'center',
+              justifyContent: 'center', flexWrap: 'wrap', gap: 'var(--mn-sp-2)',
+            }}>
+              <span className="mn-eyebrow">Next up</span>
+              {nextUp.map((w) => (
+                <span
+                  key={w.id}
+                  className="mn-hanzi"
+                  title={w.pinyin || undefined}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center',
+                    padding: '2px 9px', borderRadius: 8,
+                    background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
+                    color: 'var(--mn-text-2)', fontSize: 17, lineHeight: 1.25,
+                  }}
+                >{w.hanzi}</span>
+              ))}
+            </div>
+          )}
           {classLevel != null && (
             <div
               className="mn-caption"
@@ -620,9 +664,8 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             says hear the sounds before the words); once mastered it reverts to
             Smart Mix. The demoted option drops to a normal row in the list below. */}
         {showToneHero ? (
-          // Tone Gym hero — the whole card is re-tinted to the phonetics accent by
-          // overriding --mn-tint locally, so the wash, icon, pill and unit badge all
-          // carry the ear-training colour without duplicating the hero's CSS.
+          // Tone Gym hero — phonetics accent; Smart Mix sits just below as the
+          // main vocab path so newcomers aren't left wondering where words live.
           <button
             className="mn-row-tap mn-practice-hero"
             onClick={() => onToneGym()}
@@ -632,10 +675,10 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Tone Gym</span>
-                <span className="mn-pill-recommend">Recommended</span>
+                <span className="mn-pill-recommend">Start here</span>
               </div>
               <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
-                Train your ear first — tones, consonants, and tricky sounds
+                Warm up your ear first — then use Smart Mix below for vocabulary
               </div>
             </div>
           </button>
@@ -649,8 +692,8 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               </div>
               <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
                 {due > 0
-                  ? <>An adaptive blend of all six skills, starting with your <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
-                  : 'An adaptive blend of all six skills, tuned to your radar.'}
+                  ? <>Your main study path — reviews and new words, starting with <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
+                  : 'Your main study path — adaptive mix of all six skills, tuned to your radar.'}
               </div>
             </div>
             {due > 0 && (
@@ -682,7 +725,7 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               <Chevron />
             </button>
           )}
-          {/* Smart Mix demoted to a normal row while Tone Gym holds the hero. */}
+          {/* Smart Mix demoted while Tone Gym holds the hero — still the vocab spine. */}
           {showToneHero && (
             <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onStudy()}>
               <IconCircle color="var(--mn-tint)" symbol="◐" />
@@ -690,8 +733,8 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
                   {due > 0
-                    ? `Adaptive blend of all six skills · ${due} due`
-                    : 'Adaptive blend of all six skills'}
+                    ? `Main vocab path · ${due} due for review`
+                    : 'Main vocab path — words, meaning, and the six skills'}
                 </div>
               </div>
               <Chevron />
@@ -875,6 +918,95 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           }}
         />
       )}
+    </div>
+  );
+}
+
+// Early "what's inside" chips — so week-1 learners find Tone Gym / Bloom / drills
+// without hunting the nav (docs/PACING.md W0). Aimed at free + trialing users only:
+// paid Pro, gift licenses, and the owner/admin plan already own the product and
+// should not see onboarding chrome. Session-dismiss only (not permanent
+// localStorage). Still auto-hides after DISCOVER_UNTIL_MEANINGS studied.
+const DISCOVER_SESSION_KEY = 'hanzi_discover_dismissed_session';
+const DISCOVER_UNTIL_MEANINGS = 80;
+// Migrate away from the old forever-dismiss key so existing installs see the strip again.
+const DISCOVER_LEGACY_KEY = 'hanzi_discover_dismissed';
+
+function DiscoverStrip({ isDesktop, itemsStudied = 0, onStudy, onBloom, onToneGym, onOpenDrills }) {
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      // One-time: clear the legacy permanent dismiss so trial users get another look.
+      if (localStorage.getItem(DISCOVER_LEGACY_KEY) === '1') {
+        localStorage.removeItem(DISCOVER_LEGACY_KEY);
+      }
+      return sessionStorage.getItem(DISCOVER_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  // Paid / gift / admin Pro (isPro && !trial) — never show the tour strip.
+  // Trial still counts as pro in the cache, so isTrialing keeps the strip for them.
+  if (isPro() && !isTrialing()) return null;
+  if (dismissed) return null;
+  if ((itemsStudied || 0) >= DISCOVER_UNTIL_MEANINGS) return null;
+
+  const chips = [
+    { key: 'study', label: 'Smart Mix', hint: 'Main vocab path', onClick: onStudy },
+    { key: 'tones', label: 'Tone Gym', hint: '2-min ear warm-up', onClick: onToneGym },
+    { key: 'bloom', label: 'Sentence Bloom', hint: 'Grow a sentence', onClick: onBloom },
+    { key: 'drills', label: 'All drills', hint: 'Browse every exercise', onClick: onOpenDrills },
+  ].filter(c => typeof c.onClick === 'function');
+
+  if (!chips.length) return null;
+
+  const dismiss = () => {
+    try { sessionStorage.setItem(DISCOVER_SESSION_KEY, '1'); } catch {}
+    setDismissed(true);
+  };
+
+  return (
+    <div
+      data-discover-strip="1"
+      style={{ padding: isDesktop ? 0 : '0 20px', marginTop: isDesktop ? 0 : 'var(--mn-sp-3)', marginBottom: isDesktop ? 12 : 0 }}
+    >
+      <div className="mn-card" style={{ padding: '12px 14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <div className="mn-eyebrow" style={{ flex: 1 }}>What&apos;s inside</div>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="mn-caption"
+            aria-label="Hide what's inside for this visit"
+            style={{ background: 'none', border: 'none', color: 'var(--mn-text-3)', cursor: 'pointer', padding: 4 }}
+          >
+            Hide
+          </button>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {chips.map(c => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={c.onClick}
+              className="mn-pressable"
+              style={{
+                textAlign: 'left',
+                padding: '10px 12px',
+                borderRadius: 12,
+                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
+                border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
+                cursor: 'pointer',
+                minWidth: isDesktop ? 140 : 'calc(50% - 4px)',
+                flex: isDesktop ? '1 1 140px' : '1 1 calc(50% - 4px)',
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>{c.label}</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>{c.hint}</div>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

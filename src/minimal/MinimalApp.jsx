@@ -1,11 +1,8 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import './tokens.css';
 import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels } from './data.js';
 import Home from './Home.jsx';
-import Library from './Library.jsx';
-import Stats from './Stats.jsx';
-import Study from './Study.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import TitleScreen from './TitleScreen.jsx';
@@ -13,25 +10,32 @@ import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
-import Tales from './Tales.jsx';
-import TeaHouse from './TeaHouse.jsx';
 import RankUpCelebration from './RankUpCelebration.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Toast from './Toast.jsx';
 import BrandMark from './BrandMark.jsx';
 import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 
+// Heavy surfaces load on demand so cold start doesn't download teacher analytics,
+// legacy study sheets, or AI chat UI. Today (Home) stays eager.
+const Library = lazy(() => import('./Library.jsx'));
+const Stats = lazy(() => import('./Stats.jsx'));
+const Study = lazy(() => import('./Study.jsx'));
+const Tales = lazy(() => import('./Tales.jsx'));
+const TeaHouse = lazy(() => import('./TeaHouse.jsx'));
+const SentenceBloom = lazy(() => import('./SentenceBloom.jsx'));
+const ToneGym = lazy(() => import('./ToneGym.jsx'));
+const MockExam = lazy(() => import('./MockExam.jsx'));
+const TeacherMode = lazy(() => import('./TeacherMode.jsx'));
+const Admin = lazy(() => import('./Admin.jsx'));
+
 // Index of the goal tier (鳄鱼 Alligator) in the ladder — used to tell a
 // "you cleared the goal" celebration apart from an over-and-above ascent.
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
-import SentenceBloom from './SentenceBloom.jsx';
-import ToneGym from './ToneGym.jsx';
-import MockExam from './MockExam.jsx';
-import TeacherMode from './TeacherMode.jsx';
-import Admin from './Admin.jsx';
 import { isAdmin } from './admin.js';
 import Paywall from './Paywall.jsx';
-import { isLocked, paywallEnabled } from './plan.js';
+import { isLocked, paywallEnabled, allowedHskLevels } from './plan.js';
+import { ensureHskLevels } from '../constants/vocabData.js';
 import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
 import {
   loadGame, saveGame, mergeSaves, mergeSavesRespectingEpoch, srsSignature, isForeignSave,
@@ -402,6 +406,11 @@ export default function MinimalApp() {
           chatStats: merged.chatStats,
           grammarMap: merged.grammarMap,
           hskGoalHistory: merged.hskGoalHistory,
+          // Monotonic / unioned metadata — without these the local existing values
+          // would win on disk and could clobber cloud mock-exam history or the
+          // "first smart training done" flag when SRS signatures match.
+          firstSmartTrainingCompleted: merged.firstSmartTrainingCompleted,
+          ...(Array.isArray(merged.mockExams) ? { mockExams: merged.mockExams } : {}),
           ...(merged.yunFacts ? { yunFacts: merged.yunFacts } : {}),
         });
         refresh();
@@ -414,6 +423,16 @@ export default function MinimalApp() {
       }
     })();
   }, [user]);
+
+  // Deferred vocab: boot ships HSK ≤1; load 2/3 when the learner can study them
+  // (paywall off → all levels; paywall on → free HSK1 + any unlocked selection).
+  useEffect(() => {
+    const selected = snapshot?.hsk || [1];
+    const levels = paywallEnabled()
+      ? allowedHskLevels(selected)
+      : [1, 2, 3];
+    ensureHskLevels(levels).catch(() => {});
+  }, [snapshot.hsk]);
 
   // Keep the cached Pro entitlement in sync with the signed-in user's Firestore
   // access profile (the record the Stripe webhook + trial logic write). A live
@@ -967,12 +986,11 @@ export default function MinimalApp() {
   };
 
   let body;
-  // The Today (Home) screen renders as a fixed viewport frame rather than a
-  // page-scrolling column: .mn-scroll flips to overflow:hidden + a flex column,
-  // and the notifications rail becomes the one internally-scrolling region (see
-  // .mn-scroll.is-fixed in tokens.css). Scoped to the Home screen only so every
-  // other tab keeps the normal shared page scroll. Study/Bloom take over `body`
-  // entirely, so they're excluded; the admin-fallback path also renders <Home>.
+  // Fixed viewport frame: .mn-scroll flips to overflow:hidden + a flex column,
+  // and a child region scrolls internally (see .mn-scroll.is-fixed in tokens.css).
+  // Used by Today (notifications rail) and Library (list + detail panes, with
+  // extra `.is-lib` so short-viewport page-scroll fallbacks stay off). Other tabs
+  // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying) {
     body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
@@ -993,6 +1011,10 @@ export default function MinimalApp() {
                  onUpgrade={() => { setUpgradeError(null); setPaywallFor('pro'); }}
                  overlayOpen={anyModalOpen} />;
   } else if (tab === 'library') {
+    // Fixed viewport frame (same shell as Today): chrome stays put; the meanings
+    // list and detail card each scroll inside the remaining height — no whole-
+    // page scroll. `.mn-scroll.is-fixed.is-lib` in tokens.css owns the chain.
+    scrollFixed = true;
     body = <Library
       snapshot={snapshot}
       onClose={() => setTab('home')}
@@ -1021,7 +1043,7 @@ export default function MinimalApp() {
       : <TalesLocked srsMap={snapshot.srsMap} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'teahouse') {
     body = (snapshot.hsk1Complete || admin)
-      ? <TeaHouse isDesktop={isDesktop} />
+      ? <TeaHouse isDesktop={isDesktop} onUpgrade={() => setPaywallFor('teahouse')} />
       : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'admin') {
     // Owner-only. isAdmin also gates the entry points; if a non-admin ever lands
@@ -1237,12 +1259,16 @@ export default function MinimalApp() {
           </aside>
         )}
 
-        <div className={`mn-scroll${scrollFixed ? ' is-fixed' : ''}`}>
+        <div className={`mn-scroll${scrollFixed ? ' is-fixed' : ''}${tab === 'library' && scrollFixed ? ' is-lib' : ''}`}>
           <div
             className="mn-scroll-inner mn-page"
             key={studying ? 'study' : blooming ? 'bloom' : toneGym ? 'tonegym' : mockExam ? 'mockexam' : tab}
             data-dir={(studying || blooming || !pageDir) ? undefined : pageDir}
-          >{body}</div>
+          >
+            <Suspense fallback={<LazyScreenFallback />}>
+              {body}
+            </Suspense>
+          </div>
         </div>
 
         {settingsOpen && (
@@ -1271,7 +1297,9 @@ export default function MinimalApp() {
         )}
 
         {teacherOpen && admin && (
-          <TeacherMode user={user} onClose={() => setTeacherOpen(false)} />
+          <Suspense fallback={<LazyScreenFallback />}>
+            <TeacherMode user={user} onClose={() => setTeacherOpen(false)} />
+          </Suspense>
         )}
 
         {paywallFor && (
@@ -1492,6 +1520,28 @@ function LockBadge() {
         boxShadow: '0 0 0 2px var(--mn-surface)',
       }}
     ><LockGlyph size={9} /></span>
+  );
+}
+
+/** Quiet placeholder while a lazy screen chunk downloads. */
+function LazyScreenFallback() {
+  return (
+    <div
+      style={{
+        minHeight: '40vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--mn-text-3)',
+      }}
+      aria-busy="true"
+      aria-label="Loading"
+    >
+      <svg width="26" height="26" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', color: 'var(--mn-tint)' }}>
+        <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
+        <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </div>
   );
 }
 

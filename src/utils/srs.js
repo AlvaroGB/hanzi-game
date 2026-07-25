@@ -349,6 +349,70 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   return e;
 };
 
+// ============================================================
+// PASSIVE-EXPOSURE CREDIT — Sentence Bloom incidental-word nudge
+// ============================================================
+// When a learner grows a Bloom sentence, its KNOWN incidental words (the ones
+// that aren't the deliberate seed/anchor) are read — and ideally said — in
+// context. That is genuine but WEAK evidence: much weaker than a graded review,
+// and unverified (we never check the learner actually retrieved the word). So a
+// Bloom exposure must NOT be scored like a review. `applyExposureCredit` models
+// it as the lightest honest schedule touch:
+//
+//   • repetitions   — NEVER incremented. Every reps-based mastery metric
+//     (isStudied, isWordMastered, computeSkillMastery, the studied/mastered
+//     funnel) is therefore untouched: a passive exposure can never inflate
+//     mastery or turn an unknown word "studied".
+//   • easeFactor    — never changed.
+//   • lastSeen      — stamped (records that the word was encountered recently).
+//   • nextReview    — the existing due-date SLIDES a little later (bounded), to
+//     reflect that recent contact slows forgetting a touch. It is slid from the
+//     card's CURRENT nextReview, never reset from `now`, so an already-overdue
+//     card keeps (almost all of) its review debt — a passive glimpse can't clear
+//     a real review. The slide is capped two ways (a small fraction of interval,
+//     and an absolute day cap) and is additionally clamped BELOW where a real
+//     'good' review would push the card (interval × ease), so it can never jump
+//     the schedule past what an actual review grants.
+//
+// Only KNOWN words earn it (some skill has repetitions > 0); an unknown/unseen
+// word returns unchanged, so no schedule is fabricated from Bloom (discovery is
+// the Library/tales' job, not Bloom's). The skill credited is `reading` by
+// default — the skill Bloom exercises for an incidental word (seeing a known
+// word inside a sentence). A reading track that has itself never been graded
+// (reps 0) records ONLY the lastSeen exposure and gets NO due-date, so we never
+// invent a review schedule for a skill the learner hasn't been tested on.
+//
+// The stronger, deliberate-output credit for the SEED/anchor word is a full
+// production rep, applied separately (see data.js creditBloomPractice) — this
+// function is only for the lighter incidental credit. Pure + idempotent-ish:
+// re-applying it slides the same card by at most the same bounded step and can
+// never run past the real-review clamp.
+export const EXPOSURE_SKILL = 'reading';
+export const EXPOSURE_BONUS_FRACTION = 0.2;  // slide nextReview by ≤20% of the current interval…
+export const EXPOSURE_MAX_BONUS_DAYS = 2;    // …but never more than 2 days.
+
+export const applyExposureCredit = (entry, skill = EXPOSURE_SKILL, now = Date.now()) => {
+  if (!isMultiEntry(entry)) return entry; // never-seen word → no state created
+  const known = ALL_SKILLS.some(s => (entry[s]?.repetitions || 0) > 0);
+  if (!known) return entry; // Bloom is not a discovery path — unknown words get nothing
+  const card = entry[skill] || newSrsCard(skill);
+  const next = { ...card, lastSeen: now };
+  if ((card.repetitions || 0) > 0) {
+    // Bounded slide of the existing due-date; never reset from `now` (keeps
+    // overdue debt), and clamped below a real 'good' review's reach.
+    const bonusDays = Math.min(EXPOSURE_MAX_BONUS_DAYS, Math.max(0, (card.interval || 0) * EXPOSURE_BONUS_FRACTION));
+    const realReviewReach = now + Math.min(MAX_INTERVAL_DAYS, (card.interval || 0) * (card.easeFactor || 2.5)) * 86400000;
+    const slid = (card.nextReview || now) + bonusDays * 86400000;
+    next.nextReview = Math.min(slid, realReviewReach);
+  }
+  const e = { ...entry, [skill]: next };
+  e.lastSeen = Math.max(
+    e.recall?.lastSeen || 0, e.reading?.lastSeen || 0, e.listening?.lastSeen || 0,
+    e.production?.lastSeen || 0, e.writing?.lastSeen || 0,
+  );
+  return e;
+};
+
 // Shared SRS update for multi-meaning words (same hanzi, different meanings).
 // For reading: apply same update to ALL siblings (same hanzi).
 // For listening: apply same update to siblings with identical pinyin (skip polyphonics).

@@ -80,7 +80,20 @@ export default async function handler(req, res) {
         return sendJson(res, 200, { received: true });
       }
 
-      const previousProfile = normalizeAccessProfile(userFromCustomer?.profile || {});
+      // Prefer the customer-index hit; fall back to a direct users/{uid} read when
+      // uid came from subscription metadata but billingCustomerId isn't linked yet
+      // (checkout.session.completed race). Without the email from that profile,
+      // purchase_confirmed / Brevo / cancel emails would be skipped forever —
+      // later subscription.updated events see ACTIVE→ACTIVE and never re-send.
+      let previousProfile = normalizeAccessProfile(userFromCustomer?.profile || {});
+      if (!userFromCustomer && uid) {
+        try {
+          const snap = await adminDb.collection('users').doc(uid).get();
+          if (snap.exists) previousProfile = normalizeAccessProfile(snap.data());
+        } catch (err) {
+          console.warn('Stripe webhook: users/{uid} profile read failed:', err.message);
+        }
+      }
       const nextStatus = mapStripeStatus(subscription.status);
       const updates = await syncSubscriptionToUser({
         uid,

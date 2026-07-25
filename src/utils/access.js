@@ -318,6 +318,9 @@ export function normalizeMarketingConsent(consent = {}) {
     requestedAt: consent.requestedAt || null,
     confirmedAt: consent.confirmedAt || null,
     legalTextVersion: consent.legalTextVersion || DEFAULT_POLICY_VERSION,
+    // One-time double-opt-in secret (api/marketing.js). Kept so the confirm
+    // handler can match the link token; burned to null after successful confirm.
+    confirmToken: typeof consent.confirmToken === 'string' ? consent.confirmToken : null,
   };
 }
 

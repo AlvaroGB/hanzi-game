@@ -2,7 +2,7 @@
 // Guards for the Tone-Gym-first Home hero swap (Step 7).
 //
 // Until the phonetics ledger reports every unit mastered, Tone Gym takes the
-// "Recommended" hero slot in the Practice column and Smart Mix drops to a normal
+// "Start here" hero slot in the Practice column and Smart Mix drops to a normal
 // row. Once mastered, Smart Mix reclaims the hero and Tone Gym becomes a row
 // marked "Ear trained". A seeded reinforce suggestion surfaces a "Reinforce" row.
 //
@@ -67,14 +67,16 @@ function render(props) {
 }
 
 describe('Home hero swap — empty ledger (Tone Gym recommended)', () => {
-  it('shows the Tone Gym hero with "Recommended" and Smart Mix as a row', () => {
+  it('shows the Tone Gym hero with "Start here" and Smart Mix as a row', () => {
     const c = render();
-    // Tone Gym hero + its Recommended pill.
+    // Tone Gym hero + its Start-here pill (ear first, then Smart Mix for vocab).
     expect(c.textContent).toContain('Tone Gym');
-    expect(c.textContent).toContain('Recommended');
+    expect(c.textContent).toContain('Start here');
+    expect(c.textContent).toMatch(/Smart Mix below for vocabulary|Main vocab path/);
     // Smart Mix is demoted to a normal list row, not gone.
     expect(c.textContent).toContain('Smart Mix');
   });
+
 
   it('does not render the retired newcomer nudge card', () => {
     const c = render();

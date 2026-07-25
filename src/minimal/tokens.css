@@ -87,6 +87,24 @@
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
   --mn-shadow-2: 0 6px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
   --mn-shadow-3: 0 24px 48px rgba(0,0,0,.10), 0 6px 12px rgba(0,0,0,.04);
+  /* Lifted hover state — slightly deeper and longer so cards feel physical. */
+  --mn-shadow-lift: 0 10px 28px rgba(0,0,0,.08), 0 3px 8px rgba(0,0,0,.04);
+
+  /* ── Motion language ───────────────────────────────────────────────────
+     One timing system for the whole app so entrances, presses, and hovers
+     feel like one family rather than a grab-bag of 120/160/200/260ms.
+       • ease-out   — content arriving (fade-up, page-in, stagger)
+       • ease-spring— small physical pops (CTA press release, tab indicator)
+       • ease-in    — exits (card leave)
+     Durations stay short: premium is snappy, not theatrical. */
+  --mn-ease-out:    cubic-bezier(.2, .7, .2, 1);
+  --mn-ease-spring: cubic-bezier(.34, 1.2, .4, 1);
+  --mn-ease-in:     cubic-bezier(.4, 0, 1, 1);
+  --mn-dur-instant: 90ms;
+  --mn-dur-fast:    140ms;
+  --mn-dur-med:     240ms;
+  --mn-dur-slow:    380ms;
+  --mn-stagger:     48ms;   /* delay step between cascaded children */
 
   font-family: var(--mn-font-ui);
   color: var(--mn-text);
@@ -123,6 +141,7 @@
     --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
     --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
     --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
+    --mn-shadow-lift: 0 12px 32px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
     --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
   }
 }
@@ -143,6 +162,7 @@
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
   --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
   --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
+  --mn-shadow-lift: 0 12px 32px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
   --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
 }
 
@@ -238,6 +258,21 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain; /* don't chain rubber-band scroll to the page */
   padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 20px;
+  /* Thin, quiet scrollbar — visible enough to find, never competes with content. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--mn-text) 18%, transparent) transparent;
+}
+.mn-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.mn-scroll::-webkit-scrollbar-track { background: transparent; }
+.mn-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--mn-text) 16%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.mn-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--mn-text) 28%, transparent);
+  background-clip: padding-box;
 }
 
 /* Typography utilities */
@@ -261,16 +296,34 @@
    inline/body hanzi — small kai loses legibility (see the readability rule). */
 .mn-hanzi-kai { font-family: var(--mn-font-kai); font-weight: 400; }
 
-/* Card */
+/* Card — soft shadow + whisper hairline so surfaces separate from rice-paper
+   without a heavy border. */
 .mn-card {
   background: var(--mn-surface);
   border-radius: var(--mn-r-lg);
-  box-shadow: var(--mn-shadow-1);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 5%, transparent);
 }
 .mn-card-lg {
   background: var(--mn-surface);
   border-radius: var(--mn-r-xl);
-  box-shadow: var(--mn-shadow-2);
+  box-shadow: var(--mn-shadow-2), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 5%, transparent);
+}
+/* Interactive surface that lifts on desktop hover — opt-in via class so static
+   info cards (radar, stats) don't float when the cursor drifts over them. */
+.mn-card-lift {
+  transition:
+    transform var(--mn-dur-fast) var(--mn-ease-out),
+    box-shadow var(--mn-dur-fast) var(--mn-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-app.is-desktop .mn-card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--mn-shadow-lift), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 6%, transparent);
+  }
+  .mn-app.is-desktop .mn-card-lift:active {
+    transform: translateY(0);
+    box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 5%, transparent);
+  }
 }
 
 /* Section header (iOS-style grouped table) */
@@ -302,7 +355,9 @@
 .mn-row:last-child { border-bottom: none; }
 .mn-row-tap {
   background: var(--mn-surface);
-  transition: background 120ms ease;
+  transition:
+    background var(--mn-dur-fast) ease,
+    transform var(--mn-dur-fast) var(--mn-ease-out);
 }
 .mn-row-tap:active { background: var(--mn-surface-2); }
 
@@ -381,10 +436,16 @@
     inset 0 -1px 0 0 rgba(0,0,0,.10),
     0 2px 5px rgba(10,132,255,.28),
     0 1px 2px rgba(10,132,255,.20);
-  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  transition:
+    transform var(--mn-dur-fast) var(--mn-ease-spring),
+    opacity var(--mn-dur-fast) ease,
+    box-shadow var(--mn-dur-fast) var(--mn-ease-out),
+    filter var(--mn-dur-fast) ease;
+  will-change: transform;
 }
 /* Press physics: sink slightly (0.97) and compress the shadow so the button
-   reads as pushed into the surface, not just faded. */
+   reads as pushed into the surface, not just faded. Spring ease on release
+   makes the rebound feel physical. */
 .mn-cta:active {
   transform: scale(0.97);
   opacity: 0.94;
@@ -464,7 +525,10 @@
   transform: translateX(var(--ind-x, 0px));
   border-radius: 0 0 3px 3px;
   background: var(--mn-tint);
-  transition: transform 260ms cubic-bezier(.34,1.2,.4,1), width 260ms cubic-bezier(.34,1.2,.4,1);
+  transition:
+    transform var(--mn-dur-med) var(--mn-ease-spring),
+    width var(--mn-dur-med) var(--mn-ease-spring),
+    opacity var(--mn-dur-fast) ease;
   pointer-events: none;
 }
 .mn-tab-indicator.is-ready { opacity: 1; }
@@ -483,10 +547,20 @@
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  transition: color 120ms ease;
+  transition: color var(--mn-dur-fast) var(--mn-ease-out);
 }
 .mn-tab.is-active { color: var(--mn-tint); }
-.mn-tab-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 0; }
+.mn-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 0;
+  transition: transform var(--mn-dur-fast) var(--mn-ease-spring);
+}
+/* Active tab: a whisper of scale on the glyph so the selection feels physical
+   without bouncing the whole bar. */
+.mn-tab.is-active .mn-tab-icon { transform: scale(1.08); }
 
 /* HelpTip: the circled-? glyph stays 16–18px, but gets a 44×44 invisible
  * touch target via a centred overlay so it's reliably tappable on a phone.
@@ -640,9 +714,55 @@
 .mn-hanzi-hero-4 { font-size: 68px; }
 .mn-hanzi-hero-5 { font-size: 56px; }
 
-/* Fade up */
-@keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
+/* Fade up — content arriving. Slightly softer rise (6px) + longer ease so
+   screens feel like they settle into place rather than popping. */
+@keyframes mn-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.mn-enter { animation: mn-fade-up var(--mn-dur-slow) var(--mn-ease-out) both; }
+
+/* ── Staggered cascade ───────────────────────────────────────────────────
+   Parent gets `.mn-stagger`; each direct child fades up with a stepped delay.
+   Use on Home body columns, Settings groups, empty-state stacks — anywhere a
+   single mn-enter feels like one slab arriving. Caps after ~7 steps so long
+   lists don't crawl. Honour reduced-motion via the universal reset below. */
+.mn-stagger > * {
+  animation: mn-fade-up var(--mn-dur-slow) var(--mn-ease-out) both;
+}
+.mn-stagger > *:nth-child(1) { animation-delay: calc(var(--mn-stagger) * 0); }
+.mn-stagger > *:nth-child(2) { animation-delay: calc(var(--mn-stagger) * 1); }
+.mn-stagger > *:nth-child(3) { animation-delay: calc(var(--mn-stagger) * 2); }
+.mn-stagger > *:nth-child(4) { animation-delay: calc(var(--mn-stagger) * 3); }
+.mn-stagger > *:nth-child(5) { animation-delay: calc(var(--mn-stagger) * 4); }
+.mn-stagger > *:nth-child(6) { animation-delay: calc(var(--mn-stagger) * 5); }
+.mn-stagger > *:nth-child(7) { animation-delay: calc(var(--mn-stagger) * 6); }
+.mn-stagger > *:nth-child(n+8) { animation-delay: calc(var(--mn-stagger) * 7); }
+/* Nested stagger (e.g. Home body → columns → sections): only the innermost
+   cascade should run, so nested .mn-stagger children of a staggered parent
+   skip the outer delay and start their own. */
+.mn-stagger > .mn-stagger {
+  animation: none;
+}
+
+/* Toast — rises from below with a soft settle (toasts appear at the bottom). */
+@keyframes mn-toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Sheet/modal scrim — pure fade so the panel's pop reads as the hero motion. */
+@keyframes mn-scrim-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.mn-scrim-in { animation: mn-scrim-in var(--mn-dur-med) ease-out both; }
+
+/* Bottom sheet (Settings on mobile) — slides up from under the thumb. */
+@keyframes mn-sheet-up {
+  from { opacity: 0; transform: translateY(18%); }
+  to   { opacity: 1; transform: none; }
+}
 
 /* Card-swap cue — plays on the study card box each time the learner advances to
    a NEW card (keyed by card index, so a reveal within the same card doesn't
@@ -652,26 +772,28 @@
    fade + a whisper of upward settle lands the new content crisply in place —
    matching the ~160ms front→back flip's timing language so the two motions feel
    like one family. Reset under reduced-motion below. */
+/* Enter half of the card swap (JS: Study.jsx CardSwap, CARD_ENTER_MS).
+   Pure in-place fade — no translate/scale. Duration MUST match CARD_ENTER_MS. */
 @keyframes mn-card-swap {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
-/* Very short (matches the ~160ms flip) with a gentle ease-out settle — the new
-   card glides the last few pixels into place and is essentially there at once, so
-   the advance feels smooth and immediate rather than sluggish. */
-.mn-card-swap { animation: mn-card-swap 160ms cubic-bezier(.2, .7, .2, 1) both; }
+.mn-card-swap {
+  animation: mn-card-swap 420ms cubic-bezier(.2, .7, .2, 1) both;
+}
 
-/* Exit half of the two-phase card swap (JS orchestration lives in Study.jsx's
-   CardSwap). The outgoing card fades OUT first — opacity to 0 with a whisper of
-   downward drift — so the hanzi dissolves cleanly instead of being rewritten in
-   place the instant you advance. Kept to ~90ms (matched to CardSwap's exit timer)
-   and ease-in so it accelerates away, handing off to the enter animation above.
-   Neutralised under reduced-motion below (CardSwap also skips the phase in JS). */
+/* Exit half — outgoing card fades out in place. Duration MUST match
+   CARD_LEAVE_MS (360ms). JS also holds ~140ms empty (CARD_HOLD_MS) between
+   leave and enter so the two fades don't read as one simultaneous blink.
+   Neutralised under reduced-motion (CardSwap skips the phase in JS too). */
 @keyframes mn-card-leave {
-  from { opacity: 1; transform: none; }
-  to   { opacity: 0; transform: translateY(3px); }
+  from { opacity: 1; }
+  to   { opacity: 0; }
 }
-.mn-card-leave { animation: mn-card-leave 90ms cubic-bezier(.4, 0, 1, 1) both; }
+.mn-card-leave {
+  animation: mn-card-leave 360ms cubic-bezier(.4, 0, 1, 1) both;
+  pointer-events: none;
+}
 
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
@@ -1086,22 +1208,22 @@
  * `transform: none` and uses `both` fill so no lingering transform is left on the
  * page wrapper after the animation — a stale transform on an ancestor turns
  * position:fixed overlays (e.g. the Library word-detail sheet) into a broken
- * containing block. See the mn-page cleanup note. */
+ * containing block. See the mn-page cleanup note.
+ * Travel distance is intentionally small (8px) so tabs feel fluid, not like
+ * full-page carousels. */
 @keyframes mn-page-in {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
-/* Moving to a tab on the RIGHT → new content slides in from the right. */
 @keyframes mn-page-in-right {
-  from { opacity: 0; transform: translateX(12px); }
+  from { opacity: 0; transform: translateX(8px); }
   to   { opacity: 1; transform: none; }
 }
-/* Moving to a tab on the LEFT → new content slides in from the left. */
 @keyframes mn-page-in-left {
-  from { opacity: 0; transform: translateX(-12px); }
+  from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: none; }
 }
-.mn-page { animation: mn-page-in 240ms cubic-bezier(.2,.7,.2,1) both; }
+.mn-page { animation: mn-page-in var(--mn-dur-med) var(--mn-ease-out) both; }
 .mn-page[data-dir="right"] { animation-name: mn-page-in-right; }
 .mn-page[data-dir="left"]  { animation-name: mn-page-in-left; }
 
@@ -1137,9 +1259,14 @@
  * still signals "loading" without any movement. */
 @media (prefers-reduced-motion: reduce) {
   .mn-root .mn-enter,
-  .mn-root .mn-page {
+  .mn-root .mn-page,
+  .mn-root .mn-stagger > * {
     animation: none !important;
   }
+  .mn-root .mn-tab.is-active .mn-tab-icon,
+  .mn-root .mn-sidebar-item.is-active .mn-sidebar-item-icon { transform: none; }
+  .mn-root .mn-card-lift:hover,
+  .mn-root .mn-card-lift:active { transform: none; }
   .mn-root *,
   .mn-root *::before,
   .mn-root *::after {
@@ -1327,13 +1454,22 @@
   padding: 9px 12px; border-radius: 8px;
   color: var(--mn-text-2); font-size: 14px; font-weight: 500;
   background: transparent;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background var(--mn-dur-fast) var(--mn-ease-out),
+    color var(--mn-dur-fast) var(--mn-ease-out);
   cursor: pointer;
 }
 .mn-sidebar-item { position: relative; z-index: 1; }
 .mn-sidebar-item:hover:not(.is-active) { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
 .mn-sidebar-item.is-active { color: var(--mn-tint); }
-.mn-sidebar-item-icon { font-family: var(--mn-font-hanzi); width: 22px; text-align: center; font-size: 16px; }
+.mn-sidebar-item-icon {
+  font-family: var(--mn-font-hanzi);
+  width: 22px;
+  text-align: center;
+  font-size: 16px;
+  transition: transform var(--mn-dur-fast) var(--mn-ease-spring);
+}
+.mn-sidebar-item.is-active .mn-sidebar-item-icon { transform: scale(1.06); }
 .mn-sidebar-foot { margin-top: auto; }
 
 /* Gliding active-item pill for the desktop sidebar — the tinted background that
@@ -1348,7 +1484,10 @@
   transform: translateY(var(--ind-y, 0px));
   border-radius: 8px;
   background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
-  transition: transform 260ms cubic-bezier(.34,1.2,.4,1), height 260ms cubic-bezier(.34,1.2,.4,1);
+  transition:
+    transform var(--mn-dur-med) var(--mn-ease-spring),
+    height var(--mn-dur-med) var(--mn-ease-spring),
+    opacity var(--mn-dur-fast) ease;
   pointer-events: none;
   z-index: 0;
 }
@@ -1378,27 +1517,134 @@
 
 /* Hover affordances for tappable rows + CTA buttons (desktop only) */
 .mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
-.mn-app.is-desktop .mn-cta:hover { filter: brightness(1.05); transform: translateY(-1px); }
-.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover { background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 22%, transparent); }
-.mn-app.is-desktop .mn-pill { transition: background 120ms ease, color 120ms ease; }
+.mn-app.is-desktop .mn-cta:hover:not(:active) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.26),
+    inset 0 -1px 0 0 rgba(0,0,0,.10),
+    0 4px 12px rgba(10,132,255,.34),
+    0 2px 4px rgba(10,132,255,.22);
+}
+.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover {
+  background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 22%, transparent);
+  box-shadow: none;
+  filter: none;
+}
+.mn-app.is-desktop .mn-pill {
+  transition:
+    background var(--mn-dur-fast) ease,
+    color var(--mn-dur-fast) ease,
+    transform var(--mn-dur-fast) var(--mn-ease-out);
+}
 .mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
 
-/* Library split-pane (desktop) */
+/* Library split-pane (desktop) — base grid; height fill lives under .is-lib. */
 .mn-app.is-desktop .mn-lib-split {
   display: grid;
-  grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
-.mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
-.mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
+
+/* ── Library fixed frame (viewport-bound dual scroll) ─────────────────────────
+   Same shell pattern as Today (`.mn-scroll.is-fixed`), plus `.is-lib` so short-
+   viewport / mobile rules that re-enable page scroll for Home do NOT apply here.
+   Height chain:
+     .mn-scroll.is-fixed.is-lib   overflow:hidden; flex column
+       └ .mn-scroll-inner         flex:1; min-height:0; flex column
+           └ .mn-lib              flex:1; min-height:0; flex column
+               ├ .mn-lib-chrome   natural height (title, Words/Sounds, filters)
+               └ .mn-lib-body     flex:1; min-height:0
+                    ├ .mn-lib-list    overflow-y:auto   (meanings)
+                    └ .mn-lib-detail  overflow-y:auto   (desktop card)
+   Only the list and detail panes scroll — never the whole website. */
+.mn-scroll.is-fixed.is-lib {
+  overflow: hidden;
+}
+/* Beat the short-viewport / mobile “yield to page scroll” rules for Today. */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib {
+  overflow: hidden;
+}
+/* Less bottom chrome padding — panes already fill to the tab bar / viewport edge. */
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib {
+  padding-bottom: 20px;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
+  padding-bottom: 8px;
+}
+@media (max-height: 929px) {
+  .mn-app.is-desktop .mn-scroll.is-fixed.is-lib { overflow: hidden; }
+}
+@media (max-height: 699px) {
+  .mn-scroll.is-fixed.is-lib { overflow: hidden; }
+}
+
+.mn-scroll.is-fixed.is-lib .mn-lib {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-chrome {
+  flex: 0 0 auto;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+}
+/* Desktop: body becomes the 2-col grid; both panes share leftover height. */
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib .mn-lib-body.mn-lib-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-list,
+.mn-scroll.is-fixed.is-lib .mn-lib-detail {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  /* Quiet scrollbar matching .mn-scroll */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--mn-text) 18%, transparent) transparent;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-list {
+  flex: 1 1 auto;
+  padding-right: 4px;
+  padding-bottom: 12px;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-detail {
+  /* Card scrolls as a unit; no sticky — the pane itself is the scroller. */
+  position: static;
+  padding-bottom: 4px;
+}
+.mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
+  /* Keep the card visually full-height when content is short. */
+  min-height: 100%;
+  box-sizing: border-box;
+}
+/* Sounds view: map scrolls inside the body region. */
+.mn-scroll.is-fixed.is-lib .mn-lib-sounds {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
 
 /* ── Library: grouped, collapsible list sections ──────────────────────────────
    A section header for the HSK-level / lifecycle-status groupings. It STICKS to
-   the top of its scroll container (the desktop list pane, or the page scroller on
-   mobile) so the learner always knows which level/stage they're scrolling
-   through — the iOS grouped-table idiom. A translucent, blurred paper backdrop
-   keeps rows readable as they slide underneath. */
+   the top of the list pane scroller so the learner always knows which
+   level/stage they're scrolling through — the iOS grouped-table idiom. A
+   translucent, blurred paper backdrop keeps rows readable as they slide
+   underneath. Controls live outside the list, so top is always 0. */
 .mn-lib-group-head {
   position: sticky;
   top: 0;
@@ -1419,25 +1665,11 @@
   border-radius: 8px;
   margin-bottom: 6px;
 }
-/* On desktop the list pane has its own scrollbar, so headers stick within it. On
-   mobile the whole screen scrolls and the controls bar (below) also pins, so nudge
-   the header down by the pinned controls' height to avoid the two overlapping. */
-.mn-app:not(.is-desktop) .mn-lib-group-head { top: var(--mn-lib-controls-h, 0px); }
 
-/* ── Library: pinned controls (mobile) ────────────────────────────────────────
-   The search + filter pills + group/type/sort row stay pinned to the top of the
-   scroller on a phone, so filtering a long shelf never means scrolling all the
-   way back up. Desktop keeps them static (the list scrolls in its own pane). */
-.mn-app:not(.is-desktop) .mn-lib-controls {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: color-mix(in oklab, var(--mn-bg) 92%, transparent);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  padding-bottom: 8px;
-  border-bottom: 0.5px solid var(--mn-divider);
-}
+/* ── Library: controls chrome ─────────────────────────────────────────────────
+   Filters sit in .mn-lib-chrome (outside the list scroller), so they no longer
+   need position:sticky on mobile — the list scrolls under a fixed filter bar
+   by structure, not by sticky stacking. */
 
 /* Home wide layout. Both columns stretch to the same row height so the screen
    reads as one balanced composition: the taller column (usually Hero + Skills)
@@ -1487,10 +1719,9 @@
    The Today screen fits the viewport as a fixed frame instead of a page that
    scrolls: the shared page scroller (.mn-scroll) stops scrolling and becomes a
    flex column, and the Notifications log is the one flex-growing region that
-   scrolls INTERNALLY to absorb the leftover height. Everything is scoped to
-   `.mn-scroll.is-fixed` — a modifier the app sets ONLY while the Home tab shows
-   (see MinimalApp `scrollFixed`) — so Library / Stats / Tea House / Tales keep
-   the ordinary shared page scroll untouched.
+   scrolls INTERNALLY to absorb the leftover height. Scoped to `.mn-scroll.is-fixed`
+   (MinimalApp `scrollFixed` for Home and Library). Library adds `.is-lib` and its
+   own dual-pane rules above; Stats / Tea House / Tales keep ordinary page scroll.
 
    Height chain (must stay unbroken, top → bottom):
      .mn-app (position:fixed; height:100dvh; flex column; overflow:hidden)
@@ -1600,6 +1831,13 @@
   min-height: 220px;
   max-height: 70vh;
 }
+/* Library must never re-open page scroll (list + detail own it). Placed after
+   every Home short-viewport / mobile yield so cascade order cannot undo it. */
+.mn-scroll.is-fixed.is-lib,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
+  overflow: hidden;
+}
 
 /* Mobile-only wiring (desktop's two-column grid already stretches its columns and
    makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
@@ -1659,8 +1897,11 @@
 }
 .mn-practice-hero:active { transform: scale(0.99); }
 .mn-app.is-desktop .mn-practice-hero:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   filter: brightness(1.02);
+  box-shadow:
+    var(--mn-shadow-lift),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--mn-tint) 40%, transparent);
 }
 .mn-practice-hero-icon {
   flex-shrink: 0;

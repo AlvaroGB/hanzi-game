@@ -49,24 +49,27 @@ New env vars documented in `.env.example`: `ALLOWED_ORIGINS`, `REQUIRE_AUTH`, `F
 - ⬜ C7. (decide) XP/levels gamification — restore or intentionally drop
 
 ### D. Monetization
-**Decision (2026-06-18): monetization FIRST, consumer subscription** (Stripe; free tier + Pro unlock of Tea House, Sentence Bloom, HSK 2–3). School per-seat licensing deferred until after the consumer paywall ships.
-- ✅ D1. Model decided (above). Free/paid split: FREE = HSK 1 + core Study/Library/Tales/Progress; PRO = Tea House, Sentence Bloom, HSK 2 & 3.
-- 🟦 D2. Free/paid gate + checkout + entitlement — **slice 1 done** (iter 3): `plan.js` (entitlement model, dormant by default), `Paywall.jsx`, `checkout.js` client, gates wired on Tea House + Bloom (nav-level) + Settings "Plan" section. Verified in preview both directions. **Slice 2 (next): Stripe serverless `api/checkout.js` + `api/entitlement.js`** (REST, no `stripe` dep, guarded), HSK 2/3 lock badges in onboarding/Settings, refreshEntitlement on sign-in/return.
-- ✅ D3. Upgrade surface — Settings "Plan" section + full-screen Paywall on locked features (live only when paywall enabled).
-- ⬜ D4. **USER ACTION (slice 2):** create Stripe product/prices, set `STRIPE_SECRET_KEY` + price IDs in Vercel, set `VITE_PAYWALL=1` to go live.
+**Decision (2026-07-24): individuals first; companies = bulk individual seats (not language schools).** Soft-launch payment = Ko-fi + admin gift grant; Stripe backend kept for later hard launch (autónomo/VAT). Free company pilots OK for first 1–3 customers.
+- ✅ D1. Free/paid split: FREE = HSK 1 + core Study; PRO = Tea House, Sentence Bloom, HSK 2–3 (+ higher mock exams).
+- ✅ D2. Entitlement model + gates + Settings Plan card; paywall **dormant** until `VITE_PAYWALL=1`.
+- ✅ D3. Soft-launch Paywall = Ko-fi CTA + price display; Stripe `startCheckout` reserved for hard launch.
+- ✅ D4. Admin single-email + **bulk paste** gift grants for company seat lists (Admin.jsx).
+- ⬜ D5. **USER ACTION:** rotate API keys; deploy Firestore rules; flip `VITE_PAYWALL=1` when ready; Stripe products only when legal setup exists.
 
-**Paywall is DORMANT by default** (`VITE_PAYWALL`/`localStorage hanzi_paywall`), so the live app stays fully free until real payments exist — no current user gets locked out before they can pay.
+**Paywall is DORMANT by default** (`VITE_PAYWALL`/`localStorage hanzi_paywall`), so the live app stays fully free until you flip it.
 
 ### E. Compliance / legal
-- ⬜ E1. Dedupe `privacy-policy.html` vs `privacy.html`
-- ⬜ E2. Add minors/COPPA/FERPA section + disclose third-party LLM/TTS (DeepSeek, xAI) data sharing
-- ⬜ E3. Data-deletion path surfaced in UI (deleteUserData exists in firebase.js)
+- ✅ E1. Dedupe: `privacy-policy.html` redirects to canonical `privacy.html`
+- ✅ E2. Privacy discloses DeepSeek/xAI/Stripe/Ko-fi/Brevo/Vercel; minors under 16; company seat emails
+- ✅ E3. Delete account + clear progress in minimal Settings (type-to-confirm)
+- ⬜ E4. Optional lawyer review of AI subprocessors for EU
 
 ### F. Infra / quality
-- ⬜ F1. CI workflow (lint + test + build gate) — none today
-- ⬜ F2. Crash reporting (Sentry) + optional analytics
+- ✅ F1. CI: lint + test + build + Playwright e2e (see `.github/workflows/ci.yml`, `e2e/`)
+- ✅ F2. Sentry optional via `VITE_SENTRY_DSN` (`src/sentry.js`) — set DSN in Vercel to enable
 - ⬜ F3. robots.txt / sitemap / prerendered landing page
 - ⬜ F4. Reconcile `UNLICENSED` in package.json vs LICENSE file
+- ✅ F5. Agent tooling: Playwright/Chrome DevTools/Firebase/Context7 MCPs + plugins (`docs/TOOLING.md`)
 
 ---
 

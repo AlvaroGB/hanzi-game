@@ -41,6 +41,25 @@ function durationLabel(months) {
   return months === 1 ? '1 month' : `${months} months`;
 }
 
+// Parse a paste of company seat emails: commas, semicolons, whitespace, or
+// newlines. Dedupes case-insensitively; keeps first-seen casing. Skips obvious
+// non-emails (no @). Caps at MAX_BULK so a bad paste can't fire hundreds of calls.
+const MAX_BULK_EMAILS = 200;
+export function parseEmailList(raw) {
+  const seen = new Set();
+  const out = [];
+  for (const part of String(raw || '').split(/[\s,;]+/)) {
+    const email = part.trim();
+    if (!email || !email.includes('@')) continue;
+    const key = email.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(email);
+    if (out.length >= MAX_BULK_EMAILS) break;
+  }
+  return out;
+}
+
 // Tiny local relative-time formatter (no dependency). Epoch-ms → "3d ago".
 function relativeTime(ts) {
   if (!ts || typeof ts !== 'number') return '—';
@@ -140,8 +159,15 @@ export default function Admin({ user, onClose }) {
   const [grantError, setGrantError] = useState(null);
   const [grantNotice, setGrantNotice] = useState(null);
   // Selected grant duration in months; null = Forever (default). Shared by the
-  // top box AND every per-row Grant Pro action so a row grant uses this choice.
+  // top box, bulk paste, AND every per-row Grant Pro action so a row grant uses
+  // this choice.
   const [grantMonths, setGrantMonths] = useState(null);
+
+  // Bulk company seats: paste a list of emails → sequential gift grants.
+  const [bulkText, setBulkText] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(null); // { done, total } | null
+  const [bulkReport, setBulkReport] = useState(null); // { ok, pending, failed: [{email,error}] }
 
   // ── Load the user list ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -209,7 +235,7 @@ export default function Admin({ user, onClose }) {
   // ── Grant Pro by email (may target someone not yet signed in → pending) ────
   const handleGrantByEmail = async () => {
     const email = grantEmail.trim();
-    if (!email || grantBusy) {
+    if (!email || grantBusy || bulkBusy) {
       if (!email) setGrantError('Enter an email address first.');
       return;
     }
@@ -230,6 +256,42 @@ export default function Admin({ user, onClose }) {
     } finally {
       setGrantBusy(false);
     }
+  };
+
+  // ── Bulk grant (company seat lists) ────────────────────────────────────────
+  const handleBulkGrant = async () => {
+    if (bulkBusy || grantBusy) return;
+    const emails = parseEmailList(bulkText);
+    if (emails.length === 0) {
+      setBulkReport({ ok: 0, pending: 0, failed: [{ email: '—', error: 'Paste at least one valid email.' }] });
+      return;
+    }
+    setBulkBusy(true);
+    setBulkReport(null);
+    setBulkProgress({ done: 0, total: emails.length });
+    let ok = 0;
+    let pending = 0;
+    const failed = [];
+    for (let i = 0; i < emails.length; i += 1) {
+      const email = emails[i];
+      try {
+        const res = await postApi('/api/admin/access', {
+          action: 'assign',
+          email,
+          ...GRANT_PRO,
+          durationMonths: grantMonths,
+        });
+        if (res.pending) pending += 1;
+        else ok += 1;
+      } catch (e) {
+        failed.push({ email, error: e?.message || GENERIC_ERROR });
+      }
+      setBulkProgress({ done: i + 1, total: emails.length });
+    }
+    setBulkReport({ ok, pending, failed });
+    setBulkBusy(false);
+    setBulkProgress(null);
+    if (ok + pending > 0) reload();
   };
 
   return (
@@ -319,6 +381,68 @@ export default function Admin({ user, onClose }) {
         )}
         {grantError && (
           <div className="mn-caption" style={{ color: 'var(--mn-danger)', marginTop: 10 }}>{grantError}</div>
+        )}
+      </div>
+
+      {/* Bulk grant — company seat lists (same gift Pro model as single grant) */}
+      <div className="mn-card" style={{ padding: isDesktop ? 18 : 16, marginBottom: 20 }}>
+        <div className="mn-eyebrow" style={{ marginBottom: 6 }}>Bulk grant (company seats)</div>
+        <div className="mn-caption" style={{ marginBottom: 10, lineHeight: 1.45 }}>
+          Paste emails (one per line, or comma-separated). Each gets individual Pro
+          as a gift for the duration above — no teacher dashboard. Max {MAX_BULK_EMAILS} per run.
+        </div>
+        <textarea
+          value={bulkText}
+          onChange={e => setBulkText(e.target.value)}
+          placeholder={"alice@acme.com\nbob@acme.com\n…"}
+          aria-label="Email list for bulk Pro grant"
+          rows={5}
+          disabled={bulkBusy}
+          style={{
+            width: '100%', padding: '10px 12px', fontSize: 14, borderRadius: 10,
+            fontFamily: 'var(--mn-font-mono, ui-monospace, monospace)',
+            background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
+            color: 'var(--mn-text)', resize: 'vertical', lineHeight: 1.45,
+          }}
+        />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+          <button
+            onClick={handleBulkGrant}
+            disabled={bulkBusy || !bulkText.trim()}
+            className="mn-pill mn-pressable"
+            style={{
+              height: 40, padding: '0 16px', fontWeight: 600,
+              background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
+              color: 'var(--mn-tint)',
+              opacity: bulkBusy || !bulkText.trim() ? 0.55 : 1,
+            }}
+          >
+            {bulkBusy
+              ? `Granting… ${bulkProgress ? `${bulkProgress.done}/${bulkProgress.total}` : ''}`
+              : `Grant Pro to list (${parseEmailList(bulkText).length})`}
+          </button>
+          <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>
+            Duration: {durationLabel(grantMonths)}
+          </span>
+        </div>
+        {bulkReport && (
+          <div style={{ marginTop: 12 }}>
+            <div className="mn-caption" style={{ color: 'var(--mn-success)', lineHeight: 1.5 }}>
+              Done: {bulkReport.ok} active
+              {bulkReport.pending ? ` · ${bulkReport.pending} pending (apply on first login)` : ''}
+              {bulkReport.failed.length ? ` · ${bulkReport.failed.length} failed` : ''}
+            </div>
+            {bulkReport.failed.length > 0 && (
+              <ul className="mn-caption" style={{ marginTop: 8, paddingLeft: 18, color: 'var(--mn-danger)' }}>
+                {bulkReport.failed.slice(0, 20).map(f => (
+                  <li key={f.email}>{f.email}: {f.error}</li>
+                ))}
+                {bulkReport.failed.length > 20 && (
+                  <li>…and {bulkReport.failed.length - 20} more</li>
+                )}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

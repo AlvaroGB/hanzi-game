@@ -1,5 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import { execSync } from 'child_process'
+import fs from 'node:fs'
+import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -147,10 +149,10 @@ export default defineConfig({
           // but splitting them lets the browser cache each independently across deploys.
           'vendor-react': ['react', 'react-dom'],
           'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          'vocab-data': [
-            './src/hsk-vocabulary.json',
-            './src/example-sentences.json',
-          ],
+          // Boot bank is HSK ≤1 only (see vocabData ensureHskLevels). Sentences
+          // load with Study / Library, not Today.
+          'vocab-hsk1': ['./src/data/vocab-hsk1.json'],
+
         },
       },
     },
@@ -191,8 +193,36 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB — main bundle grew past default 2 MB
-        globPatterns: ['**/*.{js,css,html,woff2,png,json}'],
+        // Shell + code only. Audio and tale art load on demand (runtimeCaching).
+        // Previously globbed all PNGs and precached ~75MB including tales/_incoming WIP.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // Install shell only: entry + Today chrome + icons/legal. Route chunks
+        // (Study, Library, Tea House, …) and media load on demand.
+        globPatterns: [
+          'index.html',
+          'manifest.webmanifest',
+          'registerSW.js',
+          'assets/index-*.{js,css}',
+          'assets/MinimalApp-*.{js,css}',
+          'assets/vendor-react-*.js',
+          'assets/vendor-firebase-*.js',
+          'assets/vocab-hsk1-*.js',
+          'icons/*.{png,svg}',
+          'privacy.html',
+          'terms.html',
+          'privacy-policy.html',
+        ],
+        globIgnores: [
+          '**/tales/**',
+          '**/audio/**',
+          '**/screenshots/**',
+          '**/*.{mp3,wav,ogg}',
+          '**/HanziSamurai-*.js',
+          '**/teacherAnalytics-*.js',
+          '**/TeacherMode-*.js',
+          '**/Admin-*.js',
+          '**/_incoming/**',
+        ],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
@@ -206,13 +236,39 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts-webfonts', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
+          // Drill / word audio — cache as used, not at install
           {
-            urlPattern: /\.mp3$/i,
+            urlPattern: /\/audio\/.*\.mp3$/i,
             handler: 'CacheFirst',
-            options: { cacheName: 'audio-cache', expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+            options: {
+              cacheName: 'audio-cache',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          // Published tale covers (webp) — on demand
+          {
+            urlPattern: /\/tales\/.*\.(webp|png|jpe?g)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'tales-art',
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
         ],
       },
     }),
+    // Drop WIP tale sources from the deploy artifact (not used by the app at runtime).
+    {
+      name: 'strip-tales-incoming',
+      closeBundle() {
+        const dir = path.join(process.cwd(), 'dist', 'tales', '_incoming');
+        try {
+          fs.rmSync(dir, { recursive: true, force: true });
+          console.log('[strip-tales-incoming] removed dist/tales/_incoming');
+        } catch { /* absent is fine */ }
+      },
+    },
   ],
 })

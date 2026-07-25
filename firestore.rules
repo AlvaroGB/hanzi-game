@@ -23,6 +23,10 @@ service cloud.firestore {
       function serverOnlyFields() {
         return [
           'accessTier', 'accessPlan', 'accessStatus', 'grantSource',
+          // Time-boxed admin gift/license expiry. If the client could clear or
+          // push this into the future, an expired gift would self-restore Pro
+          // (UI + server AI entitlement both trust this doc).
+          'accessExpiresAt',
           'trialStartedAt', 'trialEndsAt', 'seatLimit', 'organizationId',
           'billingCustomerId', 'subscriptionId',
           'subscriptionCurrentPeriodEnd', 'subscriptionCancelAtPeriodEnd',

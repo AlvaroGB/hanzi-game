@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import vocabAll from '../hsk-vocabulary.json';
+import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import { speak } from './audio.js';
 import Kbd from './keyboard/Kbd.jsx';
 

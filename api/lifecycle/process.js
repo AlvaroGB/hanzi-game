@@ -178,8 +178,10 @@ export default async function handler(req, res) {
   }
 
   const authHeader = req.headers.authorization || '';
+  // Fail closed: an unset secret used to skip the check entirely, letting any
+  // unauthenticated GET/POST trigger full Firestore scans + real Brevo sends.
   const cronSecret = process.env.LIFECYCLE_CRON_SECRET;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return sendJson(res, 401, { error: 'Unauthorized' });
   }
 

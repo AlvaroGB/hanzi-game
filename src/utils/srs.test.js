@@ -19,6 +19,8 @@ import {
   pickSentenceShadowSentence,
   pickComprehensibleSentence,
   buildStudiedIdSet,
+  applyExposureCredit,
+  EXPOSURE_MAX_BONUS_DAYS,
 } from './srs.js';
 import { __setLoadedSentenceVocabForTest } from './sentenceVocab.js';
 
@@ -1356,5 +1358,124 @@ describe('healSrsIntervals', () => {
     expect(healSrsIntervals({})).toBe(false);
     expect(healSrsIntervals(undefined)).toBe(false);
     expect(healSrsIntervals(null)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// applyExposureCredit — Sentence Bloom light passive-exposure nudge
+// ---------------------------------------------------------------------------
+describe('applyExposureCredit', () => {
+  const DAY = 86400000;
+
+  // A studied word with a graded reading track due `overdueDays` from now.
+  function readingStudied({ readingReps = 3, interval = 4, overdueDays = -5, ease = 2.5 } = {}) {
+    const now = Date.now();
+    const e = newMultiSrsEntry();
+    e.reading.repetitions = readingReps;
+    e.reading.interval = interval;
+    e.reading.easeFactor = ease;
+    e.reading.lastSeen = now - 10 * DAY;
+    e.reading.nextReview = now - overdueDays * DAY; // overdueDays<0 → future
+    // make it a "known" word via recall too
+    e.recall.repetitions = 2;
+    e.recall.lastSeen = now - 10 * DAY;
+    e.lastSeen = now - 10 * DAY;
+    return e;
+  }
+
+  it('does NOT increment repetitions or change easeFactor (no mastery inflation)', () => {
+    const before = readingStudied();
+    const beforeReps = before.reading.repetitions;
+    const beforeEase = before.reading.easeFactor;
+    const after = applyExposureCredit(before, 'reading');
+    expect(after.reading.repetitions).toBe(beforeReps);
+    expect(after.reading.easeFactor).toBe(beforeEase);
+    // every OTHER skill's reps untouched too
+    for (const s of ['recall', 'listening', 'production', 'phonetics', 'writing']) {
+      expect(after[s].repetitions).toBe(before[s].repetitions);
+    }
+  });
+
+  it('stamps lastSeen on the credited skill and rolls it up', () => {
+    const before = readingStudied();
+    const now = Date.now();
+    const after = applyExposureCredit(before, 'reading', now);
+    expect(after.reading.lastSeen).toBe(now);
+    expect(after.lastSeen).toBe(now);
+  });
+
+  it('creates NO state for an unknown / never-studied word', () => {
+    const fresh = newMultiSrsEntry(); // all reps 0
+    const after = applyExposureCredit(fresh, 'reading');
+    expect(after).toBe(fresh); // returned unchanged (same reference)
+  });
+
+  it('returns non-multi entries unchanged', () => {
+    expect(applyExposureCredit(null)).toBe(null);
+    expect(applyExposureCredit(undefined)).toBe(undefined);
+    const flat = { interval: 3, repetitions: 2 };
+    expect(applyExposureCredit(flat)).toBe(flat);
+  });
+
+  it('slides a FUTURE due-date a little later, bounded by the day cap', () => {
+    const now = Date.now();
+    const before = readingStudied({ interval: 4, overdueDays: -5 }); // due in 5 days
+    const beforeNext = before.reading.nextReview;
+    const after = applyExposureCredit(before, 'reading', now);
+    expect(after.reading.nextReview).toBeGreaterThan(beforeNext); // pushed later
+    // bonus = min(2, 4*0.2=0.8) = 0.8 day
+    expect(after.reading.nextReview - beforeNext).toBeCloseTo(0.8 * DAY, -3);
+    expect(after.reading.nextReview - beforeNext).toBeLessThanOrEqual(EXPOSURE_MAX_BONUS_DAYS * DAY + 1);
+  });
+
+  it('caps the slide at EXPOSURE_MAX_BONUS_DAYS for long intervals', () => {
+    const now = Date.now();
+    const before = readingStudied({ interval: 100, overdueDays: -50 });
+    const beforeNext = before.reading.nextReview;
+    const after = applyExposureCredit(before, 'reading', now);
+    // 100*0.2 = 20 days, capped to EXPOSURE_MAX_BONUS_DAYS (2)
+    expect(after.reading.nextReview - beforeNext).toBeCloseTo(EXPOSURE_MAX_BONUS_DAYS * DAY, -3);
+  });
+
+  it('does NOT clear the debt of an overdue card (keeps it overdue)', () => {
+    const now = Date.now();
+    const before = readingStudied({ interval: 4, overdueDays: 10 }); // 10 days overdue
+    const after = applyExposureCredit(before, 'reading', now);
+    // still due in the past — a passive glimpse cannot erase a real review
+    expect(after.reading.nextReview).toBeLessThan(now);
+    // slid by at most the bounded bonus
+    expect(after.reading.nextReview - before.reading.nextReview)
+      .toBeLessThanOrEqual(EXPOSURE_MAX_BONUS_DAYS * DAY + 1);
+  });
+
+  it('never pushes nextReview past a real "good" review\'s reach', () => {
+    const now = Date.now();
+    // Tiny interval, wildly-overdue: unclamped slide could exceed a real review.
+    const before = readingStudied({ interval: 1, ease: 2.5, overdueDays: 0.4 });
+    const after = applyExposureCredit(before, 'reading', now);
+    const realReviewReach = now + Math.min(365, 1 * 2.5) * DAY;
+    expect(after.reading.nextReview).toBeLessThanOrEqual(realReviewReach);
+  });
+
+  it('records only lastSeen (no fabricated schedule) when the reading track is ungraded', () => {
+    const now = Date.now();
+    const e = newMultiSrsEntry();
+    // known via recall, but reading has never been graded (reps 0, nextReview 0)
+    e.recall.repetitions = 2;
+    e.recall.lastSeen = now - 5 * DAY;
+    const after = applyExposureCredit(e, 'reading', now);
+    expect(after.reading.lastSeen).toBe(now);       // exposure recorded
+    expect(after.reading.repetitions).toBe(0);       // still ungraded
+    expect(after.reading.nextReview).toBe(0);        // no invented due-date
+  });
+
+  it('is idempotent-ish: re-applying slides by at most the same bounded step', () => {
+    const now = Date.now();
+    const first = applyExposureCredit(readingStudied({ interval: 4, overdueDays: -5 }), 'reading', now);
+    const second = applyExposureCredit(first, 'reading', now);
+    const step = second.reading.nextReview - first.reading.nextReview;
+    expect(step).toBeGreaterThanOrEqual(0);
+    expect(step).toBeLessThanOrEqual(EXPOSURE_MAX_BONUS_DAYS * DAY + 1);
+    expect(second.reading.repetitions).toBe(first.reading.repetitions); // never grows reps
   });
 });

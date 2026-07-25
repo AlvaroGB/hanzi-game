@@ -48,7 +48,7 @@ describe('drill-unlock notifications', () => {
   });
 
   it('logs each unlocked drill as a persistent, navigable notification', () => {
-    collectNewlyUnlockedDrills(250);        // crosses opposites (unlockAt 250)
+    collectNewlyUnlockedDrills(250);        // past opposites (and more)
     const log = getNotificationLog();
     expect(log.length).toBeGreaterThan(0);
     const opp = log.find(n => n.key === 'drill:opposites');
@@ -78,7 +78,7 @@ describe('drill-unlock notifications', () => {
   });
 
   it('holds back a data-gated drill (number-time) until its words are studied', () => {
-    // Past number-time's milestone (200) but the digit words are NOT studied:
+    // Past number-time's milestone but the digit words are NOT studied:
     // with a studiedSet supplied, it must NOT announce yet…
     const noDigits = new Set(['foo', 'bar']);
     const crossed = collectNewlyUnlockedDrills(200, { studiedSet: noDigits }).map(d => d.id);
@@ -92,7 +92,7 @@ describe('drill-unlock notifications', () => {
 
   it('never double-logs the same drill even as more are earned', () => {
     collectNewlyUnlockedDrills(0);          // baselines
-    collectNewlyUnlockedDrills(1050);       // adds opposites (250) + synonym (1050) + …
+    collectNewlyUnlockedDrills(1050);       // adds opposites, synonym, and more
     const keys = getNotificationLog().map(n => n.key);
     const unique = new Set(keys);
     expect(unique.size).toBe(keys.length);  // no duplicates

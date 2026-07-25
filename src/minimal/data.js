@@ -6,9 +6,9 @@ import {
   incrementDailyWordCount,
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
-import { updateSrsSkill, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
+import { updateSrsSkill, updateSrsSkillWithSiblings, applyExposureCredit, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
 import { getDailyTier } from './dailyTiers.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { VOCAB_BY_ID, ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
 import { detectProducedWords } from '../utils/teaHouseContext.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 
@@ -89,24 +89,33 @@ export function setSessionLength(n) {
   try { localStorage.setItem(SESSION_KEY, String(n)); } catch {}
 }
 
-// Quality grade for SM-2: Again=1 (lapse), Hard=2 (barely), Good=4 (correct), Easy=5 (effortless)
-export const RATING_QUALITY = { again: 1, hard: 2, good: 4, easy: 5 };
+// Quality grade for SM-2 (see sm2UpdateTuned):
+//   Again=1 → full lapse (reps 0, due now)
+//   Hard=3  → "barely" — interval drops to 1 day, ease dips (NOT a lapse)
+//   Good=4  → standard success
+//   Easy=5  → success with faster ease growth
+// Hard was previously mapped to 2, which hit quality < 3 and wiped mature cards.
+export const RATING_QUALITY = { again: 1, hard: 3, good: 4, easy: 5 };
 
 // Persist a single rating for one (word, skill) pair — writes through the same
 // save store the main app uses so progress stays unified.
 // `options` is forwarded straight to updateSrsSkill (e.g. { confusedWithId } so a
 // wrong Look-alikes pick records the confused foil for the teacher analytics).
 // Optional + defaulted so every existing caller stays unaffected.
+// For reading / listening / phonetics, also fans the grade out to studied
+// multi-meaning siblings (same hanzi, and same pinyin for sound skills) via
+// updateSrsSkillWithSiblings — recall/production stay meaning-specific.
 export function rateWord(vocabId, skill, ratingKey, options = {}) {
   const quality = RATING_QUALITY[ratingKey];
   if (!Number.isFinite(quality)) return;
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
-  const entry = save.srsMap[vocabId];
-  const next = updateSrsSkill(entry, skill, quality, options);
-  const srsMap = { ...save.srsMap, [vocabId]: next };
+  const srsMap = updateSrsSkillWithSiblings(
+    save.srsMap || {}, vocabId, skill, quality, options, ALL_VOCAB, HANZI_TO_IDS,
+  );
   const stats = save.stats || defaultStats();
   saveGame(srsMap, stats, save.hskLevels);
   // Daily progress + heatmap (only on successful grades — failures shouldn't count toward goal)
+  // Hard (3) counts: the learner still got it, just with difficulty.
   if (quality >= 3) {
     // incrementDailyWordCount already calls recordStudyActivity(amount) internally,
     // so this single call bumps BOTH the daily word counter and the heatmap by one.
@@ -233,6 +242,52 @@ export function markTaleStorySeen(story) {
 export function creditBloomPractice(vocabId) {
   if (!vocabId) return;
   rateWord(vocabId, 'production', 'good');
+}
+
+// A grown Bloom sentence rehearses more than its seed: every KNOWN word inside
+// it is read (and ideally said) in context. That's genuine but WEAK evidence, so
+// each such incidental word earns a LIGHT passive-exposure nudge on its READING
+// track — the skill Bloom exercises for a word that isn't the deliberate output
+// target — via applyExposureCredit: lastSeen is stamped and the reading due-date
+// slides a little later, but repetitions/easeFactor are untouched, so this can
+// NEVER inflate the reps-based mastery metrics nor turn an unknown word
+// "studied". The SEED/anchor is credited more strongly (a full production rep)
+// via creditBloomPractice — NOT here; pass it in `excludeIds` so it isn't also
+// nudged as an incidental. Rules mirroring the meaning-unit principle:
+//   • Only KNOWN words (isStudied) are touched — unknown/never-studied words get
+//     nothing (Bloom is not a discovery path; Library/tales own that).
+//   • Only UNAMBIGUOUS tokens (a surface form mapping to exactly one vocab id)
+//     are credited. A multi-meaning surface form has no validated sense map in a
+//     Bloom sentence, so we SKIP it rather than guess which sense appeared.
+// Deliberately does NOT touch the daily goal / heatmap / drill-unlock counters:
+// a passive exposure isn't a graded session (mirrors creditChatProduction). One
+// load → credit → one save. Returns the vocab ids credited (for a session cap).
+export function creditBloomExposure(sentenceHanzi, excludeIds = []) {
+  if (!sentenceHanzi) return [];
+  const exclude = excludeIds instanceof Set ? excludeIds : new Set(excludeIds || []);
+  const ids = new Set();
+  for (const tok of segmentSentence(sentenceHanzi)) {
+    if (tok.type !== 'word') continue;
+    const vocabIds = tok.vocabIds || [];
+    if (vocabIds.length !== 1) continue; // unambiguous single-meaning tokens only
+    const id = vocabIds[0];
+    if (exclude.has(id) || !inScope(id)) continue;
+    ids.add(id);
+  }
+  if (ids.size === 0) return [];
+  const save = loadGame();
+  if (!save?.srsMap) return [];
+  let srsMap = save.srsMap;
+  const credited = [];
+  for (const id of ids) {
+    const entry = srsMap[id];
+    if (!isStudied(entry)) continue; // known words only — no state for unknown words
+    srsMap = { ...srsMap, [id]: applyExposureCredit(entry, 'reading') };
+    credited.push(id);
+  }
+  if (credited.length === 0) return [];
+  saveGame(srsMap, save.stats || defaultStats(), save.hskLevels);
+  return credited;
 }
 
 // Tea House chat is genuine output practice: when the learner writes a message,

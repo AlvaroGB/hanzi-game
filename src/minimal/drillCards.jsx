@@ -8,7 +8,7 @@
 // at render/call time only (never at module-evaluation time), and all imported
 // Study symbols are hoisted function declarations.
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import vocabAll from '../hsk-vocabulary.json';
+import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
 import { makeMultiTonePairSeeded } from './pinyinTone.js';
@@ -21,6 +21,8 @@ import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { bankDistractors, bankReasonFor } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
+import { highlightWordInSentence } from '../utils/highlightWord.js';
+import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
@@ -227,7 +229,7 @@ export function ListenChoiceCard({ word, onDone }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi), CARD_AUTOPLAY_MS);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -364,7 +366,7 @@ export function PhoneticsCard({ word, onDone }) {
   useEffect(() => {
     if (!plan || playedRef.current) return undefined;
     playedRef.current = true;
-    const t = setTimeout(() => playKey(plan.targetKey), 220);
+    const t = setTimeout(() => playKey(plan.targetKey), CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
   }, [plan, playKey]);
 
@@ -781,9 +783,8 @@ export function InContextCard({ word, onDone }) {
   if (!built) return <RecallCard word={word} revealed />;
 
   const { sample } = built;
-  const idx = sample.zh.indexOf(word.hanzi);
-  const before = sample.zh.slice(0, idx);
-  const after = sample.zh.slice(idx + word.hanzi.length);
+  // Standalone-word highlight so we don't paint 中 inside 中国 (etc.).
+  const segs = highlightWordInSentence(sample.zh, word.hanzi);
 
   const pick = (i) => choose(i, built.options[i].correct);
 
@@ -793,9 +794,11 @@ export function InContextCard({ word, onDone }) {
         note="What does the highlighted word mean here?" />
       <button onClick={audio.playSentence} className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
         style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
-        {before}
-        <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
-        {after}
+        {segs.map((seg, i) => (
+          seg.highlighted
+            ? <span key={i} style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{seg.text}</span>
+            : <span key={i}>{seg.text}</span>
+        ))}
       </button>
       <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
@@ -1410,7 +1413,7 @@ export function DictationCard({ word, onDone }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => speak(word.hanzi), 220);
+      const t = setTimeout(() => speak(word.hanzi), CARD_AUTOPLAY_MS);
       return () => clearTimeout(t);
     }
   }, [word.hanzi]);
@@ -1549,7 +1552,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
   useEffect(() => {
     if (!item || playedRef.current) return;
     playedRef.current = true;
-    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.id]);

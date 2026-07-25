@@ -4,7 +4,7 @@ import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { isStruggling } from '../utils/srs.js';
 import { saveBloom, loadBlooms } from '../utils/blooms.js';
-import { creditBloomPractice, isStudied } from './data.js';
+import { creditBloomPractice, creditBloomExposure, isStudied } from './data.js';
 import { segmentSentence, readingStats } from '../utils/segment.js';
 import { speak, stopSpeaking } from './audio.js';
 import { authHeaders } from '../firebase';
@@ -256,12 +256,22 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   // Persist only the levels the learner has actually revealed/practised — the
   // unrevealed tail of the arc isn't theirs yet, so it stays out of the Library.
   const creditedRef = useRef(new Set());
+  const exposedRef = useRef(new Set()); // incidental words already exposure-credited this session
   useEffect(() => {
     if (seed && revealed >= 2) {
       saveBloom(seed.id, steps.slice(0, revealed));
       if (!creditedRef.current.has(seed.id)) {
         creditedRef.current.add(seed.id);
         creditBloomPractice(seed.id);
+      }
+      // Light passive-exposure credit for the KNOWN incidental words in the
+      // deepest sentence grown so far — once per word per session (exposedRef
+      // dedupe caps session farming), seed excluded (it gets the stronger
+      // production credit above).
+      const deepest = steps[revealed - 1]?.hanzi;
+      if (deepest) {
+        const credited = creditBloomExposure(deepest, new Set([seed.id, ...exposedRef.current]));
+        for (const id of credited) exposedRef.current.add(id);
       }
     }
   }, [seed, revealed, steps]);

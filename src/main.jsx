@@ -2,6 +2,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { isStandaloneShell, scheduleFullscreenRecovery } from './utils/screenFade'
+import { initSentry } from './sentry.js'
+
+initSentry();
 
 const bootstrapStandaloneLaunch = () => {
   if (typeof window === 'undefined') return;

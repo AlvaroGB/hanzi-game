@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "convert-vocab": "node scripts/convert-hsk-vocab.mjs",
+    "split-vocab": "node scripts/split-vocab.mjs",
     "index:sentence-vocab": "node scripts/index-sentence-vocab.mjs",
     "generate-audio": "node scripts/generate-audio.mjs",
     "audio:check": "node scripts/ensure-audio.mjs",
@@ -21,9 +22,12 @@
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
     "audit:translations": "node scripts/audit-translation-compliance.mjs",
     "test": "vitest run src",
-    "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx"
+    "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@sentry/react": "^10.68.0",
     "firebase": "^12.9.0",
     "firebase-admin": "^13.8.0",
     "hanzi-writer": "^3.7.3",
@@ -35,6 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.61.1",
     "@tailwindcss/vite": "^4.1.18",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",

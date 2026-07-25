@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { SKILLS } from './data.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { DRILLS, LAST_UNLOCK } from './drills.js';
-import vocabAll from '../hsk-vocabulary.json';
+import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import { computeSkillProfile } from '../utils/srs.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
@@ -91,7 +91,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   }, null);
 
   return (
-    <div className="mn-enter">
+    <div className="mn-stagger">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display">Progress</div>
       </div>
@@ -117,7 +117,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
               help="The average of your six skills — the same numbers as the Skill strength radar below, rolled into one figure. It climbs gradually with every correct review and eases back as meanings fall due, so it tracks how durably things are stored right now. It's a soft measure; the strict “mastered” count below only ticks up once a meaning is fully locked in, which is why that one starts at zero and lags well behind." />
             <Big label="Meanings discovered" value={discoveredCount}
               sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
-              help="Every meaning you've met across HSK 1–3 — the top of your learning funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning becomes studied (answered correctly at least once), then mastered. One that slips is never lost — it just moves to “to refresh”." />
+              help="Every meaning you've met across HSK 1–3 — the top of your funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning moves into Learning (answered right at least once), then Mastered. One that slips is never lost — it just moves to “To refresh”." />
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
               help="Cards done today against your daily goal — a card is any drill answered, so a word reviewed in three drills counts three — and the scholar rank you've reached for it. Resets each morning." />
           </div>

@@ -22,13 +22,17 @@
 // in-level* (max HSK of its constituent words ≤ the exam level, no out-of-vocab
 // tokens). No word repeats as an anchor across the whole test.
 
-import vocabAll from '../hsk-vocabulary.json';
+import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID, ANTONYM_MAP, SYNONYM_MAP } from '../constants/vocabData.js';
 import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
+import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { bankDistractors } from '../utils/srs.js';
+
+// Re-export for callers that historically imported blanking from this module.
+export { blankAnchorTokens };
 
 // Studyable corpus — HSK 1–3 only, must have a hanzi + an English gloss.
 const VOCAB = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3 && v.hanzi && v.english);
@@ -164,31 +168,6 @@ const sentenceInLevel = (zh, level) => {
   const h = sentenceMaxHsk(zh);
   return h != null && h <= level;
 };
-
-// Segmentation-aware blanking for a cloze. Replaces EVERY standalone occurrence of
-// the anchor word — a segmentation token whose text equals word.hanzi — with the
-// ＿＿ gap. Two guarantees the old raw `zh.replace(hanzi, …)` couldn't make:
-//   • a repeated answer (拍了拍 → both 拍, 想一想 → both 想) is fully blanked, so the
-//     answer never stays visible elsewhere in the prompt; and
-//   • the anchor is never blanked as a substring inside a larger compound
-//     (中 must not blank inside 中国) — only whole word tokens match.
-// Returns null when the anchor isn't a standalone token in this sentence (so it
-// only appears inside a compound), or when blanking would leave nothing but the
-// gap(s) and punctuation (an all-blank / trivially unreadable prompt). Such a
-// sentence isn't a usable cloze host — the caller tries the next candidate.
-export function blankAnchorTokens(zh, hanzi) {
-  const tokens = segmentSentence(zh);
-  let blanks = 0;
-  let otherWords = 0;
-  const parts = [];
-  for (const t of tokens) {
-    if (t.type === 'word' && t.text === hanzi) { parts.push('＿＿'); blanks++; }
-    else { parts.push(t.text); if (t.type === 'word') otherWords++; }
-  }
-  if (blanks === 0) return null;     // anchor only appears inside a compound → don't mis-blank
-  if (otherWords === 0) return null; // nothing but the blank(s) left → no sentence to read
-  return parts.join('');
-}
 
 // Time/place adverbials whose position Chinese lets float, so a scrambled
 // sentence containing them may have MORE than one grammatical order — unsafe for

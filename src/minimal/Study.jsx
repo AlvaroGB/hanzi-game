@@ -1,6 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import vocabAll from '../hsk-vocabulary.json';
-const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ALL_VOCAB as vocab, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence } from './audio.js';
@@ -9,7 +8,8 @@ import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } fr
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
 import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied } from './data.js';
-import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } from './drills.js';
+import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, nextLockedDrill } from './drills.js';
+import { pickModeForSkill, recordModeServed, markStudyDay } from './modeMix.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
@@ -21,6 +21,15 @@ import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { pickComprehensibleSentence, buildStudiedIdSet } from '../utils/srs.js';
 import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
+import { blankAnchorTokens } from '../utils/blankAnchor.js';
+import { highlightWordInSentence } from '../utils/highlightWord.js';
+import {
+  CARD_LEAVE_MS,
+  CARD_HOLD_MS,
+  CARD_ENTER_MS,
+  CARD_AUTOPLAY_MS,
+  CARD_REVEAL_AUTOPLAY_MS,
+} from './cardTiming.js';
 
 // Kick off the comprehensible-input index load when the study module mounts so
 // the reading / listen-sentence pickers below have a live sync index by the time
@@ -161,11 +170,13 @@ export function buildWordParts(word) {
   return parts; // [{ char, meaning }]
 }
 
-// The example sentence the cloze drill blanks — the first one that actually
-// contains the word's hanzi (so there's something to blank out). Null gates it.
+// The example sentence the cloze drill blanks — the first one that segment-
+// aware blanking can host cleanly (standalone token(s), not a substring of a
+// compound, not an all-blank prompt). Raw includes() used to accept 想一想 /
+// 中国-for-中 and leak or mis-blank the answer. Null gates the drill.
 export function clozeSample(word) {
   const arr = sentences[word.id] || sentences[word.hanzi] || [];
-  return arr.find(s => s.zh && s.zh.includes(word.hanzi)) || null;
+  return arr.find(s => s.zh && blankAnchorTokens(s.zh, word.hanzi)) || null;
 }
 
 // The example sentence the sentence-listening drill plays — the first one the
@@ -915,6 +926,10 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // and (for a newcomer) a naturally-due phonetics card — see the assignment loop below.
   let phoneticsCount = 0;
   const canPhonetics = () => phoneticsCount < PHONETICS_PER_SESSION_CAP;
+  // Smart Mix mode budget: guest-star / cooldown / session diversity (modeMix.js).
+  const sessionModesUsed = [];
+  if (!focusModes) markStudyDay(now);
+
   return filteredForFocus.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     // Focused session: pick a renderable mode from the focus set. With a single
@@ -932,85 +947,52 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Anything filtered out falls through to the always-renderable recall fallback.
     const prefs = drillSkillPrefs(srsMap[w.id], now)
       .filter(s => canRender(w, s, sample))
-      // Newcomers only keep recall/reading/listening/phonetics, and — since the
-      // antonym/synonym fallback for a sample-less reading skill is gated off below —
-      // reading only survives when there's an actual sentence to read (else it falls to
-      // recall). Phonetics survives only once the learner has a footing (below
-      // PHONETICS_MIN_STUDIED a newcomer sees no phonetics at all); the per-session cap
-      // is applied where the card is assigned, not here.
       .filter(s => !isNewcomer || (
         NEWCOMER_MODES.has(s)
         && (s !== 'reading' || !!sample)
         && (s !== 'phonetics' || itemsStudied >= PHONETICS_MIN_STUDIED)
       ));
-    const renderable = prefs.length ? prefs : ['recall'];
-    let mode = renderable[0];
-    if (mode === prev && renderable.length > 1) mode = renderable[1];
-    // A writing card surfaced by a genuinely-due writing track still respects the
-    // per-session cap and per-hanzi dedup: a second meaning-entry of the same character
-    // would only re-trace identical strokes, so demote it to the next renderable skill.
-    if (mode === 'writing' && !canWrite(w)) {
-      mode = renderable.find(m => m !== 'writing') || 'recall';
+    const renderableSkills = prefs.length ? prefs : ['recall'];
+    let skill = renderableSkills[0];
+    if (skill === prev && renderableSkills.length > 1) skill = renderableSkills[1];
+    // Due writing track still respects per-session cap / per-hanzi dedup.
+    if (skill === 'writing' && !canWrite(w)) {
+      skill = renderableSkills.find(m => m !== 'writing') || 'recall';
     }
-    // Newcomer phonetics clamp: a naturally-due phonetics track surfaced above (now that
-    // phonetics ∈ NEWCOMER_MODES) is fine for the first one, but a run of them must not
-    // flood a gentle session — past the per-session cap, demote to the next renderable
-    // non-phonetics skill. Veterans (isNewcomer false) keep their phonetics reviews
-    // uncapped; the cap for them only bounds the injected card below.
-    if (mode === 'phonetics' && isNewcomer && !canPhonetics()) {
-      mode = renderable.find(m => m !== 'phonetics') || 'recall';
+    if (skill === 'phonetics' && isNewcomer && !canPhonetics()) {
+      skill = renderableSkills.find(m => m !== 'phonetics') || 'recall';
     }
-    // Reading-skill review on a word with an opposite or a same-meaning variant
-    // becomes the antonym/synonym drill: always when there's no sentence to read,
-    // and half the time when there is, so the variants stay in rotation — but only
-    // once the learner has unlocked that variant drill.
-    if (!isNewcomer && mode === 'reading') {
-      const variants = [];
-      if (antonymsFor(w).length > 0 && isDrillUnlocked(VARIANT_DRILL_BY_MODE.antonym, itemsStudied)) variants.push('antonym');
-      if (synonymsFor(w).length > 0 && isDrillUnlocked(VARIANT_DRILL_BY_MODE.synonym, itemsStudied)) variants.push('synonym');
-      if (variants.length && (!sample || Math.random() < 0.5)) {
-        mode = variants[Math.floor(Math.random() * variants.length)];
+
+    // Skill-first mode palette: unlocked modes for this skill that can render on
+    // this word, weighted by guest-star / cooldown / session diversity (docs/PACING.md).
+    // Newcomers stick to baseline skill modes (no variant spice yet).
+    let mode;
+    if (isNewcomer) {
+      mode = skill;
+    } else {
+      const palette = liveModesForSkill(skill, itemsStudied);
+      // Writing can fold into recall slots for stroke practice on unstarted hanzi.
+      const extra = [];
+      if (skill === 'recall' && canWrite(w) && isDrillUnlocked(WRITING_DRILL, itemsStudied)) {
+        extra.push('writing');
       }
+      const candidates = [...new Set([...palette, ...extra])]
+        .filter(m => canRenderMode(w, m, sample));
+      mode = pickModeForSkill(skill, candidates.length ? candidates : [skill], {
+        itemsStudied,
+        sessionModes: sessionModesUsed,
+        prevMode: prev,
+        now,
+      });
     }
-    // The recall slot is the always-available fallback (every studied word lands
-    // here when no other skill is due/started), so it's also where we fold in
-    // variants that should spread across the whole vocabulary rather than the few
-    // words with a started track. Each is gated by unlock + renderability:
-    //   • recall-produce — generative meaning→Chinese, trains active recall.
-    //   • writing        — trace the character by hand; needs a hanzi. Folding it
-    //     here (vs. drillSkillPrefs, which only surfaces started tracks) is what
-    //     lets the writing card rotate across studied words instead of being
-    //     trapped on whichever chars first got a writing rep.
-    // Both count as recall reps for the back-to-back guard. We pick at most one so
-    // the slot still mostly stays plain recall.
-    if (!isNewcomer && mode === 'recall') {
-      const recallVariants = [];
-      if (isDrillUnlocked(RECALL_PRODUCE_DRILL, itemsStudied)) recallVariants.push('recall-produce');
-      if (canWrite(w) && isDrillUnlocked(WRITING_DRILL, itemsStudied)) recallVariants.push('writing');
-      if (recallVariants.length && Math.random() < 0.5) {
-        mode = recallVariants[Math.floor(Math.random() * recallVariants.length)];
-      }
-    }
-    // First writing rep for newly-learned hanzi. drillSkillPrefs only surfaces
-    // skills the word has ALREADY started, so a freshly-learned character whose
-    // writing track is still empty would only ever reach a writing card through
-    // the recall-fallback slot above — which a word with other due skills rarely
-    // hits. So here, independent of the surfaced mode, give a hanzi-bearing word
-    // with an unstarted writing track a chance to earn its first writing rep.
-    // Gated by unlock + hanzi (per the design rules) and kept to a modest
-    // probability so we don't make the session writing-heavy. We never override a
-    // recall-variant (recall-produce/writing already handled above) so that path
-    // doesn't regress, and never an already-due skill's own review.
+
+    // First writing rep for newly-learned hanzi when no overdue skill was stolen.
     if (!isNewcomer
         && mode !== 'writing' && mode !== 'recall-produce'
         && canWrite(w)
         && isDrillUnlocked(WRITING_DRILL, itemsStudied)) {
       const wTrack = srsMap[w.id]?.writing;
       const writingStarted = (wTrack?.repetitions || 0) > 0;
-      // Only promote when this word's surfaced skill isn't itself overdue — an
-      // unstarted writing track shouldn't steal a card from a skill the learner
-      // actually owes a review on. drillSkillPrefs puts due skills first, so a
-      // non-due word lands on 'recall' (or a started-but-not-due skill).
       const surfacedDue = (() => {
         const sk = srsMap[w.id]?.[modeToSkill(mode)];
         return sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now;
@@ -1019,31 +1001,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         mode = 'writing';
       }
     }
-    // Listening review steps up beyond the isolated word half the time once the
-    // learner has earned a richer listening drill — whole-sentence comprehension
-    // and/or "which word did you hear" discrimination — so Smart Mix trains
-    // connected speech and fine sound contrasts, not only isolated recognition.
-    if (!isNewcomer && mode === 'listening') {
-      const variants = [];
-      if (listeningSentence(w) && isDrillUnlocked(LISTEN_SENTENCE_DRILL, itemsStudied)) variants.push('listen-sentence');
-      if (soundAlikeFoils(w).length >= 2 && isDrillUnlocked(LISTEN_CHOICE_DRILL, itemsStudied)) variants.push('listen-choice');
-      if (dictationChars(w) && isDrillUnlocked(DICTATION_DRILL, itemsStudied)) variants.push('dictation');
-      if (variants.length && Math.random() < 0.5) {
-        mode = variants[Math.floor(Math.random() * variants.length)];
-      }
-    }
-    // Phonetics blend (Layer 2): fold ONE word-anchored tone-pair card into the session
-    // by converting a plain, non-due studied card. Mirrors the writing-promotion block —
-    // fires independently of the surfaced skill, gated by the per-session cap, a
-    // probability, renderability (a usable tone pair), and a footing (itemsStudied ≥
-    // PHONETICS_MIN_STUDIED). It only ever lands on a studied/introduced word already in
-    // the pool — never a fresh/teach word (no srsMap entry, or seen-but-not-taught) — so
-    // it consumes a studied slot and leaves the newcomer fresh-cap math untouched. It
-    // never steals a card from a due review (surfacedDue) — that overdue skill keeps its
-    // slot. This is what introduces tone pairs to a newcomer with no phonetics reps yet;
-    // for a veteran it only tops up sessions with no natural phonetics (a natural one
-    // already consumed the cap). Its own `prev` bucket keeps it off another phonetics
-    // card's heels. Runs for newcomers and veterans alike.
+    // Phonetics blend (Layer 2): inject one tone-pair card when skill isn't overdue.
     if (mode !== 'phonetics' && mode !== 'writing' && mode !== 'recall-produce'
         && canPhonetics()
         && prev !== 'phonetics'
@@ -1058,22 +1016,15 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         mode = 'phonetics';
       }
     }
-    // Book the writing card against the session cap + per-hanzi dedup. At most one
-    // writing assignment can survive per word (every promotion path above guards on
-    // canWrite / mode !== 'writing'), so a single tally here can't double-count.
     if (mode === 'writing') {
       writingCount++;
       writingHanziSeen.add(w.hanzi);
     }
-    // Book the phonetics card against the session cap — covers BOTH the injected card and
-    // (for a newcomer) a naturally-due one. A veteran's natural phonetics also books here,
-    // so once one phonetics card lands the injection is pre-empted for the rest of the
-    // session (a veteran's due phonetics reviews are never demoted, only counted).
     if (mode === 'phonetics') phoneticsCount++;
-    prev = (mode === 'antonym' || mode === 'synonym') ? 'reading'
-         : (mode === 'recall-produce' || mode === 'writing') ? 'recall'
-         : (mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') ? 'listening'
-         : mode;
+    if (!sessionModesUsed.includes(mode)) sessionModesUsed.push(mode);
+    recordModeServed(mode, now);
+    // prev tracks skill family for back-to-back avoidance across variant modes.
+    prev = modeToSkill(mode) || mode;
     return { word: w, mode };
   });
 }
@@ -1625,10 +1576,12 @@ function ClozeCard({ word, revealed }) {
     slowTarget: 'sentence',
   });
   if (!sample) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
-  const idx = sample.zh.indexOf(word.hanzi);
-  const before = sample.zh.slice(0, idx);
-  const after = sample.zh.slice(idx + word.hanzi.length);
-  const blank = '＿'.repeat(Math.max(1, word.hanzi.length));
+  // Segment-aware blanking: every standalone occurrence of the answer is a ＿＿
+  // gap (reduplications fully blanked; compounds never mis-sliced).
+  const blanked = blankAnchorTokens(sample.zh, word.hanzi);
+  if (!blanked) return <RecallCard word={word} revealed={revealed} />;
+  const blankParts = blanked.split('＿＿');
+  const revealedSegs = highlightWordInSentence(sample.zh, word.hanzi);
   const speakingSentence = audio.playing === 'sentence';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
@@ -1643,16 +1596,23 @@ function ClozeCard({ word, revealed }) {
           style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', maxWidth: 480, cursor: 'pointer' }}
         >
           <span className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
-            {before}
-            <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
-            {after}
+            {revealedSegs.map((seg, i) => (
+              seg.highlighted
+                ? <span key={i} style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{seg.text}</span>
+                : <span key={i}>{seg.text}</span>
+            ))}
           </span>
         </button>
       ) : (
         <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
-          {before}
-          <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 400 }}>{blank}</span>
-          {after}
+          {blankParts.map((part, i) => (
+            <span key={i}>
+              {part}
+              {i < blankParts.length - 1 && (
+                <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 400 }}>＿＿</span>
+              )}
+            </span>
+          ))}
         </div>
       )}
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
@@ -1686,7 +1646,8 @@ export function ListeningCard({ word, revealed }) {
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      const t = setTimeout(() => audio.ref.current.playWord?.(), 220);
+      // Mounts when CardSwap enters this card — wait for enter fade + breath.
+      const t = setTimeout(() => audio.ref.current.playWord?.(), CARD_AUTOPLAY_MS);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1737,15 +1698,12 @@ export function ListeningCard({ word, revealed }) {
 }
 
 // Highlight the target hanzi inside a sample sentence so the learner sees
-// the word in real context.  Falls back to bold weight if substring not found.
+// the word in real context. Uses standalone-word matching so we don't paint
+// 中 inside 中国 (etc.). Falls back to plain text if no match found.
 function highlight(zh, target) {
-  const i = zh.indexOf(target);
-  if (i < 0) return [{ text: zh }];
-  return [
-    { text: zh.slice(0, i) },
-    { text: target, hit: true },
-    { text: zh.slice(i + target.length) },
-  ];
+  return highlightWordInSentence(zh, target).map((seg) => (
+    seg.highlighted ? { text: seg.text, hit: true } : { text: seg.text }
+  ));
 }
 
 // Sentence-listening drill — hear a whole sentence (no text shown) and grasp it,
@@ -1777,7 +1735,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
   useEffect(() => {
     if (!zh || playedRef.current) return;
     playedRef.current = true;
-    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zh]);
@@ -1989,63 +1947,118 @@ function prefersReducedMotion() {
   catch { return false; }
 }
 
-// Two-phase card transition. On advance the outgoing card first fades OUT
-// (`mn-card-leave`, ~90 ms, made inert) and only THEN does the incoming card
-// mount and fade IN (`mn-card-swap`). Without this the card body is replaced in a
-// single React commit, so the hanzi visibly "rewrites" in place the instant you
-// advance — the abruptness Álvaro flagged.
+// Card advance transition — pure opacity fade-out → empty hold → fade-in.
 //
-// The lag is PURELY VISUAL. The parent still bumps `idx` synchronously on every
-// advance, so grading, SRS writes, markSeen and audio all fire immediately; only
-// the rendered card body trails the real index by the ~90 ms exit beat.
+// Architecture (critical — do not regress to freezing React elements in a ref):
+//  • Parent always paints children for `displayKey` (the on-screen index).
+//  • Logical `swapKey` (session idx) advances immediately on rate/Continue.
+//  • When swapKey moves ahead of displayKey we leave-fade the STILL-MOUNTED
+//    outgoing card, hold empty, onCommitDisplay(latest), THEN enter — but enter
+//    only after a double rAF so React has committed the NEW children first.
 //
-// Correctness guarantees:
-//  • Fast advance (Space/Enter spam) collapses straight to the LATEST card — a
-//    single bounded timer, restarted on each index change, always commits
-//    `latestRef`, so no stale intermediate cards are ever mounted and no timer
-//    leaks (cleared on every change and on unmount).
-//  • A reveal WITHIN a card re-renders with the same `swapKey`, so it never
-//    triggers the exit/enter cycle — the front→back flip is untouched.
-//  • The outgoing card is `pointer-events:none` while leaving, so a stray tap
-//    can't hit its now-stale buttons.
-//  • Under reduced motion the exit phase is skipped entirely (immediate swap, no
-//    timers); the CSS keyframes are also neutralised by the media query.
-function CardSwap({ swapKey, className = '', style, children }) {
+// Why enter waits a frame (phonetics / long-sentence flash):
+//  onCommitDisplay + setPhase('enter') in the same tick could paint one frame
+//  with phase 'enter' while children were still the OUTGOING card (e.g. a long
+//  Reading sentence). mn-card-swap ran on that body → glimpse of a sentence
+//  right before Phonetics. Commit → wait for paint → enter on the new tree only.
+//
+// Phase machine: idle → leave → hold → (commit + rAF) → enter → idle.
+// prefers-reduced-motion: instant commit, no timers.
+//
+// onPhaseChange: parent hides the action footer during leave/hold. After commit,
+// displayIdx already matches idx (transitioning=false) but the card is still
+// empty-hold — without phase, "Show meaning" / rating buttons flash alone.
+function CardSwap({
+  swapKey, displayKey, onCommitDisplay, onPhaseChange,
+  className = '', style, children,
+}) {
   const reduced = prefersReducedMotion();
-  const [renderKey, setRenderKey] = useState(swapKey);
-  const [leaving, setLeaving] = useState(false);
-  const shownRef = useRef(children);                       // node currently committed for renderKey
-  const latestRef = useRef({ key: swapKey, node: children });
-  const timer = useRef(null);
+  const [phase, setPhaseState] = useState('idle'); // 'idle' | 'leave' | 'hold' | 'enter'
+  const phaseRef = useRef(phase);
+  const latestKeyRef = useRef(swapKey);
+  const leaveTimer = useRef(null);
+  const holdTimer = useRef(null);
+  const enterTimer = useRef(null);
+  const raf1 = useRef(0);
+  const raf2 = useRef(0);
+  const onCommitRef = useRef(onCommitDisplay);
+  const onPhaseRef = useRef(onPhaseChange);
+  onCommitRef.current = onCommitDisplay;
+  onPhaseRef.current = onPhaseChange;
+  latestKeyRef.current = swapKey;
 
-  latestRef.current = { key: swapKey, node: children };
-  // While the shown card is the current one and settled, keep its node fresh so a
-  // later exit captures the up-to-date (e.g. just-revealed) card, not a stale one.
-  if (!leaving && renderKey === swapKey) shownRef.current = children;
+  const setPhase = (p) => {
+    phaseRef.current = p;
+    setPhaseState(p);
+    onPhaseRef.current?.(p);
+  };
 
-  useEffect(() => {
-    if (swapKey === renderKey) return;                     // reveal / same-card re-render → no transition
-    if (reduced) { setRenderKey(swapKey); setLeaving(false); return; }
-    setLeaving(true);                                       // fade the outgoing card out first
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setRenderKey(latestRef.current.key);                 // then mount the LATEST card (skip spammed middles)
-      setLeaving(false);
-    }, 90);
+  const clearAll = () => {
+    clearTimeout(leaveTimer.current);
+    clearTimeout(holdTimer.current);
+    clearTimeout(enterTimer.current);
+    if (raf1.current) cancelAnimationFrame(raf1.current);
+    if (raf2.current) cancelAnimationFrame(raf2.current);
+    raf1.current = 0;
+    raf2.current = 0;
+  };
+
+  useLayoutEffect(() => {
+    if (swapKey === displayKey) return undefined;
+
+    if (reduced) {
+      clearAll();
+      onCommitRef.current?.(swapKey);
+      setPhase('idle');
+      return undefined;
+    }
+
+    // Leave/hold already in flight — timers read latestKeyRef so a hammered
+    // Continue still lands on the newest card. Don't restart leave (would flash
+    // the outgoing body back to full opacity). Mid-enter + newer swapKey falls
+    // through so we leave-fade the card that just appeared.
+    if (phaseRef.current === 'leave' || phaseRef.current === 'hold') {
+      return undefined;
+    }
+
+    setPhase('leave');
+    clearAll();
+    leaveTimer.current = setTimeout(() => {
+      setPhase('hold');
+      holdTimer.current = setTimeout(() => {
+        // 1) Parent swaps children to the latest card (still hidden: phase hold).
+        onCommitRef.current?.(latestKeyRef.current);
+        // 2) After that commit paints, fade the NEW children in — never the old.
+        raf1.current = requestAnimationFrame(() => {
+          raf2.current = requestAnimationFrame(() => {
+            setPhase('enter');
+            enterTimer.current = setTimeout(() => setPhase('idle'), CARD_ENTER_MS);
+          });
+        });
+      }, CARD_HOLD_MS);
+    }, CARD_LEAVE_MS);
+    return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [swapKey]);
+  }, [swapKey, displayKey, reduced]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => clearAll(), []);
 
-  const node = (!leaving && renderKey === swapKey) ? children : shownRef.current;
-  const anim = leaving ? 'mn-card-leave' : 'mn-card-swap';
+  // hold: paint nothing (breathe). leave/enter/idle: live children from parent
+  // (parent keeps displayKey on the outgoing card through leave).
+  const hide = phase === 'hold';
+  const anim = phase === 'leave' ? 'mn-card-leave' : phase === 'enter' ? 'mn-card-swap' : '';
+  const inert = phase === 'leave' || phase === 'hold';
+
   return (
     <div
-      key={renderKey}
-      className={`${className} ${anim}`.trim()}
-      style={leaving ? { ...style, pointerEvents: 'none' } : style}
+      className={hide ? className : `${className} ${anim}`.trim()}
+      style={hide
+        ? { ...style, pointerEvents: 'none', opacity: 0, visibility: 'hidden' }
+        : inert ? { ...style, pointerEvents: 'none' } : style}
+      data-card-phase={phase}
+      aria-hidden={hide ? true : undefined}
     >
-      {node}
+      {hide ? null : children}
     </div>
   );
 }
@@ -2099,20 +2112,25 @@ function ResultSeal({ color }) {
   );
 }
 
-function Results({ stats, onExit, onAgain }) {
+function Results({ stats, onExit, onAgain, itemsStudied = 0 }) {
   const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
   const pct = Math.round((correct / Math.max(1, total)) * 100);
   const pctShown = useCountUp(pct, 700);
 
   // Live daily rank at session end (same data the Home hero uses). Read fresh
-  // from the day counter so the "N words to <tier>" line reflects work just done.
+  // from the day counter so the "N cards to <tier>" line reflects work just done.
+  // Dual meter: ranks = cards today; next drill unlock = meanings studied.
   const rank = useMemo(() => {
     const daily = getDailyWordProgress();
     const goal = getDailyGoal();
     return getDailyTier(daily.count || 0, goal > 0 ? goal : 20);
-    // Compute once on mount — the session is over, the count won't change here.
   }, []);
+
+  const nextUnlock = useMemo(() => nextLockedDrill(itemsStudied || 0), [itemsStudied]);
+  const meaningsToUnlock = nextUnlock
+    ? Math.max(0, (nextUnlock.unlockAt || 0) - (itemsStudied || 0))
+    : 0;
 
   const bySkill = [
     { label: 'Recall',    n: stats.recall,    color: 'var(--mn-skill-recall)' },
@@ -2137,8 +2155,7 @@ function Results({ stats, onExit, onAgain }) {
         {correct}/{total} cards right the first time · <span className="mn-mono">{pctShown}%</span>
       </div>
 
-      {/* Daily rank tie-in — mirrors the Home hero's ladder so finishing a
-          session lands on the same "how's my day going" story. */}
+      {/* Daily rank (cards) — dual meter with next drill unlock (meanings). */}
       <div className="mn-card-lg mn-result-in" style={{ padding: 16, marginBottom: 14,
         display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', '--mn-stagger': '520ms' }}>
         <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={40} active />
@@ -2147,12 +2164,12 @@ function Results({ stats, onExit, onAgain }) {
             <>
               <div className="mn-body" style={{ fontWeight: 600 }}>
                 {rank.current.hanzi} {rank.current.en}
-                <span className="mn-caption" style={{ marginLeft: 6, color: 'var(--mn-text-2)' }}>· today's rank</span>
+                <span className="mn-caption" style={{ marginLeft: 6, color: 'var(--mn-text-2)' }}>· daily rank</span>
               </div>
               <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)', marginTop: 2 }}>
                 {rank.atApex
                   ? 'Apex reached — the dragon is yours today'
-                  : <>{rank.toNext} more {rank.toNext === 1 ? 'word' : 'words'} to {rank.next.hanzi} {rank.next.en}</>}
+                  : <>{rank.toNext} more {rank.toNext === 1 ? 'card' : 'cards'} to {rank.next.hanzi} {rank.next.en}</>}
               </div>
             </>
           ) : (
@@ -2162,6 +2179,22 @@ function Results({ stats, onExit, onAgain }) {
           )}
         </div>
       </div>
+
+      {nextUnlock && (
+        <div className="mn-card-lg mn-result-in" style={{ padding: 14, marginBottom: 14,
+          textAlign: 'left', '--mn-stagger': '560ms' }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 4 }}>Next unlock</div>
+          <div className="mn-body" style={{ fontWeight: 600 }}>
+            <span className="mn-hanzi" style={{ marginRight: 6 }}>{nextUnlock.glyph}</span>
+            {nextUnlock.label}
+          </div>
+          <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)', marginTop: 2 }}>
+            {meaningsToUnlock === 0
+              ? 'Ready — open All drills to try it'
+              : <>{meaningsToUnlock} more {meaningsToUnlock === 1 ? 'meaning' : 'meanings'} to unlock</>}
+          </div>
+        </div>
+      )}
 
       {bySkill.length > 0 && (
         <div className="mn-card-lg mn-result-in" style={{ padding: 20, marginBottom: 18, '--mn-stagger': '600ms' }}>
@@ -2319,7 +2352,7 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
   useEffect(() => {
     if (!zh || playedRef.current) return;
     playedRef.current = true;
-    const t = setTimeout(() => audio.ref.current.playSentence?.(), 220);
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zh]);
@@ -2613,6 +2646,16 @@ function AdminAudioFlag({ user, word, sample }) {
 }
 
 export default function Study({ snapshot, onExit, onAgain = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, user = null }) {
+  // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
+  const [vocabReady, setVocabReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    ensureHskLevels(snapshot?.hsk || [1, 2, 3]).then(() => {
+      if (!cancelled) setVocabReady(true);
+    }).catch(() => { if (!cancelled) setVocabReady(true); });
+    return () => { cancelled = true; };
+  }, [snapshot?.hsk]);
+
   // Freeze the session's inputs at mount. The parent re-pushes `snapshot` (a new
   // object with a fresh srsMap reference) whenever the save changes — and that
   // happens DURING a session: markSeen/rateWord auto-sync to the cloud, the
@@ -2632,15 +2675,30 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+  // Rebuild pool once HSK 2/3 entries have merged (boot only has HSK ≤1).
+  // Before vocabReady, pickPool still works on HSK1; after ready we re-freeze
+  // once so Pro sessions include higher levels without mid-session reshuffles.
   const pool = useMemo(
-    () => pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly),
-    // startSnapshot is captured once at mount, so this resolves to a stable pool
-    // for the session's lifetime. focus/weak/word are fixed per Study mount too.
+    () => {
+      if (!vocabReady) return [];
+      return pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [vocabReady]
   );
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // Index CardSwap is actually painting. Lags `idx` for the leave beat so the
+  // body stays on the OUTGOING card until leave+hold finish.
+  const [displayIdx, setDisplayIdx] = useState(0);
+  // CardSwap phase — footer must stay hidden through leave AND hold. After
+  // commit, displayIdx===idx (so "transitioning" is false) while phase is still
+  // hold: without this, Show meaning / rating CTAs flash alone in empty space.
+  const [cardPhase, setCardPhase] = useState('idle');
+  // Snapshot of the outgoing card at advance — while displayIdx lags we keep
+  // painting that back (revealed + intro teach shell). Without freezing intro,
+  // advanceIntro's locallyTaught flip would swap IntroCard → RecallCard mid-leave.
+  const leaveSnapRef = useRef({ revealed: false, isIntro: false });
   // Words TAUGHT during this session (their teach card already shown + advanced).
   // introducedAtStart is frozen at mount, so a word that's "seen" via tale reading
   // (lastSeen>0) but never taught (introduced!==true) stays outside it for the
@@ -2678,6 +2736,14 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
+  // CardSwap commits the on-screen index only after leave+hold — never mid-fade.
+  const commitDisplayIdx = useCallback((key) => {
+    setDisplayIdx(key);
+  }, []);
+  const handleCardPhase = useCallback((p) => {
+    setCardPhase(p);
+  }, []);
+
   // Words already TAUGHT (introduced in study) before this session began. Keyed on
   // the `introduced` flag, NOT lastSeen — a word can be "seen" via tale reading
   // (lastSeen>0) yet never taught, and such a word must still get its first-encounter
@@ -2706,11 +2772,11 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     if (c && !introducedAtStart.has(c.word.id)) seedTeachSkills(c.word);
   }, [idx, pool, introducedAtStart]);
 
-  // Detect when the card we're about to show is a newly-unlocked drill the
-  // learner earned. Show the banner and immediately mark it practised so the
-  // thrill fires once (and the picker badge clears).
+  // Detect when the card on screen is a newly-unlocked drill the learner
+  // earned. Keyed on displayIdx (not idx) so the banner doesn't fire for the
+  // INCOMING card while the outgoing one is still fading out.
   useEffect(() => {
-    const m = pool[idx]?.mode;
+    const m = pool[displayIdx]?.mode;
     const d = m ? getDrillByMode(m) : null;
     if (d && isDrillNew(d.id)) {
       setNewDrill(d);
@@ -2718,7 +2784,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     } else {
       setNewDrill(null);
     }
-  }, [idx, pool]);
+  }, [displayIdx, pool]);
 
   // Auto-play the relevant audio for the COMMITTED card — once on the front
   // (mount) and again when the answer is revealed — driven by the SAME per-mode
@@ -2731,12 +2797,15 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // phonetics, dictation, sentence-shadow) speak their own prompt, so they're
   // excluded here to avoid double-play. Plays through the card's registered audio
   // (replayRef, fresh by the time the timer fires) with a speak()/speakSentence()
-  // fallback — identical to the keyboard path. The short delay lets CardSwap
-  // settle AND makes a fast advance cancel the pending play (only the card you
-  // land on speaks); speak()/speakSentence() also claim exclusive playback, so a
-  // stale play can never stack. No global mute setting exists to gate on yet.
+  // fallback — identical to the keyboard path.
+  // Timing: wait until CardSwap has committed this card on screen (displayIdx),
+  // then CARD_AUTOPLAY_MS so the enter fade finishes + a short breath before
+  // the recording speaks. Fast advance cancels the pending play (only the card
+  // you land on speaks). No global mute setting exists to gate on yet.
   useEffect(() => {
     if (idx >= pool.length) return undefined;
+    // Not the on-screen card yet (still leaving / holding the previous one).
+    if (displayIdx !== idx) return undefined;
     const card = pool[idx];
     const mode = card?.mode;
     const w = card?.word;
@@ -2765,6 +2834,8 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       if (wasVoicedOnFront) return undefined;
     }
 
+    // Reveal-within-card: short settle. New card on screen: full enter fade + breath.
+    const delay = revealed ? CARD_REVEAL_AUTOPLAY_MS : CARD_AUTOPLAY_MS;
     const t = setTimeout(() => {
       const audio = replayRef.current;
       if (subject === 'sentence') {
@@ -2772,10 +2843,10 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
         else if (sample?.zh) speakSentence(sample.zh, { wait: true });
       } else if (audio?.word) audio.word();
       else speak(w.hanzi, { wait: true });
-    }, 180);
+    }, delay);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, revealed]);
+  }, [idx, revealed, displayIdx]);
 
   // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → word, E →
   // example sentence, S → slow (⇧S → the other subject on a both-subjects card);
@@ -2805,6 +2876,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       else if (fk === 'r' || fk === 'R') flashKey('r');
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (idx >= pool.length) return;
+      // Ignore gameplay keys while the card is leaving/holding, or while the
+      // on-screen body still lags the logical index.
+      if (displayIdx !== idx || cardPhase === 'leave' || cardPhase === 'hold') return;
       const card = pool[idx];
       const mode = card?.mode;
       const audio = replayRef.current;
@@ -2864,8 +2938,8 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           // Remember it's now taught so its remaining cards this session grade.
           locallyTaught.current.add(card.word.id);
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
-          // Reset reveal SYNCHRONOUSLY with the advance so the next card never
-          // renders for a frame carrying this card's revealed UI (answer flash).
+          // Snapshot outgoing shell, then advance. CardSwap owns the visual lag.
+          leaveSnapRef.current = { revealed: true, isIntro: true };
           setRevealed(false);
           setIdx(i => i + 1);
         }
@@ -2885,7 +2959,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           try { rateWord(card.word.id, skill, key); } catch { /* non-fatal: keep advancing */ }
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
           if (key === 'good' || key === 'easy') statsRef.current.correct += 1;
-          // Reset reveal synchronously with the advance (no cross-card answer flash).
+          leaveSnapRef.current = { revealed: true, isIntro: false };
           setRevealed(false);
           setIdx(i => i + 1);
         }
@@ -2893,7 +2967,15 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, idx, revealed, pool, onExit, introducedAtStart, flashKey]);
+  }, [isDesktop, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey]);
+
+  if (!vocabReady) {
+    return (
+      <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }} aria-busy="true" aria-label="Loading vocabulary">
+        <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>Preparing session…</div>
+      </div>
+    );
+  }
 
   if (!pool.length) {
     // A focused drill with an empty pool means its data isn't ready for this
@@ -2921,20 +3003,41 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     );
   }
 
-  if (idx >= pool.length) {
-    return <Results stats={statsRef.current} onExit={onExit} onAgain={onAgain} />;
+  // Results only after CardSwap has finished leaving the last card — otherwise
+  // the final answer would hard-cut to the summary mid-fade.
+  if (displayIdx >= pool.length) {
+    return (
+      <Results
+        stats={statsRef.current}
+        onExit={onExit}
+        onAgain={onAgain}
+        itemsStudied={startSnapshot.itemsStudied || getItemsStudied(startSnapshot.srsMap) || 0}
+      />
+    );
   }
 
-  const card = pool[idx];
-  const word = card.word;
-  const mode = card.mode;
+  // Logical idx advances on rate/Continue; displayIdx lags until leave+hold
+  // finishes (CardSwap onCommitDisplay). ALWAYS paint body from displayIdx so
+  // the outgoing card stays mounted through leave.
+  // Body lag (idx vs display) OR card still in leave/hold → hide footer chrome.
+  const bodyLagging = displayIdx !== idx;
+  const chromeHidden = bodyLagging || cardPhase === 'leave' || cardPhase === 'hold';
+  const transitioning = bodyLagging; // paint snap: freeze shell while body lags
+  const viewIdx = displayIdx;
+  const viewCard = pool[viewIdx];
+  const word = viewCard.word;
+  const mode = viewCard.mode;
   // First-ever encounter → teach card, no grading (see IntroCard). A word is an
   // intro only if it was neither taught before this session (introducedAtStart,
   // frozen at mount) NOR taught earlier IN this session (locallyTaught). The latter
   // is what stops a tale-seen word — outside introducedAtStart all session — from
   // re-showing a teach card on each of its cards; after its first teach card
   // advances, the rest grade normally.
-  const isIntro = !introducedAtStart.has(word.id) && !locallyTaught.current.has(word.id);
+  const liveIsIntro = !introducedAtStart.has(word.id) && !locallyTaught.current.has(word.id);
+  // While leaving, keep the exact shell the learner rated (revealed back and/or
+  // teach card) — never recompute intro/revealed against post-advance state.
+  const viewRevealed = transitioning ? leaveSnapRef.current.revealed : revealed;
+  const isIntro = transitioning ? leaveSnapRef.current.isIntro : liveIsIntro;
   // For an intro card: has the learner already met a DIFFERENT sense of this same
   // character? If so the teach card frames it as a new meaning, anchored to the
   // one they know. Read from the frozen start snapshot so it stays stable mid-session.
@@ -2948,14 +3051,16 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // un-spoiled AND on screen; sentence chips (E, R) additionally need the card to
   // actually have an example. Same gates the key handler runs, so chip and key
   // stay in lock-step and a hidden chip's key is inert.
-  const audioGated = audioRevealsAnswer(mode, revealed, isIntro);
-  const showWord = !audioGated && wordOnScreen(mode, revealed, isIntro);        // Q + W
-  const showSentence = !audioGated && sentenceOnScreen(mode, revealed, isIntro) && hasExample; // E + R
+  const audioGated = audioRevealsAnswer(mode, viewRevealed, isIntro);
+  const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isIntro);        // Q + W
+  const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isIntro) && hasExample; // E + R
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
 
   const rate = (ratingKey, options) => {
+    // Rate the card on screen (displayIdx). Blocked during transition.
+    if (chromeHidden) return;
     const skill = modeToSkill(mode);
     try { rateWord(word.id, skill, ratingKey, options); } catch (e) { console.warn('rate failed', e); }
     // Phonetics diagnosis: a missed listening/phonetics word may point at a weak
@@ -2966,8 +3071,8 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
     if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
-    // Reset reveal SYNCHRONOUSLY with the advance so the next card can't render for
-    // a frame still showing this card's revealed answer/grading UI (answer flash).
+    // Keep painting this card's back through leave; logical idx advances now.
+    leaveSnapRef.current = { revealed: viewRevealed, isIntro };
     setRevealed(false);
     setIdx(i => i + 1);
   };
@@ -2975,6 +3080,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // Teach cards advance without a grade — the word is already in the Library
   // (markSeen on mount); we only tally it as introduced, never as graded/correct.
   const advanceIntro = () => {
+    if (chromeHidden) return;
+    // Snapshot BEFORE locallyTaught flip so leave still paints IntroCard.
+    leaveSnapRef.current = { revealed: viewRevealed, isIntro: true };
     // Persist the new word now, not just on mount — quitting mid-round must not
     // lose it. markSeen is idempotent so a double-call is safe.
     seedTeachSkills(word);
@@ -2982,46 +3090,50 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     // (a tale-seen word stays outside introducedAtStart for the whole session).
     locallyTaught.current.add(word.id);
     statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
-    // Reset reveal synchronously with the advance (no cross-card answer flash).
     setRevealed(false);
     setIdx(i => i + 1);
   };
 
+  // Stage tint follows the painted card so it doesn't jump mid-fade.
   const modeInfo = isIntro
     ? { eyebrow: 'New word', tint: 'var(--mn-teach)' }
     : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
-  let cardBody;
-  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} prior={priorMeaning} srsMap={startSnapshot.srsMap} />;
-  else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
-  else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
-  else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'synonym')    cardBody = <SynonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'measure-word') cardBody = <MeasureWordCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'context')    cardBody = <InContextCard   key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'collocation') cardBody = <CollocationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'word-family') cardBody = <WordFamilyCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'radical-quiz') cardBody = <RadicalRecallCard key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'char-disc')  cardBody = <LookAlikesCard   key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
-  else if (mode === 'char-pick')  cardBody = <PickCharacterCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={revealed} studiedIds={studiedIds} />;
-  else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={revealed}
-    related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
-  else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={revealed} onAutoGrade={rate} />;
-  else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'char-meaning') cardBody = <CharMeaningCard key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'cloze')      cardBody = <ClozeCard      key={word.id} word={word} revealed={revealed} />;
-  else                             cardBody = <RecallCard     key={word.id} word={word} revealed={revealed} />;
+  // Body always for displayIdx. viewRevealed keeps the back up through leave;
+  // after commit, revealed is false and the new front mounts cleanly.
+  let cardBody = null;
+  if (viewCard) {
+    if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={viewRevealed} prior={priorMeaning} srsMap={startSnapshot.srsMap} />;
+    else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'synonym')    cardBody = <SynonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'measure-word') cardBody = <MeasureWordCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'context')    cardBody = <InContextCard   key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'collocation') cardBody = <CollocationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'word-family') cardBody = <WordFamilyCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'radical-quiz') cardBody = <RadicalRecallCard key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'char-disc')  cardBody = <LookAlikesCard   key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
+    else if (mode === 'char-pick')  cardBody = <PickCharacterCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={viewRevealed}
+      related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
+    else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={viewRevealed} onAutoGrade={rate} />;
+    else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'char-meaning') cardBody = <CharMeaningCard key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'cloze')      cardBody = <ClozeCard      key={word.id} word={word} revealed={viewRevealed} />;
+    else                             cardBody = <RecallCard     key={word.id} word={word} revealed={viewRevealed} />;
+  }
 
   return (
     <div
@@ -3065,7 +3177,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             </button>
           </div>
           <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
-            {idx + 1}/{pool.length}
+            {Math.min(idx, pool.length - 1) + 1}/{pool.length}
           </span>
           {/* Right slot mirrors the back glyph so the counter stays centred; the
               audio flag lives in the floating top-right control, not here. */}
@@ -3077,7 +3189,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           <div className="mn-ink-fill" style={{
             position: 'relative',
             height: 3, background: modeInfo.tint,
-            width: `${((idx + 1) / pool.length) * 100}%`,
+            width: `${(Math.min(idx + 1, pool.length) / pool.length) * 100}%`,
             borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
           }} />
         </div>
@@ -3103,116 +3215,113 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
         </div>
       )}
 
-      {/* Card — anchored toward the upper third (optical centre) via the
-          .mn-stage-card region. The tail spacer sits AFTER the footer so the
-          card+actions stay a coherent unit near the top and the leftover
-          tall-viewport room falls below them, not between. */}
-      <div className="mn-stage-card">
-        {/* Denser card padding on mobile reclaims ~24px of vertical space so more
-            cards clear the viewport without scrolling; desktop keeps its airier
-            40/28 rhythm. CardSwap owns the per-advance transition: keyed on `idx`,
-            it fades the outgoing card OUT then the incoming card IN (see its
-            comment) — a reveal within a card leaves `idx` unchanged, so the flip
-            is never interrupted. */}
-        <CardSwap swapKey={idx} className="mn-card-lg" style={{
-          padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px', width: '100%', maxWidth: 480, textAlign: 'center',
-        }}>
+      {/* Card + action footer fade as one unit. Painted from displayIdx so the
+          outgoing back (and its Again/Hard/Good/Easy or in-card Continue) stays
+          mounted through leave — never a flash of the next card's chrome. */}
+      <div className="mn-stage-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+        <CardSwap
+          swapKey={idx}
+          displayKey={displayIdx}
+          onCommitDisplay={commitDisplayIdx}
+          onPhaseChange={handleCardPhase}
+          className="mn-card-lg"
+          style={{
+            padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px',
+            width: '100%', maxWidth: 480, textAlign: 'center',
+          }}
+        >
           <CardReplayContext.Provider value={replayRef}>
             {cardBody}
           </CardReplayContext.Provider>
         </CardSwap>
-      </div>
 
-      {/* Action footer — phonetics grades itself via tap */}
-      <div style={{ flex: '0 0 auto', padding: isDesktop ? '0 20px 28px' : '0 20px 16px', minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%', margin: '0 auto' }}>
-        {isIntro ? (
-          !revealed ? (
-            <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
+        {/* Footer under the card. Hidden for the whole leave+hold (not just while
+            displayIdx lags) — after commit the next card's "Show meaning" would
+            otherwise appear alone in empty space before the card fades in. */}
+        <div
+          style={{
+            flex: '0 0 auto', padding: isDesktop ? '12px 20px 28px' : '10px 20px 16px',
+            minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%', margin: '0 auto',
+            opacity: chromeHidden ? 0 : 1,
+            visibility: chromeHidden ? 'hidden' : 'visible',
+            pointerEvents: chromeHidden ? 'none' : undefined,
+          }}
+        >
+          {isIntro ? (
+            !viewRevealed ? (
+              <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
+            ) : (
+              <ContinueButton onClick={advanceIntro} />
+            )
+          ) : SELF_GRADED_MODES.has(mode) ? null : !viewRevealed ? (
+            <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
           ) : (
-            <ContinueButton onClick={advanceIntro} />
-          )
-        ) : SELF_GRADED_MODES.has(mode) ? null : !revealed ? (
-          <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
-        ) : (
-          <>
-            {/* Quiet context line — names the dimension being rated for THIS card's
-                mode, so interleaved Smart Mix never leaves the learner guessing what
-                Again/Hard/Good/Easy is assessing. Reveal+rate state only (this whole
-                branch is gated on !isIntro && !SELF_GRADED && revealed). */}
-            <div style={{
-              textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
-              lineHeight: 1.25, margin: '0 0 10px',
+            <>
+              {/* Quiet context line — names the dimension being rated for THIS card's
+                  mode, so interleaved Smart Mix never leaves the learner guessing what
+                  Again/Hard/Good/Easy is assessing. Reveal+rate state only. */}
+              <div style={{
+                textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
+                lineHeight: 1.25, margin: '0 0 10px',
+              }}>
+                {(() => {
+                  const { pre, key, post } = ratingQuestionParts(mode);
+                  const tail = post.endsWith('?') ? post.slice(0, -1) : post;
+                  return (
+                    <>
+                      {pre}
+                      <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
+                      {post.endsWith('?') ? '?' : ''}
+                    </>
+                  );
+                })()}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                {RATINGS.map(r => (
+                <button
+                  key={r.key}
+                  className="mn-cta mn-cta-tonal"
+                  onClick={() => rate(r.key)}
+                  style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
+                  onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+                  onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                  onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                >
+                  <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
+                  <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
+                </button>
+                ))}
+              </div>
+            </>
+          )}
+          {isDesktop && (
+            <div className="mn-caption" style={{
+              display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
+              fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
             }}>
-              {(() => {
-                // Tint the WHOLE dimension phrase (e.g. "understand by ear") in
-                // the card's mode colour; the "How well did you …?" scaffolding
-                // stays quiet. The phrase comes from the structured parts map
-                // (key + post, single source of truth with its tests) rather
-                // than string-parsing the prompt.
-                const { pre, key, post } = ratingQuestionParts(mode);
-                const tail = post.endsWith('?') ? post.slice(0, -1) : post;
-                return (
-                  <>
-                    {pre}
-                    <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
-                    {post.endsWith('?') ? '?' : ''}
-                  </>
-                );
-              })()}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-              {RATINGS.map(r => (
-              <button
-                key={r.key}
-                className="mn-cta mn-cta-tonal"
-                onClick={() => rate(r.key)}
-                style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
-                onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
-                onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-                onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-              >
-                <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
-                <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
-              </button>
-              ))}
-            </div>
-          </>
-        )}
-        {isDesktop && (
-          <div className="mn-caption" style={{
-            display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
-            fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
-          }}>
-            {isIntro ? (
-              // Space means DIFFERENT things by state — show only the live one, never
-              // both at once: reveal before the flip, advance (Space/Enter) after.
-              !revealed ? (
+              {isIntro ? (
+                !viewRevealed ? (
+                  <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
+                ) : (
+                  <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
+                )
+              ) : TILE_MODES.has(mode) ? (
+                <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+              ) : SELF_GRADED_MODES.has(mode) ? (
+                <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+              ) : !viewRevealed ? (
                 <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
               ) : (
-                <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
-              )
-            ) : TILE_MODES.has(mode) ? (
-              <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
-            ) : SELF_GRADED_MODES.has(mode) ? (
-              <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
-            ) : !revealed ? (
-              // Standard card: Space reveals. After reveal Space does nothing (only
-              // 1-4 rate), so the reveal chip is dropped — never a dead "Space reveal".
-              <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
-            ) : (
-              <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
-            )}
-            {/* Audio chips: each shows only when its subject is un-spoiled AND on
-                screen (see the derived flags above), so Q/W/E/R never advertise a
-                key that does nothing. Q word · W slow word · E sentence · R slow
-                sentence. */}
-            {showWord && <span><Kbd active={pressedKey === 'q'}>Q</Kbd> word</span>}
-            {showWord && <span><Kbd active={pressedKey === 'w'}>W</Kbd> slow word</span>}
-            {showSentence && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
-            {showSentence && <span><Kbd active={pressedKey === 'r'}>R</Kbd> slow sentence</span>}
-            <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
-          </div>
-        )}
+                <span><Kbd active={pressedKey === '1'}>1</Kbd><Kbd active={pressedKey === '2'}>2</Kbd><Kbd active={pressedKey === '3'}>3</Kbd><Kbd active={pressedKey === '4'}>4</Kbd> rate</span>
+              )}
+              {showWord && <span><Kbd active={pressedKey === 'q'}>Q</Kbd> word</span>}
+              {showWord && <span><Kbd active={pressedKey === 'w'}>W</Kbd> slow word</span>}
+              {showSentence && <span><Kbd active={pressedKey === 'e'}>E</Kbd> sentence</span>}
+              {showSentence && <span><Kbd active={pressedKey === 'r'}>R</Kbd> slow sentence</span>}
+              <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Tail spacer — claims leftover tall-viewport room below the card group

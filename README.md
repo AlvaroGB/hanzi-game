@@ -107,7 +107,7 @@ Required for subscriptions, lifecycle email, and GDPR consent flows:
 | `BREVO_TEMPLATE_WINBACK` | Optional | Transactional template id for win-back |
 | `TEACHER_DEFAULT_SEAT_LIMIT` | Optional | Default active-student seat limit for teacher plans. Defaults to `30` |
 | `BUSINESS_DEFAULT_SEAT_LIMIT` | Optional | Default active-student seat limit for business plans. Defaults to `100` |
-| `LIFECYCLE_CRON_SECRET` | Optional | Bearer secret for `/api/lifecycle/process` if you protect the cron endpoint |
+| `LIFECYCLE_CRON_SECRET` | **Required** in prod | Bearer secret for `/api/lifecycle/process` (endpoint rejects all calls when unset) |
 
 ---
 

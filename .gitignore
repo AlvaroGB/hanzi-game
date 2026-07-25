@@ -36,3 +36,9 @@ dist-ssr
 
 # Stray inner app dir from agent worktrees (never a real source tree)
 /hanzi-game/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

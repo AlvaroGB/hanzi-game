@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import vocabAll from '../hsk-vocabulary.json';
+import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied } from './data.js';
 import { isHskLevelLocked } from './plan.js';
@@ -55,7 +55,7 @@ const STATUS_FILTERS = [
 // Sort modes for the list. 'default' keeps the natural (frequency) vocab order.
 const SORT_OPTIONS = [
   { key: 'default', label: 'Default' },
-  { key: 'recent',  label: 'Recently studied' },
+  { key: 'recent',  label: 'Recently reviewed' },
   { key: 'strong',  label: 'Strongest first' },
   { key: 'weak',    label: 'Weakest first' },
   { key: 'az',      label: 'Pinyin A–Z' },
@@ -206,6 +206,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [groupBy, setGroupBy] = useState('hsk');
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
+  // Filter sheet (compact chrome: search + Filters button; full controls live here).
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Measured height of the pinned controls bar, fed to CSS so mobile sticky group
   // headers park just BELOW it instead of hiding behind it (desktop ignores this —
   // its headers stick inside the list pane at top:0).
@@ -216,6 +218,14 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // toggled by a segmented control in the header.
   const [view, setView] = useState('words');
   const listRef = useRef(null);
+  const [, setVocabTick] = useState(0);
+
+  // Library browses all allowed levels — load HSK 2/3 if not already merged.
+  useEffect(() => {
+    ensureHskLevels(snapshot?.hsk?.length ? snapshot.hsk : [1, 2, 3]).then(() => {
+      setVocabTick((n) => n + 1);
+    }).catch(() => {});
+  }, [snapshot?.hsk]);
 
   // When a word is pushed in from the command palette, select it then consume.
   // Clear every filter so the incoming word is guaranteed visible.
@@ -227,6 +237,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       setStatus('all');
       setType('all');
       setSort('default');
+      setGroupBy('hsk');
+      setFiltersOpen(false);
       setCollapsed(new Set()); // expand every section so the incoming word is visible
       setQ('');
       onConsumePreselect?.();
@@ -391,299 +403,345 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     items: visibleRows,
     index: navIndex,
     setIndex: (i) => setSelected(visibleRows[i]),
-    enabled: isDesktop && !overlayOpen && visibleRows.length > 0,
+    enabled: isDesktop && !overlayOpen && !filtersOpen && visibleRows.length > 0,
     getRowEl: (w) => listRef.current?.querySelector(`[data-row-id="${w.id.replace(/"/g, '\\"')}"]`),
   });
 
-  return (
-    <div className="mn-enter" style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}>
-      <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
-        <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          Library
-          <HelpTip title="Library" size={17}>
-            Every meaning you've seen in a drill, searchable any time — including ones you haven't got right yet, so they're easy to come back to. Each one opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a meaning, not just memorise it. Tap any entry to study again or grow it into a sentence.
-          </HelpTip>
-        </div>
-        <div className="mn-caption" style={{ marginTop: 4 }}>
-          {view === 'sounds'
-            ? 'Your pronunciation progress across tones, consonants and pairs'
-            : studiedTotal === 0
-              ? 'Meanings you see in drills will collect here'
-              : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} seen across HSK 1–3`}
-        </div>
-      </div>
+  const resetFilters = () => {
+    setHsk('all');
+    setStatus('all');
+    setType('all');
+    setSort('default');
+    setGroupBy('hsk');
+  };
 
-      {/* Words | Sounds — the Library holds everything known: vocabulary AND the
-          phonetic inventory. A segmented control (built from the pill idiom) flips
-          between the two; the sounds view hides search/filters and shows the map. */}
-      <div style={{ padding: isDesktop ? '10px 0 0' : '10px 20px 0' }}>
-        <div style={{
-          display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999,
-          background: 'var(--mn-surface-2)',
-        }}>
-          {[{ key: 'words', label: 'Words' }, { key: 'sounds', label: 'Sounds' }].map(seg => {
-            const on = view === seg.key;
-            return (
-              <button
-                key={seg.key}
-                onClick={() => setView(seg.key)}
-                aria-pressed={on}
-                className="mn-pressable"
-                style={{
-                  padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600,
-                  background: on ? 'var(--mn-surface)' : 'transparent',
-                  color: on ? 'var(--mn-text)' : 'var(--mn-text-2)',
-                  boxShadow: on ? 'var(--mn-shadow-1)' : 'none',
-                }}
-              >{seg.label}</button>
-            );
-          })}
+  // Non-default filters → chips on the bar + badge count on the Filters button.
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (hsk !== 'all') {
+      const lab = HSK_FILTERS.find(f => f.key === hsk)?.label || `HSK ${hsk}`;
+      chips.push({ key: 'hsk', label: lab, clear: () => setHsk('all') });
+    }
+    if (status !== 'all') {
+      const f = STATUS_FILTERS.find(s => s.key === status);
+      const accent = status === 'mastered' ? 'var(--mn-success)'
+                   : status === 'refresh' ? 'var(--mn-warn)'
+                   : status === 'confused' ? 'var(--mn-danger)'
+                   : 'var(--mn-tint)';
+      chips.push({
+        key: 'status',
+        label: f ? `${f.label}${statusCounts[status] != null ? ` ${statusCounts[status]}` : ''}` : status,
+        accent,
+        clear: () => setStatus('all'),
+      });
+    }
+    if (type !== 'all') {
+      chips.push({ key: 'type', label: titleCase(type), clear: () => setType('all') });
+    }
+    if (groupBy !== 'hsk') {
+      const lab = GROUP_OPTIONS.find(g => g.key === groupBy)?.label || groupBy;
+      chips.push({ key: 'group', label: `Group: ${lab}`, clear: () => setGroupBy('hsk') });
+    }
+    if (sort !== 'default') {
+      const lab = SORT_OPTIONS.find(s => s.key === sort)?.label || sort;
+      chips.push({ key: 'sort', label: lab, clear: () => setSort('default') });
+    }
+    return chips;
+  }, [hsk, status, type, groupBy, sort, statusCounts]);
+
+  const filterActiveCount = activeFilterChips.length;
+
+  return (
+    <div className="mn-stagger mn-lib" style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}>
+      {/* Fixed chrome: title, Words/Sounds, and filters stay put. Only the body
+          panes below scroll — so the shelf never forces whole-page scroll. */}
+      <div className="mn-lib-chrome">
+        <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
+          <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            Library
+            <HelpTip title="Library" size={17}>
+              Every meaning you've discovered in a drill, searchable any time — including ones you haven't got right yet, so they're easy to come back to. Each one opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a meaning, not just memorise it. Tap any entry to review again or grow it into a sentence.
+            </HelpTip>
+          </div>
+          <div className="mn-caption" style={{ marginTop: 4 }}>
+            {view === 'sounds'
+              ? 'Your pronunciation progress across tones, consonants and pairs'
+              : studiedTotal === 0
+                ? 'Meanings you discover in drills will collect here'
+                : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} discovered · HSK 1–3`}
+          </div>
         </div>
-      </div>
+
+        {/* Words | Sounds — the Library holds everything known: vocabulary AND the
+            phonetic inventory. A segmented control (built from the pill idiom) flips
+            between the two; the sounds view hides search/filters and shows the map. */}
+        <div style={{ padding: isDesktop ? '10px 0 0' : '10px 20px 0' }}>
+          <div style={{
+            display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999,
+            background: 'var(--mn-surface-2)',
+          }}>
+            {[{ key: 'words', label: 'Words' }, { key: 'sounds', label: 'Sounds' }].map(seg => {
+              const on = view === seg.key;
+              return (
+                <button
+                  key={seg.key}
+                  onClick={() => setView(seg.key)}
+                  aria-pressed={on}
+                  className="mn-pressable"
+                  style={{
+                    padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+                    background: on ? 'var(--mn-surface)' : 'transparent',
+                    color: on ? 'var(--mn-text)' : 'var(--mn-text-2)',
+                    boxShadow: on ? 'var(--mn-shadow-1)' : 'none',
+                  }}
+                >{seg.label}</button>
+              );
+            })}
+          </div>
+        </div>
+
+        {view === 'words' && (
+          /* Compact chrome: search + Filters. Full HSK/status/group/type/sort
+             live in a sheet so the shelf isn't buried under pill rows. */
+          <div className="mn-lib-controls" ref={controlsRef}>
+            <div style={{
+              display: 'flex', gap: 8, alignItems: 'center',
+              padding: isDesktop ? '12px 0 0' : '12px 20px 0',
+            }}>
+              <div className="mn-search" style={{ flex: 1, minWidth: 0 }}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
+                  <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+                {/* No autoFocus: stealing focus on arrival swallowed the number-key
+                    tab shortcuts (typing "2" filtered instead of navigating). */}
+                <input
+                  value={q}
+                  onChange={e => setQ(e.target.value)}
+                  placeholder="Hanzi, pinyin, or English"
+                  style={{ flex: 1, height: 36, minWidth: 0 }}
+                />
+                {q && (
+                  <button onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 14 }}>✕</button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className="mn-pressable"
+                aria-expanded={filtersOpen}
+                aria-haspopup="dialog"
+                style={{
+                  flexShrink: 0, height: 36, padding: '0 12px', borderRadius: 999,
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  fontSize: 13, fontWeight: 600,
+                  background: filterActiveCount > 0
+                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                    : 'var(--mn-surface-2)',
+                  color: filterActiveCount > 0 ? 'var(--mn-tint)' : 'var(--mn-text)',
+                  border: '0.5px solid var(--mn-divider)',
+                }}
+              >
+                <FilterGlyph />
+                Filters
+                {filterActiveCount > 0 && (
+                  <span style={{
+                    fontVariantNumeric: 'tabular-nums', fontSize: 12, fontWeight: 700,
+                    minWidth: 18, height: 18, borderRadius: 999,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'var(--mn-tint)', color: '#fff', padding: '0 5px',
+                  }}>{filterActiveCount}</span>
+                )}
+              </button>
+            </div>
+
+            {/* Active filter chips — only non-defaults, so chrome stays quiet when idle. */}
+            {activeFilterChips.length > 0 && (
+              <div style={{
+                display: 'flex', flexWrap: 'wrap', gap: 6,
+                padding: isDesktop ? '8px 0 0' : '8px 20px 0',
+              }}>
+                {activeFilterChips.map(chip => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="mn-pill mn-pressable"
+                    aria-label={`Clear ${chip.label}`}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 5,
+                      background: `color-mix(in oklab, ${chip.accent || 'var(--mn-tint)'} 14%, transparent)`,
+                      color: chip.accent || 'var(--mn-tint)',
+                      fontSize: 12,
+                    }}
+                  >
+                    {chip.label}
+                    <span style={{ opacity: 0.7, fontSize: 11 }} aria-hidden="true">✕</span>
+                  </button>
+                ))}
+                {filterActiveCount > 1 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mn-caption mn-pressable"
+                    style={{
+                      padding: '4px 8px', color: 'var(--mn-text-3)', background: 'transparent',
+                    }}
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>{/* /.mn-lib-chrome */}
+
+      {filtersOpen && view === 'words' && (
+        <LibraryFiltersSheet
+          isDesktop={isDesktop}
+          onClose={() => setFiltersOpen(false)}
+          hsk={hsk} setHsk={setHsk}
+          status={status} setStatus={setStatus}
+          type={type} setType={setType}
+          sort={sort} setSort={setSort}
+          groupBy={groupBy} setGroupBy={setGroupBy}
+          statusCounts={statusCounts}
+          studiedTypes={studiedTypes}
+          studiedTotal={studiedTotal}
+          onProGate={onProGate}
+          onReset={resetFilters}
+          filterActiveCount={filterActiveCount}
+        />
+      )}
 
       {view === 'sounds' ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mn-lib-body mn-lib-sounds">
           <SoundMap onTrain={(focus) => onToneGym?.({ focus })} isDesktop={isDesktop} />
         </div>
       ) : (
-      <>
-      {/* Controls — search + filter pills + group/type/sort. Wrapped as one unit
-          so it can pin to the top of the scroller on mobile (see .mn-lib-controls
-          in tokens.css); the long list then scrolls beneath an always-reachable
-          filter bar instead of the filters scrolling away. */}
-      <div className="mn-lib-controls" ref={controlsRef}>
-      {/* Search */}
-      <div style={{ padding: isDesktop ? '12px 0 0' : '12px 20px 0' }}>
-        <div className="mn-search" style={isDesktop ? { maxWidth: 460 } : undefined}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
-            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-          {/* No autoFocus: stealing focus on arrival swallowed the number-key
-              tab shortcuts (typing "2" filtered instead of navigating). The
-              field only captures typing once the user clicks/taps into it. */}
-          <input
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Hanzi, pinyin, or English"
-            style={{ flex: 1, height: 36 }}
-          />
-          {q && (
-            <button onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 14 }}>✕</button>
+        /* Split-pane on desktop when a detail card is up; single scrolling list
+           on mobile (or desktop empty). Both panes fill leftover viewport height
+           and scroll independently — never the whole page. */
+        <div className={`mn-lib-body${isDesktop && detailWord ? ' mn-lib-split' : ''}`}>
+          {/* List pane */}
+          <div className="mn-lib-list" ref={listRef}>
+            <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
+              <div className="mn-section-head">
+                {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
+                {truncated && (
+                  <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
+                    · showing first {LIST_CAP}, search to narrow
+                  </span>
+                )}
+                {isDesktop && visibleRows.length > 0 && !truncated && (
+                  <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
+                    · ↑↓ to navigate
+                  </span>
+                )}
+              </div>
+
+              {filtered.length === 0 ? (
+                <div className="mn-list">
+                  <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
+                    {q
+                      ? `No studied words match “${q}”`
+                      : status === 'confused'
+                        ? 'No mix-ups yet — words you confuse in drills will collect here'
+                        : status === 'refresh'
+                          ? 'Nothing to refresh — nice work'
+                          : status === 'mastered'
+                            ? 'No mastered words yet — keep reviewing and they’ll land here'
+                            : status === 'learning'
+                              ? 'Nothing in progress right now'
+                              : status === 'new'
+                                ? 'Nothing waiting — every meaning you’ve met is already in rotation'
+                                : 'No studied words yet — words you practice will appear here'}
+                  </div>
+                </div>
+              ) : (
+                // Grouped, collapsible sections. Each section carries a sticky header
+                // (label · count · chevron) so you always know which HSK level /
+                // stage you're scrolling through and can fold one away. The 'none'
+                // grouping renders a single headerless list (the classic flat shelf).
+                sections.map(sec => {
+                  const isCollapsed = sec.label != null && collapsed.has(sec.key);
+                  return (
+                    <div key={sec.key} style={{ marginBottom: sec.label ? 10 : 0 }}>
+                      {sec.label && (
+                        <button
+                          onClick={() => toggleSection(sec.key)}
+                          aria-expanded={!isCollapsed}
+                          className="mn-lib-group-head mn-pressable"
+                        >
+                          <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+                               style={{ color: sec.accent, flexShrink: 0,
+                                 transform: isCollapsed ? 'rotate(-90deg)' : 'none',
+                                 transition: 'transform 140ms ease' }}>
+                            <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          <span style={{ color: sec.accent }}>{sec.label}</span>
+                          <span style={{ marginLeft: 'auto', color: 'var(--mn-text-3)',
+                            fontVariantNumeric: 'tabular-nums' }}>{sec.rows.length}</span>
+                        </button>
+                      )}
+                      {!isCollapsed && (
+                        <div className="mn-list">
+                          {sec.rows.map(w => {
+                            const card = snapshot.srsMap[w.id];
+                            const m = masteryFor(card);
+                            const isSelected = isDesktop && detailWord?.id === w.id;
+                            return (
+                              <button
+                                key={w.id}
+                                data-row-id={w.id}
+                                className="mn-row mn-row-tap mn-pressable"
+                                style={{
+                                  width: '100%', textAlign: 'left',
+                                  background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
+                                }}
+                                onClick={() => setSelected(w)}
+                              >
+                                <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                                    <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                                    <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
+                                  </div>
+                                  <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
+                                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {w.english}
+                                  </div>
+                                </div>
+                                <MasteryDot value={m} />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Detail pane (desktop only — mobile uses bottom sheet) */}
+          {isDesktop && detailWord && (
+            <div className="mn-lib-detail">
+              <div className="mn-card-lg mn-lib-detail-card" style={{ padding: '14px 16px 16px' }}>
+                <WordDetail
+                  word={detailWord}
+                  srsMap={snapshot.srsMap}
+                  onStudyWord={onStudyWord}
+                  onBloomWord={onBloomWord}
+                  onSelectWord={setSelected}
+                  compact
+                />
+              </div>
+            </div>
           )}
         </div>
-      </div>
-
-      {/* Filters: HSK level + SRS status. Wrap to a second line rather than
-          scroll-with-clip — on a narrow phone the 7 chips overflow ~33px and the
-          last one ("Strong") looked cut off. For a filter, seeing every option
-          at once beats a hidden horizontal scroll. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, rowGap: 8, alignItems: 'center', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }}>
-        {HSK_FILTERS.map(f => {
-          // HSK 2/3 are Pro. For a free user (paywall live) the level chip is a
-          // gentle upsell: it shows a small lock and, on tap, opens the paywall
-          // instead of filtering to content they can't yet browse.
-          const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
-          const on = hsk === f.key;
-          return (
-            <button
-              key={f.key}
-              onClick={() => proLocked ? onProGate?.(f.key) : setHsk(f.key)}
-              aria-label={proLocked ? `${f.label} — unlock with Pro` : undefined}
-              className="mn-pill mn-pressable"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5,
-                ...(on ? {
-                  background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                  color: 'var(--mn-tint)',
-                } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
-              }}
-            >
-              {f.label}
-              {proLocked && <LockGlyph />}
-            </button>
-          );
-        })}
-        <span style={{ width: 1, alignSelf: 'stretch', margin: '2px 4px',
-          background: 'var(--mn-divider)', flexShrink: 0 }} aria-hidden="true" />
-        {STATUS_FILTERS.map(f => {
-          const on = status === f.key;
-          const accent = f.key === 'mastered' ? 'var(--mn-success)'
-                       : f.key === 'refresh' ? 'var(--mn-warn)'
-                       : f.key === 'confused' ? 'var(--mn-danger)'
-                       : f.key === 'learning' ? 'var(--mn-tint)'
-                       : 'var(--mn-tint)';
-          // Count for this chip (Any → the full seen total). A dimmed trailing
-          // number so the funnel's shape reads at a glance and an empty stage is
-          // obvious before it's tapped.
-          const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
-          return (
-            <button
-              key={f.key}
-              onClick={() => setStatus(f.key)}
-              className="mn-pill mn-pressable"
-              style={on ? {
-                background: `color-mix(in oklab, ${accent} 16%, transparent)`,
-                color: accent,
-              } : {}}
-            >
-              {f.label}
-              <span style={{
-                fontVariantNumeric: 'tabular-nums',
-                color: on ? accent : 'var(--mn-text-3)',
-                opacity: on ? 0.8 : 1,
-              }}>{n}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Group + type + sort dropdowns — a quieter second row beneath the pills.
-          Group is first because it's the primary way to organise the shelf. */}
-      {studiedTotal > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: isDesktop ? '4px 0 0' : '4px 20px 0' }}>
-          <LibSelect
-            value={groupBy}
-            onChange={setGroupBy}
-            active={groupBy !== 'hsk'}
-            prefix="Group: "
-            options={GROUP_OPTIONS}
-          />
-          <LibSelect
-            value={type}
-            onChange={setType}
-            active={type !== 'all'}
-            options={[
-              { key: 'all', label: 'All types' },
-              ...studiedTypes.map(t => ({ key: t, label: titleCase(t) })),
-            ]}
-          />
-          <LibSelect
-            value={sort}
-            onChange={setSort}
-            active={sort !== 'default'}
-            prefix="Sort: "
-            options={SORT_OPTIONS}
-          />
-        </div>
-      )}
-
-      </div>{/* /.mn-lib-controls */}
-
-      {/* Split-pane on desktop, single column on mobile */}
-      <div className={isDesktop ? 'mn-lib-split' : ''} style={{ marginTop: 12 }}>
-        {/* List pane */}
-        <div className={isDesktop ? 'mn-lib-list' : ''} ref={listRef}>
-          <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
-            <div className="mn-section-head">
-              {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
-              {truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
-                  · showing first {LIST_CAP}, search to narrow
-                </span>
-              )}
-              {isDesktop && visibleRows.length > 0 && !truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
-                  · ↑↓ to navigate
-                </span>
-              )}
-            </div>
-
-            {filtered.length === 0 ? (
-              <div className="mn-list">
-                <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-                  {q
-                    ? `No studied words match “${q}”`
-                    : status === 'confused'
-                      ? 'No mix-ups yet — words you confuse in drills will collect here'
-                      : status === 'refresh'
-                        ? 'Nothing to refresh — nice work'
-                        : status === 'mastered'
-                          ? 'No mastered words yet — keep reviewing and they’ll land here'
-                          : status === 'learning'
-                            ? 'Nothing in progress right now'
-                            : status === 'new'
-                              ? 'Nothing waiting — every meaning you’ve met is already in rotation'
-                              : 'No studied words yet — words you practice will appear here'}
-                </div>
-              </div>
-            ) : (
-              // Grouped, collapsible sections. Each section carries a sticky header
-              // (label · count · chevron) so you always know which HSK level /
-              // stage you're scrolling through and can fold one away. The 'none'
-              // grouping renders a single headerless list (the classic flat shelf).
-              sections.map(sec => {
-                const isCollapsed = sec.label != null && collapsed.has(sec.key);
-                return (
-                  <div key={sec.key} style={{ marginBottom: sec.label ? 10 : 0 }}>
-                    {sec.label && (
-                      <button
-                        onClick={() => toggleSection(sec.key)}
-                        aria-expanded={!isCollapsed}
-                        className="mn-lib-group-head mn-pressable"
-                      >
-                        <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
-                             style={{ color: sec.accent, flexShrink: 0,
-                               transform: isCollapsed ? 'rotate(-90deg)' : 'none',
-                               transition: 'transform 140ms ease' }}>
-                          <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <span style={{ color: sec.accent }}>{sec.label}</span>
-                        <span style={{ marginLeft: 'auto', color: 'var(--mn-text-3)',
-                          fontVariantNumeric: 'tabular-nums' }}>{sec.rows.length}</span>
-                      </button>
-                    )}
-                    {!isCollapsed && (
-                      <div className="mn-list">
-                        {sec.rows.map(w => {
-                          const card = snapshot.srsMap[w.id];
-                          const m = masteryFor(card);
-                          const isSelected = isDesktop && detailWord?.id === w.id;
-                          return (
-                            <button
-                              key={w.id}
-                              data-row-id={w.id}
-                              className="mn-row mn-row-tap mn-pressable"
-                              style={{
-                                width: '100%', textAlign: 'left',
-                                background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
-                              }}
-                              onClick={() => setSelected(w)}
-                            >
-                              <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                                  <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
-                                  <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
-                                </div>
-                                <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
-                                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {w.english}
-                                </div>
-                              </div>
-                              <MasteryDot value={m} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Detail pane (desktop only — mobile uses bottom sheet) */}
-        {isDesktop && detailWord && (
-          <div className="mn-lib-detail">
-            <div className="mn-card-lg" style={{ padding: '20px 24px 24px' }}>
-              <WordDetail word={detailWord} srsMap={snapshot.srsMap} onStudyWord={onStudyWord} onBloomWord={onBloomWord} onSelectWord={setSelected} />
-            </div>
-          </div>
-        )}
-      </div>
-      </>
       )}
 
       {/* Mobile bottom sheet */}
@@ -701,37 +759,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   );
 }
 
-// A native <select> dressed as a pill — keeps the filter row clean and the OS
-// picker accessible. Tints itself when a non-default option is chosen.
-function LibSelect({ value, onChange, options, active, prefix = '' }) {
-  const accent = 'var(--mn-tint)';
-  const sel = options.find(o => o.key === value) || options[0];
+function FilterGlyph({ size = 14 }) {
   return (
-    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-      <span
-        className="mn-pill"
-        style={{
-          paddingRight: 26,
-          ...(active ? { background: `color-mix(in oklab, ${accent} 16%, transparent)`, color: accent } : {}),
-        }}
-      >
-        {prefix}{sel.label}
-      </span>
-      <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
-           style={{ position: 'absolute', right: 10, color: active ? accent : 'var(--mn-text-3)', pointerEvents: 'none' }}>
-        <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <select
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        style={{
-          position: 'absolute', inset: 0, width: '100%', height: '100%',
-          opacity: 0, cursor: 'pointer', appearance: 'none', WebkitAppearance: 'none',
-        }}
-      >
-        {options.map(o => <option key={o.key} value={o.key}>{prefix}{o.label}</option>)}
-      </select>
-    </div>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+         aria-hidden="true">
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
   );
 }
 
@@ -746,6 +780,227 @@ function LockGlyph({ size = 10 }) {
       <rect x="5" y="11" width="14" height="9" rx="2" />
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </svg>
+  );
+}
+
+// Filter sheet — HSK, lifecycle status, group/type/sort. Portaled so it escapes
+// any overflow clip on the Library frame. Desktop: centered card. Mobile: bottom sheet.
+function LibraryFiltersSheet({
+  isDesktop, onClose,
+  hsk, setHsk, status, setStatus, type, setType, sort, setSort, groupBy, setGroupBy,
+  statusCounts, studiedTypes, studiedTotal, onProGate, onReset, filterActiveCount,
+}) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const typeOptions = [
+    { key: 'all', label: 'All types' },
+    ...studiedTypes.map(t => ({ key: t, label: titleCase(t) })),
+  ];
+
+  const body = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Library filters"
+      onClick={e => e.stopPropagation()}
+      className="mn-card-lg"
+      style={{
+        background: 'var(--mn-surface)',
+        width: '100%',
+        maxWidth: isDesktop ? 420 : 640,
+        margin: isDesktop ? '0 auto' : undefined,
+        borderRadius: isDesktop ? 20 : undefined,
+        borderTopLeftRadius: isDesktop ? 20 : 28,
+        borderTopRightRadius: isDesktop ? 20 : 28,
+        borderBottomLeftRadius: isDesktop ? 20 : 0,
+        borderBottomRightRadius: isDesktop ? 20 : 0,
+        padding: isDesktop ? '18px 20px 20px' : '12px 20px 28px',
+        maxHeight: isDesktop ? 'min(88vh, 640px)' : '88vh',
+        overflowY: 'auto',
+        boxShadow: 'var(--mn-shadow-3)',
+      }}
+    >
+      {!isDesktop && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <div style={{
+            width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+          }} />
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+        <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+        {filterActiveCount > 0 && (
+          <button type="button" onClick={onReset} className="mn-caption mn-pressable"
+            style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
+            Reset
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Close filters"
+          className="mn-pressable"
+          style={{
+            width: 32, height: 32, borderRadius: 999,
+            background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+            color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
+          }}>✕</button>
+      </div>
+
+      <FilterSection label="HSK level">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {HSK_FILTERS.map(f => {
+            const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
+            const on = hsk === f.key;
+            return (
+              <button
+                key={String(f.key)}
+                type="button"
+                onClick={() => proLocked ? onProGate?.(f.key) : setHsk(f.key)}
+                aria-label={proLocked ? `${f.label} — unlock with Pro` : undefined}
+                className="mn-pill mn-pressable"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  ...(on ? {
+                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                    color: 'var(--mn-tint)',
+                  } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
+                }}
+              >
+                {f.label}
+                {proLocked && <LockGlyph />}
+              </button>
+            );
+          })}
+        </div>
+      </FilterSection>
+
+      <FilterSection label="Status">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {STATUS_FILTERS.map(f => {
+            const on = status === f.key;
+            const accent = f.key === 'mastered' ? 'var(--mn-success)'
+                         : f.key === 'refresh' ? 'var(--mn-warn)'
+                         : f.key === 'confused' ? 'var(--mn-danger)'
+                         : f.key === 'learning' ? 'var(--mn-tint)'
+                         : 'var(--mn-tint)';
+            const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setStatus(f.key)}
+                className="mn-pill mn-pressable"
+                style={on ? {
+                  background: `color-mix(in oklab, ${accent} 16%, transparent)`,
+                  color: accent,
+                } : {}}
+              >
+                {f.label}
+                <span style={{
+                  fontVariantNumeric: 'tabular-nums',
+                  color: on ? accent : 'var(--mn-text-3)',
+                  opacity: on ? 0.85 : 1,
+                }}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      </FilterSection>
+
+      {studiedTotal > 0 && (
+        <>
+          <FilterSection label="Group by">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {GROUP_OPTIONS.map(o => {
+                const on = groupBy === o.key;
+                return (
+                  <button key={o.key} type="button" onClick={() => setGroupBy(o.key)}
+                    className="mn-pill mn-pressable"
+                    style={on ? {
+                      background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                      color: 'var(--mn-tint)',
+                    } : {}}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </FilterSection>
+
+          <FilterSection label="Word type">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {typeOptions.map(o => {
+                const on = type === o.key;
+                return (
+                  <button key={o.key} type="button" onClick={() => setType(o.key)}
+                    className="mn-pill mn-pressable"
+                    style={on ? {
+                      background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                      color: 'var(--mn-tint)',
+                    } : {}}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </FilterSection>
+
+          <FilterSection label="Sort">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {SORT_OPTIONS.map(o => {
+                const on = sort === o.key;
+                return (
+                  <button key={o.key} type="button" onClick={() => setSort(o.key)}
+                    className="mn-pill mn-pressable"
+                    style={on ? {
+                      background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                      color: 'var(--mn-tint)',
+                    } : {}}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </FilterSection>
+        </>
+      )}
+
+      <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 8 }}>
+        Done
+      </button>
+    </div>
+  );
+
+  return createPortal(
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 40,
+        background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex',
+        alignItems: isDesktop ? 'center' : 'flex-end',
+        justifyContent: 'center',
+        padding: isDesktop ? 24 : 0,
+        animation: 'mn-fade-up 200ms ease-out',
+      }}
+    >
+      {body}
+    </div>,
+    document.querySelector('.mn-root') || document.body,
+  );
+}
+
+function FilterSection({ label, children }) {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+      {children}
+    </div>
   );
 }
 
@@ -784,9 +1039,9 @@ export function fmtNext(ts) {
   return `In ${Math.min(Math.round(days / 365), 99)} yr`;
 }
 
-function MasteryBar({ value, color }) {
+function MasteryBar({ value, color, compact = false }) {
   return (
-    <div className="mn-skillbar" style={{ width: 60 }}>
+    <div className="mn-skillbar" style={{ width: compact ? 48 : 60, height: compact ? 4 : undefined }}>
       <span style={{ width: `${value * 100}%`, background: color }} />
     </div>
   );
@@ -815,18 +1070,26 @@ function OpenAffordance() {
 }
 
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
-function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
+// `compact`: denser vertical rhythm for the desktop split-pane (hero, CTAs,
+// progress, examples all pull in a notch without looking cramped).
+function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, compact = false }) {
   const samples = sentences[word.id] || sentences[word.hanzi] || [];
   const card = srsMap?.[word.id];
   const studied = !!card;
+  const gap = compact ? 12 : 18;
+  const sampleCap = compact ? 3 : 5;
   return (
     <>
-      <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+      {/* Hero: hanzi + pinyin + gloss as one tight block */}
+      <div style={{ textAlign: 'center', padding: compact ? '2px 0 10px' : '8px 0 16px' }}>
         <button
           onClick={() => speak(word.hanzi)}
           aria-label={`Play ${word.hanzi}`}
           className="mn-hanzi"
-          style={{ fontSize: 80, lineHeight: 1, fontWeight: 300, background: 'transparent' }}
+          style={{
+            fontSize: compact ? 56 : 80, lineHeight: 1, fontWeight: 300,
+            background: 'transparent', letterSpacing: compact ? '-0.02em' : undefined,
+          }}
         >
           {word.hanzi}
         </button>
@@ -834,73 +1097,107 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
           onClick={() => speak(word.hanzi)}
           className="mn-mono"
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            fontSize: 18, color: 'var(--mn-text-2)', marginTop: 8,
+            display: 'inline-flex', alignItems: 'center', gap: 5,
+            fontSize: compact ? 15 : 18, color: 'var(--mn-text-2)',
+            marginTop: compact ? 4 : 8,
           }}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <svg width={compact ? 12 : 14} height={compact ? 12 : 14} viewBox="0 0 16 16" fill="none">
             <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
             <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
           </svg>
           {word.pinyin}
         </button>
-        <div className="mn-title-3" style={{ marginTop: 4 }}>{word.english}</div>
+        <div
+          className={compact ? 'mn-body' : 'mn-title-3'}
+          style={{
+            marginTop: compact ? 3 : 4,
+            fontWeight: compact ? 600 : undefined,
+            fontSize: compact ? 16 : undefined,
+            lineHeight: 1.3,
+          }}
+        >{word.english}</div>
+        {/* Meta pills sit under the gloss — one band instead of a separate block */}
+        <div style={{
+          display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap',
+          marginTop: compact ? 8 : 12,
+        }}>
+          <span className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 11 } : undefined}>HSK {word.hsk}</span>
+          {word.type && (
+            <span className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 11 } : undefined}>{word.type}</span>
+          )}
+          {word.topics?.slice(0, compact ? 1 : 2).map(t => (
+            <span key={t} className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 11 } : undefined}>{t}</span>
+          ))}
+        </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
-        <span className="mn-pill">HSK {word.hsk}</span>
-        {word.type && <span className="mn-pill">{word.type}</span>}
-        {word.topics?.slice(0, 2).map(t => (
-          <span key={t} className="mn-pill">{t}</span>
-        ))}
-      </div>
-
-      {onStudyWord && (
-        <button className="mn-cta" style={{ marginBottom: onBloomWord ? 10 : 18 }} onClick={() => onStudyWord(word)}>
-          Study this word
-        </button>
-      )}
-      {onBloomWord && (
-        <button
-          className="mn-row mn-row-tap"
-          style={{ width: '100%', marginBottom: 18, borderRadius: 14 }}
-          onClick={() => onBloomWord(word)}
-        >
-          <div className="mn-hanzi" style={{
-            width: 30, height: 30, borderRadius: 8,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'color-mix(in oklab, var(--mn-skill-production) 18%, transparent)',
-            color: 'var(--mn-skill-production)', fontSize: 16, fontWeight: 500,
-          }}>长</div>
-          <div style={{ flex: 1, textAlign: 'left' }}>
-            <div style={{ fontSize: 15, fontWeight: 500 }}>Grow a sentence</div>
-            <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
-          </div>
-          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
-            <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+      {/* Actions: primary CTA + quieter secondary on one denser stack */}
+      {(onStudyWord || onBloomWord) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 10, marginBottom: gap }}>
+          {onStudyWord && (
+            <button
+              className="mn-cta"
+              onClick={() => onStudyWord(word)}
+              style={compact ? { height: 40, fontSize: 14 } : undefined}
+            >
+              Study this word
+            </button>
+          )}
+          {onBloomWord && (
+            <button
+              className="mn-row mn-row-tap"
+              style={{
+                width: '100%', borderRadius: compact ? 12 : 14,
+                padding: compact ? '8px 10px' : undefined,
+              }}
+              onClick={() => onBloomWord(word)}
+            >
+              <div className="mn-hanzi" style={{
+                width: compact ? 26 : 30, height: compact ? 26 : 30, borderRadius: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'color-mix(in oklab, var(--mn-skill-production) 18%, transparent)',
+                color: 'var(--mn-skill-production)', fontSize: compact ? 14 : 16, fontWeight: 500,
+              }}>长</div>
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ fontSize: compact ? 13 : 15, fontWeight: 500, lineHeight: 1.2 }}>Grow a sentence</div>
+                {!compact && (
+                  <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
+                )}
+              </div>
+              <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
+                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
       )}
 
       {studied && (
         <>
-          <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div className="mn-section-head" style={{
+            padding: '0 2px', display: 'flex', alignItems: 'center', gap: 5,
+            marginBottom: compact ? 4 : undefined, fontSize: compact ? 11 : undefined,
+          }}>
             Your progress
-            <HelpTip title="Your progress">
+            <HelpTip title="Your progress" size={compact ? 13 : undefined}>
               Your strength in this exact word, broken out by skill, with each bar's countdown showing when spaced repetition will surface it next. Reviewing right before that date — not sooner — is what makes the memory stick with the least effort.
             </HelpTip>
           </div>
-          <div className="mn-list" style={{ marginBottom: 18 }}>
+          <div className="mn-list" style={{ marginBottom: gap }}>
             {SKILLS.map(s => {
               const sk = card[s.key];
               const reps = sk?.repetitions || 0;
               const mastery = Math.min(1, reps / 7);
               const next = sk?.nextReview ? fmtNext(sk.nextReview) : null;
               return (
-                <div key={s.key} className="mn-row" style={{ padding: '10px 16px' }}>
-                  <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{s.label}</span>
-                  <MasteryBar value={mastery} color={s.color} />
-                  <span className="mn-caption mn-mono" style={{ minWidth: 72, textAlign: 'right' }}>
+                <div key={s.key} className="mn-row" style={{ padding: compact ? '6px 10px' : '10px 16px' }}>
+                  <span style={{ fontSize: compact ? 12 : 14, fontWeight: 500, flex: 1 }}>{s.label}</span>
+                  <MasteryBar value={mastery} color={s.color} compact={compact} />
+                  <span className="mn-caption mn-mono" style={{
+                    minWidth: compact ? 56 : 72, textAlign: 'right',
+                    fontSize: compact ? 11 : undefined,
+                  }}>
                     {reps === 0 ? '—' : next}
                   </span>
                 </div>
@@ -914,28 +1211,39 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
           detail (breakdown, measure words, related words, blooms) follows. */}
       {samples.length > 0 && (
         <>
-          <div className="mn-section-head" style={{ padding: '0 4px' }}>Examples</div>
-          <div className="mn-list" style={{ marginBottom: 18 }}>
-            {samples.slice(0, 5).map((s, i) => (
-              <div key={i} className="mn-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-                <div className="mn-hanzi" style={{ fontSize: 17 }}>{s.zh}</div>
-                <div className="mn-mono mn-caption">{s.py}</div>
-                <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.en}</div>
+          <div className="mn-section-head" style={{
+            padding: '0 2px', marginBottom: compact ? 4 : undefined,
+            fontSize: compact ? 11 : undefined,
+          }}>Examples</div>
+          <div className="mn-list" style={{ marginBottom: gap }}>
+            {samples.slice(0, sampleCap).map((s, i) => (
+              <div key={i} className="mn-row" style={{
+                flexDirection: 'column', alignItems: 'flex-start',
+                gap: compact ? 2 : 4,
+                padding: compact ? '8px 10px' : undefined,
+              }}>
+                <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 17, lineHeight: 1.35 }}>{s.zh}</div>
+                <div className="mn-mono mn-caption" style={compact ? { fontSize: 11 } : undefined}>{s.py}</div>
+                <div className="mn-body" style={{
+                  color: 'var(--mn-text-2)',
+                  fontSize: compact ? 13 : undefined,
+                  lineHeight: compact ? 1.35 : undefined,
+                }}>{s.en}</div>
               </div>
             ))}
           </div>
         </>
       )}
 
-      <CharBreakdown word={word} />
+      <CharBreakdown word={word} compact={compact} />
 
-      <Confusables word={word} />
+      <Confusables word={word} compact={compact} />
 
-      <MeasureWords word={word} />
+      <MeasureWords word={word} compact={compact} />
 
-      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} />
+      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={compact} />
 
-      <WordBlooms word={word} />
+      <WordBlooms word={word} compact={compact} />
     </>
   );
 }
@@ -944,19 +1252,22 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
 // meaning, so a compound's sense is recoverable from its parts (电视 = 电
 // "electric" + 视 "view"). Curated in wordBreakdown.js (keyed by hanzi); was
 // unused in the minimal UI. Tap a character to hear it.
-function CharBreakdown({ word }) {
+function CharBreakdown({ word, compact = false }) {
   const parts = WORD_BREAKDOWN[word.hanzi];
   if (!parts || parts.length < 2 || (word.hanzi && word.hanzi.length < 2)) return null;
   const accent = 'var(--mn-skill-writing)';
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 11 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
         Character breakdown
-        <HelpTip title="Character breakdown">
+        <HelpTip title="Character breakdown" size={compact ? 13 : undefined}>
           Most Chinese words are built from smaller characters that each carry meaning — 电话 is literally “electric + speech” = telephone. Seeing the parts turns rote memorisation into logic: learn a handful of building blocks and dozens of new words suddenly make sense. Tap a character to hear it.
         </HelpTip>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
         {parts.map((p, i) => (
           <button
             key={i}
@@ -964,14 +1275,14 @@ function CharBreakdown({ word }) {
             onClick={() => speak(p.char)}
             aria-label={`Play ${p.char}`}
             style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+              display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
+              padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12, textAlign: 'left',
               background: 'var(--mn-surface-2)',
               border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
             }}
           >
-            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{p.char}</span>
-            <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>{p.meaning}</span>
+            <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{p.char}</span>
+            <span className="mn-caption" style={{ color: 'var(--mn-text-2)', fontSize: compact ? 11 : undefined }}>{p.meaning}</span>
             <SpeakAffordance />
           </button>
         ))}
@@ -984,7 +1295,7 @@ function CharBreakdown({ word }) {
 // characters (我/找, 己/已), so a learner can pre-empt the mix-up. From the
 // curated confusables map; we keep only look-alikes we can actually teach (those
 // with a known pinyin) so the section stays signal, not obscure glyphs.
-function Confusables({ word }) {
+function Confusables({ word, compact = false }) {
   // Each foil keeps the word's own character it's confused WITH (`source`), so we
   // can look up the curated "how to tell them apart" tip for that exact pair.
   const items = useMemo(() => {
@@ -998,8 +1309,8 @@ function Confusables({ word }) {
         out.push({ ...c, source: g.char, tip: tipForPair(g.char, c.char) });
       }
     }
-    return out.slice(0, 8);
-  }, [word.hanzi]);
+    return out.slice(0, compact ? 6 : 8);
+  }, [word.hanzi, compact]);
 
   // Which foil's tip is expanded (by char). Reset when the word changes — done
   // during render (the React-recommended way to derive state from a changed prop)
@@ -1015,13 +1326,16 @@ function Confusables({ word }) {
   const accent = 'var(--mn-warn)';
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 11 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
         Easily confused
-        <HelpTip title="Easily confused">
+        <HelpTip title="Easily confused" size={compact ? 13 : undefined}>
           Characters that look almost identical — 我/找, 末/未 — are the classic trap for learners. Seeing the look-alikes side by side now trains your eye to spot the tiny differences, so you don't mix them up when reading later. Where there's a tip, tap “how to tell apart” to see what gives each one away.
         </HelpTip>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
         {items.map((c, i) => {
           const open = openChar === c.char;
           return (
@@ -1032,7 +1346,7 @@ function Confusables({ word }) {
                 // When the tip is open, give the card its own full-width row so
                 // the reading text below it isn't cramped beside other chips.
                 flexBasis: open ? '100%' : 'auto',
-                borderRadius: 12, overflow: 'hidden',
+                borderRadius: compact ? 10 : 12, overflow: 'hidden',
                 background: 'var(--mn-surface-2)',
                 border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
               }}
@@ -1042,16 +1356,17 @@ function Confusables({ word }) {
                 onClick={() => speak(c.char)}
                 aria-label={`Play ${c.char}`}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '8px 12px', textAlign: 'left', background: 'transparent',
+                  display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
+                  padding: compact ? '5px 9px' : '8px 12px', textAlign: 'left', background: 'transparent',
                 }}
               >
-                <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
+                <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
                 <span style={{ minWidth: 0 }}>
-                  <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{c.pinyin}</span>
+                  <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 11 : undefined }}>{c.pinyin}</span>
                   {c.english && (
-                    <span className="mn-caption" style={{ display: 'block', maxWidth: 160,
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.english}</span>
+                    <span className="mn-caption" style={{ display: 'block', maxWidth: compact ? 120 : 160,
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      fontSize: compact ? 11 : undefined }}>{c.english}</span>
                   )}
                 </span>
                 <SpeakAffordance />
@@ -1067,7 +1382,7 @@ function Confusables({ word }) {
                     aria-label={open ? 'Hide tip' : `How to tell ${word.hanzi} and ${c.char} apart`}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 5,
-                      padding: '5px 12px 8px', textAlign: 'left', background: 'transparent',
+                      padding: compact ? '3px 9px 6px' : '5px 12px 8px', textAlign: 'left', background: 'transparent',
                       color: accent, fontSize: 12, lineHeight: 1.2,
                     }}
                   >
@@ -1077,14 +1392,14 @@ function Confusables({ word }) {
 
                   {open && (
                     <div style={{
-                      padding: '8px 12px 11px',
+                      padding: compact ? '6px 10px 9px' : '8px 12px 11px',
                       borderTop: '0.5px solid var(--mn-divider)',
                     }}>
-                      <div className="mn-body" style={{ color: 'var(--mn-text)', lineHeight: 1.5 }}>
+                      <div className="mn-body" style={{ color: 'var(--mn-text)', lineHeight: 1.45, fontSize: compact ? 13 : undefined }}>
                         {c.tip.tip}
                       </div>
                       {c.tip.contrast && (
-                        <div className="mn-caption" style={{ marginTop: 6, color: 'var(--mn-text-2)', lineHeight: 1.5 }}>
+                        <div className="mn-caption" style={{ marginTop: 5, color: 'var(--mn-text-2)', lineHeight: 1.45 }}>
                           {c.tip.contrast}
                         </div>
                       )}
@@ -1103,20 +1418,23 @@ function Confusables({ word }) {
 // Measure word(s) a noun takes — the classifier used when counting it (一 *个* 人).
 // A core Chinese concept that the legacy word detail surfaced; restored here from
 // the curated NOUN_MW map. First key is the most common choice. Tap to hear it.
-function MeasureWords({ word }) {
+function MeasureWords({ word, compact = false }) {
   const keys = NOUN_MW[word.id] || NOUN_MW[word.hanzi];
   const mws = (keys || []).map(k => MW_DEFS[k]).filter(Boolean);
   if (!mws.length) return null;
   const accent = 'var(--mn-skill-recall)';
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 11 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
         {mws.length > 1 ? 'Measure words' : 'Measure word'}
-        <HelpTip title="Measure words">
+        <HelpTip title="Measure words" size={compact ? 13 : undefined}>
           Chinese can't say “three books” directly — it needs a counter word between the number and the noun (三 <span className="mn-hanzi">本</span> 书). Different nouns take different counters; using the right one is what makes you sound fluent rather than textbook. Here's the one this noun takes — tap to hear it.
         </HelpTip>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
         {mws.map((mw, i) => (
           <button
             key={mw.hz + i}
@@ -1124,17 +1442,18 @@ function MeasureWords({ word }) {
             onClick={() => speak(mw.hz)}
             aria-label={`Play ${mw.hz}`}
             style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+              display: 'flex', alignItems: 'center', gap: compact ? 8 : 10,
+              padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12, textAlign: 'left',
               background: 'var(--mn-surface-2)',
               border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
             }}
           >
-            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{mw.hz}</span>
+            <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{mw.hz}</span>
             <span style={{ minWidth: 0 }}>
-              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{mw.py}</span>
-              <span className="mn-caption" style={{ display: 'block', maxWidth: 220,
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 11 : undefined }}>{mw.py}</span>
+              <span className="mn-caption" style={{ display: 'block', maxWidth: compact ? 160 : 220,
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                fontSize: compact ? 11 : undefined }}>
                 {mw.en}{i === 0 && mws.length > 1 ? ' · usual' : ''}
               </span>
             </span>
@@ -1150,47 +1469,51 @@ function MeasureWords({ word }) {
 // families. The data lives in vocabData's hand-curated maps; this surfaces it as
 // the Library's reference content. Every chip is tappable and swaps the detail
 // to that word (desktop pane re-selects, mobile sheet re-renders in place).
-function RelatedChip({ word, accent, onSelectWord }) {
+function RelatedChip({ word, accent, onSelectWord, compact = false }) {
   return (
     <button
       className="mn-row-tap mn-pressable"
       onClick={() => onSelectWord?.(word)}
       style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+        display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
+        padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12, textAlign: 'left',
         background: 'var(--mn-surface-2)',
         border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
       }}
     >
-      <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{word.hanzi}</span>
+      <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{word.hanzi}</span>
       <span style={{ minWidth: 0 }}>
-        <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{word.pinyin}</span>
-        <span className="mn-caption" style={{ display: 'block', maxWidth: 132,
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{word.english}</span>
+        <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 11 : undefined }}>{word.pinyin}</span>
+        <span className="mn-caption" style={{ display: 'block', maxWidth: compact ? 100 : 132,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontSize: compact ? 11 : undefined }}>{word.english}</span>
       </span>
       <OpenAffordance />
     </button>
   );
 }
 
-function RelatedGroup({ label, accent, words, onSelectWord, help }) {
+function RelatedGroup({ label, accent, words, onSelectWord, help, compact = false }) {
   if (!words.length) return null;
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 11 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
         {label}
-        {help && <HelpTip title={label}>{help}</HelpTip>}
+        {help && <HelpTip title={label} size={compact ? 13 : undefined}>{help}</HelpTip>}
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
         {words.map(w => (
-          <RelatedChip key={w.id} word={w} accent={accent} onSelectWord={onSelectWord} />
+          <RelatedChip key={w.id} word={w} accent={accent} onSelectWord={onSelectWord} compact={compact} />
         ))}
       </div>
     </>
   );
 }
 
-function RelatedWords({ word, srsMap, onSelectWord }) {
+function RelatedWords({ word, srsMap, onSelectWord, compact = false }) {
   const related = useMemo(() => {
     const resolve = ids => (ids || []).map(id => VOCAB_BY_ID[id]).filter(Boolean);
     const antonyms = resolve(ANTONYM_MAP.get(word.id));
@@ -1213,9 +1536,9 @@ function RelatedWords({ word, srsMap, onSelectWord }) {
 
   return (
     <>
-      <RelatedGroup label="Opposite" accent="var(--mn-danger)" words={related.antonyms} onSelectWord={onSelectWord} />
-      <RelatedGroup label="Also written as" accent="var(--mn-tint)" words={related.synonyms} onSelectWord={onSelectWord} />
-      <RelatedGroup label="Word family" accent="var(--mn-skill-reading)" words={related.family} onSelectWord={onSelectWord}
+      <RelatedGroup label="Opposite" accent="var(--mn-danger)" words={related.antonyms} onSelectWord={onSelectWord} compact={compact} />
+      <RelatedGroup label="Also written as" accent="var(--mn-tint)" words={related.synonyms} onSelectWord={onSelectWord} compact={compact} />
+      <RelatedGroup label="Word family" accent="var(--mn-skill-reading)" words={related.family} onSelectWord={onSelectWord} compact={compact}
         help="Words that share a character with this one — like 学 in 学生 (student), 学校 (school) and 学习 (to study). Learning them together turns one character you know into a cluster of words you can guess, which is how Chinese vocabulary compounds fast." />
     </>
   );
@@ -1224,7 +1547,7 @@ function RelatedWords({ word, srsMap, onSelectWord }) {
 // Saved Sentence Bloom sessions for this word — the personalised sentences the
 // learner grew. Collapsed to the final (deepest) sentence; tap to expand the
 // whole progression and re-hear any level, or remove a bloom.
-function WordBlooms({ word }) {
+function WordBlooms({ word, compact = false }) {
   const [list, setList] = useState(() => bloomsForWord(word.id));
   const [openTs, setOpenTs] = useState(null);
 
@@ -1240,20 +1563,25 @@ function WordBlooms({ word }) {
 
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '0 4px' }}>Your sentence blooms</div>
-      <div className="mn-list" style={{ marginBottom: 18 }}>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', fontSize: compact ? 11 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>Your sentence blooms</div>
+      <div className="mn-list" style={{ marginBottom: compact ? 12 : 18 }}>
         {list.map(b => {
           const last = b.steps[b.steps.length - 1];
           const open = openTs === b.ts;
           return (
-            <div key={b.ts} className="mn-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+            <div key={b.ts} className="mn-row" style={{
+              flexDirection: 'column', alignItems: 'stretch',
+              gap: compact ? 6 : 8, padding: compact ? '8px 10px' : undefined,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: compact ? 8 : 10 }}>
                 <button
                   onClick={() => setOpenTs(open ? null : b.ts)}
                   style={{ flex: 1, textAlign: 'left', background: 'transparent', minWidth: 0 }}
                 >
-                  <div className="mn-hanzi" style={{ fontSize: 16, lineHeight: 1.5 }}>{last.hanzi}</div>
-                  <div className="mn-caption" style={{ marginTop: 3, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div className="mn-hanzi" style={{ fontSize: compact ? 14 : 16, lineHeight: 1.4 }}>{last.hanzi}</div>
+                  <div className="mn-caption" style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, fontSize: compact ? 11 : undefined }}>
                     <span>{b.steps.length} levels</span>
                     <span style={{ opacity: 0.5 }}>{open ? '▾' : '▸'}</span>
                   </div>
@@ -1262,7 +1590,7 @@ function WordBlooms({ word }) {
                   onClick={() => speak(last.hanzi)}
                   className="mn-pill"
                   aria-label="Play sentence"
-                  style={{ height: 30, minWidth: 30 }}
+                  style={{ height: compact ? 28 : 30, minWidth: compact ? 28 : 30 }}
                 >🔊</button>
               </div>
 

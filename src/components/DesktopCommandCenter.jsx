@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ALL_VOCAB, EXAMPLE_SENTENCES } from '../constants/vocabData.js';
+import { ALL_VOCAB } from '../constants/vocabData.js';
+import { EXAMPLE_SENTENCES } from '../constants/exampleSentences.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { computeSkillProfile, getDisplayMastery } from '../utils/srs.js';
 import { getHeatmapData } from '../utils/streak.js';

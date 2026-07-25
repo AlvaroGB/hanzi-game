@@ -95,9 +95,12 @@ export const PRO_PRICES = {
 
 export const TRIAL_DAYS = 7;
 
-// Prototype checkout. Instead of automated Stripe billing, Pro is sold as a
-// monthly membership on Ko-fi and unlocked by hand: a subscriber is granted
-// access by email through the admin console (api/admin/access.js) within ~24h.
+// Soft-launch checkout (no autónomo/Stripe legal setup required yet). Pro is
+// sold as a monthly membership on Ko-fi and unlocked by hand: a subscriber is
+// granted access by email through the admin console (api/admin/access.js)
+// within ~24h. Company seats use the same gift-grant path (bulk paste in Admin).
+// Stripe Checkout remains implemented (api/billing + webhooks) for a later hard
+// launch; the minimal Paywall intentionally does not call it until then.
 // KOFI_URL is where the paywall sends a signed-in user once their trial is spent.
 export const KOFI_URL = 'https://ko-fi.com/alvarogarcia3724';
 

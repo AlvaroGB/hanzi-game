@@ -515,6 +515,23 @@ describe('rateWord — one successful grade counts once', () => {
     expect(getDailyWordProgress().count).toBe(0);
   });
 
+  it('Hard is quality 3 (barely / tomorrow), not a full lapse — and counts toward the goal', () => {
+    const id = anInScopeId();
+    // Seed a mature recall card via Easy, then Hard: must keep reps > 0 and
+    // drop interval to 1 day (sm2UpdateTuned quality === 3), not wipe to 0.
+    rateWord(id, 'recall', 'easy');
+    rateWord(id, 'recall', 'easy');
+    const afterEasy = loadGame().srsMap[id].recall;
+    expect(afterEasy.repetitions).toBeGreaterThan(0);
+
+    rateWord(id, 'recall', 'hard');
+    const afterHard = loadGame().srsMap[id].recall;
+    expect(afterHard.repetitions).toBeGreaterThan(0); // NOT reset (that was the bug)
+    expect(afterHard.interval).toBe(1);               // "Tomorrow" as the UI promises
+    // Hard is a successful grade (quality 3) → counts toward daily goal (+3 total)
+    expect(getDailyWordProgress().count).toBe(3);
+  });
+
   it('two correct grades add exactly two, never four', () => {
     const id = anInScopeId();
     rateWord(id, 'recall', 'good');

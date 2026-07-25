@@ -1,16 +1,18 @@
 import { useViewport } from './useViewport.js';
-import { KOFI_URL, TRIAL_DAYS } from './plan.js';
+import { KOFI_URL, PRO_PRICES, TRIAL_DAYS } from './plan.js';
 
 // Pro upgrade surface. Shown when a not-Pro user opens a Pro feature (pass
 // `feature`) or as an upgrade sheet from Settings (no `feature`).
 //
-// Two CTAs depending on sign-in state:
+// Soft-launch billing (no autónomo/Stripe required yet):
 //   • Guest → "Start your 7-day free trial" = sign in. A new account lands in
-//     the trial automatically (no card), so signing in IS starting it.
-//   • Signed-in but not Pro (trial spent) → join the monthly membership on
-//     Ko-fi. Prototype billing is manual: the subscriber is granted Pro by email
-//     from the admin console within ~24h, and the entitlement listener unlocks
-//     the app automatically once that lands.
+//     the trial automatically (no card).
+//   • Signed-in but not Pro (trial spent) → monthly membership on Ko-fi.
+//     Access is unlocked by email via the admin console within ~24h; the live
+//     entitlement listener flips the UI when the gift grant lands.
+//
+// Stripe Checkout remains wired in MinimalApp (`onSubscribe`) for a later hard
+// launch; this UI intentionally does not call it until payment legal setup is ready.
 
 const PRO_PERKS = [
   { glyph: '茶', title: 'Tea House', body: 'Unlimited chat with Yun — your patient Chinese friend.' },
@@ -21,8 +23,11 @@ const PRO_PERKS = [
 
 export default function Paywall({
   feature, onClose, onStartTrial, busy = false, user, error,
+  // Reserved for Stripe hard launch (MinimalApp still passes handleSubscribe).
+  onSubscribe: _onSubscribe,
 }) {
   const { isDesktop } = useViewport();
+  const monthly = PRO_PRICES.monthly;
 
   const heading = feature === 'teahouse' ? 'Tea House is a Pro feature'
     : feature === 'bloom' ? 'Sentence Bloom is a Pro feature'
@@ -71,6 +76,11 @@ export default function Paywall({
               ? 'Unlock the full Hanzi Samurai with Pro.'
               : `Try everything free for ${TRIAL_DAYS} days.`}
           </div>
+          <div className="mn-caption" style={{ marginTop: 8 }}>
+            <span style={{ fontSize: 18, fontWeight: 600, color: 'var(--mn-text)' }}>{monthly.amount}</span>
+            <span style={{ color: 'var(--mn-text-2)' }}>{monthly.cadence}</span>
+            <span style={{ color: 'var(--mn-text-3)' }}> · or {PRO_PRICES.annual.amount}/yr</span>
+          </div>
         </div>
 
         <div className="mn-list" style={{ marginBottom: 20 }}>
@@ -91,18 +101,12 @@ export default function Paywall({
         </div>
 
         {user ? (
-          // Signed in, trial spent → join the monthly membership on Ko-fi. Billing
-          // is manual in this prototype: after subscribing, the account is granted
-          // Pro by email from the admin console within ~24h and the app unlocks
-          // itself once that grant lands.
           <>
             <a
               className="mn-cta"
               href={KOFI_URL}
               target="_blank"
               rel="noopener noreferrer"
-              // Keep .mn-cta's flex centering (display:block would top-align the text);
-              // only strip the anchor's default underline.
               style={{ textDecoration: 'none' }}
             >
               Join the monthly membership on Ko-fi
@@ -116,7 +120,6 @@ export default function Paywall({
             </div>
           </>
         ) : (
-          // Guest → signing in starts the free trial (no card).
           <>
             <button
               className="mn-cta"

@@ -44,9 +44,9 @@ export default function ConfirmDialog({
       onClick={onCancel}
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.42)',
-        backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
+        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 80, animation: 'mn-fade-up 200ms ease-out', padding: 24,
+        zIndex: 80, animation: 'mn-scrim-in 200ms ease-out both', padding: 24,
       }}
       role="dialog"
       aria-modal="true"

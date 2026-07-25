@@ -4,14 +4,23 @@ How to take the consumer paywall from **dormant** (today: everything free, no
 prompts) to **live** (free tier + 7-day trial + paid Pro). The code is built and
 shipped behind flags — this is the config + go-live checklist.
 
+## Two payment modes
+
+| Mode | When | How Pro is paid | How Pro unlocks |
+|---|---|---|---|
+| **Soft launch (current UI)** | Before autónomo/VAT | Ko-fi membership | Admin gift grant by email (≤24h) |
+| **Hard launch** | After legal setup | Stripe Checkout | Webhook → Firestore entitlement |
+
+Company seats (employee lists, no teacher product): use Admin → **Bulk grant** with duration (e.g. 12 months). First 1–3 companies may be free pilots.
+
 ## Model (what we're shipping)
 
 - **Free forever** (no card, works as guest or signed-in): HSK 1, core drills, HSK 1 tales.
 - **7-day free trial** (no card): the whole app — HSK 2/3, Tea House, Sentence Bloom, all tales.
   Starts automatically on first sign-in (`buildInitialAccessProfile` → `trialing`, `trialEndsAt = +7d`).
 - **After trial**: Pro features lock; the free-forever set stays usable.
-- **Pricing**: $9.99/mo, $79.99/yr (~33% off). Edit copy in `src/minimal/plan.js` (`PRO_PRICES`),
-  amounts in Stripe. Region/EUR pricing + VAT: see "Open decisions" below.
+- **Pricing**: $9.99/mo, $79.99/yr (~33% off). Edit copy in `src/minimal/plan.js` (`PRO_PRICES`).
+  Soft launch: Ko-fi membership amount should match. Hard launch: Stripe prices + VAT (see open decisions).
 
 ## How the pieces fit
 

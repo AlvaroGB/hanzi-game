@@ -19,15 +19,20 @@ const SR_CLASS =
   typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const SR_SUPPORTED = !!SR_CLASS;
 
-// Best-effort match: strip whitespace and ignore Chinese punctuation,
-// then check substring containment either direction.
-function looseMatches(transcript, target) {
+// Best-effort match for ASR auto-grade: strip whitespace and Chinese/ASCII
+// punctuation, then accept exact match OR a longer utterance that contains the
+// full target (learner said the word inside a short phrase).
+// Do NOT accept the reverse (target contains transcript) — saying 好 for 你好
+// or 学 for 学生 must NOT auto-grade as good (that was a real false-positive).
+export function looseMatches(transcript, target) {
   if (!transcript || !target) return false;
   const clean = (s) => s.replace(/[\s。，、！？.,!?;:'"“”‘’\-]/g, '');
   const t = clean(transcript);
   const g = clean(target);
   if (!t || !g) return false;
-  return t.includes(g) || g.includes(t);
+  if (t === g) return true;
+  // Transcript is longer and fully contains the target word.
+  return t.length > g.length && t.includes(g);
 }
 
 export default function ProductionCard({ word, revealed, onAutoGrade }) {
