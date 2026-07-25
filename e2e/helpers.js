@@ -73,60 +73,148 @@ export async function openSettings(page) {
   await expect(page.locator('.mn-section-head', { hasText: 'About' })).toBeVisible({ timeout: 8_000 });
 }
 
+/** True when the study Results screen is showing (mood titles vary). */
+export async function isStudyResults(page) {
+  const done = page.getByRole('button', { name: 'Done' });
+  if (!(await done.isVisible().catch(() => false))) return false;
+  // Results always mentions first-try accuracy or daily rank.
+  return page.getByText(/cards right|first try|daily rank|Sharp session|Solid session|Good work|Keep going|Nice session|Study again/i)
+    .first()
+    .isVisible()
+    .catch(() => false);
+}
+
+/** Wait until card chrome is interactive (not leave/hold fade). Soft: never throws. */
+export async function waitCardInteractive(page) {
+  // During leave/hold, CardSwap sets data-card-phase and pointer-events:none.
+  // Prefer idle/enter; if Results / no stage / timeout, continue so grind can't hang.
+  if (await isStudyResults(page)) return;
+  if (!(await page.locator('.mn-stage').first().isVisible().catch(() => false))) return;
+
+  const deadline = Date.now() + 4_000;
+  while (Date.now() < deadline) {
+    if (await isStudyResults(page)) return;
+    const phase = page.locator('[data-card-phase]').first();
+    if ((await phase.count()) === 0) return;
+    const p = await phase.getAttribute('data-card-phase').catch(() => null);
+    if (p === 'idle' || p === 'enter' || p == null) {
+      await page.waitForTimeout(60);
+      return;
+    }
+    await page.waitForTimeout(50);
+  }
+}
+
+/** Open primary study path from Today (handles Tone Gym hero + More collapse). */
+export async function startSmartMix(page) {
+  // Hero CTA on Today card
+  const heroCta = page.getByRole('button', { name: /Continue studying|Review|Free practice/i }).first();
+  if (await heroCta.isVisible().catch(() => false)) {
+    await heroCta.click();
+    return;
+  }
+  // Path hero: Smart Mix Continue
+  const pathMix = page.getByRole('button', { name: /Smart Mix/i }).first();
+  if (await pathMix.isVisible().catch(() => false)) {
+    await pathMix.click();
+    return;
+  }
+  // Tone Gym owns hero — use Smart Mix row under it
+  const mixRow = page.locator('button', { hasText: /Smart Mix/ }).filter({ hasText: /vocab|due|skills/i }).first();
+  if (await mixRow.isVisible().catch(() => false)) {
+    await mixRow.click();
+    return;
+  }
+  throw new Error('Could not find a Smart Mix / study entry point on Today');
+}
+
+/** Grade button (new human labels + legacy SRS names for safety). */
+function gradeButton(page, which = 'good') {
+  if (which === 'good') {
+    return page.getByRole('button', { name: /^(Got it|Good)$/ }).first();
+  }
+  return page.getByRole('button', { name: new RegExp(`^(${which})$`, 'i') }).first();
+}
+
 /**
  * Advance one study card. Handles intro / reveal-rate / self-graded MC-ish UIs.
  * Returns true if a card was advanced, false if session ended.
  */
 export async function advanceStudyCard(page) {
-  // Session complete?
-  if (await page.getByText('Nice session').isVisible().catch(() => false)) {
-    return false;
-  }
+  if (await isStudyResults(page)) return false;
 
+  await waitCardInteractive(page);
+
+  // Teach card
   const showMeaning = page.getByRole('button', { name: 'Show meaning' });
   if (await showMeaning.isVisible().catch(() => false)) {
     await showMeaning.click();
     await page.getByRole('button', { name: 'Continue' }).click();
+    await waitCardInteractive(page);
     return true;
   }
 
+  // Reveal + rate
   const showAnswer = page.getByRole('button', { name: 'Show answer' });
   if (await showAnswer.isVisible().catch(() => false)) {
     await showAnswer.click();
-    const good = page.getByRole('button', { name: 'Good' });
+    const good = gradeButton(page, 'good');
     await expect(good).toBeVisible({ timeout: 5_000 });
     await good.click();
+    await waitCardInteractive(page);
     return true;
   }
 
-  // Self-graded: try common MC tiles (options often are bare buttons with hanzi/english).
-  // Prefer the Continue after grading, or click first large option in the card.
+  // Already graded — Continue
   const continueBtn = page.getByRole('button', { name: 'Continue' });
   if (await continueBtn.isVisible().catch(() => false)) {
     await continueBtn.click();
+    await waitCardInteractive(page);
     return true;
   }
 
-  // Pick first option-like control inside the stage (not Exit / nav).
-  const stage = page.locator('.mn-stage, .mn-card-lg').first();
-  const option = stage.locator('button.mn-row-tap, button.mn-pressable, button').filter({
-    hasNotText: /Exit|Show|Continue|Again|Hard|Good|Easy|‹/,
-  }).first();
+  // Grade row already visible (edge)
+  const goodVisible = gradeButton(page, 'good');
+  if (await goodVisible.isVisible().catch(() => false)) {
+    await goodVisible.click();
+    await waitCardInteractive(page);
+    return true;
+  }
+
+  // Self-graded MC: click an option tile — NOT the hero/speak controls.
+  // Options use mn-row-tap or are full-width choice buttons; exclude Play * labels.
+  const stage = page.locator('.mn-stage');
+  const option = stage
+    .locator('button.mn-row-tap, button.mn-pressable')
+    .filter({
+      hasNotText: /Exit|Show|Continue|Missed|Tough|Got it|Easy|Again|Hard|Good|‹|Play|word|slow|sentence/i,
+    })
+    .filter({ hasNot: page.locator('[aria-label*="Play" i]') })
+    .first();
+
   if (await option.isVisible().catch(() => false)) {
-    await option.click();
-    // Many MC cards need Continue after grade
+    await option.click({ force: false, timeout: 5_000 }).catch(async () => {
+      // During residual animation, force is safer than hanging.
+      await option.click({ force: true });
+    });
     const cont = page.getByRole('button', { name: 'Continue' });
-    if (await cont.isVisible({ timeout: 2_000 }).catch(() => false)) {
+    if (await cont.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await cont.click();
+    } else {
+      // Some cards auto-advance after grade; others need Got it
+      const g = gradeButton(page, 'good');
+      if (await g.isVisible({ timeout: 800 }).catch(() => false)) await g.click();
     }
+    await waitCardInteractive(page);
     return true;
   }
 
-  // Last resort: keyboard reveal + Good (reveal+rate modes)
+  // Last resort: keyboard reveal + Got it
   await page.keyboard.press('Space');
-  const goodKb = page.getByRole('button', { name: 'Good' });
+  const goodKb = gradeButton(page, 'good');
   if (await goodKb.isVisible({ timeout: 1_500 }).catch(() => false)) {
     await goodKb.click();
+    await waitCardInteractive(page);
     return true;
   }
 
@@ -137,11 +225,11 @@ export async function advanceStudyCard(page) {
 export async function grindStudySession(page, { maxCards = 12 } = {}) {
   let advanced = 0;
   for (let i = 0; i < maxCards; i++) {
-    if (await page.getByText('Nice session').isVisible().catch(() => false)) break;
+    if (await isStudyResults(page)) break;
     const ok = await advanceStudyCard(page);
     if (!ok) break;
     advanced += 1;
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(150);
   }
   return advanced;
 }

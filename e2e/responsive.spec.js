@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seedOnboarded,goTab, expectToday } from './helpers.js';
+import { seedOnboarded, goTab, expectToday } from './helpers.js';
 
 test.describe('responsive layouts', () => {
   test('mobile 390px: bottom tabs work', async ({ page }) => {
@@ -18,7 +18,13 @@ test.describe('responsive layouts', () => {
     await seedOnboarded(page);
     await page.goto('/');
     await expectToday(page);
+    // Section heads: Skills stays; Practice was renamed to "Today's path".
     await expect(page.locator('.mn-section-head', { hasText: 'Skills' })).toBeVisible();
-    await expect(page.locator('.mn-section-head', { hasText: 'Practice' })).toBeVisible();
+    await expect(
+      page.locator('.mn-section-head', { hasText: /Today.?s path|Practice/i }),
+    ).toBeVisible();
+    // Path entry always present on desktop Today
+    await expect(page.getByRole('button', { name: /Smart Mix|Tone Gym|Continue studying/i }).first()).toBeVisible();
   });
 });
+

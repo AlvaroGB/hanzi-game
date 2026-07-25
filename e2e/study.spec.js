@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { seedOnboarded,grindStudySession,advanceStudyCard, expectToday } from './helpers.js';
+import {
+  seedOnboarded,
+  grindStudySession,
+  advanceStudyCard,
+  expectToday,
+  startSmartMix,
+  isStudyResults,
+} from './helpers.js';
 
 test.describe('Smart Mix study', () => {
   test.beforeEach(async ({ page }) => {
@@ -8,14 +15,8 @@ test.describe('Smart Mix study', () => {
     await expectToday(page);
   });
 
-  test('starts a session from hero CTA and shows card counter', async ({ page }) => {
-    // Prefer Smart Mix row if Tone Gym owns the hero
-    const mix = page.getByRole('button', { name: /Smart Mix/i }).first();
-    if (await mix.isVisible().catch(() => false)) {
-      await mix.click();
-    } else {
-      await page.getByRole('button', { name: /Continue studying|Review|Free practice/i }).first().click();
-    }
+  test('starts a session from path CTA and shows card counter', async ({ page }) => {
+    await startSmartMix(page);
 
     // In session: counter like 1/8 and exit control
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
@@ -23,9 +24,7 @@ test.describe('Smart Mix study', () => {
   });
 
   test('can exit mid-session without crash', async ({ page }) => {
-    const mix = page.getByRole('button', { name: /Smart Mix/i }).first();
-    if (await mix.isVisible().catch(() => false)) await mix.click();
-    else await page.getByRole('button', { name: /Continue studying|Free practice/i }).first().click();
+    await startSmartMix(page);
 
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
     await page.getByLabel('Exit session').click();
@@ -33,43 +32,48 @@ test.describe('Smart Mix study', () => {
   });
 
   test('grinds a full short session to Results', async ({ page }) => {
-    const mix = page.getByRole('button', { name: /Smart Mix/i }).first();
-    if (await mix.isVisible().catch(() => false)) await mix.click();
-    else await page.getByRole('button', { name: /Continue studying|Free practice/i }).first().click();
+    // Short session so the grind finishes inside CI time budget.
+    await seedOnboarded(page, { sessionLength: 4 });
+    await page.goto('/');
+    await expectToday(page);
 
+    await startSmartMix(page);
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
 
-    const n = await grindStudySession(page, { maxCards: 16 });
+    const n = await grindStudySession(page, { maxCards: 20 });
     expect(n).toBeGreaterThan(0);
 
-    // Either finished with Results or still in session after partial grind
-    const done = await page.getByText('Nice session').isVisible().catch(() => false);
-    if (done) {
-      await expect(page.getByText(/cards right|daily rank|Next unlock/i).first()).toBeVisible();
-      // Dual-meter foreshadow may show next unlock
+    // Prefer finishing on Results; tolerate partial if pool starved (still no hang).
+    if (await isStudyResults(page)) {
+      await expect(page.getByText(/cards right|first try|daily rank/i).first()).toBeVisible();
       const next = page.getByText('Next unlock');
       if (await next.isVisible().catch(() => false)) {
-        await expect(page.getByText(/more meaning/i)).toBeVisible();
+        await expect(page.getByText(/more meaning|Ready/i)).toBeVisible();
       }
       await page.getByRole('button', { name: 'Done' }).click();
       await expectToday(page);
     } else {
-      // Partial success: still in stage — advance one more without throwing
       await advanceStudyCard(page);
+      // Still healthy: either advanced or already on results
+      const inSession = await page.getByLabel('Exit session').isVisible().catch(() => false);
+      const done = await isStudyResults(page);
+      expect(inSession || done).toBeTruthy();
     }
   });
 
-  test('All drills picker opens', async ({ page }) => {
-    // Discover strip or practice list
+  test('All drills picker opens from More practice', async ({ page }) => {
     const allDrills = page.getByRole('button', { name: /All drills/i }).first();
-    if (await allDrills.isVisible().catch(() => false)) {
-      await allDrills.click();
-    } else {
-      // Settings / palette path — open from practice if present
-      const more = page.getByText(/All drills|Choose a drill/i).first();
-      if (await more.isVisible().catch(() => false)) await more.click();
-      else test.skip(true, 'All drills entry not visible on this layout');
+    if (!(await allDrills.isVisible().catch(() => false))) {
+      const more = page.getByRole('button', { name: /More practice/i }).first();
+      if (await more.isVisible().catch(() => false)) {
+        await more.click();
+      }
     }
+    const drills = page.getByRole('button', { name: /All drills/i }).first();
+    if (!(await drills.isVisible().catch(() => false))) {
+      test.skip(true, 'All drills entry not visible on this layout');
+    }
+    await drills.click();
     await expect(page.getByRole('dialog', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
   });
 });

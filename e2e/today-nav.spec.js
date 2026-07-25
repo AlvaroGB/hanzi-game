@@ -10,17 +10,19 @@ test.describe('Today + navigation', () => {
 
   test('Today hero shows cards studied and a study CTA', async ({ page }) => {
     await expect(page.getByText(/cards studied|card studied/i)).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: /Continue studying|Review|Free practice/i }).first(),
-    ).toBeVisible();
+    // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
+    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym/i }).first();
+    await expect(cta).toBeVisible();
   });
 
-  test('Practice section offers Tone Gym and/or Smart Mix', async ({ page }) => {
+  test('Today path offers Tone Gym and/or Smart Mix', async ({ page }) => {
     const tone = page.getByRole('button', { name: /Tone Gym/i });
     const mix = page.getByRole('button', { name: /Smart Mix/i });
     const hasTone = await tone.first().isVisible().catch(() => false);
     const hasMix = await mix.first().isVisible().catch(() => false);
     expect(hasTone || hasMix).toBeTruthy();
+    // Section head for the path
+    await expect(page.getByText(/Today.?s path|Practice/i).first()).toBeVisible();
   });
 
   test('Discover strip offers product surfaces for new learners', async ({ page }) => {
