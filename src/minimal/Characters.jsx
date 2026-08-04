@@ -628,8 +628,8 @@ function CoverageCard({ coverage, onOpenTales }) {
         <HelpTip text="Share of HSK 1–3 character occurrences marked Learned. Not the same as words studied." />
       </div>
 
-      {/* Compact ring so the rail stays short and dense */}
-      <CoverageRing value={t} size={72} stroke={7} />
+      {/* Reading-coverage ring — larger so the rail’s main signal is readable */}
+      <CoverageRing value={t} size={112} stroke={10} />
 
       <div style={{ textAlign: 'center', width: '100%' }}>
         <div style={{
@@ -715,13 +715,17 @@ function CoverageRing({ value, size = 88, stroke = 8 }) {
         alignItems: 'center', justifyContent: 'center',
       }}>
         <span style={{
-          fontFamily: 'var(--mn-font-mono)', fontWeight: 700, fontSize: 16,
+          fontFamily: 'var(--mn-font-mono)', fontWeight: 700, fontSize: size >= 100 ? 22 : 16,
           color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums',
+          lineHeight: 1,
         }}>
           {pct(v).replace('%', '')}
-          <span style={{ fontSize: 11, fontWeight: 600 }}>%</span>
+          <span style={{ fontSize: size >= 100 ? 13 : 11, fontWeight: 600 }}>%</span>
         </span>
-        <span style={{ fontSize: 9, color: 'var(--mn-text-3)', letterSpacing: '0.04em' }}>OF TEXT</span>
+        <span style={{
+          fontSize: size >= 100 ? 10 : 9, color: 'var(--mn-text-3)',
+          letterSpacing: '0.04em', marginTop: 2,
+        }}>OF TEXT</span>
       </div>
     </div>
   );
