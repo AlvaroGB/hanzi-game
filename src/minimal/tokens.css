@@ -1821,11 +1821,10 @@
     background 200ms ease !important;
 }
 
-/* The 4-button SRS rating grid. Mobile keeps its existing 64px; desktop gets a
-   little more room now that the column is wider. Declared here rather than
-   inline so the short-viewport rule below can compress it. */
-.mn-cta.mn-rate-btn { height: 64px; }
-.mn-app.is-desktop .mn-cta.mn-rate-btn { height: 70px; }
+/* The 4-button SRS rating grid — single-line labels only (no interval hints).
+   Declared here rather than inline so the short-viewport rule can compress it. */
+.mn-cta.mn-rate-btn { height: 48px; }
+.mn-app.is-desktop .mn-cta.mn-rate-btn { height: 52px; }
 
 /* Short desktop windows (13" laptops, half-height browser windows). The card
    frame already shrinks with the viewport via `--mn-drill-slot-h`; squeeze the
@@ -1837,7 +1836,7 @@
    its footer past the fold below roughly 830px of viewport height. */
 @media (max-height: 800px) {
   .mn-app.is-desktop .mn-stage-card { padding-top: clamp(12px, 2.5vh, 28px); padding-bottom: 12px; }
-  .mn-app.is-desktop .mn-cta.mn-rate-btn { height: 60px; }
+  .mn-app.is-desktop .mn-cta.mn-rate-btn { height: 46px; }
   .mn-app.is-desktop .mn-kbd-bar { margin-top: 10px; padding: 5px 12px; }
 }
 /* Below that, the shortcut bar is the cheapest thing left to give up — it's the

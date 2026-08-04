@@ -1296,17 +1296,14 @@ function seedTeachSkills(word) {
   if (makeMultiTonePair(word.pinyin)) markSeen(word.id, 'phonetics');
 }
 
-// Hints approximate the real per-skill SM-2 schedule (see sm2UpdateTuned / SKILL_SRS_PARAMS
-// in src/utils/srs.js): again resets to now (same session), hard drops to a 1-day interval,
-// good/easy grow in days (good ~1 day then ×3+; easy the same but ease climbs faster, so
-// intervals stretch further with each success). Kept short and day-scale, never "minutes".
-// Grade labels are human first; SRS timing stays in the quiet hint.
+// Grade labels are human first — no SRS interval copy on the buttons (Soon /
+// Tomorrow / Days / Weeks added nothing useful and cluttered the row).
 // Keys stay again/hard/good/easy for the scheduler — only the face changes.
 const RATINGS = [
-  { key: 'again', label: 'Missed', color: 'var(--mn-danger)',  hint: 'Soon' },
-  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)',    hint: 'Tomorrow' },
-  { key: 'good',  label: 'Got it', color: 'var(--mn-success)', hint: 'Days' },
-  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)',    hint: 'Weeks' },
+  { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
+  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)' },
+  { key: 'good',  label: 'Got it', color: 'var(--mn-success)' },
+  { key: 'easy',  label: 'Easy',   color: 'var(--mn-tint)' },
 ];
 
 export const MODE_LABEL = {
@@ -3643,7 +3640,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
           onPhaseChange={handleCardPhase}
           className="mn-card-swap-unit"
           style={{
-            width: '100%', maxWidth: 560,
+            // Desktop gets a slightly wider column so the card reads as sized
+            // FOR a large screen rather than a phone card centred in a void.
+            width: '100%', maxWidth: isDesktop ? 600 : 560,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
           }}
         >
@@ -3658,16 +3657,27 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
               {episodeBeat}
             </div>
           )}
-          <div
-            className="mn-card-lg"
-            style={{
-              padding: isDesktop ? '40px 24px 28px' : '24px 18px 20px',
-              width: '100%', maxWidth: 480, textAlign: 'center',
-            }}
-          >
-            <CardReplayContext.Provider value={replayRef}>
-              {cardBody}
-            </CardReplayContext.Provider>
+          {/* Card SLOT — a transparent frame, not a surface. On desktop it holds
+              a reserved height (tokens.css `.mn-drill-slot`) so the action footer
+              below it docks to ONE stable Y: revealing an answer grows the card
+              INTO the reserve instead of shoving the buttons down the screen.
+              The leftover is stage background (with its skill glow), never empty
+              card, so a short card still reads as a card — not a stretched box.
+              On mobile the slot carries no min-height at all — it's a plain
+              full-width column, so the existing thumb-zone footer docking and
+              the card's own sizing are byte-for-byte unchanged. */}
+          <div className="mn-drill-slot">
+            <div
+              className="mn-card-lg"
+              style={{
+                padding: isDesktop ? '44px 28px 32px' : '24px 18px 20px',
+                width: '100%', maxWidth: isDesktop ? 520 : 480, textAlign: 'center',
+              }}
+            >
+              <CardReplayContext.Provider value={replayRef}>
+                {cardBody}
+              </CardReplayContext.Provider>
+            </div>
           </div>
 
           <div
@@ -3733,19 +3743,24 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
                       );
                     })()}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8 }}>
                     {RATINGS.map(r => (
                     <button
                       key={r.key}
-                      className="mn-cta mn-cta-tonal"
+                      // Press physics come from the shared `.mn-cta:active` rule
+                      // (scale 0.97) rather than inline pointer handlers. Those
+                      // handlers wrote `transform` onto the style attribute and
+                      // it STUCK after the first press, permanently outranking
+                      // any CSS transform — which is why the desktop hover lift
+                      // could never take effect here.
+                      className="mn-cta mn-cta-tonal mn-rate-btn"
                       onClick={() => rate(r.key)}
-                      style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
-                      onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
-                      onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-                      onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                      // Height lives in CSS (`.mn-cta.mn-rate-btn`), not inline,
+                      // so the short-viewport rule can compress it — an inline
+                      // height would outrank any media query.
+                      style={{ '--mn-rate': r.color }}
                     >
                       <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
-                      <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
                     </button>
                     ))}
                   </div>
@@ -3753,10 +3768,10 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
               </>
             )}
             {isDesktop && (
-              <div className="mn-caption" style={{
-                display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
-                fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
-              }}>
+              // Desktop-only shortcut bar. Styled as one quiet inline strip
+              // (tokens.css `.mn-kbd-bar`) rather than loose 11px grey text, so
+              // it reads as part of the design instead of debug output.
+              <div className="mn-caption mn-kbd-bar">
                 {isIntro ? (
                   !viewRevealed ? (
                     <span><Kbd active={pressedKey === 'space'}>Space</Kbd> reveal</span>
@@ -3802,10 +3817,15 @@ function Kbd({ children, active = false }) {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       minWidth: 18, height: 18, padding: '0 4px', marginRight: 4,
       borderRadius: 4,
+      // 14% (was 10%): the caps now sit ON the tinted `.mn-kbd-bar` strip, and
+      // at 10% the cap and the strip were nearly the same value in light mode —
+      // the key names read as smudges rather than keys.
       background: active
         ? 'color-mix(in oklab, var(--mn-tint) 42%, transparent)'
-        : 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-      fontFamily: 'var(--mn-font-mono)', fontSize: 11,
+        : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
+      // 12px, not 11: these caps spell words ("Space", "Backspace"), so the
+      // app's 12px readability floor applies to them like any other label.
+      fontFamily: 'var(--mn-font-mono)', fontSize: 12,
       color: active ? 'var(--mn-text)' : 'var(--mn-text-2)',
       // Springy return on release (scale climbs back past 1 slightly, then settles).
       transform: active && !KBD_REDUCED_MOTION ? 'scale(0.9)' : 'scale(1)',
