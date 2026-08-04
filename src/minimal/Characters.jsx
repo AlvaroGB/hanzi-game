@@ -515,7 +515,7 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 1,
+        gap: 3,
         borderRadius: 'var(--mn-r-md, 12px)',
         // Known-parts: clearly brighter than not-known (tint-kissed fill + solid glyph).
         // Keep borders inside the cell (border-box) so the last column isn't clipped.
