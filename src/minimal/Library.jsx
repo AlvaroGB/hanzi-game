@@ -755,16 +755,18 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
           {/* Detail pane (desktop only — mobile uses bottom sheet) */}
           {isDesktop && detailWord && (
-            <div className="mn-lib-detail">
-              <div className="mn-card-lg mn-lib-detail-card" style={{ padding: '14px 16px 16px' }}>
-                <WordDetail
-                  word={detailWord}
-                  srsMap={snapshot.srsMap}
-                  onStudyWord={onStudyWord}
-                  onBloomWord={onBloomWord}
-                  onSelectWord={setSelected}
-                  compact
-                />
+            <div className="mn-lib-detail" key={detailWord.id}>
+              <div className="mn-card-lg mn-lib-detail-card">
+                <div className="mn-lib-detail-inner">
+                  <WordDetail
+                    word={detailWord}
+                    srsMap={snapshot.srsMap}
+                    onStudyWord={onStudyWord}
+                    onBloomWord={onBloomWord}
+                    onSelectWord={setSelected}
+                    compact
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -1087,23 +1089,166 @@ function CycleChevron({ back = false }) {
 }
 
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
-// `compact`: denser vertical rhythm for the desktop split-pane (hero, CTAs,
-// progress, examples all pull in a notch without looking cramped).
+// `compact`: desktop split-pane — centered column, hero plate, section bands.
+// Mobile keeps a looser stacked sheet layout.
 function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, compact = false }) {
   const card = srsMap?.[word.id];
   const studied = !!card;
-  const gap = compact ? 12 : 18;
+  const gap = compact ? 0 : 18;
+
+  const metaPills = (
+    <>
+      <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
+        HSK {word.hsk}
+      </span>
+      {word.type && (
+        <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
+          {word.type}
+        </span>
+      )}
+      {word.topics?.slice(0, compact ? 2 : 2).map((t) => (
+        <span key={t} className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
+          {t}
+        </span>
+      ))}
+    </>
+  );
+
+  const progressBlock = studied && (
+    compact ? (
+      <section className="mn-wd-band" aria-label="Your progress">
+        <div className="mn-wd-band-head">
+          <span className="mn-wd-band-title">Your progress</span>
+          <HelpTip title="Your progress" size={13}>
+            Strength in this exact word, by skill. Bars fill as you review —
+            the scheduler decides when each skill returns.
+          </HelpTip>
+        </div>
+        <div className="mn-wd-skills">
+          {SKILLS.map((s) => {
+            const sk = card[s.key];
+            const reps = sk?.repetitions || 0;
+            const mastery = Math.min(1, reps / 7);
+            return (
+              <div key={s.key} className="mn-wd-skill">
+                <span className="mn-wd-skill-label">{s.label}</span>
+                <MasteryBar value={mastery} color={s.color} compact />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ) : (
+      <>
+        <div className="mn-section-head" style={{
+          padding: '0 2px', display: 'flex', alignItems: 'center', gap: 5,
+          marginBottom: undefined,
+        }}>
+          Your progress
+          <HelpTip title="Your progress">
+            Your strength in this exact word, broken out by skill, with each bar&apos;s countdown showing when spaced repetition will surface it next. Reviewing right before that date — not sooner — is what makes the memory stick with the least effort.
+          </HelpTip>
+        </div>
+        <div className="mn-list" style={{ marginBottom: gap }}>
+          {SKILLS.map((s) => {
+            const sk = card[s.key];
+            const reps = sk?.repetitions || 0;
+            const mastery = Math.min(1, reps / 7);
+            return (
+              <div key={s.key} className="mn-row" style={{ padding: '10px 16px' }}>
+                <span style={{ fontSize: 14, fontWeight: 500, flex: 1, minWidth: 0 }}>{s.label}</span>
+                <MasteryBar value={mastery} color={s.color} />
+              </div>
+            );
+          })}
+        </div>
+      </>
+    )
+  );
+
+  if (compact) {
+    return (
+      <div className="mn-wd">
+        {/* Zone 1 — identity */}
+        <header className="mn-wd-hero">
+          <button
+            type="button"
+            onClick={() => speak(word.hanzi)}
+            aria-label={`Play ${word.hanzi}`}
+            className="mn-hanzi mn-wd-hanzi"
+          >
+            {word.hanzi}
+          </button>
+          <button
+            type="button"
+            onClick={() => speak(word.hanzi)}
+            className="mn-mono mn-wd-pinyin"
+          >
+            <svg width={13} height={13} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+              <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+            </svg>
+            {word.pinyin}
+          </button>
+          <div className="mn-wd-gloss">{word.english}</div>
+          <div className="mn-wd-meta">{metaPills}</div>
+        </header>
+
+        {/* Zone 2 — do something */}
+        {(onStudyWord || onBloomWord) && (
+          <div className="mn-wd-actions">
+            {onStudyWord && (
+              <button
+                type="button"
+                className="mn-cta"
+                onClick={() => onStudyWord(word)}
+              >
+                Study this word
+              </button>
+            )}
+            {onBloomWord && (
+              <button
+                type="button"
+                className="mn-wd-secondary"
+                onClick={() => onBloomWord(word)}
+              >
+                <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">长</span>
+                <span className="mn-wd-secondary-label">Grow a sentence</span>
+                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                  <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Zone 3 — progress (only if studied) */}
+        {progressBlock}
+
+        {/* Zone 4 — learn more (examples + reference) */}
+        <div className="mn-wd-body">
+          <ExampleSentences key={word.id} word={word} compact />
+          <CharBreakdown word={word} srsMap={srsMap} compact />
+          <Confusables word={word} compact />
+          <MeasureWords word={word} compact />
+          <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact />
+          <WordBlooms word={word} compact />
+        </div>
+      </div>
+    );
+  }
+
+  // Mobile / sheet — original looser stack
   return (
     <>
-      {/* Hero: hanzi + pinyin + gloss as one tight block */}
-      <div style={{ textAlign: 'center', padding: compact ? '2px 0 10px' : '8px 0 16px' }}>
+      <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
         <button
           onClick={() => speak(word.hanzi)}
           aria-label={`Play ${word.hanzi}`}
           className="mn-hanzi"
           style={{
-            fontSize: compact ? 56 : 80, lineHeight: 1, fontWeight: 300,
-            background: 'transparent', letterSpacing: compact ? '-0.02em' : undefined,
+            fontSize: 80, lineHeight: 1, fontWeight: 300,
+            background: 'transparent',
           }}
         >
           {word.hanzi}
@@ -1113,72 +1258,49 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
           className="mn-mono"
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 5,
-            fontSize: compact ? 15 : 18, color: 'var(--mn-text-2)',
-            marginTop: compact ? 4 : 8,
+            fontSize: 18, color: 'var(--mn-text-2)',
+            marginTop: 8,
           }}
         >
-          <svg width={compact ? 12 : 14} height={compact ? 12 : 14} viewBox="0 0 16 16" fill="none">
+          <svg width={14} height={14} viewBox="0 0 16 16" fill="none">
             <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
             <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
           </svg>
           {word.pinyin}
         </button>
-        <div
-          className={compact ? 'mn-body' : 'mn-title-3'}
-          style={{
-            marginTop: compact ? 3 : 4,
-            fontWeight: compact ? 600 : undefined,
-            fontSize: compact ? 16 : undefined,
-            lineHeight: 1.3,
-          }}
-        >{word.english}</div>
-        {/* Meta pills sit under the gloss — one band instead of a separate block */}
+        <div className="mn-title-3" style={{ marginTop: 4, lineHeight: 1.3 }}>
+          {word.english}
+        </div>
         <div style={{
           display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap',
-          marginTop: compact ? 8 : 12,
+          marginTop: 12,
         }}>
-          <span className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 12 } : undefined}>HSK {word.hsk}</span>
-          {word.type && (
-            <span className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 12 } : undefined}>{word.type}</span>
-          )}
-          {word.topics?.slice(0, compact ? 1 : 2).map(t => (
-            <span key={t} className="mn-pill" style={compact ? { padding: '3px 8px', fontSize: 12 } : undefined}>{t}</span>
-          ))}
+          {metaPills}
         </div>
       </div>
 
-      {/* Actions: primary CTA + quieter secondary on one denser stack */}
       {(onStudyWord || onBloomWord) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 10, marginBottom: gap }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: gap }}>
           {onStudyWord && (
-            <button
-              className="mn-cta"
-              onClick={() => onStudyWord(word)}
-              style={compact ? { height: 40, fontSize: 14 } : undefined}
-            >
+            <button className="mn-cta" onClick={() => onStudyWord(word)}>
               Study this word
             </button>
           )}
           {onBloomWord && (
             <button
               className="mn-row mn-row-tap"
-              style={{
-                width: '100%', borderRadius: compact ? 12 : 14,
-                padding: compact ? '8px 10px' : undefined,
-              }}
+              style={{ width: '100%', borderRadius: 14 }}
               onClick={() => onBloomWord(word)}
             >
               <div className="mn-hanzi" style={{
-                width: compact ? 26 : 30, height: compact ? 26 : 30, borderRadius: 8,
+                width: 30, height: 30, borderRadius: 8,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'color-mix(in oklab, var(--mn-skill-production) 18%, transparent)',
-                color: 'var(--mn-skill-production)', fontSize: compact ? 14 : 16, fontWeight: 500,
+                color: 'var(--mn-skill-production)', fontSize: 16, fontWeight: 500,
               }}>长</div>
               <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: compact ? 13 : 15, fontWeight: 500, lineHeight: 1.2 }}>Grow a sentence</div>
-                {!compact && (
-                  <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
-                )}
+                <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.2 }}>Grow a sentence</div>
+                <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
               </div>
               <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
                 <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -1188,70 +1310,14 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
         </div>
       )}
 
-      {studied && (
-        <>
-          <div className="mn-section-head" style={{
-            padding: '0 2px', display: 'flex', alignItems: 'center', gap: 5,
-            marginBottom: compact ? 4 : undefined, fontSize: compact ? 12 : undefined,
-          }}>
-            Your progress
-            <HelpTip title="Your progress" size={compact ? 13 : undefined}>
-              Your strength in this exact word, broken out by skill, with each bar's countdown showing when spaced repetition will surface it next. Reviewing right before that date — not sooner — is what makes the memory stick with the least effort.
-            </HelpTip>
-          </div>
-          {/* Two columns in the desktop split-pane. Six stacked rows was the single
-              biggest block of vertical space in this pane, and the way it was made
-              to fit was shrinking the type to 11–12px. Halving the row count buys
-              back that height structurally, so the labels can go UP to a readable
-              size instead of down. Phone stays one column — there's no width for
-              two. */}
-          <div
-            className={compact ? undefined : 'mn-list'}
-            style={compact
-              ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 10px', marginBottom: gap }
-              : { marginBottom: gap }}
-          >
-            {SKILLS.map(s => {
-              const sk = card[s.key];
-              const reps = sk?.repetitions || 0;
-              const mastery = Math.min(1, reps / 7);
-              // No next-review countdown here. "in 3d" told the learner nothing
-              // they could act on — the scheduler decides when a word comes back,
-              // and surfacing the date only invites second-guessing it. The bar
-              // (how strong this skill is) is the part worth reading.
-              return (
-                <div
-                  key={s.key}
-                  className={compact ? undefined : 'mn-row'}
-                  style={compact
-                    ? { display: 'flex', alignItems: 'center', gap: 8, padding: '5px 2px' }
-                    : { padding: '10px 16px' }}
-                >
-                  <span style={{ fontSize: compact ? 13 : 14, fontWeight: 500, flex: 1, minWidth: 0 }}>{s.label}</span>
-                  <MasteryBar value={mastery} color={s.color} compact={compact} />
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
+      {progressBlock}
 
-      {/* Examples sit directly under the skills/progress; all other reference
-          detail (breakdown, measure words, related words, blooms) follows. */}
-      {/* key={word.id} remounts the cycler on every word selection — this card is
-          reused across selections, and a remount restarts the pool at sentence 1
-          with no stale-index frame (a plain effect would reset only after paint). */}
-      <ExampleSentences key={word.id} word={word} compact={compact} />
-
-      <CharBreakdown word={word} srsMap={srsMap} compact={compact} />
-
-      <Confusables word={word} compact={compact} />
-
-      <MeasureWords word={word} compact={compact} />
-
-      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={compact} />
-
-      <WordBlooms word={word} compact={compact} />
+      <ExampleSentences key={word.id} word={word} compact={false} />
+      <CharBreakdown word={word} srsMap={srsMap} compact={false} />
+      <Confusables word={word} compact={false} />
+      <MeasureWords word={word} compact={false} />
+      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={false} />
+      <WordBlooms word={word} compact={false} />
     </>
   );
 }
@@ -1319,7 +1385,7 @@ function ExampleSentences({ word, compact = false }) {
           </span>
         )}
       </div>
-      <div className="mn-list" style={{ marginBottom: gap }}>
+      <div className={compact ? undefined : 'mn-list'} style={{ marginBottom: gap }}>
         {/* The whole row is the play control — tap-to-hear, matching how the
             hanzi hero and the drill cards already behave (no speaker icons;
             see the drill-audio convention). Routed through speakSentence so
@@ -1327,25 +1393,24 @@ function ExampleSentences({ word, compact = false }) {
             which mangles multi-word Chinese. */}
         <button
           type="button"
-          className="mn-row mn-row-tap mn-pressable"
+          className={compact ? 'mn-wd-example mn-pressable' : 'mn-row mn-row-tap mn-pressable'}
           onClick={() => speakSentence(s.zh)}
           aria-label={`Play: ${s.zh}`}
-          style={{
+          style={compact ? undefined : {
             width: '100%', textAlign: 'left',
             flexDirection: 'column', alignItems: 'flex-start',
-            gap: compact ? 2 : 4,
-            padding: compact ? '8px 10px' : undefined,
+            gap: 4,
             cursor: 'pointer',
           }}
         >
           {/* Hanzi carry far more stroke detail than Latin text, so they need
               more size to stay legible — 15px example sentences were the
               worst offender in this pane. */}
-          <div className="mn-hanzi" style={{ fontSize: compact ? 19 : 20, lineHeight: 1.4 }}>{s.zh}</div>
+          <div className="mn-hanzi" style={{ fontSize: compact ? 18 : 20, lineHeight: 1.4 }}>{s.zh}</div>
           <div className="mn-mono mn-caption" style={compact ? { fontSize: 12 } : undefined}>{s.py}</div>
           <div className="mn-body" style={{
             color: 'var(--mn-text-2)',
-            fontSize: compact ? 14 : undefined,
+            fontSize: compact ? 13.5 : undefined,
             lineHeight: compact ? 1.4 : undefined,
           }}>{s.en}</div>
         </button>

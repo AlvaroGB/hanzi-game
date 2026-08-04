@@ -1880,14 +1880,240 @@
   padding-bottom: 12px;
 }
 .mn-scroll.is-fixed.is-lib .mn-lib-detail {
-  /* Card scrolls as a unit; no sticky — the pane itself is the scroller. */
+  /* Pane is the scroller; card content is centered as a reading column. */
   position: static;
-  padding-bottom: 4px;
+  padding: 0 4px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
-  /* Keep the card visually full-height when content is short. */
-  min-height: 100%;
+  width: 100%;
+  max-width: 460px;
+  min-height: min(100%, 640px);
   box-sizing: border-box;
+  margin: 0 auto;
+  padding: 22px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Soft edge so the pane reads as a deliberate card, not a stretchy dump. */
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 9%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--mn-text) 4%, transparent),
+    0 12px 32px color-mix(in oklab, var(--mn-text) 5%, transparent);
+}
+.mn-lib-detail-inner {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+/* ── Meanings word-detail (desktop compact) ─────────────────────────────────
+   Clear vertical zones: hero plate → actions → progress band → reference body.
+   Everything is a single centered column so the right pane doesn’t feel
+   left-anchored or sparse. */
+.mn-wd {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+.mn-wd-hero {
+  text-align: center;
+  padding: 18px 16px 16px;
+  margin: 0 0 14px;
+  border-radius: 18px;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--mn-tint) 9%, var(--mn-surface-2)) 0%,
+      var(--mn-surface-2) 55%,
+      color-mix(in oklab, var(--mn-text) 3%, var(--mn-surface-2)) 100%
+    );
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-wd-hanzi {
+  display: block;
+  width: 100%;
+  font-size: 58px;
+  line-height: 1.05;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  background: transparent;
+  color: var(--mn-text);
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+}
+.mn-wd-hanzi:hover { opacity: 0.88; }
+.mn-wd-pinyin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 5%, transparent);
+  border: 0;
+  cursor: pointer;
+}
+.mn-wd-pinyin:hover {
+  color: var(--mn-text);
+  background: color-mix(in oklab, var(--mn-text) 9%, transparent);
+}
+.mn-wd-gloss {
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mn-text);
+  letter-spacing: -0.01em;
+}
+.mn-wd-meta {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.mn-wd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mn-wd-actions .mn-cta {
+  height: 44px;
+  font-size: 15px;
+  border-radius: 14px;
+  width: 100%;
+}
+.mn-wd-secondary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--mn-text);
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.mn-wd-secondary:hover {
+  background: color-mix(in oklab, var(--mn-skill-production) 8%, var(--mn-surface-2));
+  border-color: color-mix(in oklab, var(--mn-skill-production) 28%, transparent);
+}
+.mn-wd-secondary-glyph {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--mn-skill-production) 16%, transparent);
+  color: var(--mn-skill-production);
+  font-size: 14px;
+  font-weight: 500;
+}
+.mn-wd-secondary-label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.mn-wd-secondary svg {
+  color: var(--mn-text-3);
+  flex-shrink: 0;
+}
+.mn-wd-band {
+  margin-bottom: 16px;
+  padding: 12px 12px 10px;
+  border-radius: 14px;
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-wd-band-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+.mn-wd-band-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+}
+.mn-wd-skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+}
+.mn-wd-skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  min-width: 0;
+}
+.mn-wd-skill-label {
+  font-size: 13px;
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  color: var(--mn-text);
+}
+.mn-wd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: 4px;
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+/* Tighten section heads inside the desktop word-detail body */
+.mn-wd-body > .mn-section-head:first-child,
+.mn-wd-body > .mn-section-head {
+  margin-top: 14px;
+}
+.mn-wd-body > .mn-section-head:first-of-type {
+  margin-top: 12px;
+}
+.mn-wd-example {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: inherit;
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.mn-wd-example:hover {
+  background: color-mix(in oklab, var(--mn-tint) 7%, var(--mn-surface-2));
+  border-color: color-mix(in oklab, var(--mn-tint) 22%, transparent);
+}
+
+/* Desktop split: slightly prefer the detail column so the centered card has room */
+.mn-app.is-desktop .mn-lib-split,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib .mn-lib-body.mn-lib-split {
+  grid-template-columns: minmax(280px, 0.95fr) minmax(360px, 1.15fr);
+  gap: 22px;
 }
 /* Sounds view: map scrolls inside the body region. */
 .mn-scroll.is-fixed.is-lib .mn-lib-sounds {
