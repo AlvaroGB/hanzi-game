@@ -26,6 +26,7 @@ import {
 const Library = lazy(() => import('./Library.jsx'));
 const Characters = lazy(() => import('./Characters.jsx'));
 const Sounds = lazy(() => import('./Sounds.jsx'));
+const GrammarRules = lazy(() => import('./GrammarRules.jsx'));
 const Stats = lazy(() => import('./Stats.jsx'));
 const Study = lazy(() => import('./Study.jsx'));
 const Tales = lazy(() => import('./Tales.jsx'));
@@ -115,30 +116,31 @@ const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 // short set + “More” for experiences/progress.
 //
 //   Today + Progress — daily coach and habit stats
-//   Knowledge        — Meanings · Characters · Sounds (what you know)
+//   Knowledge        — Sounds · Characters · Meanings · Grammar rules
 //   Practice         — Tales · Tea House (experiences)
-// Expressions are not a 4th inventory: HSK1–3 has ~30 set phrases, already
-// Meanings with type "phrase". A separate tab over-counted compound nouns/verbs.
+// Expressions stay inside Meanings (type "phrase"); Grammar rules are
+// progressive HSK patterns (word order, 是/很, 把/被, …) — a true 4th inventory.
 const TABS = [
-  { key: 'home',       label: 'Today',      icon: '◐', glyph: '日', group: 'today' },
-  { key: 'stats',      label: 'Progress',   icon: '◔', glyph: '进', group: 'today' },
-  { key: 'library',    label: 'Meanings',   icon: '字', glyph: '词', group: 'knowledge' },
-  { key: 'characters', label: 'Characters', icon: '文', glyph: '字', group: 'knowledge' },
-  { key: 'sounds',     label: 'Sounds',     icon: '声', glyph: '声', group: 'knowledge' },
-  { key: 'tales',      label: 'Tales',      icon: '书', glyph: '书', group: 'experiences' },
-  { key: 'teahouse',   label: 'Tea House',  icon: '茶', glyph: '茶', group: 'experiences' },
+  { key: 'home',       label: 'Today',          icon: '◐', glyph: '日', group: 'today' },
+  { key: 'stats',      label: 'Progress',       icon: '◔', glyph: '进', group: 'today' },
+  { key: 'sounds',     label: 'Sounds',         icon: '声', glyph: '声', group: 'knowledge' },
+  { key: 'characters', label: 'Characters',     icon: '文', glyph: '字', group: 'knowledge' },
+  { key: 'library',    label: 'Meanings',       icon: '字', glyph: '词', group: 'knowledge' },
+  { key: 'grammar',    label: 'Grammar rules',  icon: '语', glyph: '法', group: 'knowledge' },
+  { key: 'tales',      label: 'Tales',          icon: '书', glyph: '书', group: 'experiences' },
+  { key: 'teahouse',   label: 'Tea House',      icon: '茶', glyph: '茶', group: 'experiences' },
 ];
 
-// Mobile bottom bar: keep 5 items. Experiences + Progress live under More.
-const MOBILE_TAB_KEYS = ['home', 'library', 'characters', 'sounds', 'more'];
-const MORE_TAB_KEYS = ['tales', 'teahouse', 'stats'];
+// Mobile bottom bar: keep 5 items. Grammar + Practice + Progress live under More.
+const MOBILE_TAB_KEYS = ['home', 'sounds', 'characters', 'library', 'more'];
+const MORE_TAB_KEYS = ['grammar', 'tales', 'teahouse', 'stats'];
 
 const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t.key, i]));
 const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]));
 
 const SIDEBAR_SECTIONS = [
   { id: 'today', label: null, keys: ['home', 'stats'] },
-  { id: 'knowledge', label: 'Knowledge', keys: ['library', 'characters', 'sounds'] },
+  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'] },
   { id: 'experiences', label: 'Practice', keys: ['tales', 'teahouse'] },
 ];
 
@@ -1343,6 +1345,7 @@ export default function MinimalApp() {
     else if (key === 'sounds') setTab('sounds');
     else if (key === 'library') setTab('library');
     else if (key === 'characters' || key === 'chars') setTab('characters');
+    else if (key === 'grammar' || key === 'grammar-rules') setTab('grammar');
     else if (key === 'tales') setTab('tales');
     else if (key === 'teahouse') setTab('teahouse');
     else if (key === 'stats') setTab('stats');
@@ -1430,6 +1433,13 @@ export default function MinimalApp() {
       isDesktop={isDesktop}
       onToneGym={goToneGym}
       overlayOpen={anyModalOpen}
+    />;
+  } else if (tab === 'grammar') {
+    scrollFixed = true;
+    body = <GrammarRules
+      snapshot={snapshot}
+      isDesktop={isDesktop}
+      onStudy={() => goStudy()}
     />;
   } else if (tab === 'tales') {
     body = talesUnlocked
@@ -1686,7 +1696,7 @@ export default function MinimalApp() {
           'mn-scroll',
           scrollFixed ? 'is-fixed' : '',
           tab === 'library' && scrollFixed ? 'is-lib' : '',
-          (tab === 'library' || tab === 'characters' || tab === 'sounds') ? 'is-inventory' : '',
+          (tab === 'library' || tab === 'characters' || tab === 'sounds' || tab === 'grammar') ? 'is-inventory' : '',
         ].filter(Boolean).join(' ')}>
           <div
             className="mn-scroll-inner mn-page"
@@ -1873,36 +1883,43 @@ export default function MinimalApp() {
                   background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
                 }} />
               </div>
-              <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Practice</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                {MORE_TAB_KEYS.filter((k) => k !== 'stats').map((key) => {
-                  const t = TAB_BY_KEY[key];
-                  const locked = (key === 'tales' && !talesUnlocked)
-                    || (key === 'teahouse' && !snapshot.hsk1Complete);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      className="mn-row-tap mn-pressable"
-                      onClick={() => { setMoreOpen(false); setTab(key); }}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 12,
-                        padding: '12px 12px', borderRadius: 14, textAlign: 'left',
-                        width: '100%',
-                        border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                        background: tab === key ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
-                      }}
-                    >
-                      <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>{t.glyph}</span>
-                      <span style={{ flex: 1, fontWeight: 600 }}>{t.label}</span>
-                      {key === 'tales' && unseenTales.length > 0 && (
-                        <span className="mn-callout" style={{ color: 'var(--mn-tint)' }}>{unseenTales.length} new</span>
-                      )}
-                      {locked && <span aria-hidden="true" style={{ opacity: 0.7 }}><LockGlyph size={12} /></span>}
-                    </button>
-                  );
-                })}
-              </div>
+              {[
+                { eyebrow: 'Knowledge', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'knowledge') },
+                { eyebrow: 'Practice', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'experiences') },
+              ].filter((sec) => sec.keys.length > 0).map((sec) => (
+                <div key={sec.eyebrow} style={{ marginBottom: 16 }}>
+                  <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{sec.eyebrow}</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {sec.keys.map((key) => {
+                      const t = TAB_BY_KEY[key];
+                      const locked = (key === 'tales' && !talesUnlocked)
+                        || (key === 'teahouse' && !snapshot.hsk1Complete);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          className="mn-row-tap mn-pressable"
+                          onClick={() => { setMoreOpen(false); setTab(key); }}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: 12,
+                            padding: '12px 12px', borderRadius: 14, textAlign: 'left',
+                            width: '100%',
+                            border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                            background: tab === key ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
+                          }}
+                        >
+                          <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>{t.glyph}</span>
+                          <span style={{ flex: 1, fontWeight: 600 }}>{t.label}</span>
+                          {key === 'tales' && unseenTales.length > 0 && (
+                            <span className="mn-callout" style={{ color: 'var(--mn-tint)' }}>{unseenTales.length} new</span>
+                          )}
+                          {locked && <span aria-hidden="true" style={{ opacity: 0.7 }}><LockGlyph size={12} /></span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
               <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Today</div>
               <button
                 type="button"
@@ -1975,6 +1992,15 @@ function TabIcon({ name }) {
           <path d="M12 5v14" />
           <path d="M16 7.5v9" />
           <path d="M20 10v4" />
+        </svg>
+      );
+    case 'grammar': // lines of a rule / pattern
+      return (
+        <svg {...common}>
+          <path d="M5 6.5h14" />
+          <path d="M5 12h10" />
+          <path d="M5 17.5h12" />
+          <path d="M17 10.5l2.5 2.5L17 15.5" />
         </svg>
       );
     case 'tales': // open book — stories to read
