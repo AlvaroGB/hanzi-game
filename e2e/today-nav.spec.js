@@ -11,7 +11,7 @@ test.describe('Today + navigation', () => {
   test('Today hero shows cards studied and a study CTA', async ({ page }) => {
     await expect(page.getByText(/cards studied|card studied/i)).toBeVisible();
     // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
-    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym/i }).first();
+    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym|Start session/i }).first();
     await expect(cta).toBeVisible();
   });
 
@@ -25,22 +25,18 @@ test.describe('Today + navigation', () => {
     await expect(page.getByText(/Today.?s path|Practice/i).first()).toBeVisible();
   });
 
-  test('Discover strip offers product surfaces for new learners', async ({ page }) => {
-    const strip = page.locator('[data-discover-strip="1"]');
-    await expect(strip).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("What's inside")).toBeVisible();
-    await expect(page.getByRole('button', { name: /Sentence Bloom/i }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Tone Gym/i }).first()).toBeVisible();
-    await page.getByRole('button', { name: /Hide what's inside/i }).click();
-    await expect(strip).toBeHidden();
+  test('Today path surfaces drills for new learners', async ({ page }) => {
+    // Product tour strip ("What's inside") was removed; the live path is the
+    // primary discovery surface for drills and ear training.
+    await expect(
+      page.getByRole('button', { name: /Tone Gym|Smart Mix|Continue studying|Start session/i }).first(),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Today.?s path|Practice/i).first()).toBeVisible();
   });
 
-
-
-
-  test('bottom/side tabs: Library, Tales, Progress', async ({ page }) => {
-    await goTab(page, 'Library');
-    await expect(page.getByText(/Library|Words|HSK/i).first()).toBeVisible({ timeout: 10_000 });
+  test('bottom/side tabs: Meanings, Tales, Progress', async ({ page }) => {
+    await goTab(page, 'Meanings');
+    await expect(page.getByText(/Meanings|Words|HSK|Library/i).first()).toBeVisible({ timeout: 10_000 });
 
     await goTab(page, 'Tales');
     await expect(page.getByText(/Tales|story|Read|locked|HSK/i).first()).toBeVisible({ timeout: 10_000 });

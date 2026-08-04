@@ -7,8 +7,8 @@ test.describe('responsive layouts', () => {
     await seedOnboarded(page);
     await page.goto('/');
     await expectToday(page);
-    await goTab(page, 'Library');
-    await expect(page.getByText(/Library|HSK|Word/i).first()).toBeVisible({ timeout: 10_000 });
+    await goTab(page, 'Meanings');
+    await expect(page.getByText(/Meanings|HSK|Word|Library/i).first()).toBeVisible({ timeout: 10_000 });
     await goTab(page, 'Today');
     await expectToday(page);
   });

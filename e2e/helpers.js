@@ -60,9 +60,33 @@ export async function expectHanziBrand(page) {
   await expect(page.getByText('Hanzi Samurai').first()).toBeVisible({ timeout: 15_000 });
 }
 
+/** Nav label aliases (product renames the tab; e2e still accepts old names). */
+const TAB_ALIASES = {
+  Library: 'Meanings',
+  Words: 'Meanings',
+};
+
 export async function goTab(page, label) {
+  const name = TAB_ALIASES[label] || label;
   // Prefer role=tab (sidebar / bottom nav); fall back to button.
-  const tab = page.getByRole('tab', { name: label }).or(page.getByRole('button', { name: label })).first();
+  const tab = page.getByRole('tab', { name }).or(page.getByRole('button', { name })).first();
+  if (await tab.isVisible().catch(() => false)) {
+    await tab.click();
+    return;
+  }
+  // Mobile bottom bar: Tales / Tea House / Progress live under More.
+  const more = page.getByRole('tab', { name: 'More' }).or(page.getByRole('button', { name: 'More' })).first();
+  if (await more.isVisible().catch(() => false)) {
+    await more.click();
+    const sheetItem = page
+      .getByRole('dialog', { name: 'More' })
+      .getByRole('button', { name })
+      .first();
+    await expect(sheetItem).toBeVisible({ timeout: 8_000 });
+    await sheetItem.click();
+    return;
+  }
+  // Desktop / last resort: fail with a clear wait on the primary tab.
   await expect(tab).toBeVisible({ timeout: 10_000 });
   await tab.click();
 }

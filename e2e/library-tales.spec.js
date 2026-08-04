@@ -1,29 +1,29 @@
 import { test, expect } from '@playwright/test';
 import { seedOnboarded,goTab, expectToday } from './helpers.js';
 
-test.describe('Library & Tales', () => {
+test.describe('Meanings & Tales', () => {
   test.beforeEach(async ({ page }) => {
     await seedOnboarded(page);
     await page.goto('/');
     await expectToday(page);
   });
 
-  test('Library lists HSK vocabulary structure', async ({ page }) => {
-    await goTab(page, 'Library');
+  test('Meanings lists HSK vocabulary structure', async ({ page }) => {
+    await goTab(page, 'Meanings');
     // Search or HSK chips / shelf headers
     await expect(
       page.getByPlaceholder(/Search|Find/i).or(page.getByText(/HSK 1|Words|Meanings/i).first()),
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test('Library search filters words', async ({ page }) => {
-    await goTab(page, 'Library');
+  test('Meanings search filters words', async ({ page }) => {
+    await goTab(page, 'Meanings');
     const search = page.getByPlaceholder(/Search|Find|Filter/i).first();
     if (!(await search.isVisible().catch(() => false))) {
       // Maybe icon-only search — try textbox
       const box = page.getByRole('textbox').first();
       if (!(await box.isVisible().catch(() => false))) {
-        test.skip(true, 'No search field in Library');
+        test.skip(true, 'No search field in Meanings');
       }
       await box.fill('你');
     } else {
