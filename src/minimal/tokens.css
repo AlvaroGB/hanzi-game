@@ -2132,7 +2132,7 @@
    Default inventory is main | thin rail. Grammar inverts that so complex tips
    and examples get room; the rule picker stays a compact chip column. */
 .mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-grammar-body {
-  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr);
+  grid-template-columns: minmax(400px, 496px) minmax(0, 1fr);
   gap: 16px;
 }
 .mn-grammar-list {
