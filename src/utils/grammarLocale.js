@@ -1,0 +1,102 @@
+// ── Grammar rules: resolve copy for the learner's app language ───────────────
+// English lives on each rule in hskGrammar.js. Castilian Spanish (and L1
+// comparisons to Spanish, not English) lives in hskGrammar.es.js.
+// UI language key matches the rest of the app: localStorage `hanzi_ui_language`.
+
+import HSK_GRAMMAR_ES from '../constants/hskGrammar.es.js';
+
+export const UI_LANGUAGE_STORAGE_KEY = 'hanzi_ui_language';
+
+/** Normalize stored / passed language to `en` | `spanish`. */
+export function normalizeUiLanguage(lang) {
+  if (!lang) return 'en';
+  const s = String(lang).toLowerCase();
+  if (s === 'spanish' || s === 'es' || s.startsWith('es-') || s.startsWith('es_')) return 'spanish';
+  return 'en';
+}
+
+/** Read app language from localStorage (same key as HanziSamurai.jsx). */
+export function getUiLanguage() {
+  try {
+    if (typeof localStorage === 'undefined') return 'en';
+    return normalizeUiLanguage(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY));
+  } catch {
+    return 'en';
+  }
+}
+
+/**
+ * Localized view of a grammar rule for display.
+ * @param {object} rule  English-base rule from hskGrammar.js
+ * @param {string} [lang]  'en' | 'spanish' | 'es' — defaults to getUiLanguage()
+ */
+export function localizeGrammarRule(rule, lang) {
+  if (!rule) return null;
+  const code = normalizeUiLanguage(lang ?? getUiLanguage());
+  if (code !== 'spanish') {
+    return {
+      ...rule,
+      examples: (rule.examples || []).map((ex) => ({
+        zh: ex.zh,
+        py: ex.py,
+        gloss: ex.en || '',
+      })),
+      uiLabels: UI_LABELS.en,
+    };
+  }
+
+  const es = HSK_GRAMMAR_ES[rule.id] || {};
+  const examples = (rule.examples || []).map((ex, i) => ({
+    zh: ex.zh,
+    py: ex.py,
+    gloss: (es.examples && es.examples[i]) || ex.es || ex.en || '',
+  }));
+
+  return {
+    ...rule,
+    title: es.title || rule.title,
+    function: es.function || rule.function,
+    pattern: es.pattern || rule.pattern,
+    tip: es.tip || rule.tip,
+    examples,
+    uiLabels: UI_LABELS.spanish,
+  };
+}
+
+const UI_LABELS = {
+  en: {
+    pattern: 'Pattern',
+    whatItDoes: 'What it does',
+    tip: 'Tip',
+    examples: 'Examples',
+    opensAfter: (n) => `Opens after ${n} words studied`,
+    lockedBody: 'Keep studying meanings — this pattern unlocks automatically when you hit the milestone.',
+    studyNow: 'Study now',
+    locked: 'locked',
+    openCount: (u, t, s) => `${u} / ${t} open · ${s} words studied`,
+    filterAll: 'All',
+    filterHsk: (n) => `HSK ${n}`,
+    back: '← Back',
+    wordsPlus: (n) => `${n}+ words`,
+  },
+  spanish: {
+    pattern: 'Esquema',
+    whatItDoes: 'Para qué sirve',
+    tip: 'Consejo',
+    examples: 'Ejemplos',
+    opensAfter: (n) => `Se abre tras ${n} palabras estudiadas`,
+    lockedBody: 'Sigue estudiando significados: este patrón se desbloquea solo al llegar al hito.',
+    studyNow: 'Estudiar ahora',
+    locked: 'bloqueado',
+    openCount: (u, t, s) => `${u} / ${t} abiertas · ${s} palabras estudiadas`,
+    filterAll: 'Todas',
+    filterHsk: (n) => `HSK ${n}`,
+    back: '← Volver',
+    wordsPlus: (n) => `${n}+ palabras`,
+  },
+};
+
+export function grammarUiLabels(lang) {
+  const code = normalizeUiLanguage(lang ?? getUiLanguage());
+  return UI_LABELS[code] || UI_LABELS.en;
+}

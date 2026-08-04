@@ -1,20 +1,18 @@
 // ── Grammar rules inventory ──────────────────────────────────────────────────
-// Fourth Knowledge primitive: progressive HSK topic rules (word order, 是/很/吗,
-// aspect, 把/被, …). Data: constants/hskGrammar.js. Unlock by words studied
-// (same axis as the drill ladder). Sibling to Sounds / Characters / Meanings.
+// Fourth Knowledge primitive: progressive HSK topic rules. Tips compare Chinese
+// to the learner's app language (English or Castilian Spanish).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { getItemsStudied } from './data.js';
 import HelpTip from './HelpTip.jsx';
 import { speakSentence } from './audio.js';
-
-const HSK_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 1, label: 'HSK 1' },
-  { key: 2, label: 'HSK 2' },
-  { key: 3, label: 'HSK 3' },
-];
+import {
+  getUiLanguage,
+  grammarUiLabels,
+  localizeGrammarRule,
+  UI_LANGUAGE_STORAGE_KEY,
+} from '../utils/grammarLocale.js';
 
 export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
   const studied = useMemo(
@@ -23,15 +21,45 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
   );
   const [hskFilter, setHskFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
+  const [lang, setLang] = useState(() => getUiLanguage());
+
+  // Re-read if the user changes app language in Settings (same tab or storage).
+  useEffect(() => {
+    const sync = () => setLang(getUiLanguage());
+    const onStorage = (e) => {
+      if (!e || e.key === UI_LANGUAGE_STORAGE_KEY || e.key == null) sync();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', sync);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', sync);
+    };
+  }, []);
+
+  const labels = useMemo(() => grammarUiLabels(lang), [lang]);
+
+  const hskFilters = useMemo(() => [
+    { key: 'all', label: labels.filterAll },
+    { key: 1, label: labels.filterHsk(1) },
+    { key: 2, label: labels.filterHsk(2) },
+    { key: 3, label: labels.filterHsk(3) },
+  ], [labels]);
 
   const rows = useMemo(() => {
     return HSK_GRAMMAR
       .filter((r) => hskFilter === 'all' || r.hsk === hskFilter)
-      .map((r) => ({
-        ...r,
-        unlocked: studied >= (r.wordsRequired || 0),
-      }));
-  }, [hskFilter, studied]);
+      .map((r) => {
+        const loc = localizeGrammarRule(r, lang);
+        return {
+          ...loc,
+          unlocked: studied >= (r.wordsRequired || 0),
+          wordsRequired: r.wordsRequired,
+          hsk: r.hsk,
+          id: r.id,
+        };
+      });
+  }, [hskFilter, studied, lang]);
 
   const unlockedCount = useMemo(
     () => HSK_GRAMMAR.filter((r) => studied >= (r.wordsRequired || 0)).length,
@@ -43,7 +71,6 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
       const hit = rows.find((r) => r.id === selectedId);
       if (hit) return hit;
     }
-    // Desktop: default to first unlocked (or first row) so the pane isn't empty.
     if (isDesktop) {
       return rows.find((r) => r.unlocked) || rows[0] || null;
     }
@@ -69,21 +96,21 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
             display: 'inline-flex', alignItems: 'center', gap: 8,
             fontSize: isDesktop ? 28 : undefined,
           }}>
-            Grammar rules
-            <HelpTip title="Grammar rules">
-              Core patterns from standard Chinese grammars, in plain language.
-              Early rules open in your first sessions; harder ones unlock as your
-              studied-word count grows — so each tip shows up when you can use it.
+            {lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}
+            <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
+              {lang === 'spanish'
+                ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Las primeras reglas se abren al empezar; las difíciles, según las palabras que hayas estudiado.'
+                : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Early rules open in your first sessions; harder ones unlock as your studied-word count grows.'}
             </HelpTip>
           </div>
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
-            {unlockedCount} / {HSK_GRAMMAR.length} open · {studied} words studied
+            {labels.openCount(unlockedCount, HSK_GRAMMAR.length, studied)}
           </span>
         </div>
         <div style={{
           display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: isDesktop ? 4 : 10,
         }}>
-          {HSK_FILTERS.map((f) => {
+          {hskFilters.map((f) => {
             const on = hskFilter === f.key;
             return (
               <button
@@ -104,11 +131,10 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
       </div>
 
       <div className="mn-inv-body mn-grammar-body">
-        {/* Narrow list “chips”; detail takes the remaining width for complex rules */}
         <div className="mn-grammar-list">
           {rows.length === 0 ? (
             <div className="mn-callout" style={{ color: 'var(--mn-text-3)', padding: isDesktop ? 8 : '12px 20px' }}>
-              No rules in this filter.
+              {lang === 'spanish' ? 'No hay reglas en este filtro.' : 'No rules in this filter.'}
             </div>
           ) : (
             <div className="mn-grammar-list-inner">
@@ -129,7 +155,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
                       <span className="mn-grammar-chip-sub">
                         {r.unlocked
                           ? r.pattern
-                          : `${r.wordsRequired}+ words`}
+                          : labels.wordsPlus(r.wordsRequired)}
                       </span>
                     </span>
                   </button>
@@ -148,10 +174,10 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
                 onClick={() => setSelectedId(null)}
                 style={{ marginBottom: 10 }}
               >
-                ← Back
+                {labels.back}
               </button>
             )}
-            <RuleDetail rule={selected} onStudy={onStudy} />
+            <RuleDetail rule={selected} onStudy={onStudy} labels={labels} />
           </aside>
         )}
       </div>
@@ -159,7 +185,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
   );
 }
 
-function RuleDetail({ rule, onStudy }) {
+function RuleDetail({ rule, onStudy, labels }) {
   if (!rule) return null;
   const locked = !rule.unlocked;
   return (
@@ -169,7 +195,7 @@ function RuleDetail({ rule, onStudy }) {
     }}>
       <div className="mn-eyebrow" style={{ marginBottom: 6 }}>
         HSK {rule.hsk}
-        {locked ? ' · locked' : ''}
+        {locked ? ` · ${labels.locked}` : ''}
       </div>
       <div style={{
         fontSize: 18, fontWeight: 700, lineHeight: 1.3, color: 'var(--mn-text)',
@@ -185,11 +211,10 @@ function RuleDetail({ rule, onStudy }) {
           border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
         }}>
           <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-            Opens after {rule.wordsRequired} words studied
+            {labels.opensAfter(rule.wordsRequired)}
           </div>
           <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
-            Keep studying meanings — this pattern unlocks automatically when you
-            hit the milestone.
+            {labels.lockedBody}
           </div>
           {onStudy && (
             <button
@@ -198,7 +223,7 @@ function RuleDetail({ rule, onStudy }) {
               style={{ width: '100%', height: 40, fontSize: 14, marginTop: 12 }}
               onClick={() => onStudy()}
             >
-              Study now
+              {labels.studyNow}
             </button>
           )}
         </div>
@@ -209,7 +234,9 @@ function RuleDetail({ rule, onStudy }) {
             background: 'color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface-2))',
             border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
           }}>
-            <div className="mn-eyebrow" style={{ marginBottom: 4, color: 'var(--mn-tint)' }}>Pattern</div>
+            <div className="mn-eyebrow" style={{ marginBottom: 4, color: 'var(--mn-tint)' }}>
+              {labels.pattern}
+            </div>
             <div style={{
               fontFamily: 'var(--mn-font-mono)', fontSize: 14, fontWeight: 600,
               color: 'var(--mn-text)', lineHeight: 1.4,
@@ -219,14 +246,14 @@ function RuleDetail({ rule, onStudy }) {
           </div>
 
           <div className="mn-section-head" style={{ padding: 0, marginBottom: 6, fontSize: 12 }}>
-            What it does
+            {labels.whatItDoes}
           </div>
           <div style={{ fontSize: 14, color: 'var(--mn-text-2)', lineHeight: 1.45, marginBottom: 14 }}>
             {rule.function}
           </div>
 
           <div className="mn-section-head" style={{ padding: 0, marginBottom: 6, fontSize: 12 }}>
-            Tip
+            {labels.tip}
           </div>
           <div style={{ fontSize: 14, color: 'var(--mn-text)', lineHeight: 1.5, marginBottom: 16 }}>
             {rule.tip}
@@ -235,7 +262,7 @@ function RuleDetail({ rule, onStudy }) {
           {Array.isArray(rule.examples) && rule.examples.length > 0 && (
             <>
               <div className="mn-section-head" style={{ padding: 0, marginBottom: 8, fontSize: 12 }}>
-                Examples
+                {labels.examples}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {rule.examples.map((ex, i) => (
@@ -260,8 +287,10 @@ function RuleDetail({ rule, onStudy }) {
                         {ex.py}
                       </span>
                     )}
-                    {ex.en && (
-                      <span style={{ fontSize: 13, color: 'var(--mn-text-3)', lineHeight: 1.4 }}>{ex.en}</span>
+                    {(ex.gloss || ex.en) && (
+                      <span style={{ fontSize: 13, color: 'var(--mn-text-3)', lineHeight: 1.4 }}>
+                        {ex.gloss || ex.en}
+                      </span>
                     )}
                   </button>
                 ))}
