@@ -40,6 +40,17 @@ describe('SoundMap', () => {
     }
   });
 
+  it('lists initials in alphabetical order on the map', () => {
+    const c = render();
+    const labels = [...c.querySelectorAll('[aria-label^="Train "]')]
+      .map((el) => el.getAttribute('aria-label') || '')
+      .filter((a) => /^Train [a-z]{1,2}$/.test(a))
+      .map((a) => a.replace(/^Train /, ''));
+    // All 21 present and sorted (b, c, ch, d, … z, zh)
+    expect(labels).toHaveLength(21);
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'en')));
+  });
+
   it('tapping a tile calls onTrain with a focus key', () => {
     const onTrain = vi.fn();
     const c = render({ onTrain });

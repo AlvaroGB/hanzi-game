@@ -346,7 +346,12 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
   const model = soundMapModel();
   const pad = isDesktop ? 0 : (compact ? '0 16px' : '0 20px');
   const sectionGap = compact ? 16 : 20;
-  const initialTiles = model.initials.flatMap((group) => group.tiles);
+  // Display order: alphabetical (b, c, ch, d…), not traditional series order.
+  // Series grouping still lives in the ledger model for teaching metadata.
+  const initialTiles = model.initials
+    .flatMap((group) => group.tiles)
+    .slice()
+    .sort((a, b) => String(a.initial).localeCompare(String(b.initial), 'en'));
 
   return (
     <div
