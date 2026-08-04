@@ -2127,6 +2127,110 @@
 .mn-app:not(.is-desktop) .mn-sounds-syllables {
   max-width: none;
 }
+
+/* ── Grammar rules: narrow list chips, wide detail ───────────────────────────
+   Default inventory is main | thin rail. Grammar inverts that so complex tips
+   and examples get room; the rule picker stays a compact chip column. */
+.mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-grammar-body {
+  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr);
+  gap: 16px;
+}
+.mn-grammar-list {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.mn-grammar-list-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 2px 8px;
+}
+.mn-app:not(.is-desktop) .mn-grammar-list-inner {
+  padding: 0 16px 8px;
+}
+.mn-grammar-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  background: var(--mn-surface-2);
+  color: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.mn-grammar-chip.is-active {
+  border-color: color-mix(in oklab, var(--mn-tint) 42%, transparent);
+  background: color-mix(in oklab, var(--mn-tint) 11%, var(--mn-surface));
+}
+.mn-grammar-chip.is-locked {
+  opacity: 0.7;
+}
+.mn-grammar-chip-badge {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--mn-font-mono);
+  background: color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  color: var(--mn-tint);
+  margin-top: 1px;
+}
+.mn-grammar-chip.is-locked .mn-grammar-chip-badge {
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  color: var(--mn-text-3);
+}
+.mn-grammar-chip-text {
+  flex: 1;
+  min-width: 0;
+}
+.mn-grammar-chip-title {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--mn-text);
+}
+.mn-grammar-chip-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--mn-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-grammar-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 2px 8px;
+}
+.mn-app:not(.is-desktop) .mn-grammar-detail {
+  padding: 8px 16px 0;
+}
+.mn-app:not(.is-desktop) .mn-inv-body.mn-grammar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .mn-scroll.is-fixed.is-lib .mn-lib-list,
 .mn-scroll.is-fixed.is-lib .mn-lib-detail {
   min-height: 0;

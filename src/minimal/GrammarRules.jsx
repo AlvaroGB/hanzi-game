@@ -71,9 +71,9 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
           }}>
             Grammar rules
             <HelpTip title="Grammar rules">
-              Patterns unlock as you study more words — same progress axis as
-              drill unlocks. Tap a rule to see the pattern, tip, and examples.
-              Study more vocabulary to open the next topics.
+              Core patterns from standard Chinese grammars, in plain language.
+              Early rules open in your first sessions; harder ones unlock as your
+              studied-word count grows — so each tip shows up when you can use it.
             </HelpTip>
           </div>
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
@@ -104,60 +104,32 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
       </div>
 
       <div className="mn-inv-body mn-grammar-body">
-        <div className="mn-inv-main mn-grammar-list">
+        {/* Narrow list “chips”; detail takes the remaining width for complex rules */}
+        <div className="mn-grammar-list">
           {rows.length === 0 ? (
-            <div className="mn-callout" style={{ color: 'var(--mn-text-3)', padding: isDesktop ? 12 : '12px 20px' }}>
+            <div className="mn-callout" style={{ color: 'var(--mn-text-3)', padding: isDesktop ? 8 : '12px 20px' }}>
               No rules in this filter.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: isDesktop ? 0 : '0 16px' }}>
+            <div className="mn-grammar-list-inner">
               {rows.map((r) => {
                 const active = selected?.id === r.id;
                 return (
                   <button
                     key={r.id}
                     type="button"
-                    className="mn-row-tap mn-pressable"
+                    className={`mn-grammar-chip mn-pressable${active ? ' is-active' : ''}${r.unlocked ? '' : ' is-locked'}`}
                     onClick={() => setSelectedId(r.id)}
-                    style={{
-                      display: 'flex', alignItems: 'flex-start', gap: 12,
-                      width: '100%', textAlign: 'left',
-                      padding: '12px 14px', borderRadius: 14,
-                      border: active
-                        ? '0.5px solid color-mix(in oklab, var(--mn-tint) 40%, transparent)'
-                        : '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                      background: active
-                        ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface))'
-                        : 'var(--mn-surface-2)',
-                      opacity: r.unlocked ? 1 : 0.72,
-                    }}
                   >
-                    <span style={{
-                      flexShrink: 0, width: 36, height: 36, borderRadius: 10,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, fontWeight: 700,
-                      fontFamily: 'var(--mn-font-mono)',
-                      background: r.unlocked
-                        ? 'color-mix(in oklab, var(--mn-tint) 14%, transparent)'
-                        : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-                      color: r.unlocked ? 'var(--mn-tint)' : 'var(--mn-text-3)',
-                    }}>
-                      {r.unlocked ? r.hsk : '🔒'}
+                    <span className="mn-grammar-chip-badge" aria-hidden="true">
+                      {r.unlocked ? r.hsk : '·'}
                     </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{
-                        display: 'block', fontWeight: 600, fontSize: 14,
-                        color: 'var(--mn-text)', lineHeight: 1.3,
-                      }}>
-                        {r.title}
-                      </span>
-                      <span className="mn-caption" style={{
-                        display: 'block', marginTop: 3, color: 'var(--mn-text-3)',
-                        fontSize: 12, lineHeight: 1.35,
-                      }}>
+                    <span className="mn-grammar-chip-text">
+                      <span className="mn-grammar-chip-title">{r.title}</span>
+                      <span className="mn-grammar-chip-sub">
                         {r.unlocked
                           ? r.pattern
-                          : `Opens at ${r.wordsRequired} words · HSK ${r.hsk}`}
+                          : `${r.wordsRequired}+ words`}
                       </span>
                     </span>
                   </button>
@@ -168,7 +140,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
         </div>
 
         {(isDesktop || selected) && selected && (
-          <aside className="mn-inv-rail mn-grammar-detail" style={{ padding: isDesktop ? 0 : '8px 16px 0' }}>
+          <aside className="mn-grammar-detail">
             {!isDesktop && (
               <button
                 type="button"
