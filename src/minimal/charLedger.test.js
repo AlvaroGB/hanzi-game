@@ -10,6 +10,7 @@ import {
   buildKnownPartsHintSet,
   isKnownPartsHint,
   mapComponentsOf,
+  detailComponentsOf,
   clearCharLedgerForTests,
   seedCharLedgerFromSrs,
   creditCharsFromGrade,
@@ -251,5 +252,20 @@ describe('charLedger', () => {
     expect(isKnownPartsHint('好', map2)).toBe(true);
     const hints = buildKnownPartsHintSet(map2);
     expect(hints.has('好')).toBe(true);
+  });
+
+  it('mapComponentsOf / detailComponentsOf stay short and drop stroke noise', () => {
+    const parts = mapComponentsOf('好');
+    expect(parts).toEqual(expect.arrayContaining(['女', '子']));
+    expect(parts.length).toBeLessThanOrEqual(4);
+    // detail is IDS-only (no radical-family dump)
+    const detail = detailComponentsOf('好');
+    expect(detail).toEqual(expect.arrayContaining(['女', '子']));
+    expect(detail.length).toBeLessThanOrEqual(4);
+    // When real parts exist, pure strokes (一/二) are filtered out
+    // 前 IDS raw is 一,月,刀 → after noise filter should be 月,刀 only
+    expect(detailComponentsOf('前')).toEqual(expect.arrayContaining(['月', '刀']));
+    expect(detailComponentsOf('前')).not.toContain('一');
+    expect(detailComponentsOf('前').length).toBeLessThanOrEqual(4);
   });
 });

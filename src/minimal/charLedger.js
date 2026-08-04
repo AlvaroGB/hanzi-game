@@ -454,24 +454,61 @@ export function buildStatusMap(srsMap = null) {
   return map;
 }
 
+// Ultra-generic strokes / marks that often show up as IDS noise and rarely help
+// a learner ("一" inside almost everything). Dropped when a more specific part
+// is already listed; kept only as a last resort when they're the only parts.
+const COMPONENT_NOISE = new Set(['一', '丨', '丶', '丿', '乙', '亅', '二']);
+
+function filterComponentNoise(glyphs) {
+  const list = [...glyphs].filter(Boolean);
+  const meaningful = list.filter((g) => !COMPONENT_NOISE.has(g));
+  return meaningful.length ? meaningful : list;
+}
+
 /**
  * Component glyphs for a character that also exist on our frequency map.
- * Prefers IDS-derived CHAR_COMPONENTS_OF; falls back to radical family heads.
+ * Prefers IDS-derived CHAR_COMPONENTS_OF; falls back to radical family heads
+ * only when IDS has nothing usable. Strips pure-stroke noise when real parts
+ * exist so "known parts" / detail don't drown in 一 / 二.
  */
 export function mapComponentsOf(char) {
   if (!char) return [];
-  const out = new Set();
+  const ids = new Set();
   for (const g of getComponentsForChar(char)) {
-    if (g && g !== char && CHAR_BY_GLYPH[g]) out.add(g);
+    if (g && g !== char && CHAR_BY_GLYPH[g]) ids.add(g);
   }
-  for (const key of getRadicalsForChar(char)) {
-    const def = RADICAL_DEFS[key];
-    if (!def) continue;
-    for (const g of [def.hz, def.form]) {
-      if (g && g !== char && CHAR_BY_GLYPH[g]) out.add(g);
+  let parts = filterComponentNoise(ids);
+  if (parts.length === 0) {
+    // Radical family heads only as a sparse fallback (not a full radical dump).
+    const rads = new Set();
+    for (const key of getRadicalsForChar(char)) {
+      const def = RADICAL_DEFS[key];
+      if (!def) continue;
+      for (const g of [def.hz, def.form]) {
+        if (g && g !== char && CHAR_BY_GLYPH[g]) rads.add(g);
+      }
     }
+    parts = filterComponentNoise(rads);
   }
-  return [...out];
+  // Frequency order (common parts first), hard cap so sheets stay scannable.
+  return parts
+    .sort((a, b) => (CHAR_BY_GLYPH[a]?.rank || 9999) - (CHAR_BY_GLYPH[b]?.rank || 9999))
+    .slice(0, 4);
+}
+
+/**
+ * Structural components for the detail sheet: IDS-only (no radical-family dump),
+ * noise-filtered, capped. Prefer this over mapComponentsOf for UI lists.
+ */
+export function detailComponentsOf(char) {
+  if (!char) return [];
+  const ids = new Set();
+  for (const g of getComponentsForChar(char)) {
+    if (g && g !== char && CHAR_BY_GLYPH[g]) ids.add(g);
+  }
+  return filterComponentNoise(ids)
+    .sort((a, b) => (CHAR_BY_GLYPH[a]?.rank || 9999) - (CHAR_BY_GLYPH[b]?.rank || 9999))
+    .slice(0, 4);
 }
 
 /**

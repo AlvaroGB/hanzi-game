@@ -21,6 +21,10 @@ jobs:
       - name: Lint (non-blocking)
         run: npm run lint
         continue-on-error: true
+      # Cheap deploy preflights — fail closed before the long unit/e2e jobs.
+      # See .claude/skills/deployment/SKILL.md
+      - run: npm run check:api-budget
+      - run: npm run check:css
       - run: npm test
       - run: npm run build
 

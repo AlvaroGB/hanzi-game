@@ -18,6 +18,7 @@ import {
   wordsContaining,
   charStatusInfo,
   mapComponentsOf,
+  detailComponentsOf,
 } from './charLedger.js';
 import { computeFullCoverage, studyNextSuggestions } from './charCoverage.js';
 import {
@@ -30,7 +31,6 @@ import { speak } from './audio.js';
 import { foldPinyin } from './pinyinTone.js';
 import { INVENTORY_ACCENT } from './inventoryStatus.js';
 import InventoryLegend from './InventoryLegend.jsx';
-import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 
 // Domain keys (unknown/exposed/learning/learned) + visual-only `hint`
@@ -104,7 +104,7 @@ const QUEST_COPY = {
   },
   exposed: {
     title: 'Train exposed hanzi',
-    body: 'These showed up in meanings you’ve met but aren’t trained yet. Mark them Learning/Learned, or open detail → Study this word.',
+    body: 'These showed up in meanings you’ve met but aren’t trained yet. Mark them Learning/Learned, or open detail and study a related word when one is listed.',
   },
 };
 
@@ -292,7 +292,7 @@ export default function Characters({
           <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             Characters
             <HelpTip title="Characters">
-              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Orange = exposed (seen, not trained). Marks never change SRS — use Study this for a real session. Same colour key as Sounds.
+              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Orange = exposed (seen, not trained). Marks never change SRS. If a glyph is also a standalone meaning in the bank, its detail sheet offers Study this meaning — many compound-only characters only list related words instead. Same colour key as Sounds.
             </HelpTip>
           </div>
           <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
@@ -496,13 +496,14 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
   const isHint = status === 'hint';
   const dim = status === 'unknown';
   const partsNote = knownParts?.length ? ` · parts you know: ${knownParts.join('')}` : '';
+  const reading = (item.pinyin || '').trim();
   return (
     <button
       type="button"
       role="listitem"
       disabled={disabled}
-      aria-label={`${item.char}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Double-tap for details.`}
-      title={`#${item.rank} ${item.pinyin || ''} ${item.gloss || ''}${partsNote} · double-click for details`.trim()}
+      aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Double-tap for details.`}
+      title={`#${item.rank} ${reading} ${item.gloss || ''}${partsNote} · double-click for details`.trim()}
       onClick={onClick}
       onContextMenu={onContextMenu}
       {...longPressHandlers}
@@ -514,7 +515,7 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 2,
+        gap: 1,
         borderRadius: 'var(--mn-r-md, 12px)',
         // Known-parts: clearly brighter than not-known (tint-kissed fill + solid glyph).
         // Keep borders inside the cell (border-box) so the last column isn't clipped.
@@ -534,7 +535,7 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
           ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-tint) 10%, transparent)'
           : undefined,
         cursor: disabled ? 'default' : 'pointer',
-        padding: 0,
+        padding: '4px 2px 3px',
         minHeight: 0,
         minWidth: 0,
         transition: 'background 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease',
@@ -544,20 +545,27 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
     >
       <span style={{
         fontFamily: 'var(--mn-font-hanzi, "PingFang SC", "Noto Sans SC", sans-serif)',
-        fontSize: 26,
-        lineHeight: 1.1,
+        fontSize: 24,
+        lineHeight: 1.05,
         fontWeight: isHint ? 600 : 500,
       }}>
         {item.char}
       </span>
+      {/* Pinyin on the tile so you don't need the sheet just to read it. */}
       <span style={{
         fontFamily: 'var(--mn-font-mono)',
-        fontSize: 10,
-        color: isHint ? accent : 'var(--mn-text-3)',
-        lineHeight: 1,
-        opacity: dim ? 0.7 : 0.9,
+        fontSize: 9,
+        fontWeight: 500,
+        color: isHint ? accent : 'var(--mn-text-2)',
+        lineHeight: 1.1,
+        maxWidth: '100%',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        padding: '0 2px',
+        opacity: dim ? 0.75 : 0.95,
       }}>
-        {item.rank}
+        {reading || '·'}
       </span>
     </button>
   );
@@ -838,38 +846,19 @@ function DetailSheet({
     return out.slice(0, 8);
   }, [item.char]);
 
-    // Parts of this glyph: map-level components + radical families (deduped).
+  // Structural parts only (IDS) — no radical-family dump that bloated the sheet.
   const components = useMemo(() => {
-    const rows = [];
-    const seen = new Set();
-    for (const g of mapComponentsOf(item.char)) {
-      if (seen.has(g)) continue;
-      seen.add(g);
+    return detailComponentsOf(item.char).map((g) => {
       const meta = CHAR_BY_GLYPH[g];
-      rows.push({
+      return {
         key: `g-${g}`,
         glyph: g,
         meaning: meta?.gloss || '',
-        detail: meta?.pinyin || '',
-      });
-    }
-    for (const k of getRadicalsForChar(item.char)) {
-      const def = RADICAL_DEFS[k];
-      if (!def) continue;
-      const glyph = (def.form && def.form !== def.hz) ? def.form : def.hz;
-      // Skip if we already listed this as a map component
-      if (seen.has(def.hz) || seen.has(glyph) || seen.has(def.form)) continue;
-      seen.add(def.hz);
-      if (def.form) seen.add(def.form);
-      rows.push({
-        key: `r-${k}`,
-        glyph,
-        meaning: def.meaning,
-        detail: def.form && def.form !== def.hz ? `also ${def.hz}` : (def.mnemonic || ''),
-      });
-    }
-    return rows;
+        pinyin: meta?.pinyin || '',
+      };
+    });
   }, [item.char]);
+  const canStudyStandalone = !!(item.singleIds?.[0] && onStudyWord);
   const info = useMemo(() => charStatusInfo(item.char, srsMap), [item.char, srsMap, status]);
   // Visual paint may be "hint" while domain status stays unknown.
   const displayStatus = paintStatus || status;
@@ -1045,7 +1034,7 @@ function DetailSheet({
           Mark learned
         </button>
       </div>
-      {item.singleIds?.[0] && onStudyWord && (
+      {canStudyStandalone && (
         <button
           type="button"
           className="mn-cta"
@@ -1055,47 +1044,57 @@ function DetailSheet({
           Study this meaning
         </button>
       )}
+      {!canStudyStandalone && words.length > 0 && (
+        <div className="mn-callout" style={{ marginBottom: 14, color: 'var(--mn-text-3)', fontSize: 12 }}>
+          No standalone meaning in the bank — study a related word below.
+        </div>
+      )}
 
-      {/* Components / radicals */}
+      {/* Components — compact chips (glyph + gloss + pinyin), IDS-only */}
       {components.length > 0 && (
-        <div style={{ marginBottom: 18 }}>
-          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Components</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ marginBottom: 16 }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Parts</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {components.map((row) => (
-              <div
+              <button
                 key={row.key}
+                type="button"
+                onClick={() => {
+                  speak(row.glyph);
+                  onSelectChar?.(row.glyph);
+                }}
+                title={row.meaning ? `${row.glyph} ${row.pinyin} ${row.meaning}` : row.glyph}
                 style={{
-                  display: 'flex', alignItems: 'flex-start', gap: 12,
-                  padding: '12px 12px', borderRadius: 14,
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '5px 9px 5px 6px', borderRadius: 999,
                   background: panelBg2,
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  cursor: 'pointer', color: 'inherit',
+                  maxWidth: '100%',
                 }}
               >
                 <span style={{
-                  width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
-                  fontSize: 22, lineHeight: 1,
-                  background: panelBg,
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
-                  color: 'var(--mn-text)',
+                  fontSize: 16, lineHeight: 1, fontWeight: 600,
                 }}>
                   {row.glyph}
                 </span>
-                <span style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
-                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
-                    {row.meaning || row.glyph}
+                {row.pinyin && (
+                  <span style={{
+                    fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+                  }}>
+                    {row.pinyin}
                   </span>
-                  {row.detail && (
-                    <span style={{
-                      display: 'block', marginTop: 3, fontSize: 12,
-                      color: 'var(--mn-text-3)', lineHeight: 1.4,
-                    }}>
-                      {row.detail}
-                    </span>
-                  )}
-                </span>
-              </div>
+                )}
+                {row.meaning && (
+                  <span style={{
+                    fontSize: 11, color: 'var(--mn-text-3)',
+                    maxWidth: 88, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {row.meaning}
+                  </span>
+                )}
+              </button>
             ))}
           </div>
         </div>

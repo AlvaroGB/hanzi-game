@@ -24,7 +24,10 @@
     "test": "vitest run src",
     "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "check:api-budget": "node scripts/check-api-function-budget.mjs",
+    "check:css": "node scripts/check-css-braces.mjs",
+    "preflight": "npm run check:api-budget && npm run check:css && npm test && npm run build"
   },
   "dependencies": {
     "@sentry/react": "^10.68.0",
