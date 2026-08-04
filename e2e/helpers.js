@@ -68,26 +68,36 @@ const TAB_ALIASES = {
 
 export async function goTab(page, label) {
   const name = TAB_ALIASES[label] || label;
-  // Prefer role=tab (sidebar / bottom nav); fall back to button.
-  const tab = page.getByRole('tab', { name }).or(page.getByRole('button', { name })).first();
-  if (await tab.isVisible().catch(() => false)) {
-    await tab.click();
-    return;
+  // Prefix match so "Tea House HSK 1+" (lock tag) still hits the Tea House tab.
+  const nameRe = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
+  // Prefer role=tab (sidebar / bottom nav). Scroll into view — desktop sidebar
+  // can clip lower items (Tea House) on short viewports.
+  const tab = page.getByRole('tab', { name: nameRe }).first();
+  if (await tab.count() > 0) {
+    await tab.scrollIntoViewIfNeeded().catch(() => {});
+    if (await tab.isVisible().catch(() => false)) {
+      await tab.click();
+      return;
+    }
   }
+
   // Mobile bottom bar: Tales / Tea House / Progress live under More.
-  const more = page.getByRole('tab', { name: 'More' }).or(page.getByRole('button', { name: 'More' })).first();
+  const more = page.getByRole('tab', { name: 'More' }).first();
   if (await more.isVisible().catch(() => false)) {
     await more.click();
-    const sheetItem = page
-      .getByRole('dialog', { name: 'More' })
-      .getByRole('button', { name })
-      .first();
+    const dialog = page.getByRole('dialog', { name: 'More' });
+    await expect(dialog).toBeVisible({ timeout: 8_000 });
+    // hasText survives lock icons / extra labels inside the row button.
+    const sheetItem = dialog.locator('button').filter({ hasText: name }).first();
     await expect(sheetItem).toBeVisible({ timeout: 8_000 });
     await sheetItem.click();
     return;
   }
-  // Desktop / last resort: fail with a clear wait on the primary tab.
+
+  // Last resort: wait for the primary tab and force it on-screen.
   await expect(tab).toBeVisible({ timeout: 10_000 });
+  await tab.scrollIntoViewIfNeeded();
   await tab.click();
 }
 

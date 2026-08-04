@@ -2039,13 +2039,16 @@ function TabBadge({ count }) {
 // carries the full wording there).
 function LevelTag() {
   return (
-    <span style={{
-      fontFamily: 'var(--mn-font-mono)',
-      fontSize: 10, fontWeight: 700, lineHeight: 1, letterSpacing: '0.02em',
-      padding: '2px 5px', borderRadius: 5, whiteSpace: 'nowrap',
-      background: 'color-mix(in oklab, var(--mn-text) 9%, transparent)',
-      color: 'var(--mn-text-3)',
-    }}>HSK 1+</span>
+    <span
+      aria-hidden="true"
+      style={{
+        fontFamily: 'var(--mn-font-mono)',
+        fontSize: 10, fontWeight: 700, lineHeight: 1, letterSpacing: '0.02em',
+        padding: '2px 5px', borderRadius: 5, whiteSpace: 'nowrap',
+        background: 'color-mix(in oklab, var(--mn-text) 9%, transparent)',
+        color: 'var(--mn-text-3)',
+      }}
+    >HSK 1+</span>
   );
 }
 
