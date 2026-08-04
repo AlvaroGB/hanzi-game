@@ -3,8 +3,9 @@ import {
   DRILLS, LAST_UNLOCK, getDrill, drillState, isDrillUnlocked,
   drillsForSkill, liveModesForSkill, unlockedDrillCountForSkill,
   liveDrillCountForSkill, drillUnlockAt, unlockedLiveDrills, nextLockedDrill,
-  drillReady, drillPickerState,
+  drillReady, drillPickerState, pickFeaturedDrills,
 } from './drills.js';
+import { modeToSkill, SELF_GRADED_MODES } from './Study.jsx';
 import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 
 const SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
@@ -93,6 +94,57 @@ describe('drillState', () => {
     const mid = drillUnlockAt(opposites);
     expect(isDrillUnlocked(opposites, mid)).toBe(true);
     expect(isDrillUnlocked(synonym, mid)).toBe(false);
+  });
+});
+
+describe('modeToSkill ↔ drills registry (feedback integrity)', () => {
+  it('every live study drill grades exactly its primary skill (skills[0])', () => {
+    for (const d of DRILLS) {
+      if (d.status !== 'live' || d.launch !== 'study' || !d.mode) continue;
+      expect(d.skills?.length, d.id).toBeGreaterThan(0);
+      expect(modeToSkill(d.mode), `${d.id} (${d.mode})`).toBe(d.skills[0]);
+    }
+  });
+
+  it('SELF_GRADED_MODES only contains live study modes that grade via MC', () => {
+    for (const mode of SELF_GRADED_MODES) {
+      const d = DRILLS.find(x => x.mode === mode && x.status === 'live');
+      expect(d, `orphan self-graded mode ${mode}`).toBeTruthy();
+    }
+  });
+});
+
+describe('pickFeaturedDrills (Today featured trio)', () => {
+  it('returns up to 3 unlocked drills with distinct primary skills', () => {
+    const picked = pickFeaturedDrills(0, null, { count: 3, seed: 42 });
+    expect(picked).toHaveLength(3);
+    const skills = picked.map(d => d.skills[0]);
+    expect(new Set(skills).size).toBe(3);
+    for (const d of picked) {
+      expect(isDrillUnlocked(d, 0)).toBe(true);
+      expect(d.status).toBe('live');
+    }
+  });
+
+  it('is stable for a given seed', () => {
+    const a = pickFeaturedDrills(0, null, { count: 3, seed: 20260725 }).map(d => d.id);
+    const b = pickFeaturedDrills(0, null, { count: 3, seed: 20260725 }).map(d => d.id);
+    expect(a).toEqual(b);
+  });
+
+  it('honours excludeIds (e.g. Tone Gym already on the hero)', () => {
+    const picked = pickFeaturedDrills(0, null, {
+      count: 3,
+      seed: 1,
+      excludeIds: ['tone-gym'],
+    });
+    expect(picked.every(d => d.id !== 'tone-gym')).toBe(true);
+  });
+
+  it('only includes drills unlocked at the given progress', () => {
+    // At 0 studied, no unlockAt>0 drill should appear.
+    const picked = pickFeaturedDrills(0, null, { count: 3, seed: 99 });
+    expect(picked.every(d => d.unlockAt === 0)).toBe(true);
   });
 });
 

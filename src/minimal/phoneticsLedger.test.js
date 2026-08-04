@@ -3,6 +3,8 @@ import {
   recordTrialResult, unitForTrial, elementForTrial, unitProgress, allMastered,
   masterySummary, elementStatus, recordSuggestion, takeSuggestions, consumeSuggestion,
   soundMapModel, TONE_GYM_UNITS, WINDOW_EL, PASS_EL, SUGGEST_CAP,
+  recordSyllableTrial, recordSyllablesFromTrial, basesForTrial, syllableStatus, syllableProgress,
+  recordSyllableHeard,
 } from './phoneticsLedger.js';
 
 // In-memory localStorage (vitest runs in node; no localStorage of its own).
@@ -239,5 +241,42 @@ describe('soundMapModel', () => {
       const tile = soundMapModel().initials.flatMap(g => g.tiles).find(t => t.initial === multi.initial);
       expect(tile.status).toBe('learning');
     }
+  });
+});
+
+describe('legal syllable progress from drills (not chart taps)', () => {
+  it('ignores chart-tap helper — no credit without trials', () => {
+    expect(recordSyllableHeard('ma')).toBe(false);
+    expect(syllableStatus('ma')).toBe('unseen');
+    expect(syllableProgress().passed).toBe(0);
+  });
+
+  it('moves unseen → learning after a trial, pass after PASS_EL corrects', () => {
+    expect(syllableStatus('ma')).toBe('unseen');
+    recordSyllableTrial('ma', true);
+    expect(syllableStatus('ma')).toBe('learning');
+    for (let i = 0; i < PASS_EL - 1; i++) recordSyllableTrial('ma', true);
+    expect(syllableStatus('ma')).toBe('passed');
+    expect(syllableProgress().passed).toBe(1);
+    expect(masterySummary().syllablesPassed).toBe(1);
+  });
+
+  it('attributes tone/sound targets and pair pinyin bases', () => {
+    expect(basesForTrial({ kind: 'tone', target: 'ma3' })).toEqual(['ma']);
+    expect(basesForTrial({
+      kind: 'pair', pinyin: 'nǐ hǎo', target: '3-3',
+    })).toEqual(['ni', 'hao']);
+    recordSyllablesFromTrial({ kind: 'sound', target: 'ba1' }, true);
+    expect(syllableStatus('ba')).toBe('learning');
+  });
+
+  it('discards legacy tap-count blobs', () => {
+    localStorage.setItem(LEDGER_KEY, JSON.stringify({
+      version: 1,
+      elements: {},
+      suggestions: [],
+      syllables: { ma: { heardAt: 1, plays: 9 } },
+    }));
+    expect(syllableStatus('ma')).toBe('unseen');
   });
 });

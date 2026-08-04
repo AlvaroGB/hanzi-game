@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from './audio.js';
 import DrillHeading from './DrillHeading.jsx';
+import RevealBlock from './RevealBlock.jsx';
 
 // Speech-recognition-backed Production card.
 //
@@ -181,9 +182,9 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
         </div>
       )}
 
-      {/* Reveal — clicking Show answer (parent CTA) sets revealed=true and we show full word */}
-      {revealed && (
-        <div className="mn-slip-down" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      {/* Reveal — parent CTA sets revealed; height expands as a continuum. */}
+      <RevealBlock show={revealed}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <button
             onClick={() => speak(word.hanzi)}
             className="mn-hanzi"
@@ -201,7 +202,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
             {word.pinyin}
           </button>
         </div>
-      )}
+      </RevealBlock>
     </div>
   );
 }

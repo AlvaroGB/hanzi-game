@@ -30,7 +30,9 @@ import {
   wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
   RecallCard, ListeningCard, ReadingCard,
+  trainEarFocusForWord, trainEarFocusForTonePair, trainEarFocusForConfusion,
 } from './Study.jsx';
+import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 
 
 // Once a self-grading drill is answered, Enter/Space advances on desktop —
@@ -84,24 +86,40 @@ export function optFeedbackClass(showCorrect, showWrong) {
 export function useGradedAdvance(onDone, options) {
   const [picked, setPicked] = useState(null);
   const resultRef = useRef(false);
+  const pickedIdRef = useRef(null);
+  // Options + answered state via refs so key handlers / advance always see the latest.
+  const optsRef = useRef(options); optsRef.current = options;
+  const pickedRef = useRef(picked); pickedRef.current = picked;
   const choose = (id, correct) => {
     if (picked != null) return;
     setPicked(id);
+    pickedIdRef.current = id;
     resultRef.current = !!correct;
     hapticTap();
   };
-  const advance = () => onDone(resultRef.current);
+  // On a wrong pick, if the option carries a real vocab word, pass its id as
+  // confusedWithId so rateWord can grow the learner's confusion map (feeds
+  // future confusable foils + Library "mixed-up" pairs).
+  const advance = () => {
+    const ok = resultRef.current;
+    if (!ok) {
+      const opts = optsRef.current;
+      const pid = pickedIdRef.current;
+      if (opts && opts.length && pid != null) {
+        const opt = opts.find((o, i) => (o.id != null ? o.id : i) === pid);
+        const wrongId = opt?.word?.id || opt?.confusedWithId;
+        if (wrongId) {
+          onDone(ok, { confusedWithId: wrongId });
+          return;
+        }
+      }
+    }
+    onDone(ok);
+  };
   useAdvanceOnKey(picked != null, advance);
 
   // Number-key option selection: while the card is unanswered, pressing 1–9
   // picks the Nth option in display order — exactly like tapping that button.
-  // This lets every multiple-choice drill be answered without leaving the
-  // keyboard. `options` is the card's display-order list; an entry may carry an
-  // explicit `id` (else its index is used) and a truthy `correct` flag. Read
-  // through refs so the single window listener always sees the latest options
-  // and answered-state without re-subscribing each render.
-  const optsRef = useRef(options); optsRef.current = options;
-  const pickedRef = useRef(picked); pickedRef.current = picked;
   useEffect(() => {
     const onKey = (e) => {
       if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
@@ -118,6 +136,7 @@ export function useGradedAdvance(onDone, options) {
       const opt = opts[i];
       const id = opt.id != null ? opt.id : i;
       pickedRef.current = id; // guard against key-mash before the re-render lands
+      pickedIdRef.current = id;
       setPicked(id);
       resultRef.current = !!opt.correct;
       hapticTap();
@@ -177,20 +196,89 @@ export function tipForPair(a, b) {
 // Visual is byte-for-byte the LookAlikes curated-tip box, so a coach line and a
 // static tip read identically. Fires exactly once per mount (a fresh miss);
 // exam mode never renders these study cards, so it can't fire there.
+function focusTrainLabel(key) {
+  if (!key || typeof key !== 'string') return 'ear';
+  if (key.startsWith('c:')) {
+    const set = SOUND_SETS.find((s) => s.id === key.slice(2));
+    return set ? set.note : key.slice(2);
+  }
+  if (key.startsWith('tone:')) {
+    const n = key.slice(5);
+    return `${CONTOUR[n] || n} tone`;
+  }
+  if (key.startsWith('pair:')) return patternLabel(key.slice(5));
+  return key;
+}
+
+/**
+ * Post-miss "Train ear" — opens focused Tone Gym when the shell provides onTrain.
+ * Prefer an explicit `focus` (phonetics: the tones that differed). Else derive
+ * from target vs wrong word (listen-choice). Never invent a random contrast the
+ * headword merely contains.
+ */
+function TrainEarButton({ word, wrong, focus: focusProp, onTrain }) {
+  const focus = useMemo(() => {
+    if (!onTrain) return null;
+    if (focusProp) return focusProp;
+    if (word && wrong) return trainEarFocusForConfusion(word, wrong);
+    if (word) return trainEarFocusForWord(word);
+    return null;
+  }, [word?.id, wrong?.id, focusProp, onTrain]);
+  if (!focus || !onTrain) return null;
+  return (
+    <button
+      type="button"
+      className="mn-cta mn-cta-tonal"
+      onClick={() => onTrain({ focus })}
+      style={{ width: '100%', marginTop: 2 }}
+    >
+      Train ear · {focusTrainLabel(focus)}
+    </button>
+  );
+}
+
 function MicroCoach({ target, wrong, mode, reason, tip }) {
+  // Prefer a curated "how to tell them apart" tip when the pair has one — same
+  // visual as Look-alikes, and we still pass it into the LLM path as context so
+  // cold-miss Yun lines can cite the contrast (P3 confusables).
+  const curated = tip
+    || tipForPair(target?.hanzi, wrong?.hanzi)
+    || null;
   const [line, setLine] = useState(null);
   useEffect(() => {
+    // Curated tip already covers the miss — no network, no guest gate.
+    if (curated?.tip) return undefined;
     let cancelled = false;
     // Bank reason tag for this exact pair (when predicted) enriches the prompt;
     // callers may also pass an explicit reason/tip. Best-effort — never throws.
     const bankReason = reason || (target?.id && wrong?.id ? bankReasonFor(target.id, wrong.id) : null);
-    fetchCoachLine({ target, wrong, mode, reason: bankReason, tip })
+    const tipCtx = curated?.tip || (typeof tip === 'string' ? tip : null);
+    fetchCoachLine({ target, wrong, mode, reason: bankReason, tip: tipCtx })
       .then((l) => { if (!cancelled) setLine(l); })
       .catch(() => {});
     return () => { cancelled = true; };
     // One shot per confusion — keyed on the pair so a new miss refetches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.id, wrong?.id, mode]);
+  }, [target?.id, wrong?.id, mode, curated?.tip]);
+
+  if (curated?.tip) {
+    return (
+      <div className="mn-enter" style={{
+        width: '100%', padding: '12px 14px', borderRadius: 12,
+        background: 'var(--mn-surface-2)', textAlign: 'left',
+        display: 'flex', flexDirection: 'column', gap: 4,
+      }}>
+        <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+          {curated.tip}
+        </span>
+        {curated.contrast && (
+          <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+            {curated.contrast}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   if (!line) return null; // loading or failed → render nothing (no empty box)
 
@@ -214,7 +302,7 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
 // Self-grading MC with an explicit Continue (the current MC
 // convention). Reveals each option's pinyin + meaning after answering so the
 // learner sees exactly how the sounds differed → graded on listening.
-export function ListenChoiceCard({ word, onDone }) {
+export function ListenChoiceCard({ word, onDone, onTrain }) {
   const built = useMemo(() => {
     const foils = soundAlikeFoils(word).slice(0, 2);
     if (foils.length < 2) return null;
@@ -301,6 +389,12 @@ export function ListenChoiceCard({ word, onDone }) {
           );
         })}
       </div>
+      {picked != null && !built.options[picked].correct && (
+        <>
+          <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
+          <TrainEarButton word={word} wrong={built.options[picked].word} onTrain={onTrain} />
+        </>
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -316,7 +410,7 @@ export function ListenChoiceCard({ word, onDone }) {
 // it isn't baked yet, the card gracefully degrades to the older "pick the correct
 // tones" mode (play the real word, pick its pinyin from text) — never broken.
 // `onDone(correct)` advances; the parent maps correct→"good", wrong→"again".
-export function PhoneticsCard({ word, onDone }) {
+export function PhoneticsCard({ word, onDone, onTrain }) {
   // Deterministic foil (seeded by word id) so it always matches the baked file.
   const pair = useMemo(() => makeMultiTonePairSeeded(word.pinyin, word.id), [word.id]);
 
@@ -380,6 +474,11 @@ export function PhoneticsCard({ word, onDone }) {
   const note = plan.mode === 'hearing'
     ? 'You heard one of these — tap the one you heard'
     : 'Listen, then pick the tones you heard';
+  // Train ear must target the tone contrast on this card (e.g. rising vs falling
+  // on nán/nàn) — not an unrelated initial the word also contains (边 → f vs b).
+  const toneTrainFocus = pair
+    ? trainEarFocusForTonePair(pair.correct, pair.wrong)
+    : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
@@ -441,6 +540,22 @@ export function PhoneticsCard({ word, onDone }) {
         <div className="mn-enter mn-body" style={{ marginTop: 4, color: 'var(--mn-text-2)', textAlign: 'center' }}>
           {word.hanzi} · {word.pinyin} · {word.english}
         </div>
+      )}
+      {picked && plan && picked !== plan.targetKey && pair && (
+        <div className="mn-enter" style={{
+          width: '100%', padding: '12px 14px', borderRadius: 12,
+          background: 'var(--mn-surface-2)', textAlign: 'left',
+        }}>
+          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+            Hear the contrast: <span className="mn-mono">{pair.correct}</span>
+            {' · '}
+            <span className="mn-mono">{pair.wrong}</span>
+            {' — only the tones differ.'}
+          </span>
+        </div>
+      )}
+      {picked && plan && picked !== plan.targetKey && (
+        <TrainEarButton word={word} focus={toneTrainFocus} onTrain={onTrain} />
       )}
       {picked && <ContinueButton onClick={advance} />}
     </div>

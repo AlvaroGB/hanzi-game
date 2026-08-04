@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { diagnoseWordComponents } from './Study.jsx';
+import {
+  diagnoseWordComponents,
+  trainEarFocusForTonePair,
+  trainEarFocusForWord,
+  trainEarFocusForConfusion,
+} from './Study.jsx';
 import { recordTrialResult, elementStatus, takeSuggestions } from './phoneticsLedger.js';
 
 // The Study → Tone Gym diagnosis bridge. When a word is missed in listening/
@@ -48,3 +53,30 @@ describe('diagnoseWordComponents', () => {
     expect(diagnoseWordComponents(null)).toEqual([]);
   });
 });
+
+describe('train ear focus (contextual)', () => {
+  it('tone-pair focus uses the tones that differ, not a random initial', () => {
+    // nánbian vs nànbian — rising vs falling on the first syllable
+    const focus = trainEarFocusForTonePair('nánbian', 'nànbian');
+    expect(focus).toMatch(/^tone:[24]$/);
+  });
+
+  it('word focus prefers tones over weak initial contrasts on multi-syllable words', () => {
+    // Seed f-b weak so the old path would pick it for any word containing b (边).
+    for (let i = 0; i < 3; i++) recordTrialResult('c:f-b', false);
+    expect(elementStatus('c:f-b')).toBe('weak');
+    const focus = trainEarFocusForWord({ id: 'nanbian', pinyin: 'nánbian', hanzi: '南边' });
+    expect(focus).toMatch(/^tone:/);
+    expect(focus).not.toBe('c:f-b');
+  });
+
+  it('confusion focus picks a contrast that involves both differing initials', () => {
+    // dà vs tà style — if we have d and t differing, prefer d-t over random
+    const focus = trainEarFocusForConfusion(
+      { id: 'da', pinyin: 'dà', hanzi: '大' },
+      { id: 'ta', pinyin: 'tà', hanzi: '踏' },
+    );
+    expect(focus).toBe('c:d-t');
+  });
+});
+

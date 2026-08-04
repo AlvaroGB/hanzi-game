@@ -1,85 +1,112 @@
 // ============================================================
-// DAILY TIER EMBLEMS — sourced crests for the ascent ladder
+// DAILY TIER EMBLEMS — flag disc + white animal icon
 // ------------------------------------------------------------
-// One silhouette per tier (snake → alligator → panda → monk →
-// dragon), sourced from game-icons.net (CC BY 3.0) rather than
-// drawn in-house — professional, consistent iconography that reads
-// crisply from 30px (Settings ladder) up to ~92px (rank-up
-// celebration). Path data + per-icon attribution live in
-// tierEmblemPaths.js; the README carries the license credit.
-//
-// Each crest is a single flat silhouette tinted with the tier's own
-// `color` token, so it stays correct on both the light (#fff) and
-// dark (#1c1c1e) card surfaces with no knockout tricks needed.
+// ONE circular mark: the PRC flag as the ground (inline SVG — crisp at any
+// size, no asset), a white icon for the tier animal floated on top with a
+// margin of red left showing all around it. Replaces a previous set of
+// hand-drawn primitive silhouettes with real per-tier artwork (see
+// rankArt.js), recoloured to white via CSS mask so it always sits on the
+// flag as one flat-colour mark rather than a sticker in its own colours.
 // ============================================================
 
-import { DAILY_TIERS } from './dailyTiers.js';
-import {
-  SNAKE_PATH,
-  ALLIGATOR_PATH,
-  PANDA_PATH,
-  MONK_PATH,
-  DRAGON_PATH,
-  LOCKED_PATH,
-} from './tierEmblemPaths.js';
+import { CHINA_RED, STAR_GOLD, FLAG_BIG_STAR, FLAG_SMALL_STARS, RANK_ICON_SRC } from './rankArt.js';
 
-// id → tier colour (a CSS var or hex, both valid as SVG fills).
-const TIER_COLOR = Object.fromEntries(DAILY_TIERS.map(t => [t.id, t.color]));
-const LOCKED_COLOR = 'var(--mn-text-2)';
+// How much of the disc the icon fills — the rest stays red so the flag
+// (and its stars, where the icon doesn't cover them) is still legible.
+const ICON_SCALE = 0.66;
+// "White with high opacity" rather than flat solid white: a whisper of the
+// red disc still comes through, so the icon reads as sitting ON the flag
+// rather than a decal stuck over it.
+const ICON_OPACITY = 0.92;
 
-// id → sourced silhouette path (512×512 frame).
-const PATHS = {
-  snake: SNAKE_PATH,
-  alligator: ALLIGATOR_PATH,
-  panda: PANDA_PATH,
-  monk: MONK_PATH,
-  dragon: DRAGON_PATH,
-};
+// The tier icon: a `background: #fff` rect stencilled by the PNG's own alpha
+// channel (mask-image), so the flat black-on-transparent source art comes out
+// as a solid white mark — cutout details (the panda's eye patches, the monk's
+// third-eye square) stay genuinely transparent because the source PNG's
+// "holes" are alpha:0, not opaque white (verified when the assets were added).
+function TierIcon({ id, size }) {
+  const src = RANK_ICON_SRC[id];
+  if (!src) return null;
+  const iconSize = Math.round(size * ICON_SCALE);
+  return (
+    <span
+      style={{
+        position: 'absolute',
+        top: '50%', left: '50%',
+        width: iconSize, height: iconSize,
+        transform: 'translate(-50%, -50%)',
+        background: '#fff',
+        opacity: ICON_OPACITY,
+        WebkitMaskImage: `url(${src})`,
+        maskImage: `url(${src})`,
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+      }}
+    />
+  );
+}
 
 /**
  * <TierEmblem id="dragon" size={48} />
- * `id` matches a DAILY_TIERS id. Unknown ids render the neutral
- * yin-yang "not started" crest so the hero card never goes blank.
+ * `id` matches a DAILY_TIERS id. Unknown / null ids render the bare flag disc —
+ * the "no rank yet" state.
  *
  * Props:
- *  - `active` — the ambient shimmer; only the dragon crest carries it
- *    (call sites pass it unconditionally, matching prior behavior).
- *  - `grand`  — dressed-for-the-moment treatment for the rank-up
- *    celebration: a faint tier-coloured under-halo behind the
- *    silhouette. SIZE-GATED (only applies at ≥80px) so every other
- *    call site — Home hero 46, Study chip 40, Settings 30 — renders
- *    the plain crest.
+ *  - `active` — soft pulse ring for apex (dragon) when callers pass it
+ *  - `grand`  — larger drop shadow for the rank-up celebration (≥80px)
  */
 export default function TierEmblem({ id, size = 48, active = false, grand = false, style }) {
-  const path = PATHS[id];
-  const color = path ? (TIER_COLOR[id] || LOCKED_COLOR) : LOCKED_COLOR;
   const dressed = grand && size >= 80;
+  const showPulse = active && id === 'dragon';
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 512 512"
-      fill="none"
-      role="img"
+    <span
+      style={{
+        position: 'relative',
+        display: 'inline-flex',
+        width: size,
+        height: size,
+        flexShrink: 0,
+        ...style,
+      }}
       aria-hidden="true"
-      style={{ display: 'block', overflow: 'visible', ...style }}
     >
-      {dressed && (
-        <>
-          {/* A soft tier-coloured under-halo — the crest's own aura, kept
-              faint so the silhouette still punches. Purely additive. */}
-          <circle cx="256" cy="256" r="248" fill={color} opacity="0.1" />
-          <circle cx="256" cy="256" r="248" fill="none" stroke={color}
-                  strokeWidth="8" opacity="0.3" />
-        </>
+      {showPulse && (
+        <span
+          style={{
+            position: 'absolute',
+            inset: -4,
+            // Round, not rounded-rect: the emblem is a disc, so its ring must be
+            // one too or the two shapes fight.
+            borderRadius: '50%',
+            border: '2px solid color-mix(in oklab, var(--mn-gold) 55%, transparent)',
+            animation: 'mn-rank-pulse 2.6s ease-in-out infinite',
+            pointerEvents: 'none',
+          }}
+        />
       )}
-      {active && id === 'dragon' && (
-        <circle cx="256" cy="256" r="240" fill="none" stroke={color} strokeWidth="16">
-          <animate attributeName="r" values="228;260;228" dur="2.6s" repeatCount="indefinite" />
-          <animate attributeName="stroke-opacity" values="0.55;0.05;0.55" dur="2.6s" repeatCount="indefinite" />
-        </circle>
-      )}
-      <path d={path || LOCKED_PATH} fill={color} fillOpacity={path ? 1 : 0.55} />
-    </svg>
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        style={{
+          display: 'block',
+          borderRadius: '50%',
+          // A hairline rim seats the red disc on light and dark surfaces alike.
+          boxShadow: dressed
+            ? '0 0 0 1px color-mix(in oklab, var(--mn-gold) 30%, transparent), 0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)'
+            : 'inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 14%, transparent)',
+        }}
+      >
+        <circle cx="32" cy="32" r="32" fill={CHINA_RED} />
+        <polygon points={FLAG_BIG_STAR} fill={STAR_GOLD} />
+        {FLAG_SMALL_STARS.map((p, i) => <polygon key={i} points={p} fill={STAR_GOLD} />)}
+      </svg>
+      <TierIcon id={id} size={size} />
+    </span>
   );
 }

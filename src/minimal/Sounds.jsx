@@ -1,0 +1,249 @@
+// ── Sounds — first-class ear-training home ───────────────────────────────────
+// Hosts the Sound Map (tones, initials, finals, pairs) and the full legal
+// syllable chart. Parallel inventory to Meanings (senses) and Characters (glyphs).
+
+import { useMemo } from 'react';
+import SoundMap from './SoundMap.jsx';
+import SyllableChart from './SyllableChart.jsx';
+import HelpTip from './HelpTip.jsx';
+import InventoryLegend from './InventoryLegend.jsx';
+import { masterySummary, takeSuggestions, TONE_GYM_UNITS, unitProgress, consumeSuggestion } from './phoneticsLedger.js';
+import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
+import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
+
+function reinforceLabel(key) {
+  if (!key) return 'sounds';
+  if (key.startsWith('c:')) {
+    const set = SOUND_SETS.find((s) => s.id === key.slice(2));
+    return set ? set.note : key.slice(2);
+  }
+  if (key.startsWith('tone:')) {
+    const n = key.slice(5);
+    return `${CONTOUR[n] || n} tone`;
+  }
+  if (key.startsWith('pair:')) return patternLabel(key.slice(5));
+  return key;
+}
+
+export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
+  // Fresh read on each visit (Tone Gym updates ledger while overlay is open).
+  const summary = useMemo(() => masterySummary(), [overlayOpen]);
+  const units = useMemo(
+    () => TONE_GYM_UNITS.map((u) => ({ ...u, ...unitProgress(u.id) })),
+    [overlayOpen],
+  );
+  const suggestions = useMemo(() => takeSuggestions().slice().reverse().slice(0, 3), []);
+  const nextLabel = summary.nextUnits?.length
+    ? summary.nextUnits.map((id) => TONE_GYM_UNITS.find((u) => u.id === id)?.label || id).join(' · ')
+    : null;
+
+  const rail = (
+    <>
+      <div className="mn-card" style={{ padding: '12px 14px' }}>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Your ear</div>
+        <div style={{
+          fontSize: 24, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+          color: summary.mastered ? 'var(--mn-success)' : 'var(--mn-skill-phonetics)',
+          lineHeight: 1.1,
+        }}>
+          {summary.passed}
+          <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text-3)' }}>
+            {' '}/ {summary.total}
+          </span>
+        </div>
+        <div className="mn-callout" style={{ color: 'var(--mn-text-3)', marginTop: 2, fontSize: 12 }}>
+          {summary.mastered ? 'All units passed' : 'Units passed'}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+          {units.map((u) => {
+            const pct = u.totalElements ? u.passedElements / u.totalElements : 0;
+            return (
+              <div key={u.id}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+                  <span className="mn-callout" style={{ color: 'var(--mn-text-2)', fontWeight: 600, fontSize: 12 }}>{u.label}</span>
+                  <span className="mn-callout" style={{
+                    fontFamily: 'var(--mn-font-mono)', fontSize: 11,
+                    color: u.passed ? 'var(--mn-success)' : 'var(--mn-text-3)',
+                  }}>
+                    {u.passedElements}/{u.totalElements}
+                  </span>
+                </div>
+                <div style={{
+                  height: 4, borderRadius: 99,
+                  background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  overflow: 'hidden',
+                }}>
+                  <div style={{
+                    height: '100%', width: `${Math.round(pct * 100)}%`, borderRadius: 99,
+                    background: u.passed ? 'var(--mn-success)' : 'var(--mn-skill-phonetics)',
+                  }} />
+                </div>
+              </div>
+            );
+          })}
+          {/* Bases sticky-passed via Tone Gym trials (not chart preview taps) */}
+          {(() => {
+            const passed = summary.syllablesPassed ?? summary.syllablesHeard ?? 0;
+            const total = summary.syllablesTotal || 1;
+            const pct = total ? passed / total : 0;
+            const done = total > 0 && passed >= total;
+            return (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+                  <span className="mn-callout" style={{ color: 'var(--mn-text-2)', fontWeight: 600, fontSize: 12 }}>
+                    Syllables
+                  </span>
+                  <span className="mn-callout" style={{
+                    fontFamily: 'var(--mn-font-mono)', fontSize: 11,
+                    color: done ? 'var(--mn-success)' : 'var(--mn-text-3)',
+                  }}>
+                    {passed}/{total}
+                  </span>
+                </div>
+                <div style={{
+                  height: 4, borderRadius: 99,
+                  background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  overflow: 'hidden',
+                }}>
+                  <div style={{
+                    height: '100%', width: `${Math.round(pct * 100)}%`, borderRadius: 99,
+                    background: done ? 'var(--mn-success)' : 'var(--mn-skill-phonetics)',
+                  }} />
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+        {nextLabel && !summary.mastered && (
+          <div className="mn-callout" style={{ marginTop: 8, color: 'var(--mn-text-3)', fontSize: 12 }}>
+            Next: {nextLabel}
+          </div>
+        )}
+        <button
+          type="button"
+          className="mn-cta"
+          style={{ marginTop: 12, width: '100%', height: 40, fontSize: 14 }}
+          disabled={overlayOpen}
+          onClick={() => onToneGym?.()}
+        >
+          Start Tone Gym
+        </button>
+      </div>
+
+      {suggestions.length > 0 && (
+        <div className="mn-card" style={{ padding: '12px 14px' }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Reinforce</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {suggestions.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className="mn-row-tap mn-pressable"
+                disabled={overlayOpen}
+                onClick={() => {
+                  try { consumeSuggestion(s.key); } catch { /* */ }
+                  onToneGym?.({ focus: s.key });
+                }}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '8px 10px', borderRadius: 10, textAlign: 'left', width: '100%',
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  background: 'var(--mn-surface-2)', cursor: 'pointer',
+                }}
+              >
+                <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--mn-skill-phonetics)' }}>
+                  {reinforceLabel(s.key)}
+                </span>
+                <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>Train ›</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <div
+      className="mn-stagger mn-inv"
+      style={{
+        padding: isDesktop ? 0 : '0 0 28px',
+        minWidth: 0,
+        width: '100%',
+        height: isDesktop ? '100%' : undefined,
+      }}
+    >
+      <div className="mn-inv-chrome" style={{ padding: isDesktop ? 0 : '12px 20px 0' }}>
+        <div style={{
+          display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px',
+          marginBottom: 6,
+        }}>
+          <div className="mn-display" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            fontSize: isDesktop ? 28 : undefined,
+          }}>
+            Sounds
+            <HelpTip title="Sounds">
+              Tap any map tile (tones, initials, endings, pairs) to train it in Tone Gym.
+              Arrows = contours; highlighted pair = third-tone sandhi. Legal syllables below are audio preview only;
+              their colors update from Tone Gym answers, not browsing.
+            </HelpTip>
+          </div>
+          {!isDesktop && (
+            <button
+              type="button"
+              className="mn-cta"
+              style={{ height: 36, fontSize: 14, marginLeft: 'auto' }}
+              disabled={overlayOpen}
+              onClick={() => onToneGym?.()}
+            >
+              Tone Gym
+            </button>
+          )}
+        </div>
+        <InventoryLegend domain="sounds" style={{ padding: '0 0 6px' }} />
+      </div>
+
+      <div className="mn-inv-body">
+        <div className="mn-inv-main">
+          {/* Compact train map */}
+          <SoundMap
+            onTrain={(focus) => {
+              if (overlayOpen) return;
+              try { if (focus) consumeSuggestion(focus); } catch { /* */ }
+              onToneGym?.({ focus });
+            }}
+            isDesktop={isDesktop}
+            compact
+          />
+
+          {/* Full legal syllable inventory — always on this screen */}
+          <div style={{
+            marginTop: 14,
+            paddingTop: 12,
+            borderTop: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
+          }}>
+            <div style={{
+              display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+              gap: 10, flexWrap: 'wrap',
+              padding: isDesktop ? '0 0 8px' : '0 16px 8px',
+            }}>
+              <div>
+                <div className="mn-section-head" style={{ padding: 0, margin: 0 }}>
+                  All legal syllables
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, marginTop: 2 }}>
+                  {LEGAL_SYLLABLE_LIST.length} bases · preview · progress from Tone Gym
+                </div>
+              </div>
+            </div>
+            <SyllableChart isDesktop={isDesktop} compact />
+          </div>
+        </div>
+        <aside className="mn-inv-rail" style={{ padding: isDesktop ? 0 : '0 20px' }}>
+          {rail}
+        </aside>
+      </div>
+    </div>
+  );
+}

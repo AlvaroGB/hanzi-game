@@ -8,21 +8,22 @@ import { segmentSentence, isHanzi } from '../utils/segment.js';
 import { authHeaders, logEvent } from '../firebase';
 import { loadFacts, mergeFacts, removeFact, clearFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
 import TEA_HOUSE_GLOSSARY from './teaHouseGlossary.js';
+import { buildHighlightKnownSet } from './teaHouseKnown.js';
 import HelpTip from './HelpTip.jsx';
 
 // How long to wait for Yun before giving up and offering a retry. Without this the
 // fetch can hang forever on a stalled serverless cold-start and the typing dots
 // never clear (the "Yun stopped responding" bug).
-const REPLY_TIMEOUT_MS = 30000;
+const REPLY_TIMEOUT_MS = 45000;
 // Most "Yun stopped responding" failures are transient — a serverless cold start
 // or a brief upstream latency spike — and clear on an immediate re-try. We attempt
-// twice before surfacing an error, so those blips stay invisible to the learner.
-const REPLY_MAX_ATTEMPTS = 2;
-const RETRY_BACKOFF_MS = 600;
+// thrice before surfacing an error, so those blips stay invisible to the learner.
+const REPLY_MAX_ATTEMPTS = 3;
+const RETRY_BACKOFF_MS = 800;
 
 // One network attempt for Yun's reply. Returns the parsed payload, or throws with
 // err.retryable set when the failure is the transient kind worth re-trying (our
-// timeout abort, a network drop, or a 5xx). 4xx won't improve on retry.
+// timeout abort, a network drop, rate-limit, or a 5xx). 4xx (except 429) won't improve.
 async function fetchYunReply(history) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REPLY_TIMEOUT_MS);
@@ -31,7 +32,12 @@ async function fetchYunReply(history) {
     // Feed Yun everything she's learned about this learner in past sessions so
     // she can reference it naturally ("你姐姐也喜欢猫吗？").
     const vocabContext = buildVocabContext(save.srsMap || {}, { studentFacts: loadFacts() });
-    const apiMessages = history.map(m => ({ role: m.role, content: m.content }));
+    // Cap what we send (server also trims) — long chats + huge fact blobs were
+    // stalling the model mid-thread.
+    const apiMessages = history
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content)
+      .slice(-16)
+      .map((m) => ({ role: m.role, content: String(m.content).slice(0, 800) }));
     const resp = await fetch('/api/chat', {
       method: 'POST',
       headers: await authHeaders(),
@@ -47,12 +53,42 @@ async function fetchYunReply(history) {
         err.retryable = false;
         throw err;
       }
-      const err = new Error(`API ${resp.status}`);
-      err.retryable = resp.status >= 500;
+      const err = new Error(
+        resp.status === 429
+          ? 'Yun is busy — wait a moment and try again'
+          : `API ${resp.status}`,
+      );
+      // 429 and 5xx are worth re-trying; other 4xx usually aren't.
+      err.retryable = resp.status === 429 || resp.status >= 500;
       throw err;
     }
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error);
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      const err = new Error('Yun’s reply was unreadable');
+      err.retryable = true;
+      throw err;
+    }
+    if (data.error) {
+      const err = new Error(data.error);
+      // Auth/billing usually won't recover by hammering; network-ish 5xx already
+      // handled above. Keep retryable for generic upstream flakiness.
+      err.retryable = !/auth|billing|API key|not configured/i.test(String(data.error));
+      throw err;
+    }
+    // Coerce content (server normally sends a string; harden against arrays).
+    let content = data.content;
+    if (Array.isArray(content)) content = content.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('');
+    else if (content != null && typeof content !== 'string') content = String(content);
+    content = (content || '').trim();
+    data = { ...data, content };
+    // Empty Chinese after model/sanitize = failed turn (retry). Broad CJK range.
+    if (!content || ![...content].some((ch) => /[\u3400-\u9fff\uf900-\ufaff]/.test(ch))) {
+      const err = new Error('Yun sent an empty reply');
+      err.retryable = true;
+      throw err;
+    }
     return data;
   } catch (e) {
     // AbortError (our timeout) and fetch's network TypeError are transient.
@@ -84,11 +120,10 @@ function glossDict() {
   return m;
 }
 
-// Segment one of Yun's replies into typed, tappable tokens. Every word the learner
-// doesn't yet know comes back status:'new' — so the highlighting is COMPLETE and
-// consistent (it was the model's short newWords list, used before, that flagged
-// 客人 but missed 聊天). The model's list still enriches glosses for words outside
-// HSK 1–3.
+// Segment one of Yun's replies into typed, tappable tokens. status:'new' (yellow)
+// = meanings the learner may not know yet. knownSet merges SRS meanings + Characters
+// map (learning/learned glyphs). Multi-char compounds stay new until that meaning
+// is known. Model newWords still enrich glosses outside HSK 1–3.
 function segmentReply(content, knownSet, modelNewWords) {
   if (!content) return [];
   return segmentSentence(content, { dict: glossDict(), known: knownSet, newWords: modelNewWords });
@@ -108,9 +143,8 @@ function sanitizeCorrection(c) {
   };
 }
 
-// Inline word colour: new words pop in the recall accent, words the learner knows
-// stay normal ink, punctuation recedes. A tapped word gets a soft tint wash.
-// Mirrors Sentence Bloom's wordStyle so the two screens read the same.
+// Inline word colour: unfamiliar *meanings* pop in the recall accent; known
+// meanings + Characters-map glyphs stay normal ink. Soft wash when tapped.
 function tokenStyle(status, picked) {
   const color = status === 'new' ? 'var(--mn-skill-recall)'
     : status === 'known' || status === 'seed' ? 'var(--mn-text)'
@@ -209,18 +243,12 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
 
-  // The hanzi the learner has actually studied — used to tag which words in Yun's
-  // replies are genuinely new to them (consistent with Sentence Bloom).
+  // Meanings met in SRS + Characters map (learning/learned). Drives yellow highlight.
   const knownSet = useMemo(() => {
     const srsMap = loadGame()?.srsMap || {};
-    const s = new Set();
-    for (const id in srsMap) {
-      const v = VOCAB_BY_ID[id];
-      if (v?.hanzi && isStudied(srsMap[id])) s.add(v.hanzi);
-    }
-    return s;
-    // Recompute as the conversation grows so words studied mid-session stop being
-    // flagged as new; loadGame() reads fresh each time so it isn't a hook dep.
+    return buildHighlightKnownSet(srsMap);
+    // Recompute as the conversation grows so mid-session study drops the tint;
+    // loadGame() / char ledger read fresh each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
 
@@ -268,24 +296,37 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // In-flight guard: ignore concurrent requestReply (rapid Enter / double-tap).
+  const inFlightRef = useRef(false);
+
   // Fetch Yun's reply for a conversation that already ends in the learner's turn,
   // append it, and speak it. Shared by send() and retry() so a timed-out turn can
   // be re-tried without re-appending the user's message.
   const requestReply = async (history) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
+    // Hard safety: never leave typing dots up forever even if something swallows the catch.
+    const safety = setTimeout(() => {
+      if (!mountedRef.current) return;
+      if (inFlightRef.current) {
+        inFlightRef.current = false;
+        setLoading(false);
+        setError('Yun took too long to reply');
+      }
+    }, REPLY_TIMEOUT_MS * REPLY_MAX_ATTEMPTS + RETRY_BACKOFF_MS * REPLY_MAX_ATTEMPTS + 2000);
     try {
       // Attempt up to REPLY_MAX_ATTEMPTS, transparently re-trying transient faults
-      // (timeout / network drop / 5xx) so a cold-start blip doesn't look like Yun
-      // "stopped responding". A duplicate generation on a timed-out-but-succeeded
-      // call is harmless here — only the final reply is used.
+      // (timeout / network drop / 5xx / empty body) so a cold-start blip doesn't look
+      // like Yun "stopped responding".
       let data = null, lastErr = null;
       for (let attempt = 1; attempt <= REPLY_MAX_ATTEMPTS; attempt += 1) {
         try { data = await fetchYunReply(history); lastErr = null; break; }
         catch (e) {
           lastErr = e;
           if (attempt < REPLY_MAX_ATTEMPTS && e.retryable) {
-            await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS));
+            await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS * attempt));
             if (!mountedRef.current) return; // left the Tea House mid-backoff — bail
             continue;
           }
@@ -309,9 +350,10 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
       if (Array.isArray(data.learnedFacts) && data.learnedFacts.length) {
         setFacts(mergeFacts(data.learnedFacts));
       }
+      const content = (data.content || '').trim();
       const reply = {
         role: 'assistant',
-        content: data.content || '',
+        content,
         pinyin: data.pinyin || '',
         english: data.english || '',
         newWords: data.newWords || [],
@@ -341,6 +383,8 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
         speakYun(reply.content);
       }
     } finally {
+      clearTimeout(safety);
+      inFlightRef.current = false;
       if (mountedRef.current) {
         setLoading(false);
         inputRef.current?.focus();
@@ -478,7 +522,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             Tea House
             <HelpTip title="Chat with Yun">
-              Yun is an AI tutor who chats with you in Chinese, leaning on the words you've actually studied so the conversation stays just within reach. Real back-and-forth is where vocabulary turns into fluency — and Yun gently introduces a few new words each time (highlighted as you read). Tap any word in her replies to hear it and see its meaning; toggle pinyin and English if you get stuck.
+              Yun chats in Chinese using words near your level. Yellow marks meanings you may not know yet — senses you haven&apos;t drilled, not every unfamiliar glyph. Characters you&apos;ve marked learned (or trained) on the Characters map won&apos;t light up alone; a multi-character word still will until that whole sense is known. Tap any word to hear it and see a gloss.
             </HelpTip>
           </div>
           <div className="mn-display">Yun · 云</div>
@@ -771,9 +815,7 @@ function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
   // Whether this learner bubble's "better way" correction is expanded.
   const [showFix, setShowFix] = useState(false);
   const fix = isUser ? message.correction : null;
-  // Yun's reply, word-segmented and tagged by what the learner knows. Every word
-  // they don't know is status:'new' — so the highlighting is complete, not the
-  // model's partial guess. User turns stay plain (often typed in pinyin/latin).
+  // Yellow = unfamiliar meanings (SRS + Characters map). User turns stay plain.
   const tokens = useMemo(
     () => (isUser ? [] : segmentReply(message.content, knownSet, message.newWords)),
     [isUser, message.content, message.newWords, knownSet],

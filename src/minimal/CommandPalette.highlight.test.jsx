@@ -106,7 +106,7 @@ describe('CommandPalette keyboard highlight reset', () => {
 
   it('resets the highlight when clearing the query back to the full list', () => {
     render();
-    typeQuery('Library');
+    typeQuery('Meanings');
     expect(activeRowIndex()).toBe(0);
     // Back to empty query -> full action list; highlight must be 0, not stale.
     typeQuery('');

@@ -1,0 +1,1242 @@
+// ── Characters tab: most-common HSK glyphs by frequency ──────────────────────
+// Frequency grid with hybrid Learning / Learned status, reading-coverage ring,
+// and Study Next suggestions. Sibling surface to Library Words + Sound Map.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CHAR_LIST, CHAR_TOTAL, CHAR_BY_GLYPH } from '../constants/charFrequency.js';
+import { ALL_VOCAB, ensureHskLevels } from '../constants/vocabData.js';
+import {
+  buildStatusMap,
+  buildKnownPartsHintSet,
+  cycleCharStatus,
+  markCharLearned,
+  charProgressCounts,
+  seedCharLedgerFromSrs,
+  getCharPrefs,
+  setCharPrefs,
+  wordsContaining,
+  charStatusInfo,
+  mapComponentsOf,
+} from './charLedger.js';
+import { computeFullCoverage, studyNextSuggestions } from './charCoverage.js';
+import {
+  CHAR_GROUPS,
+  CHAR_COMPONENTS,
+  charPassesLenses,
+} from './charGroups.js';
+import HelpTip from './HelpTip.jsx';
+import { speak } from './audio.js';
+import { foldPinyin } from './pinyinTone.js';
+import { INVENTORY_ACCENT } from './inventoryStatus.js';
+import InventoryLegend from './InventoryLegend.jsx';
+import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
+import { CONFUSABLE_MAP } from '../constants/confusables.js';
+
+// Domain keys (unknown/exposed/learning/learned) + visual-only `hint`
+// (unknown, but built from learned components) → shared inventory accents.
+const STATUS_ACCENT = {
+  unknown: INVENTORY_ACCENT.unseen,
+  hint: INVENTORY_ACCENT.hint,
+  exposed: INVENTORY_ACCENT.exposed,
+  learning: INVENTORY_ACCENT.learning,
+  learned: INVENTORY_ACCENT.trained,
+};
+
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'unknown', label: 'Not known' },
+  { key: 'exposed', label: 'Exposed' },
+  { key: 'learning', label: 'Learning' },
+  { key: 'learned', label: 'Learned' },
+];
+
+// Rank ranges for scanning a long grid without drowning.
+const RANGES = [
+  { key: 'all', label: 'All', lo: 1, hi: CHAR_TOTAL },
+  { key: '1-100', label: '1–100', lo: 1, hi: 100 },
+  { key: '101-250', label: '101–250', lo: 101, hi: 250 },
+  { key: '251-500', label: '251–500', lo: 251, hi: 500 },
+  { key: '501+', label: '501+', lo: 501, hi: CHAR_TOTAL },
+];
+
+function pct(n) {
+  if (!Number.isFinite(n)) return '0%';
+  return `${(Math.max(0, Math.min(1, n)) * 100).toFixed(n >= 0.1 ? 1 : 2)}%`;
+}
+
+/** Compact native select — keeps filter chrome quiet. */
+function FilterSelect({ ariaLabel, value, onChange, options }) {
+  return (
+    <select
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      style={{
+        appearance: 'none',
+        WebkitAppearance: 'none',
+        height: 32,
+        padding: '0 28px 0 12px',
+        borderRadius: 8,
+        border: '0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent)',
+        background: `var(--mn-surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%23888' d='M3 4.5L6 8l3-3.5'/></svg>") no-repeat right 10px center`,
+        color: 'var(--mn-text-2)',
+        fontSize: 13,
+        fontFamily: 'inherit',
+        cursor: 'pointer',
+        maxWidth: '100%',
+        minWidth: 0,
+      }}
+    >
+      {options.map((o) => (
+        <option key={o.value === '' ? '__empty' : o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const QUEST_COPY = {
+  place: {
+    title: 'Mark what you know',
+    body: 'Top 100 by frequency. Tap once = Learning (blue), again = Learned (green). Skip what you’ve never seen. That’s it.',
+  },
+  exposed: {
+    title: 'Train exposed hanzi',
+    body: 'These showed up in meanings you’ve met but aren’t trained yet. Mark them Learning/Learned, or open detail → Study this word.',
+  },
+};
+
+export default function Characters({
+  snapshot,
+  isDesktop,
+  onStudyWord,
+  onDiscoverChars,
+  onOpenTales,
+  overlayOpen = false,
+  focusIntent = null, // 'place' | 'exposed' | null — from Today path
+  onConsumeFocus,
+}) {
+  const srsMap = snapshot?.srsMap || {};
+
+  // Ensure HSK 2/3 bank is present so word counts / study CTAs are complete.
+  useEffect(() => { ensureHskLevels([1, 2, 3]).catch(() => {}); }, []);
+
+  // Soft-sync SRS → ledger whenever the save snapshot changes (session end, etc.).
+  // Does not clobber manual marks.
+  useEffect(() => {
+    seedCharLedgerFromSrs(srsMap);
+    setTick((t) => t + 1);
+  }, [srsMap]);
+
+  const prefs = useMemo(() => getCharPrefs(), []);
+  const [filter, setFilter] = useState(prefs.filter || 'all');
+  const [rangeKey, setRangeKey] = useState(prefs.range || 'all');
+  const [groupKey, setGroupKey] = useState(prefs.group || 'all');
+  const [radicalKey, setRadicalKey] = useState(prefs.radical || null);
+  const [query, setQuery] = useState('');
+  // Bump to re-read ledger after mutations.
+  const [tick, setTick] = useState(0);
+  const [detail, setDetail] = useState(null); // CHAR_LIST item or null
+  // Path quest banner — set from focusIntent, dismissible
+  const [quest, setQuest] = useState(null); // 'place' | 'exposed' | null
+
+  // Apply path quest: filter + range so the user lands mid-task, not lost on “All”.
+  useEffect(() => {
+    if (!focusIntent) return;
+    if (focusIntent === 'exposed') {
+      setFilter('exposed');
+      setRangeKey('all');
+      setCharPrefs({ filter: 'exposed', range: 'all' });
+      setQuest('exposed');
+    } else if (focusIntent === 'place') {
+      setFilter('all');
+      setRangeKey('1-100');
+      setCharPrefs({ filter: 'all', range: '1-100' });
+      setQuest('place');
+    }
+    onConsumeFocus?.();
+  }, [focusIntent, onConsumeFocus]);
+
+  const statusMap = useMemo(() => buildStatusMap(srsMap), [srsMap, tick]);
+  // Visual-only: unknown chars whose radical components are all learned
+  const knownPartsSet = useMemo(() => buildKnownPartsHintSet(statusMap), [statusMap]);
+  const counts = useMemo(() => charProgressCounts(srsMap), [srsMap, tick]);
+
+  const vocabScoped = useMemo(
+    () => ALL_VOCAB.filter((v) => v.hsk >= 1 && v.hsk <= 3),
+    // ALL_VOCAB mutates in place when levels load — tick + length proxy
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tick, ALL_VOCAB.length],
+  );
+
+  const coverage = useMemo(
+    () => computeFullCoverage(srsMap, vocabScoped),
+    [srsMap, vocabScoped, tick],
+  );
+
+  const suggestions = useMemo(
+    () => studyNextSuggestions(srsMap, 3),
+    [srsMap, tick],
+  );
+
+  const range = RANGES.find((r) => r.key === rangeKey) || RANGES[0];
+  const q = query.trim().toLowerCase();
+  const qFold = q ? foldPinyin(q) : '';
+
+  const visible = useMemo(() => {
+    return CHAR_LIST.filter((item) => {
+      if (item.rank < range.lo || item.rank > range.hi) return false;
+      if (filter !== 'all' && (statusMap.get(item.char) || 'unknown') !== filter) return false;
+      if (!charPassesLenses(item, { groupKey, radicalKey, knownPartsSet })) return false;
+      if (!q) return true;
+      if (item.char.includes(query.trim())) return true;
+      if (item.pinyin && foldPinyin(item.pinyin).includes(qFold)) return true;
+      if (item.gloss && item.gloss.toLowerCase().includes(q)) return true;
+      if (String(item.rank) === q) return true;
+      return false;
+    });
+  }, [filter, range, statusMap, groupKey, radicalKey, knownPartsSet, q, qFold, query]);
+
+  const bump = useCallback(() => setTick((t) => t + 1), []);
+
+  const onFilter = (key) => {
+    setFilter(key);
+    setCharPrefs({ filter: key });
+  };
+  const onRange = (key) => {
+    setRangeKey(key);
+    setCharPrefs({ range: key });
+  };
+  const onGroup = (key) => {
+    setGroupKey(key);
+    setCharPrefs({ group: key });
+  };
+  const onRadical = (key) => {
+    const next = key || null;
+    setRadicalKey(next);
+    setCharPrefs({ radical: next });
+  };
+
+  // Single click cycles status; double-click opens detail (delayed so the second
+  // click of a double doesn't also cycle twice).
+  const clickTimerRef = useRef(null);
+  const handleClick = (item, e) => {
+    e?.preventDefault?.();
+    if (clickTimerRef.current) {
+      clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+      openDetail(item);
+      return;
+    }
+    clickTimerRef.current = setTimeout(() => {
+      clickTimerRef.current = null;
+      cycleCharStatus(item.char, srsMap);
+      bump();
+    }, 260);
+  };
+
+  const handleContext = (item, e) => {
+    e.preventDefault();
+    markCharLearned(item.char, srsMap);
+    bump();
+  };
+
+  // Long-press on touch → learned
+  const longPress = useLongPress((item) => {
+    markCharLearned(item.char, srsMap);
+    bump();
+  });
+
+  const openDetail = (item) => setDetail(item);
+  const closeDetail = () => setDetail(null);
+
+  const rail = (
+    <>
+      <ProgressCard counts={counts} />
+      <CoverageCard coverage={coverage} onOpenTales={onOpenTales} />
+      <StudyNextCard
+        suggestions={suggestions}
+        onStudyWord={onStudyWord}
+        onDiscoverChars={onDiscoverChars}
+        overlayOpen={overlayOpen}
+        onOpenDetail={(ch) => {
+          const item = CHAR_LIST.find((c) => c.char === ch);
+          if (item) openDetail(item);
+        }}
+        onMark={(ch) => {
+          cycleCharStatus(ch, srsMap);
+          bump();
+        }}
+      />
+    </>
+  );
+
+  return (
+    <div
+      className="mn-stagger mn-inv"
+      style={{
+        padding: isDesktop ? 0 : '12px 16px 28px',
+        minWidth: 0,
+        width: '100%',
+        height: isDesktop ? '100%' : undefined,
+        boxSizing: 'border-box',
+      }}
+    >
+      <div className="mn-inv-chrome">
+        {/* Title + legend on one row (desktop); stack on mobile */}
+        <div className="mn-inv-title-row" style={isDesktop ? undefined : {
+          display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10,
+        }}>
+          <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            Characters
+            <HelpTip title="Characters">
+              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Orange = exposed (seen, not trained). Marks never change SRS — use Study this for a real session. Same colour key as Sounds.
+            </HelpTip>
+          </div>
+          <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
+            <InventoryLegend domain="characters" style={{ padding: 0 }} />
+          </div>
+          {!isDesktop && (
+            <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
+              Tap · hold learned · 2× detail
+            </span>
+          )}
+        </div>
+
+        {quest && QUEST_COPY[quest] && (
+          <div
+            style={{
+              marginBottom: 8,
+              padding: '8px 10px',
+              borderRadius: 10,
+              background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, var(--mn-surface))',
+              border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 35%, transparent)',
+              display: 'flex', gap: 10, alignItems: 'flex-start',
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 650, color: 'var(--mn-text)' }}>
+                {QUEST_COPY[quest].title}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--mn-text-2)', marginTop: 2, lineHeight: 1.35 }}>
+                {QUEST_COPY[quest].body}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="mn-pressable"
+              onClick={() => setQuest(null)}
+              aria-label="Dismiss"
+              style={{
+                flexShrink: 0, fontSize: 12, fontWeight: 600,
+                color: 'var(--mn-text-3)', background: 'transparent', padding: '2px 4px',
+              }}
+            >
+              Got it
+            </button>
+          </div>
+        )}
+
+        {!isDesktop && (
+          <div style={{ marginBottom: 10 }}>
+            <CoverageBar coverage={coverage} />
+          </div>
+        )}
+
+        {/* One horizontal control strip — no multi-row filter wall */}
+        <div className={isDesktop ? 'mn-inv-toolbar' : undefined} style={isDesktop ? undefined : {
+          display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
+        }}>
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 160px', minWidth: 140 }}>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search…"
+              aria-label="Search characters"
+              style={{ width: '100%' }}
+            />
+          </div>
+          {FILTERS.map((f) => {
+            const n = f.key === 'all'
+              ? CHAR_TOTAL
+              : f.key === 'unknown' ? counts.unknown
+                : f.key === 'exposed' ? (counts.exposed || 0)
+                  : f.key === 'learning' ? counts.learning
+                    : counts.learned;
+            const active = filter === f.key;
+            const accent = f.key === 'all' ? null : STATUS_ACCENT[f.key];
+            return (
+              <button
+                key={f.key}
+                type="button"
+                className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
+                onClick={() => onFilter(f.key)}
+                style={active && accent ? { borderColor: accent, color: accent } : undefined}
+              >
+                {f.label} ({n})
+              </button>
+            );
+          })}
+          <FilterSelect
+            ariaLabel="Browse group"
+            value={groupKey}
+            onChange={onGroup}
+            options={[
+              { value: 'all', label: 'All groups' },
+              ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
+            ]}
+          />
+          <FilterSelect
+            ariaLabel="Component"
+            value={radicalKey || ''}
+            onChange={onRadical}
+            options={[
+              { value: '', label: 'Any component' },
+              ...CHAR_COMPONENTS.map((c) => ({
+                value: c.key,
+                label: `${c.hz} · ${c.meaning}`,
+              })),
+            ]}
+          />
+          <FilterSelect
+            ariaLabel="Rank range"
+            value={rangeKey}
+            onChange={onRange}
+            options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+          />
+          <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
+            {visible.length}
+            {isDesktop ? ' · tap · right-click · 2×' : ''}
+          </span>
+        </div>
+      </div>
+
+      <div className="mn-inv-body">
+        <div className="mn-inv-main" style={{ paddingRight: isDesktop ? 2 : 0 }}>
+          <div
+            role="list"
+            aria-label="Characters by frequency"
+            style={{
+              display: 'grid',
+              /* Desktop: denser tiles so the wide main pane is packed */
+              gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))',
+              gap: 7,
+              paddingRight: 2,
+              paddingBottom: 8,
+              boxSizing: 'border-box',
+              contentVisibility: 'auto',
+              containIntrinsicSize: 'auto 600px',
+            }}
+          >
+            {visible.map((item) => {
+              const st = statusMap.get(item.char) || 'unknown';
+              const paint = (st === 'unknown' && knownPartsSet.has(item.char)) ? 'hint' : st;
+              return (
+                <CharTile
+                  key={item.char}
+                  item={item}
+                  status={paint}
+                  knownParts={paint === 'hint' ? mapComponentsOf(item.char) : null}
+                  onClick={(e) => handleClick(item, e)}
+                  onContextMenu={(e) => handleContext(item, e)}
+                  longPressHandlers={longPress(item)}
+                  disabled={overlayOpen}
+                />
+              );
+            })}
+          </div>
+
+          {visible.length === 0 && (
+            <div className="mn-card" style={{ padding: 20, textAlign: 'center', marginTop: 8 }}>
+              <div className="mn-callout" style={{ color: 'var(--mn-text-2)' }}>
+                No characters in this filter / range. Try “All” or another status.
+              </div>
+            </div>
+          )}
+        </div>
+
+        <aside className="mn-inv-rail">
+          {rail}
+        </aside>
+      </div>
+
+
+      {detail && (() => {
+        const st = statusMap.get(detail.char) || 'unknown';
+        const paint = (st === 'unknown' && knownPartsSet.has(detail.char)) ? 'hint' : st;
+        return (
+          <DetailSheet
+            item={detail}
+            status={st}
+            paintStatus={paint}
+            srsMap={srsMap}
+            isDesktop={isDesktop}
+            onClose={closeDetail}
+            onCycle={() => { cycleCharStatus(detail.char, srsMap); bump(); }}
+            onLearned={() => { markCharLearned(detail.char, srsMap); bump(); }}
+            onStudyWord={onStudyWord}
+            onSelectChar={(ch) => {
+              const it = CHAR_LIST.find((c) => c.char === ch);
+              if (it) setDetail(it);
+            }}
+            preferHsk={snapshot?.hsk || [1, 2, 3]}
+          />
+        );
+      })()}
+    </div>
+  );
+
+}
+
+function CharTile({ item, status, knownParts = null, onClick, onContextMenu, longPressHandlers, disabled }) {
+  const accent = STATUS_ACCENT[status] || STATUS_ACCENT.unknown;
+  const isHint = status === 'hint';
+  const dim = status === 'unknown';
+  const partsNote = knownParts?.length ? ` · parts you know: ${knownParts.join('')}` : '';
+  return (
+    <button
+      type="button"
+      role="listitem"
+      disabled={disabled}
+      aria-label={`${item.char}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Double-tap for details.`}
+      title={`#${item.rank} ${item.pinyin || ''} ${item.gloss || ''}${partsNote} · double-click for details`.trim()}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      {...longPressHandlers}
+      style={{
+        aspectRatio: '1',
+        width: '100%',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        borderRadius: 'var(--mn-r-md, 12px)',
+        // Known-parts: clearly brighter than not-known (tint-kissed fill + solid glyph).
+        // Keep borders inside the cell (border-box) so the last column isn't clipped.
+        border: isHint
+          ? `1px solid color-mix(in oklab, ${accent} 42%, transparent)`
+          : `0.5px solid color-mix(in oklab, ${accent} ${dim ? 14 : 48}%, transparent)`,
+        background: isHint
+          ? `color-mix(in oklab, ${accent} 16%, var(--mn-surface))`
+          : dim
+            ? 'var(--mn-surface)'
+            : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
+        color: dim
+          ? 'color-mix(in oklab, var(--mn-text) 42%, transparent)'
+          : 'var(--mn-text)',
+        opacity: dim ? 0.72 : 1,
+        boxShadow: isHint
+          ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-tint) 10%, transparent)'
+          : undefined,
+        cursor: disabled ? 'default' : 'pointer',
+        padding: 0,
+        minHeight: 0,
+        minWidth: 0,
+        transition: 'background 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+      }}
+    >
+      <span style={{
+        fontFamily: 'var(--mn-font-hanzi, "PingFang SC", "Noto Sans SC", sans-serif)',
+        fontSize: 26,
+        lineHeight: 1.1,
+        fontWeight: isHint ? 600 : 500,
+      }}>
+        {item.char}
+      </span>
+      <span style={{
+        fontFamily: 'var(--mn-font-mono)',
+        fontSize: 10,
+        color: isHint ? accent : 'var(--mn-text-3)',
+        lineHeight: 1,
+        opacity: dim ? 0.7 : 0.9,
+      }}>
+        {item.rank}
+      </span>
+    </button>
+  );
+}
+
+
+function ProgressCard({ counts }) {
+  return (
+    <div className="mn-card" style={{ padding: '10px 12px', overflow: 'hidden' }}>
+      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Progress</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 10px' }}>
+        <Stat n={counts.learned} label="Learned" color={STATUS_ACCENT.learned} />
+        <Stat n={counts.learning} label="Learning" color={STATUS_ACCENT.learning} />
+        <Stat n={counts.exposed || 0} label="Exposed" color={STATUS_ACCENT.exposed} />
+        <Stat n={counts.unknown} label="Not known" color={STATUS_ACCENT.unknown} />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ n, label, color }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{
+        fontSize: 18,
+        fontWeight: 700,
+        color: color || 'var(--mn-text)',
+        lineHeight: 1.1,
+        fontVariantNumeric: 'tabular-nums',
+      }}>
+        {n}
+      </div>
+      <div style={{
+        fontSize: 10, color: 'var(--mn-text-3)', marginTop: 2,
+        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+      }}>
+        {label}
+      </div>
+    </div>
+  );
+}
+
+function CoverageCard({ coverage, onOpenTales }) {
+  const t = coverage.tokenPct || 0;
+  return (
+    <div className="mn-card" style={{
+      padding: '12px',
+      overflow: 'hidden',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 8,
+      boxSizing: 'border-box',
+    }}>
+      <div className="mn-eyebrow" style={{
+        alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0,
+      }}>
+        Coverage
+        <HelpTip text="Share of HSK 1–3 character occurrences marked Learned. Not the same as words studied." />
+      </div>
+
+      {/* Compact ring so the rail stays short and dense */}
+      <CoverageRing value={t} size={72} stroke={7} />
+
+      <div style={{ textAlign: 'center', width: '100%' }}>
+        <div style={{
+          fontSize: 12, fontWeight: 600, color: 'var(--mn-text)', lineHeight: 1.3,
+        }}>
+          {coverage.learnedCount} learned · {pct(t)} of text
+        </div>
+        {coverage.wordPct > 0 && (
+          <div style={{ fontSize: 11, color: 'var(--mn-text-3)', marginTop: 2, lineHeight: 1.3 }}>
+            {pct(coverage.wordPct)} of words fully readable
+          </div>
+        )}
+      </div>
+
+      {onOpenTales && (
+        <button
+          type="button"
+          className="mn-cta"
+          onClick={onOpenTales}
+          style={{
+            width: '100%',
+            height: 44,
+            fontSize: 15,
+            marginTop: 2,
+            boxSizing: 'border-box',
+          }}
+        >
+          Practice reading
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CoverageBar({ coverage }) {
+  const t = coverage.tokenPct || 0;
+  return (
+    <div className="mn-card" style={{ padding: '12px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+        <span className="mn-eyebrow">Reading coverage</span>
+        <span style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--mn-success)' }}>
+          {pct(t)}
+        </span>
+      </div>
+      <div style={{
+        height: 6, borderRadius: 99,
+        background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+        overflow: 'hidden',
+      }}>
+        <div style={{
+          height: '100%', width: `${Math.min(100, t * 100)}%`,
+          background: 'var(--mn-success)',
+          borderRadius: 99,
+          transition: 'width 400ms ease',
+        }} />
+      </div>
+      <div className="mn-callout" style={{ marginTop: 6, color: 'var(--mn-text-3)' }}>
+        {coverage.learnedCount} learned · {coverage.learningCount} learning
+      </div>
+    </div>
+  );
+}
+
+function CoverageRing({ value, size = 88, stroke = 8 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, value || 0));
+  const off = c * (1 - v);
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
+          stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
+          stroke="var(--mn-success)" strokeWidth={stroke}
+          strokeDasharray={c} strokeDashoffset={off}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 500ms ease' }}
+        />
+      </svg>
+      <div style={{
+        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <span style={{
+          fontFamily: 'var(--mn-font-mono)', fontWeight: 700, fontSize: 16,
+          color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums',
+        }}>
+          {pct(v).replace('%', '')}
+          <span style={{ fontSize: 11, fontWeight: 600 }}>%</span>
+        </span>
+        <span style={{ fontSize: 9, color: 'var(--mn-text-3)', letterSpacing: '0.04em' }}>OF TEXT</span>
+      </div>
+    </div>
+  );
+}
+
+function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onOpenDetail, onMark, overlayOpen }) {
+  return (
+    <div className="mn-card" style={{ padding: '14px 16px', overflow: 'hidden' }}>
+      <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Study next</div>
+      {onDiscoverChars && (
+        <button
+          type="button"
+          className="mn-cta mn-pressable"
+          disabled={overlayOpen}
+          onClick={() => onDiscoverChars()}
+          style={{
+            width: '100%', height: 40, fontSize: 14, marginBottom: 10,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 16%, var(--mn-surface))',
+            color: 'var(--mn-skill-writing)',
+            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 35%, transparent)',
+          }}
+        >
+          Learn new characters
+        </button>
+      )}
+      {suggestions.length === 0 ? (
+        <div style={{ fontSize: 13, color: 'var(--mn-text-3)' }}>
+          {onDiscoverChars ? 'Or mark glyphs above · all set in this slice.' : 'All set in this range.'}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {suggestions.map((s) => (
+            <button
+              key={s.char}
+              type="button"
+              className="mn-row-tap mn-pressable"
+              onClick={() => {
+                if (s.singleIds?.[0] && onStudyWord) {
+                  onStudyWord({ id: s.singleIds[0], hanzi: s.char });
+                } else {
+                  onOpenDetail?.(s.char);
+                }
+              }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10,
+                padding: '8px 8px', borderRadius: 12, textAlign: 'left',
+                border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                background: 'var(--mn-surface-2)',
+                cursor: 'pointer', width: '100%',
+                boxSizing: 'border-box',
+                minWidth: 0,
+              }}
+            >
+              <span
+                onClick={(e) => { e.stopPropagation(); onMark?.(s.char); }}
+                style={{
+                  width: 36, height: 36, borderRadius: 10,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 20,
+                  fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                  background: 'var(--mn-surface)',
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
+                  flexShrink: 0,
+                }}
+                title="Cycle status"
+              >
+                {s.char}
+              </span>
+              <span style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                <span style={{
+                  display: 'block', fontWeight: 600, color: 'var(--mn-text)', fontSize: 14,
+                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                }}>
+                  {s.pinyin || s.char}
+                </span>
+                <span style={{
+                  display: 'block', marginTop: 2, fontSize: 11, color: 'var(--mn-text-3)',
+                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                }}>
+                  {s.gloss || s.reason}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STATUS_LABEL = {
+  unknown: 'Not known',
+  hint: 'Known parts',
+  exposed: 'Exposed',
+  learning: 'Learning',
+  learned: 'Learned',
+};
+
+function DetailSheet({
+  item, status, srsMap, isDesktop, onClose, onCycle, onLearned, onStudyWord, preferHsk,
+  paintStatus = null, onSelectChar,
+}) {
+  // From our HSK 1–3 bank only (never invented). Prefer the learner's HSK levels.
+  const words = useMemo(
+    () => wordsContaining(item.char, 4, { preferHsk }),
+    [item.char, preferHsk],
+  );
+  const lookAlikes = useMemo(() => {
+    const set = CONFUSABLE_MAP.get(item.char);
+    if (!set || !set.size) return [];
+    const out = [];
+    for (const ch of set) {
+      const meta = CHAR_BY_GLYPH[ch];
+      if (!meta) continue; // only show pairs that are on our frequency map
+      out.push({
+        char: ch,
+        pinyin: meta.pinyin || '',
+        gloss: meta.gloss || '',
+        rank: meta.rank,
+      });
+    }
+    out.sort((a, b) => a.rank - b.rank);
+    return out.slice(0, 8);
+  }, [item.char]);
+
+    // Parts of this glyph: map-level components + radical families (deduped).
+  const components = useMemo(() => {
+    const rows = [];
+    const seen = new Set();
+    for (const g of mapComponentsOf(item.char)) {
+      if (seen.has(g)) continue;
+      seen.add(g);
+      const meta = CHAR_BY_GLYPH[g];
+      rows.push({
+        key: `g-${g}`,
+        glyph: g,
+        meaning: meta?.gloss || '',
+        detail: meta?.pinyin || '',
+      });
+    }
+    for (const k of getRadicalsForChar(item.char)) {
+      const def = RADICAL_DEFS[k];
+      if (!def) continue;
+      const glyph = (def.form && def.form !== def.hz) ? def.form : def.hz;
+      // Skip if we already listed this as a map component
+      if (seen.has(def.hz) || seen.has(glyph) || seen.has(def.form)) continue;
+      seen.add(def.hz);
+      if (def.form) seen.add(def.form);
+      rows.push({
+        key: `r-${k}`,
+        glyph,
+        meaning: def.meaning,
+        detail: def.form && def.form !== def.hz ? `also ${def.hz}` : (def.mnemonic || ''),
+      });
+    }
+    return rows;
+  }, [item.char]);
+  const info = useMemo(() => charStatusInfo(item.char, srsMap), [item.char, srsMap, status]);
+  // Visual paint may be "hint" while domain status stays unknown.
+  const displayStatus = paintStatus || status;
+  const accent = STATUS_ACCENT[displayStatus] || STATUS_ACCENT.unknown;
+  const sourceLabel = info.source === 'manual'
+    ? 'You marked this'
+    : info.source === 'drill'
+      ? 'From drills'
+      : info.source === 'compound'
+        ? 'Seen in a compound'
+        : info.source === 'srs'
+          ? (status === 'exposed' ? 'Seen, not trained' : 'From study')
+          : displayStatus === 'hint'
+            ? 'Components you already know'
+            : 'Not marked yet';
+
+  // Tokens live under .mn-root — portaling to document.body made --mn-surface
+  // undefined, so the sheet was transparent and unreadable on dark grids.
+  const portalRoot = (typeof document !== 'undefined' && document.querySelector('.mn-root'))
+    || (typeof document !== 'undefined' ? document.body : null);
+
+  const panelBg = 'var(--mn-surface)';
+  const panelBg2 = 'var(--mn-surface-2)';
+
+  const body = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Character ${item.char}`}
+      onClick={(e) => e.stopPropagation()}
+      className="mn-card-lg"
+      style={{
+        background: panelBg,
+        width: '100%',
+        maxWidth: isDesktop ? 420 : undefined,
+        // Grow with content — no internal scroll region.
+        overflow: 'visible',
+        borderRadius: isDesktop ? 22 : '28px 28px 0 0',
+        padding: isDesktop ? '22px 24px 24px' : '10px 20px 28px',
+        boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
+        color: 'var(--mn-text)',
+        boxSizing: 'border-box',
+        flexShrink: 0,
+        animation: isDesktop
+          ? 'mn-pop 320ms cubic-bezier(.2,.8,.2,1) both'
+          : 'mn-sheet-up 340ms cubic-bezier(.2,.7,.2,1) both',
+        border: `0.5px solid color-mix(in oklab, ${accent} 22%, transparent)`,
+      }}
+    >
+      {!isDesktop && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <div style={{
+            width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+          }} />
+        </div>
+      )}
+
+      {/* Header */}
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
+        marginBottom: 4,
+      }}>
+        <div className="mn-eyebrow" style={{ paddingTop: 6 }}>Character</div>
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={onClose}
+          aria-label="Close"
+          style={{ flexShrink: 0, background: panelBg2 }}
+        >
+          Done
+        </button>
+      </div>
+
+      {/* Hero: glyph + reading */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 16,
+        padding: '14px 14px 16px',
+        marginBottom: 14,
+        borderRadius: 18,
+        background: `color-mix(in oklab, ${accent} 10%, ${panelBg2})`,
+        border: `0.5px solid color-mix(in oklab, ${accent} 28%, transparent)`,
+      }}>
+        <button
+          type="button"
+          onClick={() => speak(item.char)}
+          title="Play pronunciation"
+          aria-label={`Play ${item.char}`}
+          style={{
+            width: 84, height: 84, flexShrink: 0,
+            borderRadius: 18,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+            fontSize: 48, lineHeight: 1, fontWeight: 500,
+            background: panelBg,
+            border: `1px solid color-mix(in oklab, ${accent} 40%, transparent)`,
+            color: 'var(--mn-text)',
+            cursor: 'pointer',
+            boxShadow: '0 4px 16px color-mix(in oklab, var(--mn-text) 8%, transparent)',
+            padding: 0,
+          }}
+        >
+          {item.char}
+        </button>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{
+            fontFamily: 'var(--mn-font-mono)',
+            fontSize: 20, fontWeight: 600, letterSpacing: '0.02em',
+            color: 'var(--mn-text)',
+            lineHeight: 1.2,
+          }}>
+            {item.pinyin || '—'}
+          </div>
+          {item.gloss && (
+            <div style={{
+              marginTop: 6, fontSize: 16, fontWeight: 600,
+              color: 'var(--mn-text)', lineHeight: 1.3,
+            }}>
+              {item.gloss}
+            </div>
+          )}
+          <div style={{
+            marginTop: 8, fontSize: 12, color: 'var(--mn-text-3)',
+            display: 'flex', flexWrap: 'wrap', gap: '4px 10px',
+          }}>
+            <span>#{item.rank}</span>
+            <span>HSK {item.hskMin}+</span>
+            <span>{item.wordCount} word{item.wordCount === 1 ? '' : 's'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Status row */}
+      <div style={{
+        display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
+        marginBottom: 16,
+      }}>
+        <span style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          padding: '5px 11px', borderRadius: 999,
+          background: `color-mix(in oklab, ${accent} 16%, ${panelBg2})`,
+          color: accent, fontSize: 12, fontWeight: 600,
+        }}>
+          <span aria-hidden="true" style={{
+            width: 7, height: 7, borderRadius: 99, background: accent, flexShrink: 0,
+          }} />
+          {STATUS_LABEL[displayStatus] || displayStatus}
+        </span>
+        <span style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{sourceLabel}</span>
+      </div>
+
+      {/* Actions */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={onCycle}
+          style={{ background: panelBg2, flex: '1 1 auto', justifyContent: 'center' }}
+        >
+          Cycle status
+        </button>
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={onLearned}
+          style={{
+            flex: '1 1 auto', justifyContent: 'center',
+            color: 'var(--mn-success)',
+            background: 'color-mix(in oklab, var(--mn-success) 12%, var(--mn-surface-2))',
+          }}
+        >
+          Mark learned
+        </button>
+      </div>
+      {item.singleIds?.[0] && onStudyWord && (
+        <button
+          type="button"
+          className="mn-cta"
+          style={{ width: '100%', height: 46, fontSize: 15, marginBottom: 18 }}
+          onClick={() => onStudyWord({ id: item.singleIds[0], hanzi: item.char })}
+        >
+          Study this meaning
+        </button>
+      )}
+
+      {/* Components / radicals */}
+      {components.length > 0 && (
+        <div style={{ marginBottom: 18 }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Components</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {components.map((row) => (
+              <div
+                key={row.key}
+                style={{
+                  display: 'flex', alignItems: 'flex-start', gap: 12,
+                  padding: '12px 12px', borderRadius: 14,
+                  background: panelBg2,
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                }}
+              >
+                <span style={{
+                  width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                  fontSize: 22, lineHeight: 1,
+                  background: panelBg,
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
+                  color: 'var(--mn-text)',
+                }}>
+                  {row.glyph}
+                </span>
+                <span style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
+                    {row.meaning || row.glyph}
+                  </span>
+                  {row.detail && (
+                    <span style={{
+                      display: 'block', marginTop: 3, fontSize: 12,
+                      color: 'var(--mn-text-3)', lineHeight: 1.4,
+                    }}>
+                      {row.detail}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+
+      {/* Look-alikes — same map, easy to confuse */}
+      {lookAlikes.length > 0 && (
+        <div style={{ marginBottom: 18 }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Looks like</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {lookAlikes.map((la) => (
+              <button
+                key={la.char}
+                type="button"
+                onClick={() => {
+                  speak(la.char);
+                  onSelectChar?.(la.char);
+                }}
+                title={`#${la.rank} ${la.pinyin} ${la.gloss} · open`}
+                style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  gap: 2, minWidth: 56, padding: '8px 8px 6px', borderRadius: 12,
+                  background: panelBg2,
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  cursor: 'pointer', color: 'inherit',
+                }}
+              >
+                <span style={{
+                  fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                  fontSize: 26, lineHeight: 1, fontWeight: 500,
+                }}>{la.char}</span>
+                <span style={{
+                  fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+                }}>{la.pinyin || '—'}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mn-callout" style={{ marginTop: 8, color: 'var(--mn-text-3)', fontSize: 12 }}>
+            Tap to open & compare with {item.char}
+          </div>
+        </div>
+      )}
+
+      {words.length > 0 && (
+        <div>
+          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>
+            In vocab
+            <span style={{ fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+              {' · '}HSK {(preferHsk && preferHsk.length) ? preferHsk.join('/') : '1–3'} first
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {words.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => onStudyWord?.({ id: w.id, hanzi: w.hanzi })}
+                disabled={!onStudyWord}
+                style={{
+                  display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center',
+                  padding: '11px 12px', borderRadius: 12, textAlign: 'left',
+                  background: panelBg2,
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                  cursor: onStudyWord ? 'pointer' : 'default',
+                  color: 'inherit',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span style={{ minWidth: 0 }}>
+                  <span style={{
+                    fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                    fontWeight: 600, fontSize: 16, color: 'var(--mn-text)',
+                  }}>{w.hanzi}</span>
+                  {' '}
+                  <span style={{
+                    fontFamily: 'var(--mn-font-mono)', fontSize: 12, color: 'var(--mn-text-2)',
+                  }}>{w.pinyin}</span>
+                </span>
+                <span style={{
+                  fontSize: 12, color: 'var(--mn-text-3)', textAlign: 'right', flexShrink: 0,
+                  maxWidth: '46%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>{w.english}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (!portalRoot) return null;
+
+  return createPortal(
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 70,
+        background: 'rgba(0, 0, 0, 0.55)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
+        display: 'flex',
+        // Safe-center: if the sheet is taller than the viewport, pin to the top
+        // instead of clipping — still no nested scroll inside the card.
+        alignItems: isDesktop ? 'safe center' : 'flex-end',
+        justifyContent: 'center',
+        padding: isDesktop ? 24 : 0,
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        animation: 'mn-scrim-in 200ms ease-out both',
+      }}
+    >
+      {body}
+    </div>,
+    portalRoot,
+  );
+}
+
+/** Long-press helper: returns event handlers bound to `item`. */
+function useLongPress(onLong, ms = 480) {
+  return useCallback((item) => {
+    let timer = null;
+    let fired = false;
+    return {
+      onTouchStart: () => {
+        fired = false;
+        timer = setTimeout(() => {
+          fired = true;
+          onLong(item);
+        }, ms);
+      },
+      onTouchEnd: (e) => {
+        if (timer) clearTimeout(timer);
+        if (fired) {
+          e.preventDefault();
+          e.stopPropagation?.();
+        }
+      },
+      onTouchMove: () => { if (timer) clearTimeout(timer); },
+      onTouchCancel: () => { if (timer) clearTimeout(timer); },
+    };
+  }, [onLong, ms]);
+}

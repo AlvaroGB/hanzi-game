@@ -9,6 +9,7 @@ import { useListNav } from './keyboard/useListNav.js';
 import { markTaleStorySeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
+import { annotateTaleLine, taleCharStats } from './taleCharHighlight.js';
 
 // How many more of a tale's unique words must be studied before it becomes
 // eligible to unlock (the unlock MODEL itself lives in utils/tales.js and is
@@ -51,6 +52,9 @@ const SIZE_FILTERS = [
 ];
 
 const READ_KEY = 'hanzi_tales_read';
+// Preference: underline glyphs not yet "learned" on the Characters map.
+// Not learning progress — survives clear-progress like theme / pinyin prefs.
+const HIGHLIGHT_UNKNOWN_KEY = 'hanzi_tales_highlight_unknown';
 
 function loadRead() {
   try {
@@ -60,6 +64,13 @@ function loadRead() {
 }
 function saveRead(set) {
   try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch {}
+}
+
+function loadHighlightUnknown() {
+  try { return localStorage.getItem(HIGHLIGHT_UNKNOWN_KEY) === '1'; } catch { return false; }
+}
+function saveHighlightUnknown(on) {
+  try { localStorage.setItem(HIGHLIGHT_UNKNOWN_KEY, on ? '1' : '0'); } catch { /* */ }
 }
 
 export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false }) {
@@ -202,6 +213,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         isDesktop={isDesktop}
         isRead={read.has(story.id)}
         onToggleRead={() => toggleRead(story.id)}
+        srsMap={srsMap}
       />
     );
   }
@@ -468,8 +480,9 @@ function SealedTaleCard({ story, share, counts }) {
   );
 }
 
-function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
+function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }) {
   const [pinyin, setPinyin] = useState(true);
+  const [highlightUnknown, setHighlightUnknown] = useState(loadHighlightUnknown);
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
   const [slow, setSlow] = useState(false);      // slow-mode playback
   const [playingAll, setPlayingAll] = useState(false);
@@ -477,6 +490,13 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   const [readingLine, setReadingLine] = useState(-1); // last line tapped/heard — a quiet "you are here" marker that persists after audio stops
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
+  const toggleHighlight = () => {
+    setHighlightUnknown((on) => {
+      const next = !on;
+      saveHighlightUnknown(next);
+      return next;
+    });
+  };
 
   // How many words this reading newly added to the Library. Surfaced as subtle
   // feedback on the finish view, only when > 0 (a re-read adds nothing → no
@@ -487,6 +507,9 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   // One voice per character for the whole story (right gender, distinct, stable).
   const voices = useMemo(() => assignStoryVoices(sentences), [story]);
   const rate = slow ? 0.75 : 1;
+
+  // Character-map coverage for this tale (unique glyphs marked learned).
+  const charStats = useMemo(() => taleCharStats(story, srsMap), [story, srsMap]);
 
   // Mark every word in this tale as SEEN once — on FINISH or CLOSE, never on open
   // (product decision). The reader only ever mounts for an openable tale (openStory
@@ -553,17 +576,45 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
             </span>
           </div>
         </div>
-        <button
-          onClick={() => setPinyin(p => !p)}
-          className="mn-pill mn-pressable"
-          style={pinyin
-            ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
-            : {}}
-          aria-pressed={pinyin}
-        >
-          Pinyin {pinyin ? 'on' : 'off'}
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
+          <button
+            onClick={() => setPinyin(p => !p)}
+            className="mn-pill mn-pressable"
+            style={pinyin
+              ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+              : {}}
+            aria-pressed={pinyin}
+          >
+            Pinyin {pinyin ? 'on' : 'off'}
+          </button>
+          <button
+            onClick={toggleHighlight}
+            className="mn-pill mn-pressable"
+            style={highlightUnknown
+              ? { background: 'color-mix(in oklab, var(--mn-skill-writing) 16%, transparent)', color: 'var(--mn-skill-writing)' }
+              : {}}
+            aria-pressed={highlightUnknown}
+            title="Underline characters not yet marked Learned on your Characters map"
+          >
+            Unknown chars {highlightUnknown ? 'on' : 'off'}
+          </button>
+        </div>
       </div>
+
+      {highlightUnknown && charStats.total > 0 && (
+        <div className="mn-callout" style={{
+          padding: isDesktop ? '0 0 0' : '0 20px',
+          marginTop: 4,
+          color: 'var(--mn-text-3)',
+        }}>
+          {Math.round(charStats.learnedShare * 100)}% of characters in this tale are marked learned
+          {' · '}
+          {charStats.unknown + charStats.learning} still unmarked
+          <HelpTip title="Unknown characters">
+            Underlines use your Characters map (not word SRS). Only glyphs marked Learned stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on words studied, not this map.
+          </HelpTip>
+        </div>
+      )}
 
       <div style={{ marginTop: 12, marginBottom: 4 }}>
         <TaleSceneImage story={story} aspectRatio="16 / 9" rounded={16} />
@@ -641,7 +692,26 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
                     display: 'block', width: '100%',
                   }}
                 >
-                  {s.zh}
+                  {highlightUnknown
+                    ? annotateTaleLine(s.zh, srsMap).map((t, j) => (
+                      t.status === 'other' || t.status === 'learned'
+                        ? <span key={j}>{t.ch}</span>
+                        : (
+                          <span
+                            key={j}
+                            className="mn-tale-char-mark"
+                            data-status={t.status}
+                            title={
+                              t.status === 'learning' ? 'Learning on character map'
+                                : t.status === 'exposed' ? 'Exposed — seen but not trained'
+                                  : 'Not yet learned on character map'
+                            }
+                          >
+                            {t.ch}
+                          </span>
+                        )
+                    ))
+                    : s.zh}
                 </button>
                 {pinyin && (
                   <div className="mn-mono" style={{

@@ -81,6 +81,38 @@ needs a small **pure gate helper** at the top of `Study.jsx` that returns the da
 
 A drill that can render for **every** word (recall/listening/production) just returns `true` in `canRenderMode`.
 
+## Picking an example sentence (never index `[0]`)
+
+A word has **several** example sentences (the pool per meaning is growing 2 → 5), and a drill that
+always shows the same one teaches the learner to recall the example instead of reading it. So:
+
+- **Never read `sentences[word.id][0]` in a drill.** Go through the pickers in `src/utils/srs.js`:
+  - `pickComprehensibleSentence(entries, opts)` — one sentence.
+  - `orderComprehensibleSentences(entries, opts)` — the whole pool, best-first, for a drill with an
+    extra post-pick constraint (cloze blanking, tile segmentation): **walk the list and take the
+    first that passes**, so the rotation never costs the drill a word it could otherwise render.
+  - `wordExampleSentence(word)` (Study.jsx) — the shortcut for a card that merely *shows* an example
+    beside its headword (recall, recall-produce, listening, intro).
+- **Options that matter:** `studiedIds` turns on the Krashen i+1 preference; `preferContains` makes
+  "sentence contains the target hanzi" a **hard** tier the rotation never crosses; `variety` is a
+  purpose tag (`'reading'`, `'cloze'`, …) that decorrelates two drills on the same word.
+- **How variety works:** the pickers keep the pedagogical ordering intact and rotate only the
+  *leading group* of comparable candidates (same hard tier, i+1 within `CI_TIE_TOLERANCE`). A less
+  comprehensible sentence is never promoted for variety's sake.
+- **Stability is a hard requirement.** The pick is seeded by a session salt re-rolled once per
+  session in `pickPool` (`rerollSentenceVariety`), **not** by `Math.random()` at the pick site —
+  because the renderability gate, the card, and the runner's `cardExampleSentence` (which feeds the
+  E-key audio) each ask separately for the same word and **must** get the same sentence. Never
+  introduce a per-render random here: a card must not speak a sentence it isn't showing, and the
+  text must not change on re-render. If your gate helper and your card both call the same pure
+  helper, you get this for free.
+- Deliberate exception: pure **existence probes** (`!!sample` in `canRenderMode`) stay pinned to a
+  fixed sentence, since only their truthiness is ever read. The admin audio-audit control (`AdminAudioFlag`)
+  is different — it DOES display and play the sentence it's given, so it's fed the card's actual
+  resolved sample (`cardSample` in the runner), not array index 0 — a flag has to name the recording
+  the admin actually just heard. It only diverges from the on-screen sentence for reading/listen-sentence
+  mode, where the card's studiedIds-aware pick isn't available at the runner's scope.
+
 ## Heading, colour, typography conventions
 
 - **Every card opens with `<DrillHeading label note color />`** — the coloured drill name plus one short, concrete, plain-spoken instruction line. "Trace the character stroke by stroke", never "Reproduce the glyph's stroke sequence."

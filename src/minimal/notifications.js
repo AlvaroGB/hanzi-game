@@ -207,6 +207,80 @@ export function logTaleUnlocks(stories) {
   })));
 }
 
+// ── Character-map milestones ─────────────────────────────────────────────────
+// Manual marks + study credit raise learned count; celebrate meaningful thresholds
+// so progress on the Characters map shows up on Today (not only inside that tab).
+const CHAR_MILESTONES = [10, 25, 50, 100, 150, 200, 300, 400, 500, 650, 800, 923];
+const CHAR_ANNOUNCED_KEY = 'hanzi_char_milestones_announced';
+
+/**
+ * @param {number} learnedCount  current learned glyph count on the frequency map
+ */
+export function logCharMilestones(learnedCount) {
+  const n = Math.max(0, Math.floor(Number(learnedCount) || 0));
+  if (n <= 0) return;
+  const announced = new Set(readArr(CHAR_ANNOUNCED_KEY));
+  const fresh = [];
+  for (const m of CHAR_MILESTONES) {
+    if (n < m || announced.has(String(m))) continue;
+    announced.add(String(m));
+    fresh.push({
+      key: `char-milestone:${m}`,
+      kind: 'char-milestone',
+      glyph: '字',
+      glyphHanzi: true,
+      accent: 'var(--mn-skill-writing)',
+      title: m >= 923 ? 'Character map complete' : `${m} characters learned`,
+      body: m >= 923
+        ? 'Every HSK 1–3 glyph on the map is marked learned. Outstanding.'
+        : `You’ve marked ${m} hanzi learned — open Characters to keep painting the map.`,
+      nav: { type: 'characters' },
+    });
+  }
+  if (!fresh.length) return;
+  writeArr(CHAR_ANNOUNCED_KEY, [...announced]);
+  pushLog(fresh);
+}
+
+// ── Ear / Tone Gym milestones ────────────────────────────────────────────────
+const EAR_ANNOUNCED_KEY = 'hanzi_ear_milestones_announced';
+
+/**
+ * @param {{ passed: number, total: number, mastered?: boolean }} summary  masterySummary()
+ */
+export function logEarMilestones(summary) {
+  if (!summary || !summary.total) return;
+  const announced = new Set(readArr(EAR_ANNOUNCED_KEY));
+  const fresh = [];
+  const passed = summary.passed || 0;
+  const total = summary.total || 0;
+  const keys = [];
+  if (passed >= 1) keys.push({ id: 'first-unit', title: 'First ear unit passed', body: 'Tone Gym progress is on the board — keep training weak contrasts.' });
+  if (total > 0 && passed >= Math.ceil(total / 2)) {
+    keys.push({ id: 'half-units', title: 'Halfway through ear training', body: `${passed} of ${total} curriculum units passed.` });
+  }
+  if (summary.mastered) {
+    keys.push({ id: 'all-units', title: 'Ear training complete', body: 'All Tone Gym curriculum units passed. Sounds map is yours to polish.' });
+  }
+  for (const k of keys) {
+    if (announced.has(k.id)) continue;
+    announced.add(k.id);
+    fresh.push({
+      key: `ear-milestone:${k.id}`,
+      kind: 'ear-milestone',
+      glyph: '耳',
+      glyphHanzi: true,
+      accent: 'var(--mn-skill-phonetics)',
+      title: k.title,
+      body: k.body,
+      nav: { type: 'sounds' },
+    });
+  }
+  if (!fresh.length) return;
+  writeArr(EAR_ANNOUNCED_KEY, [...announced]);
+  pushLog(fresh);
+}
+
 // ── Re-read reminders ("rusty" tales) ────────────────────────────────────────
 // A story fades from memory like a word does. Once a finished tale has gone
 // untouched for a while, nudge the learner to re-read it — comprehension of a

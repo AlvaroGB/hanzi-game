@@ -176,104 +176,150 @@ GAME FORMATTING — MANDATORY:
   return prompt;
 }
 
-// Core generation — shared by the Vercel handler (prod) and the Vite dev plugin
-// (local). Calls DeepSeek with the knowledge-aware system prompt and returns the
-// parsed { content, pinyin, english, newWords, learnedFacts } object.
-export async function generateYunReply({ messages, vocabContext, gameMode }) {
-  const systemPrompt = buildSystemPrompt(vocabContext, gameMode);
-  // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
-  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.content }));
+// CJK (incl. common ext + fullwidth punct) — used to salvage / validate content.
+const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
+const CJK_RUN_RE = /[\u3400-\u9fff\uf900-\ufaff，。！？、：；「」『』（）【】…—\s\d]+/g;
 
-  // Bound the upstream call so a stalled DeepSeek doesn't hang until the platform
-  // hard-kills the function (which surfaces to the client as a connection reset,
-  // not a clean error). 25s leaves headroom under typical function limits.
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 25000);
-  let resp;
-  try {
-    resp = await fetch(DEEPSEEK_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: DEEPSEEK_MODEL,
-        max_tokens: gameMode ? 420 : 320,
-        messages: [{ role: 'system', content: systemPrompt }, ...history],
-        response_format: { type: 'json_object' }, // enforce parseable JSON output
-      }),
-      signal: controller.signal,
-    });
-  } catch (e) {
-    const err = new Error(e.name === 'AbortError' ? 'DeepSeek timed out' : `DeepSeek fetch failed: ${e.message}`);
-    err.status = 504;
-    throw err;
-  } finally {
-    clearTimeout(timer);
+/** Coerce model "content" to a plain string (handles rare array / object shapes). */
+function coerceContent(raw) {
+  if (raw == null) return '';
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) {
+    return raw.map((p) => {
+      if (typeof p === 'string') return p;
+      if (p && typeof p === 'object' && typeof p.text === 'string') return p.text;
+      return '';
+    }).join('');
   }
+  if (typeof raw === 'object' && typeof raw.text === 'string') return raw.text;
+  return String(raw);
+}
 
+/**
+ * Soft sanitize: strip leaked markdown / JSON keys / ascii braces, keep Chinese.
+ * Avoid `{[^}]*}` — that wiped legitimate short replies when the model nested braces.
+ */
+export function sanitizeYunContent(raw) {
+  let s = coerceContent(raw);
+  if (!s) return '';
+  s = s
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/\b(content|pinyin|english|newWords|learnedFacts|suggestions|correction|gameData|event|score|round|correct|options|hint)\b\s*:/gi, '')
+    .replace(/[{}"[\]]/g, '')
+    .replace(/\\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return s;
+}
+
+function hasChinese(s) {
+  return typeof s === 'string' && CJK_RE.test(s);
+}
+
+/** Pull Chinese runs out of a raw model blob (JSON-ish or free text). */
+function extractChinese(text) {
+  if (!text) return '';
+  const runs = String(text).match(CJK_RUN_RE);
+  if (!runs) return '';
+  return runs.join('').replace(/\s{2,}/g, ' ').trim();
+}
+
+/** Last-resort spoken line so the client never shows a blank bubble. */
+const FALLBACK_CONTENT = '抱歉，我没说清楚。你再说一次好吗？';
+const FALLBACK_PINYIN = 'Bàoqiàn, wǒ méi shuō qīngchǔ. Nǐ zài shuō yí cì hǎo ma?';
+const FALLBACK_EN = "Sorry, I didn't come through clearly. Could you say that again?";
+
+async function callDeepSeek(systemPrompt, history, { maxTokens, signal }) {
+  const resp = await fetch(DEEPSEEK_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: DEEPSEEK_MODEL,
+      // Room for JSON envelope + suggestions; too-low caps truncated mid-object
+      // and produced empty "content" after parse.
+      max_tokens: maxTokens,
+      temperature: 0.7,
+      messages: [{ role: 'system', content: systemPrompt }, ...history],
+      response_format: { type: 'json_object' },
+    }),
+    signal,
+  });
   if (!resp.ok) {
     const body = await resp.text().catch(() => '');
     const err = new Error(`DeepSeek API ${resp.status}: ${body.slice(0, 200)}`);
     err.status = resp.status;
     throw err;
   }
-
   const data = await resp.json();
-  const text = data?.choices?.[0]?.message?.content || '';
+  const choice = data?.choices?.[0];
+  return {
+    text: choice?.message?.content || '',
+    finishReason: choice?.finish_reason || null,
+  };
+}
 
-  // Parse the JSON response
-  let parsed;
+function parseModelJson(text) {
+  let parsed = null;
   try {
     const clean = text.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
     parsed = JSON.parse(clean);
   } catch {
-    const jsonMatch = text.match(/\{[\s\S]*?"content"[\s\S]*?\}/);
+    // Prefer a balanced-ish object around "content"
+    const jsonMatch = text.match(/\{[\s\S]*"content"[\s\S]*\}/);
     if (jsonMatch) {
       try { parsed = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
     }
     if (!parsed) {
-      const cleaned = text.replace(/[{}"[\]:,]/g, '').trim();
-      parsed = { content: cleaned, pinyin: '', english: '', newWords: [] };
+      // Partial / truncated — salvage Chinese only
+      parsed = { content: extractChinese(text) || text, pinyin: '', english: '', newWords: [] };
     }
   }
+  return parsed && typeof parsed === 'object' ? parsed : { content: '', pinyin: '', english: '', newWords: [] };
+}
 
-  // Sanitize content — remove any leaked JSON fragments, English, or non-Chinese text
-  if (parsed.content) {
-    parsed.content = parsed.content
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/\{[^}]*\}/g, '')
-      .replace(/[{}"[\]]/g, '')
-      .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint|zh|py|en)\b/gi, '')
-      .replace(/[a-zA-Z]{3,}/g, '')
-      .replace(/→/g, '')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
+function finalizeParsed(parsed, rawText) {
+  let content = sanitizeYunContent(parsed.content);
+  // Recover if sanitize or a non-string field wiped Chinese.
+  if (!hasChinese(content)) {
+    content = sanitizeYunContent(extractChinese(rawText));
   }
+  if (!hasChinese(content) && hasChinese(parsed.english)) {
+    // Model put Chinese in the wrong field — rare but recoverable.
+    content = sanitizeYunContent(extractChinese(parsed.english));
+  }
+  if (!hasChinese(content)) {
+    content = FALLBACK_CONTENT;
+    parsed.pinyin = parsed.pinyin || FALLBACK_PINYIN;
+    parsed.english = parsed.english || FALLBACK_EN;
+    parsed._fallback = true;
+  }
+  parsed.content = content;
 
-  // A learnable word must contain a real Chinese character — drop any
-  // punctuation-only "new word" the model emits (e.g. {zh:'"'}), so it never
-  // shows up as vocabulary in the Tea House.
   if (Array.isArray(parsed.newWords)) {
     parsed.newWords = parsed.newWords.filter(
       w => w && typeof w.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(w.zh),
     );
+  } else {
+    parsed.newWords = [];
   }
 
-  // Suggested student replies: keep only well-formed Chinese entries, cap at 3.
-  // A blank/garbled suggestion is worse than none (it can't be tapped sensibly).
   if (Array.isArray(parsed.suggestions)) {
     parsed.suggestions = parsed.suggestions
       .filter(s => s && typeof s.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(s.zh))
-      .map(s => ({ zh: s.zh.trim(), py: typeof s.py === 'string' ? s.py.trim() : '', en: typeof s.en === 'string' ? s.en.trim() : '' }))
+      .map(s => ({
+        zh: s.zh.trim(),
+        py: typeof s.py === 'string' ? s.py.trim() : '',
+        en: typeof s.en === 'string' ? s.en.trim() : '',
+      }))
       .slice(0, 3);
   } else {
     parsed.suggestions = [];
   }
 
-  // Correction of the student's last message: only keep it if it carries a real
-  // corrected Chinese phrasing; otherwise null so the client shows nothing.
   const corr = parsed.correction;
   if (corr && typeof corr === 'object' && typeof corr.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(corr.zh)) {
     parsed.correction = {
@@ -285,5 +331,78 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
     parsed.correction = null;
   }
 
+  if (typeof parsed.pinyin !== 'string') parsed.pinyin = '';
+  if (typeof parsed.english !== 'string') parsed.english = '';
+
   return parsed;
+}
+
+// Core generation — shared by the Vercel handler (prod) and the Vite dev plugin
+// (local). Calls DeepSeek with the knowledge-aware system prompt and returns the
+// parsed { content, pinyin, english, newWords, learnedFacts } object.
+// Never returns empty Chinese content (uses a spoken fallback if salvage fails).
+export async function generateYunReply({ messages, vocabContext, gameMode }) {
+  const systemPrompt = buildSystemPrompt(vocabContext, gameMode);
+  // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
+  const history = (messages || [])
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content != null)
+    .slice(-12)
+    .map((m) => ({ role: m.role, content: String(m.content).slice(0, 800) }));
+
+  const maxTokens = gameMode ? 600 : 480;
+  // Bound the upstream call so a stalled DeepSeek doesn't hang until the platform
+  // hard-kills the function (which surfaces to the client as a connection reset,
+  // not a clean error). 28s leaves headroom under typical function limits.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 28000);
+
+  let rawText = '';
+  try {
+    // One automatic re-try when the first completion is empty / truncated —
+    // the usual cause of "Yun sent an empty reply" in the Tea House.
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const { text, finishReason } = await callDeepSeek(systemPrompt, history, {
+          maxTokens,
+          signal: controller.signal,
+        });
+        rawText = text || '';
+        let parsed = finalizeParsed(parseModelJson(rawText), rawText);
+        if (hasChinese(parsed.content) && !parsed._fallback) {
+          delete parsed._fallback;
+          return parsed;
+        }
+        // Truncation or blank: retry once with a short nudge, else fall through.
+        if (attempt === 1 && (finishReason === 'length' || !hasChinese(sanitizeYunContent(parsed.content)) || parsed._fallback)) {
+          history.push({
+            role: 'user',
+            content: '请用简短中文再回一句，并输出完整 JSON（content 必须是中文）。',
+          });
+          continue;
+        }
+        delete parsed._fallback;
+        return parsed;
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          const err = new Error('DeepSeek timed out');
+          err.status = 504;
+          throw err;
+        }
+        // Retry once on 429 / 5xx
+        if (attempt === 1 && (e.status === 429 || (e.status >= 500 && e.status < 600))) {
+          await new Promise((r) => setTimeout(r, 600));
+          continue;
+        }
+        if (e.status) throw e;
+        const err = new Error(`DeepSeek fetch failed: ${e.message}`);
+        err.status = 504;
+        throw err;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+
+  // Should not reach here; guarantee a Chinese line.
+  return finalizeParsed({ content: FALLBACK_CONTENT, pinyin: FALLBACK_PINYIN, english: FALLBACK_EN }, rawText);
 }

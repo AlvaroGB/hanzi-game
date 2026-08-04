@@ -1,58 +1,108 @@
-// ── Sound Map: the phonetic inventory + the learner's progress ───────────────
-// The Library is the record of everything the learner knows — words AND sounds.
-// This is the "sounds" half: a grid of every phonetic element Tone Gym trains
-// (the four tones + neutral, the 21 initials, the final contrasts, the tone-pair
-// patterns), each tile tinted by the learner's mastery of it and tappable to
-// hear a representative sample. A small "Train" affordance on each tile drops
-// them into a focused Tone Gym for exactly that element.
-//
-// Fed entirely by phoneticsLedger.soundMapModel(); it stays SRS-free and reads
-// fresh at mount (Library remounts the view when the segmented control flips).
+// ── Sound Map: phonetic inventory + progress ─────────────────────────────────
+// Tones, initials, finals, tone-pairs — compact tiles for the Sounds inventory.
 
 import { soundMapModel } from './phoneticsLedger.js';
 import { speakSyllable } from './audio.js';
 import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { parseSyllable } from './pinyinTone.js';
+import { INVENTORY_ACCENT, soundToInventory } from './inventoryStatus.js';
 
-// Status → tile tint. Reuses the same four token colours the Library mastery dot
-// and the skill palette use, so the map reads as one system with the rest of the
-// app: unseen (dim/neutral), learning (soft phonetics), weak (warning), passed
-// (success). Each returns the accent colour; the tile derives bg/border from it.
-const STATUS_ACCENT = {
-  unseen: 'var(--mn-text-3)',
-  learning: 'var(--mn-skill-phonetics)',
-  weak: 'var(--mn-warn)',
-  passed: 'var(--mn-success)',
-};
-const STATUS_LABEL = {
-  unseen: 'Not yet trained',
-  learning: 'Learning',
-  weak: 'Needs work',
-  passed: 'Trained',
+function accentForSoundStatus(status) {
+  return INVENTORY_ACCENT[soundToInventory(status)] || INVENTORY_ACCENT.unseen;
+}
+// Contour marks — used on tone tiles and the pair grid (no digits / no mā sample).
+// 1 level →  2 rise ↗  3 dip ↺ (turn/back)  4 fall ↘  0 light ·
+const TONE_ARROW = {
+  0: '·',
+  1: '→',
+  2: '↗',
+  3: '↺',
+  4: '↘',
 };
 
-// The four tones' reference syllable (妈 quartet) + the neutral tone (played from
-// 妈妈, whose second syllable is the light tone). tone 1–4 map to ledger elements;
-// neutral has no element of its own (it only lives inside tone pairs), so it's a
-// play-only tile.
+// Citation tones 1–4 use a single-syllable sample (mā/má/mǎ/mà). Neutral has no
+// isolated baked clip — training opens pair drills with a light second syllable
+// (妈妈 / 爸爸 / 朋友…), same as tapping any other tone opens Tone Gym.
 const TONE_TILES = [
-  { tone: 1, py: 'mā', id: 'ma1' },
-  { tone: 2, py: 'má', id: 'ma2' },
-  { tone: 3, py: 'mǎ', id: 'ma3' },
-  { tone: 4, py: 'mà', id: 'ma4' },
-  { tone: 0, py: 'ma', id: 'pair-mama' }, // neutral — from 妈妈
+  { tone: 1, id: 'ma1' },
+  { tone: 2, id: 'ma2' },
+  { tone: 3, id: 'ma3' },
+  { tone: 4, id: 'ma4' },
+  { tone: 0, id: null },
 ];
 
-// The 4×5 tone-pair grid: first tone 1–4 down, second tone 1–4 then neutral (0)
-// across.
+const NEUTRAL_PAIR_PATTERNS = ['1-0', '2-0', '3-0', '4-0'];
+
+/** Aggregate status of neutral-ending tone pairs for the · tile. */
+function neutralToneStatus(pairs) {
+  const statuses = (pairs || [])
+    .filter((p) => NEUTRAL_PAIR_PATTERNS.includes(p.pattern))
+    .map((p) => p.status);
+  if (!statuses.length) return 'unseen';
+  if (statuses.includes('weak')) return 'weak';
+  if (statuses.includes('learning')) return 'learning';
+  if (statuses.every((s) => s === 'unseen')) return 'unseen';
+  if (statuses.every((s) => s === 'passed')) return 'passed';
+  return 'learning';
+}
+
 const FIRST_TONES = [1, 2, 3, 4];
 const SECOND_TONES = [1, 2, 3, 4, 0];
 
-// A representative syllable id for an initial: the option in one of its contrast
-// sets whose parsed initial matches exactly (parseSyllable disambiguates z vs zh).
+function pairGlyph(a, b, { spoken = false } = {}) {
+  // Spoken sandhi form of written 3-3 is 2-3.
+  if (spoken && a === 3 && b === 3) {
+    return `${TONE_ARROW[2]} ${TONE_ARROW[3]}`;
+  }
+  return `${TONE_ARROW[a] ?? a} ${TONE_ARROW[b] ?? b}`;
+}
+
+/**
+ * Sandhi tile: written contours → spoken contours.
+ * Separator is a small “as” chip — not a tone arrow (→ ↗ ↺ ↘) and easier to spot
+ * than a thin › chevron.
+ */
+function SandhiGlyph({ written, spoken, compact }) {
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: compact ? 5 : 7,
+      letterSpacing: 0, lineHeight: 1.15,
+    }}>
+      <span style={{ letterSpacing: '0.06em' }}>{written}</span>
+      <span
+        aria-hidden
+        title="spoken as"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: compact ? '1px 5px' : '2px 6px',
+          borderRadius: 999,
+          fontSize: compact ? 9 : 10,
+          fontWeight: 700,
+          letterSpacing: '0.04em',
+          lineHeight: 1.2,
+          textTransform: 'lowercase',
+          fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+          color: 'var(--mn-warn)',
+          background: 'color-mix(in oklab, var(--mn-warn) 18%, var(--mn-surface))',
+          border: '0.5px solid color-mix(in oklab, var(--mn-warn) 45%, transparent)',
+          flexShrink: 0,
+        }}
+      >as</span>
+      <span style={{ letterSpacing: '0.06em' }}>{spoken}</span>
+    </span>
+  );
+}
+
+/** 3-3 is written as third+third but spoken rising+dipping (sandhi). */
+function isSandhiPair(a, b) {
+  return a === 3 && b === 3;
+}
+
 function initialSampleId(initial, contrasts) {
   for (const key of contrasts) {
-    const set = SOUND_SETS.find(s => s.id === key.slice(2));
+    const set = SOUND_SETS.find((s) => s.id === key.slice(2));
     if (!set) continue;
     for (const id of set.options) {
       const syl = SYLLABLES[id];
@@ -62,214 +112,365 @@ function initialSampleId(initial, contrasts) {
   return null;
 }
 
-// First option syllable id of a contrast set (finals sample).
 function setSampleId(setId) {
-  const set = SOUND_SETS.find(s => s.id === setId);
+  const set = SOUND_SETS.find((s) => s.id === setId);
   return set?.options?.[0] || null;
 }
 
-// A representative pair recording id for a pattern: the first TONE_PAIRS word with
-// that pattern, keyed 'pair-<id>' in the syllable manifest.
 function pairSampleId(pattern) {
-  const w = TONE_PAIRS.find(p => p.pattern === pattern);
+  const w = TONE_PAIRS.find((p) => p.pattern === pattern);
   return w ? `pair-${w.id}` : null;
 }
 
-// One tile. Tapping the body plays the sample; the small "Train" chip (present
-// only when the tile maps to a trainable ledger element) stops propagation and
-// launches focused Tone Gym. Tinted by status.
-function Tile({ glyph, glyphFont = 'mono', caption, status, sampleId, trainKey, onTrain, wide }) {
-  const accent = STATUS_ACCENT[status] || STATUS_ACCENT.unseen;
+// Plain labels for final contrasts — no “retroflex / -an vs” jargon; room to read.
+const FINAL_PLAIN = {
+  'an-ang': 'an · ang',
+  'en-eng': 'en · eng',
+  'in-ing': 'in · ing',
+  'u-v': 'u · ü',
+  'ao-ou': 'ao · ou',
+  'ian-iang': 'ian · iang',
+  'i-retroflex': 'shi · xi',
+  'e-o': 'e · uo',
+  'ie-ue': 'ie · üe',
+};
+
+function plainFinalLabel(id, fallbackNote) {
+  if (FINAL_PLAIN[id]) return FINAL_PLAIN[id];
+  return String(fallbackNote || id)
+    .replace(/-/g, '')
+    .replace(/\s*vs\s*/gi, ' · ')
+    .trim();
+}
+
+/**
+ * Compact ending chip — label is the full contrast (e.g. "an · ang"), sized to
+ * content so a short pair doesn't stretch across the whole map.
+ * Tap plays a sample; train opens Tone Gym focused on that pair.
+ */
+function FinalContrastChip({
+  label, status, sampleId, trainKey, onTrain, compact,
+}) {
+  const accent = accentForSoundStatus(status);
   const dim = status === 'unseen';
+  const canTrain = !!(trainKey && onTrain);
+  const canPlay = !!sampleId;
+  const a11y = label;
+
+  const onActivate = () => {
+    if (canTrain) onTrain(trainKey);
+    else if (canPlay) speakSyllable(sampleId);
+  };
+
   return (
-    <div
+    <button
+      type="button"
+      className="mn-row-tap mn-pressable"
+      onClick={onActivate}
+      disabled={!canTrain && !canPlay}
+      aria-label={canTrain ? `Train ${a11y}` : `Play ${a11y}`}
+      title={canTrain ? `Train ${a11y}` : undefined}
       style={{
-        display: 'flex', flexDirection: 'column',
-        minWidth: wide ? 96 : 58, flex: wide ? '1 1 120px' : '0 0 auto',
-        borderRadius: 'var(--mn-r-md)', overflow: 'hidden',
-        background: dim ? 'var(--mn-surface-2)' : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
-        border: `0.5px solid color-mix(in oklab, ${accent} ${dim ? 20 : 42}%, transparent)`,
-        opacity: dim ? 0.7 : 1,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 0,
+        width: 'auto',
+        maxWidth: '100%',
+        minHeight: compact ? 30 : 34,
+        padding: compact ? '4px 10px' : '5px 12px',
+        textAlign: 'center',
+        borderRadius: 999,
+        background: dim
+          ? 'var(--mn-surface-2)'
+          : `color-mix(in oklab, ${accent} 12%, var(--mn-surface))`,
+        border: `0.5px solid color-mix(in oklab, ${accent} ${dim ? 22 : 40}%, transparent)`,
+        opacity: dim ? 0.85 : 1,
+        cursor: (canTrain || canPlay) ? 'pointer' : 'default',
+        boxSizing: 'border-box',
+        flex: '0 0 auto',
       }}
     >
-      <button
-        className="mn-row-tap"
-        onClick={() => sampleId && speakSyllable(sampleId)}
-        aria-label={`Play ${glyph}`}
-        disabled={!sampleId}
+      <span style={{
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontSize: compact ? 12.5 : 13.5,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        letterSpacing: '0.02em',
+        color: dim ? 'var(--mn-text-2)' : accent,
+        whiteSpace: 'nowrap',
+      }}>
+        {label}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Single-action tile: tap opens focused Tone Gym when a train target exists.
+ * Fills its grid cell so rows distribute evenly.
+ */
+function Tile({
+  glyph, glyphFont = 'mono', caption, status, sampleId, trainKey, onTrain, compact,
+  highlight = false, title, playLabel, center = false, dense = false,
+}) {
+  const accent = highlight ? 'var(--mn-warn)' : accentForSoundStatus(status);
+  const dim = status === 'unseen' && !highlight;
+  const pad = dense
+    ? (compact ? '3px 1px' : '5px 2px')
+    : (compact ? '7px 6px' : '9px 8px');
+  const canTrain = !!(trainKey && onTrain);
+  const canPlay = !!sampleId;
+  const a11y = playLabel || (typeof glyph === 'string' ? glyph : title) || 'sound';
+  const glyphLen = typeof glyph === 'string' ? glyph.length : 1;
+  // Dense one-row initials: shrink multi-letter labels (zh/ch/sh) so they fit.
+  const glyphSize = dense
+    ? (compact
+      ? (glyphLen > 1 ? 10 : 12)
+      : (glyphLen > 1 ? 11 : 13))
+    : (compact ? 15 : 17);
+
+  const onActivate = () => {
+    if (canTrain) {
+      onTrain(trainKey);
+      return;
+    }
+    if (canPlay) speakSyllable(sampleId);
+  };
+
+  return (
+    <button
+      type="button"
+      className="mn-row-tap mn-pressable"
+      onClick={onActivate}
+      disabled={!canTrain && !canPlay}
+      aria-label={canTrain ? `Train ${a11y}` : `Play ${a11y}`}
+      title={title || (canTrain ? `Train ${a11y}` : undefined)}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: center ? 'center' : 'flex-start',
+        justifyContent: 'center',
+        gap: dense ? 0 : 2,
+        width: '100%',
+        minWidth: 0,
+        minHeight: dense ? (compact ? 28 : 34) : (compact ? 40 : 46),
+        padding: pad,
+        textAlign: center ? 'center' : 'left',
+        borderRadius: dense ? (compact ? 6 : 8) : (compact ? 8 : 'var(--mn-r-md)'),
+        background: highlight
+          ? 'color-mix(in oklab, var(--mn-warn) 16%, var(--mn-surface))'
+          : dim
+            ? 'var(--mn-surface-2)'
+            : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
+        border: highlight
+          ? '1px solid color-mix(in oklab, var(--mn-warn) 55%, transparent)'
+          : `0.5px solid color-mix(in oklab, ${accent} ${dim ? 20 : 42}%, transparent)`,
+        opacity: dim ? 0.7 : 1,
+        boxShadow: highlight
+          ? '0 0 0 1px color-mix(in oklab, var(--mn-warn) 20%, transparent)'
+          : undefined,
+        cursor: (canTrain || canPlay) ? 'pointer' : 'default',
+        boxSizing: 'border-box',
+      }}
+    >
+      <span
+        className={glyphFont === 'hanzi' ? 'mn-hanzi' : undefined}
         style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2,
-          padding: '8px 10px', textAlign: 'left', background: 'transparent',
-          cursor: sampleId ? 'pointer' : 'default',
+          fontFamily: glyphFont === 'mono'
+            ? 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
+            : undefined,
+          fontSize: glyphSize, fontWeight: dense ? 600 : 500, lineHeight: 1.1,
+          letterSpacing: typeof glyph === 'string' ? (dense ? 0 : '0.04em') : undefined,
+          color: dim ? 'var(--mn-text-2)' : accent,
+          maxWidth: '100%',
+          overflow: 'hidden',
+          textOverflow: 'clip',
+          whiteSpace: 'nowrap',
         }}
-      >
-        <span
-          className={glyphFont === 'hanzi' ? 'mn-hanzi' : 'mn-mono'}
-          style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.1, color: dim ? 'var(--mn-text-2)' : accent }}
-        >{glyph}</span>
-        {caption && (
-          <span className="mn-caption" style={{ fontSize: 11, lineHeight: 1.2 }}>{caption}</span>
-        )}
-      </button>
-      {trainKey && onTrain && (
-        <button
-          className="mn-pressable"
-          onClick={(e) => { e.stopPropagation(); onTrain(trainKey); }}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 3,
-            padding: '4px 10px 7px', background: 'transparent',
-            color: accent, fontSize: 11, fontWeight: 600, lineHeight: 1,
-          }}
-        >Train ›</button>
+      >{glyph}</span>
+      {caption && !compact && (
+        <span className="mn-caption" style={{ fontSize: 11, lineHeight: 1.15 }}>{caption}</span>
       )}
-    </div>
+      {caption && compact && (
+        <span className="mn-caption" style={{ fontSize: 10, lineHeight: 1.1, opacity: 0.85 }}>{caption}</span>
+      )}
+    </button>
   );
 }
 
-function SectionHead({ children }) {
-  return <div className="mn-section-head" style={{ padding: '0 4px' }}>{children}</div>;
-}
-
-// Colour key. Tiles are tinted by mastery but (except finals) carry no status
-// text, so this decodes the four colours. Each swatch uses the SAME bg/border
-// recipe as Tile, so it reads as the literal small version of a tile.
-const LEGEND_ORDER = ['unseen', 'learning', 'weak', 'passed'];
-function Legend() {
+function SectionHead({ children, compact }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', padding: '0 4px 8px' }}>
-      {LEGEND_ORDER.map(status => {
-        const accent = STATUS_ACCENT[status];
-        const dim = status === 'unseen';
-        return (
-          <span key={status} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span aria-hidden="true" style={{
-              width: 13, height: 13, borderRadius: 4, flex: '0 0 auto',
-              background: dim ? 'var(--mn-surface-2)' : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
-              border: `1px solid color-mix(in oklab, ${accent} ${dim ? 30 : 55}%, transparent)`,
-            }} />
-            <span className="mn-caption" style={{ fontSize: 12 }}>{STATUS_LABEL[status]}</span>
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-function Grid({ children }) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 4px' }}>
+    <div
+      className="mn-section-head"
+      style={{
+        padding: compact ? '0 2px' : '0 4px',
+        marginBottom: compact ? 6 : 8,
+        fontSize: compact ? 12 : undefined,
+      }}
+    >
       {children}
     </div>
   );
 }
 
-export default function SoundMap({ onTrain, isDesktop }) {
+/** Even CSS grid — columns share width so rows look balanced. */
+function EvenGrid({ children, cols, compact, min = 0, tight = false }) {
+  const gap = tight ? (compact ? 2 : 3) : (compact ? 5 : 7);
+  return (
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: min
+        ? `repeat(auto-fill, minmax(${min}px, 1fr))`
+        : `repeat(${cols}, minmax(0, 1fr))`,
+      gap,
+      width: '100%',
+      padding: compact ? '0 0 2px' : '0 2px 2px',
+      boxSizing: 'border-box',
+    }}>
+      {children}
+    </div>
+  );
+}
+
+export default function SoundMap({ onTrain, isDesktop, compact = false }) {
   const model = soundMapModel();
+  const pad = isDesktop ? 0 : (compact ? '0 16px' : '0 20px');
+  const sectionGap = compact ? 14 : 18;
+  const initialTiles = model.initials.flatMap((group) => group.tiles);
 
   return (
-    <div className="mn-enter">
-      {/* Colour key */}
-      <div className="mn-section" style={{ marginTop: 0, marginBottom: 4, padding: isDesktop ? 0 : '0 20px' }}>
-        <Legend />
-      </div>
-
-      {/* Tones */}
-      <div className="mn-section" style={{ marginTop: 0, padding: isDesktop ? 0 : '0 20px' }}>
-        <SectionHead>Tones</SectionHead>
-        <Grid>
-          {TONE_TILES.map(t => {
-            const el = model.tones.find(x => x.tone === t.tone); // neutral has none
+    <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', gap: sectionGap }}>
+      {/* Tones — 5 equal columns */}
+      <div style={{ padding: pad }}>
+        <SectionHead compact={compact}>Tones</SectionHead>
+        <EvenGrid cols={5} compact={compact}>
+          {TONE_TILES.map((t) => {
+            const el = model.tones.find((x) => x.tone === t.tone);
             const name = CONTOUR[t.tone];
+            const arrow = TONE_ARROW[t.tone] ?? String(t.tone);
+            const isNeutral = t.tone === 0;
+            const status = isNeutral
+              ? neutralToneStatus(model.pairs)
+              : (el ? el.status : 'unseen');
+            // All five tones train on tap (including neutral → light-syllable pairs).
+            const trainKey = isNeutral
+              ? 'tone:0'
+              : (el ? el.key : `tone:${t.tone}`);
             return (
               <Tile
                 key={t.tone}
-                glyph={t.py}
+                compact={compact}
+                center
+                glyph={arrow}
                 glyphFont="mono"
-                caption={name}
-                status={el ? el.status : 'unseen'}
+                caption={compact ? null : name}
+                status={status}
                 sampleId={t.id}
-                trainKey={el ? el.key : null}
+                trainKey={trainKey}
                 onTrain={onTrain}
+                title={name ? `${name} tone` : 'Neutral tone'}
+                playLabel={name ? `${name} tone` : 'neutral tone'}
               />
             );
           })}
-        </Grid>
+        </EvenGrid>
       </div>
 
-      {/* Initials — 21 consonants in six teaching series */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : '0 20px' }}>
-        <SectionHead>Initials</SectionHead>
-        {model.initials.map(group => (
-          <div key={group.series} style={{ marginBottom: 6 }}>
-            <Grid>
-              {group.tiles.map(tile => (
-                <Tile
-                  key={tile.initial}
-                  glyph={tile.initial}
-                  glyphFont="mono"
-                  status={tile.status}
-                  sampleId={initialSampleId(tile.initial, tile.contrasts)}
-                  trainKey={tile.contrasts[0] || null}
-                  onTrain={onTrain}
-                />
-              ))}
-            </Grid>
-          </div>
-        ))}
+      {/* Initials — one even row (21 consonants), minimal cell width */}
+      <div style={{ padding: pad }}>
+        <SectionHead compact={compact}>Initials</SectionHead>
+        <EvenGrid cols={initialTiles.length || 21} compact={compact} tight>
+          {initialTiles.map((tile) => (
+            <Tile
+              key={tile.initial}
+              compact={compact}
+              dense
+              center
+              glyph={tile.initial}
+              glyphFont="mono"
+              status={tile.status}
+              sampleId={initialSampleId(tile.initial, tile.contrasts)}
+              trainKey={tile.contrasts[0] || null}
+              onTrain={onTrain}
+            />
+          ))}
+        </EvenGrid>
       </div>
 
-      {/* Finals — the high-value final contrasts */}
       {model.finals.length > 0 && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : '0 20px' }}>
-          <SectionHead>Finals</SectionHead>
-          <Grid>
-            {model.finals.map(f => (
-              <Tile
+        <div style={{ padding: pad }}>
+          <SectionHead compact={compact}>Endings</SectionHead>
+          {/* Content-sized chips; full contrast text, no full-width empty rows */}
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: compact ? 5 : 6,
+            width: '100%',
+          }}>
+            {model.finals.map((f) => (
+              <FinalContrastChip
                 key={f.key}
-                wide
-                glyph={f.label}
-                glyphFont="mono"
-                caption={STATUS_LABEL[f.status]}
+                compact={compact}
+                label={plainFinalLabel(f.id, f.label)}
                 status={f.status}
                 sampleId={setSampleId(f.id)}
                 trainKey={f.key}
                 onTrain={onTrain}
               />
             ))}
-          </Grid>
+          </div>
         </div>
       )}
 
-      {/* Tone pairs — 4×5 pattern grid (first tone × second tone incl. neutral) */}
-      {model.pairs.length > 0 && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : '0 20px' }}>
-          <SectionHead>Tone pairs</SectionHead>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 4px' }}>
-            {FIRST_TONES.flatMap(a => SECOND_TONES.map(b => {
-              const pattern = `${a}-${b}`;
-              const el = model.pairs.find(p => p.pattern === pattern);
-              if (!el) return null;
-              return (
-                <Tile
-                  key={pattern}
-                  glyph={pattern}
-                  glyphFont="mono"
-                  caption={patternLabel(pattern)}
-                  status={el.status}
-                  sampleId={pairSampleId(pattern)}
-                  trainKey={el.key}
-                  onTrain={onTrain}
-                  wide
-                />
-              );
-            }))}
-          </div>
-          <div className="mn-caption" style={{ padding: '4px 4px 0', lineHeight: 1.45 }}>
-            Third-tone sandhi: a <span className="mn-mono">3-3</span> pair is spoken{' '}
-            <span className="mn-mono">2-3</span> — the first dipping tone shifts to rising.
-          </div>
+      {/* Tone pairs — 5 columns (2nd tone: 1 2 3 4 0), 4 rows */}
+      <div style={{ padding: pad }}>
+        <SectionHead compact={compact}>Tone pairs</SectionHead>
+        <EvenGrid cols={5} compact={compact}>
+          {FIRST_TONES.flatMap((a) => SECOND_TONES.map((b) => {
+            const pattern = `${a}-${b}`;
+            const el = model.pairs.find((p) => p.pattern === pattern);
+            const sandhi = isSandhiPair(a, b);
+            const status = el?.status || 'unseen';
+            const arrows = pairGlyph(a, b);
+            const spoken = sandhi ? pairGlyph(a, b, { spoken: true }) : null;
+            return (
+              <Tile
+                key={pattern}
+                compact={compact}
+                center
+                glyph={
+                  sandhi
+                    ? <SandhiGlyph written={arrows} spoken={spoken} compact={compact} />
+                    : arrows
+                }
+                glyphFont="mono"
+                caption={compact || sandhi ? null : patternLabel(pattern)}
+                status={status}
+                sampleId={pairSampleId(pattern)}
+                trainKey={el?.key || `pair:${pattern}`}
+                onTrain={onTrain}
+                highlight={sandhi}
+                title={
+                  sandhi
+                    ? 'Third-tone sandhi: written 3–3 (↺ ↺), spoken 2–3 (↗ ↺)'
+                    : `${patternLabel(pattern)} (${pattern})`
+                }
+                playLabel={sandhi ? 'third-tone sandhi pair' : patternLabel(pattern)}
+              />
+            );
+          }))}
+        </EvenGrid>
+        <div className="mn-caption" style={{
+          padding: compact ? '8px 2px 0' : '8px 4px 0',
+          lineHeight: 1.4,
+          fontSize: compact ? 11 : 12,
+          color: 'var(--mn-text-3)',
+        }}>
+          Marks: → high · ↗ rising · ↺ dipping · ↘ falling · · neutral.
         </div>
-      )}
+      </div>
     </div>
   );
 }

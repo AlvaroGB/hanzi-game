@@ -68,6 +68,8 @@ export const DRILLS = [
   // under the HSK 1–3 corpus ceiling; update drills.test.js when re-ranking.
   //
   // W0 Spark (trial week @ ~5 meanings/day) → W1 Toolkit (first month) → W2 craft/mastery.
+  { id: 'char-discover', label: 'Next characters', blurb: 'Meet new high-frequency characters, one by one',
+    skills: ['writing', 'recall'], launch: 'study', mode: 'char-discover', status: 'live', unlockAt: 8, glyph: '新' },
   { id: 'recall-produce', label: 'Recall word', blurb: 'See the meaning, recall the Chinese word',
     skills: ['recall'], launch: 'study', mode: 'recall-produce', status: 'live', unlockAt: 12, glyph: '唤' },
   { id: 'char-meaning', label: 'Character meaning', blurb: 'Recall the meaning of a single character',
@@ -185,6 +187,67 @@ export function unlockedLiveDrills(itemsStudied = 0) {
   return DRILLS
     .filter(d => d.status === 'live' && isDrillUnlocked(d, itemsStudied))
     .sort((a, b) => a.unlockAt - b.unlockAt);
+}
+
+// Seeded 0..1 RNG (mulberry32) so Home can feature a stable daily trio.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Pick up to `count` unlocked, data-ready drills of different primary skills
+ * (skills[0]). Used on Today for a small featured set instead of "All drills".
+ * `seed` makes the shuffle deterministic (e.g. YYYYMMDD); omit for pure random.
+ * `excludeIds` drops drills already on screen (e.g. Tone Gym as the hero).
+ */
+export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
+  count = 3,
+  excludeIds = [],
+  seed = null,
+} = {}) {
+  const exclude = new Set(excludeIds || []);
+  const pool = DRILLS.filter(d =>
+    d.status === 'live'
+    && isDrillUnlocked(d, itemsStudied)
+    && drillReady(d, studiedSet)
+    && !exclude.has(d.id)
+  );
+  if (pool.length === 0 || count <= 0) return [];
+
+  const rng = mulberry32(seed == null ? (Date.now() >>> 0) : (seed >>> 0));
+  const shuffled = pool.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+
+  const picked = [];
+  const usedSkills = new Set();
+  // Prefer distinct primary skills so the trio feels like three different types.
+  for (const d of shuffled) {
+    if (picked.length >= count) break;
+    const sk = d.skills?.[0];
+    if (sk && usedSkills.has(sk)) continue;
+    if (sk) usedSkills.add(sk);
+    picked.push(d);
+  }
+  // Fill if fewer unique skills than requested (very early unlock ladder).
+  if (picked.length < count) {
+    for (const d of shuffled) {
+      if (picked.length >= count) break;
+      if (picked.some(p => p.id === d.id)) continue;
+      picked.push(d);
+    }
+  }
+  return picked;
 }
 
 // The next still-locked LIVE drill the learner is working toward, or null once

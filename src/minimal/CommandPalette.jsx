@@ -7,7 +7,7 @@ import Kbd from './keyboard/Kbd.jsx';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 
 // Spotlight-style command palette. Activated by ⌘K / Ctrl+K, dismissed by Esc.
-// Results blend two domains: quick-actions (Start study, Open Library, etc.)
+// Results blend two domains: quick-actions (Start study, Open Meanings, etc.)
 // followed by vocab matches by hanzi / pinyin / english.
 
 export default function CommandPalette({
@@ -43,10 +43,11 @@ export default function CommandPalette({
       ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
       : []),
     { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
-    { key: 'tones',    label: 'Tone Gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
-    { key: 'sounds',   label: 'Sound Map',             hint: 'Your pronunciation progress', icon: '声', accent: 'var(--mn-skill-phonetics)' },
-    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字', accent: 'var(--mn-skill-reading)' },
-    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'tones',      label: 'Tone Gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'sounds',     label: 'Open Sounds',           hint: 'Sound map, tones & contrasts', icon: '声', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'library',    label: 'Open Meanings',         hint: 'Browse all meanings', icon: '词', accent: 'var(--mn-skill-reading)' },
+    { key: 'characters', label: 'Open Characters',       hint: 'Frequency grid & reading coverage', icon: '字', accent: 'var(--mn-skill-writing)' },
+    { key: 'tales',      label: 'Open Tales',            hint: 'Short stories', icon: '书', accent: 'var(--mn-skill-phonetics)' },
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶', accent: 'var(--mn-skill-listening)' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔', accent: 'var(--mn-tint)', symbol: true },
     { key: 'settings', label: 'Settings',              hint: 'Theme, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },

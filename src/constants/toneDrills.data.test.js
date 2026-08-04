@@ -8,6 +8,8 @@ import {
   PAIR_PATTERNS,
   CONTOUR,
   patternLabel,
+  soundSetFrames,
+  soundSetAllIds,
 } from './toneDrills.js';
 
 // The 21 Mandarin initial consonants.
@@ -31,10 +33,18 @@ const patternFromPinyin = (pinyin) =>
   pinyin.trim().split(/\s+/).map(syllableTone).join('-');
 
 describe('SYLLABLES / SOUND_SETS / TONE_SETS integrity', () => {
-  it('every SOUND_SETS option exists in SYLLABLES', () => {
+  it('every SOUND_SETS option/frame exists in SYLLABLES', () => {
     for (const set of SOUND_SETS) {
-      for (const id of set.options) {
+      for (const id of soundSetAllIds(set)) {
         expect(SYLLABLES[id], `SOUND_SETS ${set.id} → ${id}`).toBeDefined();
+      }
+      for (const frame of soundSetFrames(set)) {
+        expect(frame.length, `${set.id} frame length`).toBeGreaterThanOrEqual(2);
+      }
+      // Canonical options still present and a subset of frames
+      expect(set.options?.length).toBeGreaterThanOrEqual(2);
+      for (const id of set.options) {
+        expect(soundSetAllIds(set)).toContain(id);
       }
     }
   });

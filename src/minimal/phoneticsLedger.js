@@ -18,6 +18,7 @@
 // PAIR_PATTERNS) is missing.
 
 import * as toneDrills from '../constants/toneDrills.js';
+import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
 import { parseSyllable } from './pinyinTone.js';
 
 const KEY = 'hanzi_phonetics_ledger';
@@ -71,7 +72,7 @@ const UNIT_OF_ELEMENT = (() => {
 
 // ── Persistence (defensive, per notifications.js) ────────────────────────────
 function freshLedger() {
-  return { version: VERSION, elements: {}, suggestions: [] };
+  return { version: VERSION, elements: {}, suggestions: [], syllables: {} };
 }
 
 function readLedger() {
@@ -82,6 +83,8 @@ function readLedger() {
       version: VERSION,
       elements: o.elements && typeof o.elements === 'object' && !Array.isArray(o.elements) ? o.elements : {},
       suggestions: Array.isArray(o.suggestions) ? o.suggestions : [],
+      // Chart exploration map: { [base]: { heardAt, plays } }
+      syllables: o.syllables && typeof o.syllables === 'object' && !Array.isArray(o.syllables) ? o.syllables : {},
     };
   } catch { return freshLedger(); }
 }
@@ -133,6 +136,14 @@ export function recordTrialResult(elementKey, correct) {
   const nowMastered = allMasteredFrom(led);
 
   writeLedger(led);
+
+  // Surface ear progress on Today (milestones) so Tone Gym work enriches the app.
+  try {
+    import('./notifications.js').then((m) => {
+      m.logEarMilestones?.(masterySummary());
+    }).catch(() => {});
+  } catch { /* */ }
+
   return {
     justPassedUnit: unitId && !wasUnitPassed && nowUnitPassed ? unitId : null,
     justMastered: !wasMastered && nowMastered,
@@ -198,12 +209,134 @@ function nextUnitsFrom(led) {
 export function masterySummary() {
   const led = readLedger();
   const passed = TONE_GYM_UNITS.filter(u => unitPassed(led, u.id)).length;
+  const syl = syllableProgressFrom(led);
   return {
     passed,
     total: TONE_GYM_UNITS.length,
     nextUnits: nextUnitsFrom(led),
     mastered: allMasteredFrom(led),
+    // Drill-earned syllable bases (Tone Gym), not chart taps.
+    syllablesPassed: syl.passed,
+    syllablesTotal: syl.total,
+    // Back-compat aliases used by older call sites.
+    syllablesHeard: syl.passed,
   };
+}
+
+// ── Legal-base status from real ear-training trials (not chart taps) ─────────
+// Chart taps only play audio; they do NOT color tiles. Status comes from Tone
+// Gym discrimination trials (same rolling window + sticky pass as elements).
+// Self-report is intentionally unsupported.
+
+function canonSyllableBase(base) {
+  if (!base || typeof base !== 'string') return null;
+  const key = base.toLowerCase().replace(/v/g, 'ü');
+  const ascii = key.replace(/ü/g, 'v');
+  return LEGAL_SYLLABLE_LIST.find((b) => b === key || b.replace(/ü/g, 'v') === ascii) || null;
+}
+
+/** Unique toneless bases present in Tone Gym SYLLABLES (the trainable set). */
+export function toneGymBases() {
+  const set = new Set();
+  for (const s of Object.values(SYLLABLES)) {
+    const c = canonSyllableBase(s?.base);
+    if (c) set.add(c);
+  }
+  return [...set];
+}
+
+/** Normalize a ledger syllables entry; discard legacy tap-count blobs. */
+function syllableEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  if (!Array.isArray(e.window)) return null; // old { heardAt, plays } ignored
+  return e;
+}
+
+function syllableProgressFrom(led) {
+  const map = led.syllables && typeof led.syllables === 'object' ? led.syllables : {};
+  const trainable = toneGymBases();
+  let passed = 0;
+  for (const b of trainable) {
+    const e = syllableEntry(map[b]);
+    if (e && elementPassed(e)) passed++;
+  }
+  return { passed, total: trainable.length || 1 };
+}
+
+/**
+ * Record one discrimination trial against a toneless base.
+ * Same rules as element trials: WINDOW_EL window, PASS_EL to sticky-pass.
+ */
+export function recordSyllableTrial(base, correct) {
+  const canon = canonSyllableBase(base);
+  if (!canon) return false;
+  const led = readLedger();
+  if (!led.syllables || typeof led.syllables !== 'object') led.syllables = {};
+  const prev = syllableEntry(led.syllables[canon]) || { window: [], passedAt: null };
+  const window = Array.isArray(prev.window) ? prev.window.slice() : [];
+  window.push(correct ? 1 : 0);
+  while (window.length > WINDOW_EL) window.shift();
+  const passedAt = prev.passedAt || (onesIn(window) >= PASS_EL ? Date.now() : null);
+  led.syllables[canon] = { window, passedAt };
+  writeLedger(led);
+  return true;
+}
+
+/**
+ * Bases credited from a Tone Gym trial (target audio only).
+ * tone/sound → SYLLABLES[target].base; pair → each surface syllable in pinyin.
+ */
+export function basesForTrial(trial) {
+  if (!trial) return [];
+  if (trial.kind === 'pair') {
+    const parts = String(trial.pinyin || '').split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      // Strip tone marks → toneless base for legal-list match.
+      const folded = String(p).toLowerCase()
+        .replace(/[āáǎà]/g, 'a').replace(/[ēéěè]/g, 'e')
+        .replace(/[īíǐì]/g, 'i').replace(/[ōóǒò]/g, 'o')
+        .replace(/[ūúǔù]/g, 'u').replace(/[ǖǘǚǜüv]/g, 'ü')
+        .replace(/[^a-zü]/g, '');
+      const c = canonSyllableBase(folded);
+      if (c && !out.includes(c)) out.push(c);
+    }
+    return out;
+  }
+  const s = SYLLABLES[trial.target];
+  const c = s?.base ? canonSyllableBase(s.base) : null;
+  return c ? [c] : [];
+}
+
+/** Attribute a Tone Gym answer to every base that trial tested. */
+export function recordSyllablesFromTrial(trial, correct) {
+  for (const b of basesForTrial(trial)) recordSyllableTrial(b, correct);
+}
+
+/**
+ * unseen | learning | weak | passed — same shape as elementStatus.
+ * Only drill trials count; chart preview never changes this.
+ */
+export function syllableStatus(base) {
+  const canon = canonSyllableBase(base);
+  if (!canon) return 'unseen';
+  const e = syllableEntry(readLedger().syllables?.[canon]);
+  if (!e || !Array.isArray(e.window) || e.window.length === 0) {
+    return e && e.passedAt ? 'passed' : 'unseen';
+  }
+  if (e.passedAt) return 'passed';
+  const trials = e.window.length;
+  if (trials >= 3 && onesIn(e.window) / trials < 0.6) return 'weak';
+  return 'learning';
+}
+
+export function syllableProgress() {
+  return syllableProgressFrom(readLedger());
+}
+
+/** @deprecated Chart taps no longer credit progress. No-op kept for safety. */
+export function recordSyllableHeard() {
+  return false;
 }
 
 // Per-element status for the Sound Map and diagnosis:
@@ -265,10 +398,13 @@ const INITIAL_SERIES = [
   { series: 'z c s', initials: ['z', 'c', 's'] },
 ];
 
-// The initials each contrast set involves (parsed from its option syllables).
+// The initials each contrast set involves (parsed from its option / frame syllables).
 function setInitials(set) {
   const out = new Set();
-  for (const id of set.options || []) {
+  const frames = Array.isArray(set.frames) && set.frames.length
+    ? set.frames
+    : (set.options ? [set.options] : []);
+  for (const id of frames.flat()) {
     const syl = SYLLABLES[id];
     if (!syl) continue;
     const { initial } = parseSyllable(syl.pinyin || syl.base || '');

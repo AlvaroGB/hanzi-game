@@ -67,7 +67,7 @@ New env vars documented in `.env.example`: `ALLOWED_ORIGINS`, `REQUIRE_AUTH`, `F
 ### F. Infra / quality
 - ✅ F1. CI: lint + test + build + Playwright e2e (see `.github/workflows/ci.yml`, `e2e/`)
 - ✅ F2. Sentry optional via `VITE_SENTRY_DSN` (`src/sentry.js`) — set DSN in Vercel to enable
-- ⬜ F3. robots.txt / sitemap / prerendered landing page
+- ✅ F3. robots.txt + sitemap.xml + SEO meta / JSON-LD / noscript landing crumb (`public/`, `index.html`)
 - ⬜ F4. Reconcile `UNLICENSED` in package.json vs LICENSE file
 - ✅ F5. Agent tooling: Playwright/Chrome DevTools/Firebase/Context7 MCPs + plugins (`docs/TOOLING.md`)
 

@@ -11,6 +11,8 @@ import {
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { isDrillNew } from './notifications.js';
 import HelpTip from './HelpTip.jsx';
+import DrillTile from './DrillTile.jsx';
+import { getBeltWins } from './belts.js';
 
 // A small celebratory "New" tag for a freshly-unlocked, not-yet-practised drill.
 function NewTag({ color }) {
@@ -58,6 +60,8 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
   const studied = useMemo(() => studiedBySkill(srsMap), [srsMap]);
   const totalDue = useMemo(() => dueCount(srsMap), [srsMap]);
   const weak = useMemo(() => weakCount(srsMap), [srsMap]);
+  // Belt win counts so a picker tile shows the same belt band as its Today twin.
+  const beltWins = useMemo(() => getBeltWins(), []);
 
   // Surface skills with review debt first so the most useful drills float up;
   // otherwise keep the canonical pedagogical order.
@@ -213,6 +217,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
               itemsStudied={itemsStudied}
               studiedSet={studiedSet}
               highlightDrill={highlightDrill}
+              beltWins={beltWins}
             />
           ))}
         </div>
@@ -234,7 +239,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 // has more than one UNLOCKED drill, a "Mixed" launcher leads the list (it blends
 // those drills). Each drill renders in one of three states: launchable, a
 // "Locked" reward with the milestone still to reach, or "Soon" (not yet ported).
-function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null, highlightDrill = null }) {
+function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null, highlightDrill = null, beltWins = {} }) {
   const drills = drillsForSkill(skill.key);
   const mixable = liveModesForSkill(skill.key, itemsStudied).length > 1;
 
@@ -264,35 +269,41 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, s
               onClick={() => onPick('study', skill.key)}
             />
           )}
-          {drills.map(d => {
-            const others = d.skills.filter(k => k !== skill.key).map(k => SKILL_LABEL[k]).filter(Boolean);
-            const state = drillPickerState(d, itemsStudied, studiedSet);
-            // A drill can be locked two ways: it hasn't crossed its items-studied
-            // milestone (show how far off it is, with a progress count), or it's
-            // crossed the count but its required data isn't studied yet (show its
-            // readyHint, no count — a count would imply the milestone is the block).
-            const need = drillUnlockAt(d);
-            const prereqBlocked = state === 'locked' && itemsStudied >= need && !drillReady(d, studiedSet);
-            const lockHint = state !== 'locked'
-              ? null
-              : prereqBlocked
-                ? (d.readyHint || 'Not ready yet')
-                : `Unlocks at ${need} words studied`;
-            return (
-              <DrillRow
-                key={d.id}
-                glyph={d.glyph} color={skill.color}
-                title={d.label}
-                sub={state === 'locked' ? lockHint : d.blurb}
-                also={state === 'unlocked' && others.length ? `Also builds ${others.join(', ')}` : null}
-                state={state}
-                lockCount={state === 'locked' && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
-                highlight={d.id === highlightDrill}
-                isNew={state === 'unlocked' && isDrillNew(d.id)}
-                onClick={state === 'unlocked' ? () => onPick(d.launch === 'bloom' ? 'bloom' : d.launch === 'tones' ? 'tones' : 'drill', d.id) : undefined}
-              />
-            );
-          })}
+          {/* Same tile grid Today uses, so the catalogue looks like the thing it
+              catalogues — but here it also carries the LOCKED drills, which is the
+              point of opening it: you can see the ladder ahead, not just what you
+              already have. */}
+          <div className="mn-drill-grid" style={{ marginTop: 4 }}>
+            {drills.map(d => {
+              const state = drillPickerState(d, itemsStudied, studiedSet);
+              // A drill can be locked two ways: it hasn't crossed its items-studied
+              // milestone (show how far off it is, with a progress count), or it's
+              // crossed the count but its required data isn't studied yet (show its
+              // readyHint, no count — a count would imply the milestone is the block).
+              const need = drillUnlockAt(d);
+              const locked = state === 'locked';
+              const prereqBlocked = locked && itemsStudied >= need && !drillReady(d, studiedSet);
+              const lockHint = !locked
+                ? null
+                : prereqBlocked
+                  ? (d.readyHint || 'Not ready yet')
+                  : `Unlocks at ${need} words studied`;
+              return (
+                <DrillTile
+                  key={d.id}
+                  drill={d}
+                  color={skill.color}
+                  wins={beltWins[d.mode || d.id] || 0}
+                  locked={locked}
+                  lockLabel={locked && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
+                  lockHint={lockHint}
+                  highlight={d.id === highlightDrill}
+                  isNew={!locked && isDrillNew(d.id)}
+                  onClick={() => onPick(d.launch === 'bloom' ? 'bloom' : d.launch === 'tones' ? 'tones' : 'drill', d.id)}
+                />
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

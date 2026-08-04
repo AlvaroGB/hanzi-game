@@ -18,6 +18,9 @@ import {
   NEUTRAL_INPUT_SCORE,
   pickSentenceShadowSentence,
   pickComprehensibleSentence,
+  orderComprehensibleSentences,
+  rerollSentenceVariety,
+  getSentenceVarietySalt,
   buildStudiedIdSet,
   applyExposureCredit,
   EXPOSURE_MAX_BONUS_DAYS,
@@ -1131,12 +1134,35 @@ describe('pickSentenceShadowSentence comprehensible-input preference', () => {
     expect(pick.zh).toBe('我学难书你我'); // idx 0, the un-penalized sentence
   });
 
-  it('falls back to today\'s length ordering when the index is unloaded (no starvation)', () => {
-    // Index null → neutral scores → deterministic length/first ordering preserved.
+  it('still returns a candidate when the index is unloaded (no starvation)', () => {
+    // Index null → neutral scores → nothing to rank on, so BOTH candidates are
+    // comparable and the variety rotation decides. It must still be one of them,
+    // never null: an unloaded index can't starve the drill.
     const pick = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
-    expect(pick).toBeTruthy(); // never null when a valid candidate exists
-    // Equal length → stable order keeps the first candidate (idx 0).
-    expect(pick.zh).toBe('我学难书你我');
+    expect(pick).toBeTruthy();
+    expect(['我学难书你我', '我学书你我书']).toContain(pick.zh);
+  });
+
+  it('varies its pick across sessions when candidates are comparable', () => {
+    // The anti-memorisation guarantee: equal-length, equal-score candidates must
+    // not resolve to array index 0 forever. Sweep salts (a salt = one session).
+    const seen = new Set();
+    for (let salt = 0; salt < 64; salt++) {
+      rerollSentenceVariety(salt);
+      seen.add(pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet }).zh);
+    }
+    expect(seen.size).toBe(2); // both candidates get served
+  });
+
+  it('is stable within a session — same salt, same pick, however often it is asked', () => {
+    // buildBonusBatch calls this twice per word (filter, then map); the card that
+    // renders the batch asks again. All three must agree.
+    rerollSentenceVariety(12345);
+    const first = pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet });
+    for (let i = 0; i < 5; i++) {
+      expect(pickSentenceShadowSentence(WORD, EXAMPLE_SENTENCES, { studiedIds: studiedSet }).zh)
+        .toBe(first.zh);
+    }
   });
 
   it('behaves identically whether studiedIds is passed with a null index or omitted entirely', () => {
@@ -1178,10 +1204,11 @@ describe('pickComprehensibleSentence', () => {
     expect(pickComprehensibleSentence(undefined, {})).toBeNull();
   });
 
-  it('reading fallback (index unloaded) returns the FIRST sentence — today\'s choice', () => {
-    // No preferContains, index null → neutral scores → stable → entries[0].
+  it('reading fallback (index unloaded) still returns one of the word\'s sentences', () => {
+    // No preferContains, index null → neutral scores → every candidate is
+    // comparable, so the variety rotation picks among all three. Never null.
     const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
-    expect(pick.zh).toBe('我学难'); // idx 0, exactly the old (sentences[...][0]) pick
+    expect(ENTRIES.map(e => e.zh)).toContain(pick.zh);
   });
 
   it('reading: prefers the comprehensible sentence when the index is loaded', () => {
@@ -1190,38 +1217,93 @@ describe('pickComprehensibleSentence', () => {
       '学|1': [['我', '学', '书'], 0], // ratio 1
       '学|2': [['你', '学', '我'], 0], // ratio 1
     });
-    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
-    // idx 1 and idx 2 tie on ratio; deterministic tiebreak keeps the earlier (idx 1).
-    expect(pick.zh).toBe('我学书');
+    // idx 1 and idx 2 tie on ratio, so either may lead — but the LESS
+    // comprehensible idx 0 must never be promoted for variety's sake, at any salt.
+    for (let salt = 0; salt < 32; salt++) {
+      rerollSentenceVariety(salt);
+      const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
+      expect(['我学书', '你学我']).toContain(pick.zh);
+    }
   });
 
-  it('is deterministic — same inputs, same pick, across repeated calls', () => {
+  it('varies among equally-comprehensible sentences across sessions', () => {
+    // The bug this fixes: idx 1 and idx 2 score identically, and the old
+    // `a.i - b.i` tiebreak served idx 1 every single time.
     __setLoadedSentenceVocabForTest({
       '学|0': [['我', '学', '难'], 0],
       '学|1': [['我', '学', '书'], 0],
       '学|2': [['你', '学', '我'], 0],
     });
+    const seen = new Set();
+    for (let salt = 0; salt < 64; salt++) {
+      rerollSentenceVariety(salt);
+      seen.add(pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied }).zh);
+    }
+    expect(seen).toEqual(new Set(['我学书', '你学我'])); // both tied winners, never the weaker one
+  });
+
+  it('is deterministic within a session — same salt, same pick, across repeated calls', () => {
+    // Load-bearing: the pool gate, the card and the runner\'s audio helper each
+    // call this separately for one word and must land on the same sentence.
+    __setLoadedSentenceVocabForTest({
+      '学|0': [['我', '学', '难'], 0],
+      '学|1': [['我', '学', '书'], 0],
+      '学|2': [['你', '学', '我'], 0],
+    });
+    rerollSentenceVariety(7);
     const a = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
     const b = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: studied });
     expect(a.zh).toBe(b.zh);
+    expect(getSentenceVarietySalt()).toBe(7); // reading the pick must not consume the salt
   });
 
-  it('no studied words → behaves exactly like today (first sentence, no crash)', () => {
+  it('a different variety tag decorrelates two drills on the same word', () => {
+    // Otherwise reading and cloze on the same word in the same session would
+    // always lock onto the same example.
+    rerollSentenceVariety(3);
+    const tags = ['reading', 'cloze', 'example', 'sentence-shadow', 'sentence-builder'];
+    const picks = new Set(tags.map(variety =>
+      pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', variety }).zh));
+    expect(picks.size).toBeGreaterThan(1);
+  });
+
+  it('no studied words → every sentence is comparable, and one is always returned', () => {
     // The index loads atomically, so all three candidates are scored. With an
-    // empty studied set every ratio is 0 → the deterministic tiebreak keeps idx 0.
+    // empty studied set every ratio is 0 → all comparable → rotation decides.
     __setLoadedSentenceVocabForTest({
       '学|0': [['我', '学', '难'], 0],
       '学|1': [['我', '学', '书'], 0],
       '学|2': [['你', '学', '我'], 0],
     });
     const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: new Set() });
-    expect(pick.zh).toBe('我学难'); // all ratios equal (0) under empty studied set → first
+    expect(ENTRIES.map(e => e.zh)).toContain(pick.zh);
   });
 
-  it('studiedIds=null (legacy path) is identical to today\'s first-sentence pick', () => {
+  it('studiedIds=null (legacy path) scores everything neutrally — pure variety, never null', () => {
     __setLoadedSentenceVocabForTest({ '学|1': [['我', '学', '书'], 0] }); // even if loaded
-    const pick = pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: null });
-    expect(pick.zh).toBe('我学难'); // null → neutral scores → entries[0]
+    const seen = new Set();
+    for (let salt = 0; salt < 64; salt++) {
+      rerollSentenceVariety(salt);
+      seen.add(pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学', studiedIds: null }).zh);
+    }
+    expect(seen).toEqual(new Set(ENTRIES.map(e => e.zh))); // all three get served
+  });
+
+  it('a single-sentence pool is unaffected by the rotation', () => {
+    const ONE = [{ zh: '我学书', py: '', en: '' }];
+    for (let salt = 0; salt < 8; salt++) {
+      rerollSentenceVariety(salt);
+      expect(pickComprehensibleSentence(ONE, { headword: '学', targetHanzi: '学' }).zh).toBe('我学书');
+    }
+  });
+
+  it('orderComprehensibleSentences returns every candidate, best-first', () => {
+    // Callers with a further constraint (cloze blanking, tile segmentation) walk
+    // this list, so it must be a permutation of the input — nothing dropped.
+    const ordered = orderComprehensibleSentences(ENTRIES, { headword: '学', targetHanzi: '学' });
+    expect(ordered).toHaveLength(ENTRIES.length);
+    expect(new Set(ordered.map(s => s.zh))).toEqual(new Set(ENTRIES.map(s => s.zh)));
+    expect(ordered[0]).toBe(pickComprehensibleSentence(ENTRIES, { headword: '学', targetHanzi: '学' }));
   });
 
   describe('listen-sentence semantics (preferContains)', () => {
@@ -1232,15 +1314,29 @@ describe('pickComprehensibleSentence', () => {
       { zh: '我学书', py: '', en: '' },   // idx 2: has 学, all studied
     ];
 
-    it('unloaded index: matches find(contains)||first → first CONTAINING sentence (idx 1)', () => {
-      const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
-      expect(pick.zh).toBe('我学难'); // == old listeningSentence(): find(contains) first
+    it('unloaded index: always picks a CONTAINING sentence, never idx 0', () => {
+      // The contains tier is HARD — the variety rotation stays inside it, so the
+      // target word is genuinely heard in the audio at every salt.
+      for (let salt = 0; salt < 32; salt++) {
+        rerollSentenceVariety(salt);
+        const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
+        expect(pick.zh).toContain('学');
+      }
     });
 
-    it('falls back to the FIRST sentence when none contain the target (== arr[0])', () => {
+    it('rotates among the containing sentences rather than pinning the first', () => {
+      const seen = new Set();
+      for (let salt = 0; salt < 64; salt++) {
+        rerollSentenceVariety(salt);
+        seen.add(pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true }).zh);
+      }
+      expect(seen).toEqual(new Set(['我学难', '我学书'])); // both containing ones, never 你好吗
+    });
+
+    it('falls back to the non-containing pool when none contain the target', () => {
       const NONE = [ { zh: '你好吗', py: '', en: '' }, { zh: '早上好', py: '', en: '' } ];
       const pick = pickComprehensibleSentence(NONE, { headword: '学', targetHanzi: '学', studiedIds: studied, preferContains: true });
-      expect(pick.zh).toBe('你好吗'); // arr[0], exactly the old fallback
+      expect(['你好吗', '早上好']).toContain(pick.zh); // never null — the drill isn't starved
     });
 
     it('loaded index: among CONTAINING sentences, prefers the comprehensible one', () => {
@@ -1258,8 +1354,12 @@ describe('pickComprehensibleSentence', () => {
         '学|1': [['我', '学', '难'], 0], // contains 学 but has unstudied 难
       });
       const s2 = new Set(['你', '好', '吗', '我', '学']); // 难 still unstudied
-      const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: s2, preferContains: true });
-      expect(pick.zh).toBe('我学难'); // containing sentence wins despite lower ratio
+      for (let salt = 0; salt < 32; salt++) {
+        rerollSentenceVariety(salt);
+        const pick = pickComprehensibleSentence(MIXED, { headword: '学', targetHanzi: '学', studiedIds: s2, preferContains: true });
+        expect(pick.zh).not.toBe('你好吗'); // a containing sentence wins despite the lower ratio
+        expect(pick.zh).toContain('学');
+      }
     });
   });
 });

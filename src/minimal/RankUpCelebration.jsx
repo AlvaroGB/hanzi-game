@@ -1,10 +1,10 @@
 // ============================================================
 // RANK-UP CELEBRATION — the payoff for climbing the daily ladder
 // ------------------------------------------------------------
-// Shown once, at the end of a study/bloom session, when the day's rank
-// climbed at least one notch. Hitting the goal (鳄鱼 Alligator) and the
-// ascents above it are the moments that make "above and beyond" feel
-// earned. Tap anywhere to dismiss.
+// Shown when the day's rank climbs at least one notch — mid-session (as soon
+// as a grade crosses a threshold) or at session end if the climb was only
+// noticed on exit. Hitting the goal (鳄鱼 Alligator) and the ascents above it
+// are the moments that make "above and beyond" feel earned. Tap anywhere to dismiss.
 //
 // This is the app's marquee reward, so it's the boldest single beat —
 // still calm-confident, never a confetti cannon. It composes a one-shot

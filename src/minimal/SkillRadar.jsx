@@ -258,11 +258,15 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
           name + current strength; tapping one starts that skill's drill. */}
       {showLegend && (
         <div className="mn-radar-legend" style={{
-          // minmax(0, 1fr) — bare `1fr` tracks carry an implicit min-width:auto
-          // (min-content), so a row whose min-content exceeds its half would push
-          // the grid past the card's right edge on a phone. The 0 floor lets each
-          // track shrink with the card; identical to `1fr` whenever content fits.
-          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+          // auto-fit + a 165px floor: a row needs ~165px to seat the glyph, the
+          // longest label ("Production") and the percentage column without
+          // ellipsing. Above that the legend keeps its two columns (desktop, and
+          // phones from ~414px up); below it — a 375px phone, where each half was
+          // only ~144px and the labels rendered as "Listeni…"/"Produ…"/"Phone…" —
+          // it drops to a single full-width column and every name reads in full.
+          // auto-fit (not auto-fill) lets the lone column span the full width
+          // rather than leaving an empty track beside it.
+          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
           columnGap: 'var(--mn-sp-2)', rowGap: 'var(--mn-sp-1)',
           width: '100%', maxWidth: 340, boxSizing: 'border-box',
         }}>

@@ -17,7 +17,10 @@
 // an earlier unit is still being learned we draw ~70% of trials from the active
 // units and exclude pair trials entirely; once every unit is mastered the mix
 // folds pairs back in. FOCUS MODE (`focus` prop, an element key from the Sound Map
-// or a reinforce suggestion) instead pins ~80% of trials to one element.
+// or a reinforce suggestion) pins ~80% of trials to one element — for tones that
+// means CONTRAST practice (focused contour always among the options; spoken target
+// and carrier base both rotate; hard confusions preferred), never "hear only the
+// tone you tapped." Neutral focus (tone:0) uses light second-syllable pair words.
 //
 // Standalone flow (mounted by MinimalApp like Sentence Bloom), not a Study card:
 // it has no SRS identity and never touches the review scheduler. Unit passes and
@@ -27,15 +30,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   SYLLABLES, TONE_SETS, SOUND_SETS, TONE_PAIRS, PAIR_PATTERNS, CONTOUR, patternLabel,
+  soundSetFrames,
 } from '../constants/toneDrills.js';
 import { SOUND_GUIDES, TONE_GUIDES } from '../constants/soundGuides.js';
 import { speakSyllable, hasSyllable } from './audio.js';
 import {
-  recordTrialResult, elementForTrial, masterySummary,
+  recordTrialResult, elementForTrial, masterySummary, recordSyllablesFromTrial,
 } from './phoneticsLedger.js';
 import { logToneGymMilestone } from './notifications.js';
 import { getSessionLength } from './data.js';
 import SoundMap from './SoundMap.jsx';
+import CardSwap from './CardSwap.jsx';
+import RevealBlock from './RevealBlock.jsx';
+import { CARD_AUTOPLAY_MS } from './cardTiming.js';
+import { markToneWarmupDone } from './toneWarmup.js';
+import { markPathStepDone } from './pathProgress.js';
+import { recordBeltWin } from './belts.js';
 
 // Friendly names for the curriculum units (for the round-complete debrief).
 const UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Tone pairs' };
@@ -59,47 +69,144 @@ const EQUIV = { '3-3': '2-3', '2-3': '3-3' };
 
 const firstToneOf = (pattern) => String(pattern).split('-')[0];
 
-// One tone trial: N tones of a single base (target + N-1 others), so only the tone
-// distinguishes the options. `prevBase` avoids repeating the same base back-to-back.
-export function buildToneTrial(optionCount, prevBase = null) {
+// Common L2 confusions, ranked hardest-first per tone. Used when focusing a tone
+// so foils are the contours learners actually mix up — not a random other three.
+const TONE_CONFUSIONS = {
+  1: [2, 4, 3], // high ↔ rising / falling
+  2: [3, 1, 4], // rising ↔ dipping is the classic tangle
+  3: [2, 4, 1],
+  4: [1, 3, 2],
+};
+
+// Useful binary contrasts for free (unfocused) 2-option tone drills. Prefer
+// hard pairs over random two-of-four so early practice builds real discrimination.
+const TONE_PAIR_CONTRASTS = [
+  [2, 3], [1, 4], [1, 2], [3, 4], [1, 3], [2, 4],
+];
+
+const NEUTRAL_PAIR_PATTERNS = ['1-0', '2-0', '3-0', '4-0'];
+
+function pickToneSet(prevBase) {
   let set = sample(TONE_SETS);
   for (let i = 0; i < 4 && set.id === prevBase; i++) set = sample(TONE_SETS);
-  const target = sample(set.options);
-  const n = Math.max(1, Math.min(optionCount, set.options.length) - 1);
-  const others = shuffle(set.options.filter(id => id !== target)).slice(0, n);
-  return { target, options: shuffle([target, ...others]), kind: 'tone', base: set.id };
+  return set;
 }
 
-// A tone trial whose TARGET is a specific tone (1–4) — used by focus mode to pin
-// the learner on the exact contour they're weak on. Falls back to a free tone
-// trial if that tone's syllable is somehow missing.
-function buildToneTrialTargeting(optionCount, prevBase, tone) {
-  let set = sample(TONE_SETS);
-  for (let i = 0; i < 4 && set.id === prevBase; i++) set = sample(TONE_SETS);
-  const target = `${set.id}${tone}`;
-  if (!set.options.includes(target)) return buildToneTrial(optionCount, prevBase);
-  const n = Math.max(1, Math.min(optionCount, set.options.length) - 1);
-  const others = shuffle(set.options.filter(id => id !== target)).slice(0, n);
-  return { target, options: shuffle([target, ...others]), kind: 'tone', base: set.id };
+function idsForTones(set, tones) {
+  return tones
+    .map((t) => `${set.id}${t}`)
+    .filter((id) => set.options.includes(id) && SYLLABLES[id]);
+}
+
+/**
+ * Build the option tone numbers for a trial.
+ *  • focusTone set → always include it; fill with its hardest confusions first
+ *  • free + 2 opts → a known hard contrast pair
+ *  • free + 3/4   → expand from a hard pair toward the full quartet
+ */
+function pickOptionTones(optionCount, focusTone = null) {
+  const n = Math.max(2, Math.min(optionCount, 4));
+  if (focusTone >= 1 && focusTone <= 4) {
+    const conf = TONE_CONFUSIONS[focusTone] || [1, 2, 3, 4].filter((t) => t !== focusTone);
+    if (n === 2) {
+      // Binary: focus vs one of its top confusions (rotate partners).
+      return [focusTone, sample(conf.slice(0, 2))];
+    }
+    if (n === 3) return [focusTone, conf[0], conf[1]];
+    return [1, 2, 3, 4];
+  }
+  // Free mix — never "just one random tone + random foils"; start from contrasts.
+  if (n === 2) return sample(TONE_PAIR_CONTRASTS);
+  if (n === 3) {
+    const pair = sample(TONE_PAIR_CONTRASTS);
+    const extra = sample([1, 2, 3, 4].filter((t) => !pair.includes(t)));
+    return [...pair, extra];
+  }
+  return [1, 2, 3, 4];
+}
+
+// One tone trial: N tones of a single base so only the contour distinguishes
+// options. Carrier base rotates (prevBase). Target is ANY of the options — not
+// locked to a focused tone — so the ear practices both directions of a contrast.
+// `focusTone` keeps that contour in the option set; `prevTargetTone` avoids
+// back-to-back identical target contours when alternatives exist.
+export function buildToneTrial(optionCount, prevBase = null, opts = {}) {
+  const focusTone = opts.focusTone != null ? Number(opts.focusTone) : null;
+  const prevTargetTone = opts.prevTargetTone != null ? Number(opts.prevTargetTone) : null;
+  const set = pickToneSet(prevBase);
+  let toneNums = pickOptionTones(optionCount, focusTone);
+  let optionIds = idsForTones(set, toneNums);
+  // Degenerate set (shouldn't happen with our quartets) → fall back to full set.
+  if (optionIds.length < 2) {
+    optionIds = [...set.options];
+  }
+  let candidates = optionIds;
+  if (prevTargetTone != null && optionIds.length > 1) {
+    const without = optionIds.filter((id) => SYLLABLES[id]?.tone !== prevTargetTone);
+    if (without.length) candidates = without;
+  }
+  const target = sample(candidates);
+  return {
+    target,
+    options: shuffle([...optionIds]),
+    kind: 'tone',
+    base: set.id,
+  };
+}
+
+// Neutral tone lives on the second syllable of pair words (妈妈, 爸爸…). Focus
+// mode rotates among *-0 patterns so the ear hears light/unstressed endings in
+// different first-tone frames — never a single stuck 妈妈 clip.
+function buildNeutralToneTrial(optionCount, prev = null) {
+  const pool = TONE_PAIRS.filter((w) => NEUTRAL_PAIR_PATTERNS.includes(w.pattern));
+  if (!pool.length) return buildPairTrial(optionCount, prev);
+  const prevWordId = prev && prev.kind === 'pair' ? prev.wordId : null;
+  const prevPattern = prev && prev.kind === 'pair' ? prev.target : null;
+  // Prefer a different pattern than last time when several are available.
+  let candidates = pool;
+  if (prevPattern && pool.some((w) => w.pattern !== prevPattern)) {
+    candidates = pool.filter((w) => w.pattern !== prevPattern);
+  }
+  let word = sample(candidates);
+  for (let i = 0; i < 6 && pool.length > 1 && word.id === prevWordId; i++) {
+    word = sample(candidates);
+  }
+  return pairTrialFromWord(word, optionCount);
 }
 
 // One sound trial: a minimal pair (always 2 — it's a binary contrast). Carries
 // `contrast` + `setId` so the ledger can attribute it to its initials/finals unit
 // element (c:<setId>). `contrastFilter` ('initial'|'final') narrows the pool when
 // the curriculum is biasing a specific sound unit.
+// When a set has multiple `frames`, we rotate carrier syllables (e.g. d–t can be
+// dà/tà, dī/tī, dū/tū…) so focus mode isn't the same two words every card.
 export function buildSoundTrial(prevTarget = null, contrastFilter = null) {
   const filtered = contrastFilter ? SOUND_SETS.filter(s => s.contrast === contrastFilter) : SOUND_SETS;
   const pool = filtered.length ? filtered : SOUND_SETS;
-  let set = sample(pool);
-  for (let i = 0; i < 4 && set.options.includes(prevTarget); i++) set = sample(pool);
-  const target = sample(set.options);
-  return { target, options: shuffle(set.options), kind: 'sound', note: set.note, contrast: set.contrast, setId: set.id };
+  const set = sample(pool);
+  return buildSoundTrialForSet(set, prevTarget);
 }
 
 // A sound trial forced onto a specific contrast set — focus mode.
-function buildSoundTrialForSet(set) {
-  const target = sample(set.options);
-  return { target, options: shuffle(set.options), kind: 'sound', note: set.note, contrast: set.contrast, setId: set.id };
+// Prefer a frame that doesn't include the previous target so consecutive cards
+// vary even when pinned to one contrast.
+function buildSoundTrialForSet(set, prevTarget = null) {
+  const frames = soundSetFrames(set);
+  let pool = frames;
+  if (prevTarget != null && frames.length > 1) {
+    const without = frames.filter((f) => !f.includes(prevTarget));
+    if (without.length) pool = without;
+  }
+  const frame = sample(pool.length ? pool : frames);
+  const target = sample(frame);
+  return {
+    target,
+    options: shuffle([...frame]),
+    kind: 'sound',
+    note: set.note,
+    contrast: set.contrast,
+    setId: set.id,
+  };
 }
 
 // Build a pair trial from a chosen TONE_PAIRS word: target = its citation pattern,
@@ -142,6 +249,14 @@ function buildPairTrialForPattern(optionCount, prev, pattern) {
   return pairTrialFromWord(word, optionCount);
 }
 
+function prevToneMeta(prev) {
+  if (!prev || prev.kind !== 'tone') return { base: null, tone: null };
+  return {
+    base: prev.base ?? null,
+    tone: SYLLABLES[prev.target]?.tone ?? null,
+  };
+}
+
 // The unbiased "free mix" (also the mastered mix): tones / pairs / sounds. Pairs
 // are the LAST unit, so they're only ever included when `pairsActive` — during an
 // earlier unit's bias the pair probability collapses into tones + sounds.
@@ -153,7 +268,10 @@ function freeMix(optionCount, prev, pairsActive) {
   if (!pairsActive) { const scale = 1 / (tone + sound); tone *= scale; sound *= scale; pair = 0; }
   const r = Math.random();
   if (r < pair) return buildPairTrial(optionCount, prev);
-  if (r < pair + tone) return buildToneTrial(optionCount, prev?.base ?? null);
+  if (r < pair + tone) {
+    const { base, tone: prevT } = prevToneMeta(prev);
+    return buildToneTrial(optionCount, base, { prevTargetTone: prevT });
+  }
   return buildSoundTrial(prev?.kind === 'sound' ? prev?.target : null);
 }
 
@@ -165,17 +283,31 @@ function biasedTrial(optionCount, prev, bias) {
   if (unit === 'initials') return buildSoundTrial(prev?.kind === 'sound' ? prev?.target : null, 'initial');
   if (unit === 'finals') return buildSoundTrial(prev?.kind === 'sound' ? prev?.target : null, 'final');
   if (unit === 'pairs') return buildPairTrial(optionCount, prev);
-  return buildToneTrial(optionCount, prev?.base ?? null); // 'tones' (and default)
+  const { base, tone: prevT } = prevToneMeta(prev);
+  return buildToneTrial(optionCount, base, { prevTargetTone: prevT }); // 'tones' (and default)
 }
 
 // A trial that exercises one specific element (focus mode). Returns null for an
 // unrecognised key so the caller can fall back to the normal mix.
+//
+// Tone focus is CONTRAST practice, not "hear this one contour forever":
+// the focused tone is always among the options, but the spoken target rotates
+// across the set (and bases rotate too). Neutral (tone:0) uses pair words whose
+// second syllable is light/unstressed.
 function buildFocusedTrial(optionCount, prev, focus) {
   if (typeof focus !== 'string') return null;
-  if (focus.startsWith('tone:')) return buildToneTrialTargeting(optionCount, prev?.base ?? null, Number(focus.slice(5)));
+  if (focus.startsWith('tone:')) {
+    const tone = Number(focus.slice(5));
+    if (tone === 0) return buildNeutralToneTrial(optionCount, prev);
+    if (tone >= 1 && tone <= 4) {
+      const { base, tone: prevT } = prevToneMeta(prev);
+      return buildToneTrial(optionCount, base, { focusTone: tone, prevTargetTone: prevT });
+    }
+    return null;
+  }
   if (focus.startsWith('c:')) {
     const set = SOUND_SETS.find(s => s.id === focus.slice(2));
-    return set ? buildSoundTrialForSet(set) : null;
+    return set ? buildSoundTrialForSet(set, prev?.kind === 'sound' ? prev?.target : null) : null;
   }
   if (focus.startsWith('pair:')) return buildPairTrialForPattern(optionCount, prev, focus.slice(5));
   return null;
@@ -206,13 +338,23 @@ export function buildTrial(optionCount, prev = null, bias = null, focus = null) 
 // A short human label for the current focus element, shown as a caption.
 function focusLabel(focus) {
   if (typeof focus !== 'string') return null;
-  if (focus.startsWith('tone:')) { const c = CONTOUR[Number(focus.slice(5))]; return c ? `${c} tone` : null; }
+  if (focus.startsWith('tone:')) {
+    const n = Number(focus.slice(5));
+    if (n === 0) return 'neutral tone';
+    const c = CONTOUR[n];
+    return c ? `${c} tone` : null;
+  }
   if (focus.startsWith('c:')) { const s = SOUND_SETS.find(x => x.id === focus.slice(2)); return s ? s.note : null; }
   if (focus.startsWith('pair:')) return patternLabel(focus.slice(5));
   return null;
 }
 
-export default function ToneGym({ onExit, isDesktop, focus = null }) {
+/**
+ * onExit — back to Today
+ * onContinueStudy — after a round, hand off to Smart Mix (optional)
+ * isDesktop, focus — as before
+ */
+export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, focus = null }) {
   const [level, setLevel] = useState(readLevel);         // 2 | 3 | 4 — chosen FOR the learner
   const levelRef = useRef(level); levelRef.current = level;
 
@@ -264,25 +406,36 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
   const roundEvent = useRef(null);                        // 'mastered' | unitId | null — best milestone hit this round
   const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
-  const isPair = trial.kind === 'pair';
+  // CardSwap handoff: swapKey advances on next; displayKey lags through leave.
+  const [swapKey, setSwapKey] = useState(0);
+  const [displayKey, setDisplayKey] = useState(0);
+  const [cardPhase, setCardPhase] = useState('idle');
+  const leaveSnapRef = useRef({ trial: null, picked: null });
+  const transitioning = swapKey !== displayKey;
+  const viewTrial = transitioning && leaveSnapRef.current.trial ? leaveSnapRef.current.trial : trial;
+  const viewPicked = transitioning ? leaveSnapRef.current.picked : picked;
+  // Trial counter (Study-style n/N): still on answered card while picked; next blank is total+1.
+  const trialNum = Math.min(roundLen, Math.max(1, viewPicked ? score.total : score.total + 1));
+  const progressPct = (trialNum / Math.max(1, roundLen)) * 100;
+  const isPair = viewTrial.kind === 'pair';
   const focusCaption = activeFocus ? focusLabel(activeFocus) : null;
 
   // After answering, coach how to physically make the sound just tested: sound
   // trials → the mouth/tongue guide for that contrast; tone trials → the target
   // tone's pitch shape; pair trials → the pitch shape of each of the two tones.
   const guide = (() => {
-    if (!picked) return null;
-    if (trial.kind === 'sound') {
-      const body = SOUND_GUIDES[trial.setId];
+    if (!viewPicked) return null;
+    if (viewTrial.kind === 'sound') {
+      const body = SOUND_GUIDES[viewTrial.setId];
       return body ? { heading: 'How to make these sounds', entries: [{ body }] } : null;
     }
-    if (trial.kind === 'tone') {
-      const tone = SYLLABLES[trial.target]?.tone;
+    if (viewTrial.kind === 'tone') {
+      const tone = SYLLABLES[viewTrial.target]?.tone;
       const body = TONE_GUIDES[tone];
       return body ? { heading: 'How this tone moves', entries: [{ label: CONTOUR[tone], body }] } : null;
     }
     if (isPair) {
-      const entries = String(trial.target).split('-')
+      const entries = String(viewTrial.target).split('-')
         .map((t) => (TONE_GUIDES[t] ? { label: CONTOUR[t] ?? t, body: TONE_GUIDES[t] } : null))
         .filter(Boolean);
       return entries.length ? { heading: 'The melody, tone by tone', entries } : null;
@@ -299,20 +452,31 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
   }, []);
 
   // What plays for the "target": the whole-word recording for pair trials, else
-  // the target syllable.
-  const playTarget = useCallback((slow = false) => play(trial.audioId ?? trial.target, slow), [play, trial]);
+  // the target syllable. Use the on-screen trial (display lag) so leave doesn't
+  // re-play the incoming audio early.
+  const playTarget = useCallback(
+    (slow = false) => play(viewTrial.audioId ?? viewTrial.target, slow),
+    [play, viewTrial],
+  );
 
-  // Auto-play the target once per trial.
+  // Auto-play once the trial is committed on screen (after CardSwap enter).
   useEffect(() => {
+    if (transitioning || finished) return undefined;
     playedRef.current = false;
-    const t = setTimeout(() => { if (!playedRef.current) { playedRef.current = true; play(trial.audioId ?? trial.target); } }, 220);
+    const t = setTimeout(() => {
+      if (!playedRef.current) {
+        playedRef.current = true;
+        play(trial.audioId ?? trial.target);
+      }
+    }, CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [trial, play]);
+  }, [displayKey, trial, play, transitioning, finished]);
 
   // Advance to the next trial — or, once the round's worth of trials have been
   // answered (score.total is the count of answered trials this round, reset on a
   // new round), show the completion screen instead of building another trial.
   const next = useCallback(() => {
+    if (transitioning) return;
     if (score.total >= roundLen) {
       // Freeze the reassurance line from the best milestone hit this round. Done
       // here (not in render) so the completion screen never reads a ref mid-render.
@@ -324,12 +488,20 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
             ? `You passed ${UNIT_LABEL[ev] || 'a new unit'} this round — saved to your Sound Map.`
             : 'Your progress is saved — every answer sharpens your ear.'
       );
+      // One warm-up round is enough for Today to hand the primary CTA to Smart Mix.
+      // Full round only — early exit must not tick path rows (see pathProgress).
+      markToneWarmupDone();
+      markPathStepDone('tone-gym');
+      // Free gym or focused reinforce both count as the ear path step for the day.
+      markPathStepDone('reinforce');
       setFinished(true);
       return;
     }
+    leaveSnapRef.current = { trial, picked };
     setPicked(null);
     setTrial(t => makeTrial(t));
-  }, [makeTrial, score.total, roundLen]);
+    setSwapKey(k => k + 1);
+  }, [makeTrial, score.total, roundLen, trial, picked, transitioning]);
 
   // Start a fresh round: same focus/bias logic and the persisted adaptive level,
   // but reset score + streaks and re-read the (possibly changed) session length.
@@ -342,8 +514,24 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
     setAudioMissing(false);
     setFinishNote('');
     setFinished(false);
-    setTrial(makeTrial(null));
+    const t = makeTrial(null);
+    setTrial(t);
+    leaveSnapRef.current = { trial: t, picked: null };
+    // Fresh round from the complete screen — no leave fade of the results card.
+    setSwapKey((k) => {
+      const n = k + 1;
+      setDisplayKey(n);
+      return n;
+    });
   }, [makeTrial]);
+
+  const goSmartMix = useCallback(() => {
+    markToneWarmupDone();
+    // Round-complete Continue always reports completed so daily-session advance
+    // and path ticks stay honest (early ‹ exit does not).
+    if (onContinueStudy) onContinueStudy({ completed: true });
+    else onExit?.({ completed: true });
+  }, [onContinueStudy, onExit]);
 
   // Hand-off from the in-drill Sound Map: pin the LIVE session to the tapped
   // element and drop straight into a focused trial for it — no exit/re-enter, so
@@ -358,14 +546,19 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
   }, []);
 
   const pick = (id) => {
-    if (picked) return;
+    if (picked || transitioning) return;
     const correct = id === trial.target;
     setPicked(id);
     setScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
+    // Belt credit. Tone Gym grades here rather than through Study's rate(), so it
+    // has to record its own win or its tile would sit at white belt forever.
+    if (correct) { try { recordBeltWin('tone-gym'); } catch { /* storage unavailable */ } }
     // Record against the phonetics ledger and fire a one-time Today entry when a
     // unit passes or the whole gym is mastered.
     try {
       const res = recordTrialResult(elementForTrial(trial), correct);
+      // Legal-chart colors / Your-ear syllable row: drill outcomes only (not chart taps).
+      try { recordSyllablesFromTrial(trial, correct); } catch { /* */ }
       if (res && res.justMastered) { logToneGymMilestone({ mastered: true }); roundEvent.current = 'mastered'; }
       else if (res && res.justPassedUnit) { logToneGymMilestone({ unitId: res.justPassedUnit }); if (roundEvent.current !== 'mastered') roundEvent.current = res.justPassedUnit; }
     } catch { /* ledger/storage unavailable */ }
@@ -399,9 +592,14 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
       // (Esc closes it, in capture phase) — the gym stands down entirely so a
       // stray number/Q never grades or replays behind the popup.
       if (soundMapOpen) return;
-      if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); onExit?.({ completed: finished }); return; }
       // On the completion screen Space/Enter start a new round; audio/pick keys are inert.
-      if (finished) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); newRound(); } return; }
+      if (finished) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSmartMix(); }
+        else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); newRound(); }
+        return;
+      }
+      if (transitioning) return;
       if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); playTarget(); return; }
       if (e.key === 'w' || e.key === 'W') { e.preventDefault(); playTarget(true); return; }
       if (picked) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } return; }
@@ -415,31 +613,72 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
   });
 
   const accuracy = score.total ? Math.round((score.correct / score.total) * 100) : 0;
-  const optionCount = trial.options.length;
+  const optionCount = viewTrial.options.length;
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-phonetics)' }}>
-      {/* Session band: back + score */}
-      <div style={{ flex: '0 0 auto', padding: isDesktop ? '16px 20px 0' : '10px 16px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 720, margin: '0 auto', width: '100%' }}>
-          <button onClick={onExit} aria-label="Exit Tone Gym"
-            style={{ fontSize: 26, lineHeight: 1, color: 'var(--mn-text-3)', padding: '4px 10px 8px 0', background: 'transparent' }}>‹</button>
-          <div style={{ flex: 1 }} />
-          <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
-            aria-label="Open your Sound Map"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 14, background: 'transparent', color: 'var(--mn-skill-phonetics)', fontSize: 12, fontWeight: 600 }}>
-            <span className="mn-hanzi" style={{ fontSize: 13 }}>声</span>
-            <span>Sound map</span>
-          </button>
-          <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
-            {score.correct}/{score.total}{score.total ? ` · ${accuracy}%` : ''}
+      {/* Session band — mirrors Study: back · n/N · sound map, then progress hairline */}
+      <div style={{ flex: '0 0 auto', padding: isDesktop ? '12px 20px 0' : '8px 12px 0' }}>
+        <div style={{
+          display: 'flex', alignItems: 'center',
+          padding: isDesktop ? '2px 20px 2px' : '1px 12px 1px',
+          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 18,
+        }}>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+            <button
+              onClick={() => onExit?.({ completed: finished })}
+              aria-label="Exit Tone Gym"
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--mn-text-3)', fontSize: 19, lineHeight: 1,
+                padding: 11, margin: -11,
+              }}
+            >
+              ‹
+            </button>
+          </div>
+          <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
+            {finished ? `${roundLen}/${roundLen}` : `${trialNum}/${roundLen}`}
           </span>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
+            <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
+              aria-label="Open your Sound Map"
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent',
+                color: 'var(--mn-skill-phonetics)', fontSize: 12, fontWeight: 600, padding: '4px 0',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 13 }}>声</span>
+              <span>Sound map</span>
+            </button>
+            {score.total > 0 && (
+              <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
+                {accuracy}%
+              </span>
+            )}
+          </div>
+        </div>
+        {/* Progress hairline — same treatment as Study drills */}
+        <div style={{
+          height: 3, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+          margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999,
+        }}>
+          <div
+            className="mn-ink-fill"
+            style={{
+              position: 'relative', height: 3, background: 'var(--mn-skill-phonetics)',
+              width: `${finished ? 100 : progressPct}%`,
+              borderRadius: 999,
+              transition: 'width 320ms cubic-bezier(.2,.7,.2,1)',
+            }}
+          />
         </div>
       </div>
 
       {finished ? (
         <div className="mn-stage-card">
-          <div className="mn-card-lg" style={{ padding: isDesktop ? '34px 24px 28px' : '26px 18px 22px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
+          <div className="mn-card-lg mn-enter" style={{ padding: isDesktop ? '34px 24px 28px' : '26px 18px 22px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
               <div className="mn-hanzi" style={{ fontSize: 46, lineHeight: 1, color: 'var(--mn-skill-phonetics)' }} aria-hidden="true">听</div>
               <div>
@@ -455,14 +694,47 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
                 <div className="mn-mono mn-caption" style={{ color: 'var(--mn-skill-phonetics)' }}>{accuracy}% accuracy</div>
               </div>
               <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 340, lineHeight: 1.5 }}>{finishNote}</div>
-              <button className="mn-cta mn-enter" style={{ marginTop: 2 }} onClick={newRound}>New round</button>
+              {/* Primary: learn words next — new users need Smart Mix progress, not only ear loops. */}
+              <button className="mn-cta" style={{ marginTop: 2, width: '100%' }} onClick={goSmartMix}>
+                Continue to Smart Mix
+              </button>
+              <button
+                type="button"
+                className="mn-cta mn-cta-tonal"
+                style={{ width: '100%' }}
+                onClick={newRound}
+              >
+                Another Tone Gym round
+              </button>
+              <button
+                type="button"
+                className="mn-caption mn-pressable"
+                onClick={() => onExit?.({ completed: true })}
+                style={{
+                  background: 'none', border: 'none', color: 'var(--mn-text-3)',
+                  cursor: 'pointer', padding: 8,
+                }}
+              >
+                Back to Today
+              </button>
             </div>
           </div>
         </div>
       ) : (
-      <div className="mn-stage-card">
-        <div className="mn-card-lg" style={{ padding: isDesktop ? '32px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <div className="mn-stage-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+        <CardSwap
+          swapKey={swapKey}
+          displayKey={displayKey}
+          onCommitDisplay={setDisplayKey}
+          onPhaseChange={setCardPhase}
+          className="mn-card-swap-unit"
+          style={{
+            width: '100%', maxWidth: 560,
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+          }}
+        >
+        <div className="mn-card-lg mn-tonegym-card" style={{ padding: isDesktop ? '32px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
+          <div className="mn-tonegym-body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
             <div style={{ width: '100%' }}>
               <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Tone Gym</div>
               <div className="mn-caption" style={{ marginTop: 2 }}>
@@ -501,11 +773,11 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
             )}
 
             {/* Options */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-              {trial.options.map((opt, i) => {
-                const isTarget = opt === trial.target;
-                const showCorrect = picked && isTarget;
-                const showWrong = picked === opt && !isTarget;
+            <div className="mn-tonegym-options" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+              {viewTrial.options.map((opt, i) => {
+                const isTarget = opt === viewTrial.target;
+                const showCorrect = viewPicked && isTarget;
+                const showWrong = viewPicked === opt && !isTarget;
                 const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
                 const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
@@ -519,16 +791,16 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
                   <div
                     key={opt}
                     role="button"
-                    tabIndex={picked ? -1 : 0}
-                    aria-disabled={!!picked}
+                    tabIndex={viewPicked ? -1 : 0}
+                    aria-disabled={!!viewPicked}
                     onClick={() => pick(opt)}
-                    onKeyDown={(e) => { if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(opt); } }}
+                    onKeyDown={(e) => { if (!viewPicked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(opt); } }}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
                       padding: '16px', borderRadius: 14, background: bg,
                       border: `2px solid ${border}`, color: 'var(--mn-text)',
                       transition: 'border-color 200ms ease, background 200ms ease',
-                      cursor: picked ? 'default' : 'pointer',
+                      cursor: viewPicked ? 'default' : 'pointer',
                     }}
                   >
                     <span className="mn-mono mn-caption" style={{ minWidth: 16, textAlign: 'right', color: 'var(--mn-text-3)' }}>{i + 1}</span>
@@ -543,10 +815,10 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
                     )}
                     {/* After answering, a tone trial names each option's CONTOUR
                         (rising/falling/…), teaching the shape — not a bare ordinal. */}
-                    {picked && trial.kind === 'tone'
+                    {viewPicked && viewTrial.kind === 'tone'
                       ? <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{CONTOUR[syl.tone]}</span>
                       : null}
-                    {picked && !isPair && (
+                    {viewPicked && !isPair && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); play(opt); }} aria-label={`Replay ${syl.pinyin}`}
                         style={{ marginLeft: 'auto', color: 'var(--mn-text-3)', background: 'transparent', display: 'inline-flex' }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /></svg>
@@ -557,76 +829,81 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
               })}
             </div>
 
-            {/* Debrief after answering. Pair: the whole word revealed (nǐ hǎo · 你好)
-                + the sandhi note when the citation tones shift. Sound: the contrast
-                label ("s vs sh"). */}
-            {picked && isPair && (
-              <div className="mn-caption" style={{ lineHeight: 1.5 }}>
-                <span className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 15 }}>{trial.pinyin}</span>
-                <span style={{ color: 'var(--mn-text-3)' }}> · </span>
-                <span className="mn-hanzi" style={{ fontSize: 17 }}>{trial.hanzi}</span>
-              </div>
-            )}
-            {picked && isPair && trial.sandhi && (
-              <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 360, lineHeight: 1.5 }}>
-                3-3 is pronounced 2-3 — two dipping tones in a row shift the first to rising.
-              </div>
-            )}
-            {picked && trial.kind === 'sound' && trial.note && (
-              <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{trial.note}</div>
-            )}
-
-            {/* "How to make this sound" coaching — mouth/tongue for sound trials,
-                pitch shape for tones/pairs. Plain-language, from soundGuides.js. */}
-            {guide && (
-              <div style={{
-                width: '100%', maxWidth: 400, marginTop: 2, padding: '12px 14px',
-                borderRadius: 12, background: 'var(--mn-surface-2)', textAlign: 'left',
-              }}>
-                <div className="mn-caption" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600, marginBottom: 6 }}>
-                  {guide.heading}
-                </div>
-                {guide.entries.map((e, i) => (
-                  <div key={i} className="mn-caption" style={{ color: 'var(--mn-text-3)', lineHeight: 1.55, marginTop: i ? 8 : 0 }}>
-                    {e.label && (
-                      <span style={{ color: 'var(--mn-text-2)', fontWeight: 600, textTransform: 'capitalize' }}>{e.label}: </span>
-                    )}
-                    {e.body}
+            {/* Debrief + coaching expand smoothly (same RevealBlock as Study cards). */}
+            <RevealBlock show={!!viewPicked} style={{ width: '100%' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
+                {isPair && (
+                  <div className="mn-caption" style={{ lineHeight: 1.5 }}>
+                    <span className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 15 }}>{viewTrial.pinyin}</span>
+                    <span style={{ color: 'var(--mn-text-3)' }}> · </span>
+                    <span className="mn-hanzi" style={{ fontSize: 17 }}>{viewTrial.hanzi}</span>
                   </div>
-                ))}
+                )}
+                {isPair && viewTrial.sandhi && (
+                  <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 360, lineHeight: 1.5 }}>
+                    3-3 is pronounced 2-3 — two dipping tones in a row shift the first to rising.
+                  </div>
+                )}
+                {viewTrial.kind === 'sound' && viewTrial.note && (
+                  <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{viewTrial.note}</div>
+                )}
+                {guide && (
+                  <div style={{
+                    width: '100%', maxWidth: 400, padding: '12px 14px',
+                    borderRadius: 12, background: 'var(--mn-surface-2)', textAlign: 'left',
+                  }}>
+                    <div className="mn-caption" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600, marginBottom: 6 }}>
+                      {guide.heading}
+                    </div>
+                    {guide.entries.map((e, i) => (
+                      <div key={i} className="mn-caption" style={{ color: 'var(--mn-text-3)', lineHeight: 1.55, marginTop: i ? 8 : 0 }}>
+                        {e.label && (
+                          <span style={{ color: 'var(--mn-text-2)', fontWeight: 600, textTransform: 'capitalize' }}>{e.label}: </span>
+                        )}
+                        {e.body}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button className="mn-cta" style={{ marginTop: 2, width: '100%' }} onClick={next}>Next</button>
               </div>
-            )}
-
-            {picked && (
-              <button className="mn-cta mn-enter" style={{ marginTop: 2 }} onClick={next}>Next</button>
-            )}
+            </RevealBlock>
           </div>
         </div>
+
+        {/* Keyboard hints inside the swap unit so they fade with the card (not
+            orphaned on screen during leave/hold empty beat). */}
+        {isDesktop && (
+          <div
+            style={{
+              flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center',
+              gap: 6, padding: '12px 20px 0', fontSize: 12, color: 'var(--mn-text-3)',
+              // Extra guard: fully hide during hold so nothing peeks in the gap
+              opacity: (cardPhase === 'hold') ? 0 : 1,
+              transition: 'opacity 120ms ease',
+            }}
+            aria-hidden={cardPhase === 'hold' || cardPhase === 'leave' ? true : undefined}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+              <span><Kbd>Q</Kbd> play</span>
+              <span><Kbd>W</Kbd> slow</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+              <span><Kbd>1</Kbd>{optionCount > 1 ? <>…<Kbd>{optionCount}</Kbd></> : null} pick</span>
+              {viewPicked && <span><Kbd>Space</Kbd> next</span>}
+              <span><Kbd>Esc</Kbd> exit</span>
+            </div>
+          </div>
+        )}
+        </CardSwap>
       </div>
       )}
 
-      {/* Keyboard hints — directly under the card, split in two rows, matching the
-          drill convention (not pinned to the bottom of the screen). */}
       {isDesktop && finished && (
-        <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', gap: 18, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
-          <span><Kbd>Space</Kbd> new round</span>
+        <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', gap: 18, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap' }}>
+          <span><Kbd>Space</Kbd> Smart Mix</span>
+          <span><Kbd>N</Kbd> new round</span>
           <span><Kbd>Esc</Kbd> exit</span>
-        </div>
-      )}
-      {isDesktop && !finished && (
-        <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '14px 20px 0', fontSize: 12, color: 'var(--mn-text-3)' }}>
-          {/* Row 1 = audio (play + slow), on top like the other drills — Q/W to
-              match the app-wide drill audio keys. */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
-            <span><Kbd>Q</Kbd> play</span>
-            <span><Kbd>W</Kbd> slow</span>
-          </div>
-          {/* Row 2 = pick + navigation. Space advances, matching every other card. */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
-            <span><Kbd>1</Kbd>{optionCount > 1 ? <>…<Kbd>{optionCount}</Kbd></> : null} pick</span>
-            {picked && <span><Kbd>Space</Kbd> next</span>}
-            <span><Kbd>Esc</Kbd> exit</span>
-          </div>
         </div>
       )}
 
@@ -648,7 +925,7 @@ export default function ToneGym({ onExit, isDesktop, focus = null }) {
 // scrim + card, centered on desktop / bottom-sheet on mobile, portalled to
 // .mn-root so it escapes the stage's stacking/overflow, Esc (capture-phase, so it
 // beats the gym's own Esc-exits handler) + backdrop-tap + a Close button all
-// return to the drill. Tapping any tile's "Train ›" calls onTrain, which refocuses
+// return to the drill. Tapping any tile calls onTrain, which refocuses
 // the live round and closes this — the drill underneath never unmounts.
 function SoundMapOverlay({ onClose, onTrain, isDesktop }) {
   useEffect(() => {

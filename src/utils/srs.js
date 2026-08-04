@@ -827,50 +827,146 @@ export const buildStudiedIdSet = (srsMap) => {
 };
 
 // ============================================================
+// EXAMPLE-SENTENCE VARIETY (anti-memorisation)
+// ============================================================
+// Every picker below used to end its comparator on `a.i - b.i`, so among
+// candidates the scorer rates EQUALLY — the common case, and the ONLY case
+// before the comprehensible-input index loads or once everything relevant is
+// studied — the lowest array index always won. A word's example was therefore
+// the same string forever, and learners started RECALLING the example instead of
+// reading it. Growing the pool per meaning doesn't help while the final tiebreak
+// is deterministic: sentence 0 still wins every time.
+//
+// The fix leaves the pedagogy intact. The ordering — hard contains-hanzi tier,
+// then Krashen i+1 score, then the length preference — is untouched, and only
+// the leading group of candidates that are genuinely COMPARABLE (same hard tier,
+// i+1 within CI_TIE_TOLERANCE of the leader, soft key within its own tolerance)
+// gets rotated. A less comprehensible sentence is never promoted for variety's
+// sake; with a pool of one, behaviour is identical to before.
+//
+// Why a SEEDED rotation and not `Math.random()` at the pick site: one word must
+// resolve to the SAME sentence from every call site inside one session — the
+// pool-building renderability gate, the card that displays it, the runner's
+// cardExampleSentence (which feeds the E-key audio fallback) and every re-render
+// of that card. A raw random would let a card show one sentence and speak
+// another, or reshuffle the text on each render. So the pick is a pure function
+// of (variety key, session salt): fixed for the session, different next session.
+
+// How close two i+1 scores must be to count as "comparable". Scores are known-
+// ratios in [0,1]; a single out-of-vocab token already costs 35% (see
+// UNKNOWN_TOKEN_PENALTY), so this band never lets a genuinely harder sentence in
+// — it only absorbs rounding-scale differences.
+export const CI_TIE_TOLERANCE = 0.05;
+// How close two length-based soft keys must be to count as comparable (chars).
+export const LEN_TIE_TOLERANCE = 4;
+
+let varietySalt = (Math.random() * 0xffffffff) >>> 0;
+
+// Re-seed the rotation. Called once per session when the card pool is built
+// (pickPool), so a learner meets different examples next time round. Tests pass
+// an explicit salt to pin the pick; `getSentenceVarietySalt` reads it back.
+export const rerollSentenceVariety = (salt) => {
+  varietySalt = salt === undefined ? (Math.random() * 0xffffffff) >>> 0 : (salt >>> 0);
+  return varietySalt;
+};
+export const getSentenceVarietySalt = () => varietySalt;
+
+// FNV-1a over the key, seeded with the session salt: cheap, well-mixed for the
+// short keys we use, and stable for as long as the salt is.
+const varietyHash = (key) => {
+  let h = (0x811c9dc5 ^ varietySalt) >>> 0;
+  const s = String(key);
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+};
+
+// Rotate the leading (comparable) group so a different member leads, keeping the
+// group's internal order otherwise — callers that walk the list looking for a
+// candidate that passes a further check still see every option. Pure: returns a
+// new array.
+const rotateLeadingGroup = (sorted, cut, key) => {
+  if (cut < 2) return sorted;
+  const off = varietyHash(key) % cut;
+  return [...sorted.slice(off, cut), ...sorted.slice(0, off), ...sorted.slice(cut)];
+};
+
+// Size of the leading group in an already-sorted candidate list: entries that
+// match the leader on the hard key and sit within tolerance on the soft keys.
+// `soft` is optional (an ascending "worse is bigger" key, e.g. sentence length).
+const leadingGroupSize = (sorted, { hard = null, soft = null, softTolerance = 0 } = {}) => {
+  const lead = sorted[0];
+  const leadHard = hard ? hard(lead) : 0;
+  const leadSoft = soft ? soft(lead) : 0;
+  let cut = 1;
+  while (cut < sorted.length) {
+    const e = sorted[cut];
+    if (hard && hard(e) !== leadHard) break;
+    if (e.ci < lead.ci - CI_TIE_TOLERANCE) break;
+    if (soft && soft(e) > leadSoft + softTolerance) break;
+    cut++;
+  }
+  return cut;
+};
+
+// ============================================================
 // GENERIC comprehensible-input sentence picker (reading / listen-sentence)
 // ============================================================
-// Picks ONE sentence from a word's example array, preferring the sentence the
-// learner can most comprehend (Krashen i+1), while preserving the caller's
-// existing pick order as a deterministic tiebreak so behavior is UNCHANGED when
-// the index isn't loaded or the learner has no studied words.
+// Orders a word's example array best-first, preferring the sentence the learner
+// can most comprehend (Krashen i+1), then rotates the comparable leading group
+// so the same sentence isn't served forever (see the variety block above).
 //
 //   entries      : the resolved sentence array (e.g. sentences[word.id]).
 //   headword     : the index key those entries live under (== word.id normally;
 //                  pass the hanzi when the array was resolved via the hanzi key).
 //   targetHanzi  : the drilled word's hanzi (for the contains-hanzi preference
 //                  and target-word exemption in scoring).
-//   studiedIds   : Set of studied vocab ids, or null → pure legacy behavior.
+//   studiedIds   : Set of studied vocab ids, or null → every score is neutral,
+//                  which makes the whole pool one comparable group (pure variety).
 //   preferContains: when true, sentences that contain targetHanzi rank above
-//                   those that don't (matches listeningSentence's find-or-first).
-//   tieBreak     : deterministic secondary comparator over the ORIGINAL index
-//                  `i` — defaults to first-wins (a.i - b.i), matching `[0]`.
+//                   those that don't, and the two tiers NEVER mix.
+//   requireContains: hard filter — drop sentences without targetHanzi entirely.
+//   variety      : a purpose tag ('reading', 'cloze', …) folded into the rotation
+//                  key so two different drills on the same word in the same
+//                  session don't lock onto the same example.
 //
-// Returns the chosen sentence object, or null when `entries` is empty.
-// A stable sort is emulated by always ending the comparator on `a.i - b.i`, so
-// when every comprehensibility score is neutral (index unloaded) the result is
-// byte-for-byte the caller's old choice.
-export const pickComprehensibleSentence = (
+// Returns the ordered sentence objects (best first), or [] when nothing
+// qualifies. Callers that need a single sentence use pickComprehensibleSentence;
+// callers with an extra post-pick constraint (cloze blanking, tile segmentation)
+// walk the list and take the first that passes, so variety never starves a drill.
+export const orderComprehensibleSentences = (
   entries,
-  { headword, targetHanzi, studiedIds = null, preferContains = false, requireContains = false } = {},
+  { headword, targetHanzi, studiedIds = null, preferContains = false, requireContains = false, variety = '' } = {},
 ) => {
-  if (!Array.isArray(entries) || entries.length === 0) return null;
-  let withIdx = entries.map((s, i) => ({ s, i }));
+  if (!Array.isArray(entries) || entries.length === 0) return [];
+  const contains = (s) => !!(s?.zh && targetHanzi && s.zh.includes(targetHanzi));
+  let scored = entries.map((s, i) => ({
+    s,
+    i,
+    rank: preferContains && contains(s) ? 1 : 0,
+    // Neutral (0.5) for every sentence when the index isn't loaded or no studied
+    // set was passed, so the i+1 preference simply doesn't fire — a drill is
+    // never starved, and the whole pool stays comparable.
+    ci: studiedIds ? scoreSentenceByIndex(headword, i, studiedIds) : NEUTRAL_INPUT_SCORE,
+  }));
   if (requireContains) {
-    withIdx = withIdx.filter(({ s }) => s?.zh && targetHanzi && s.zh.includes(targetHanzi));
-    if (withIdx.length === 0) return null;
+    scored = scored.filter(({ s }) => contains(s));
+    if (scored.length === 0) return [];
   }
-  const ci = ({ i }) => studiedIds
-    ? scoreSentenceByIndex(headword, i, studiedIds)
-    : NEUTRAL_INPUT_SCORE;
-  const containsRank = ({ s }) =>
-    (preferContains && s?.zh && targetHanzi && s.zh.includes(targetHanzi)) ? 1 : 0;
-  const sorted = [...withIdx].sort((a, b) =>
-    (containsRank(b) - containsRank(a))   // (optional) contains-hanzi first
-    || (ci(b) - ci(a))                    // then most comprehensible
-    || (a.i - b.i)                        // then original order (stable → today's pick)
+  const sorted = scored.sort((a, b) =>
+    (b.rank - a.rank)      // (optional) contains-hanzi first — a HARD tier
+    || (b.ci - a.ci)       // then most comprehensible
+    || (a.i - b.i)         // then original order (stable within the group)
   );
-  return sorted[0].s;
+  const cut = leadingGroupSize(sorted, { hard: (e) => e.rank });
+  return rotateLeadingGroup(sorted, cut, `${headword}|${variety}`).map(e => e.s);
 };
+
+// The single best sentence — the head of the ordered list above, or null.
+export const pickComprehensibleSentence = (entries, opts = {}) =>
+  orderComprehensibleSentences(entries, opts)[0] || null;
 
 // Exported for direct testing of the comprehensible-input sentence preference.
 export const pickSentenceShadowSentence = (word, exampleSentences, { preferShort = false, studiedIds = null } = {}) => {
@@ -878,28 +974,36 @@ export const pickSentenceShadowSentence = (word, exampleSentences, { preferShort
   if (!entries.length) return null;
   // Keep the original array position so we can look the sentence up in the
   // comprehensible-input index (keyed by sentenceKey(word.id, arrayIndex)).
-  const withIdx = entries.map((s, i) => ({ s, i }));
-  const exactOnce = withIdx.filter(({ s }) => countOccurrences(s.zh, word.hanzi) === 1);
   // Comprehensible-input preference: higher = learner knows more of the sentence.
   // Neutral (0.5) for every sentence when the index isn't loaded, so ties fall
-  // straight through to the pre-existing length ordering → today's behavior.
-  const ci = ({ i }) => studiedIds
-    ? scoreSentenceByIndex(word.id, i, studiedIds)
-    : NEUTRAL_INPUT_SCORE;
+  // straight through to the length ordering — and then to the variety rotation.
+  const withIdx = entries.map((s, i) => ({
+    s,
+    i,
+    ci: studiedIds ? scoreSentenceByIndex(word.id, i, studiedIds) : NEUTRAL_INPUT_SCORE,
+  }));
+  const exactOnce = withIdx.filter(({ s }) => countOccurrences(s.zh, word.hanzi) === 1);
+  const key = `${word.id}|shadow`;
   const preferredMax = preferShort ? 10 : 18;
   const preferred = exactOnce
     .filter(({ s }) => s.zh.length >= 5 && s.zh.length <= preferredMax)
-    .sort((a, b) => (ci(b) - ci(a)) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i));
-  if (preferred.length > 0) return preferred[0].s;
+    .sort((a, b) => (b.ci - a.ci) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i));
+  if (preferred.length > 0) {
+    // Every candidate here already sits inside the preferred length band, so
+    // "shortest" is a soft nudge — anything within LEN_TIE_TOLERANCE of it is an
+    // equally good thing to shadow.
+    const cut = leadingGroupSize(preferred, { soft: (e) => e.s.zh.length, softTolerance: LEN_TIE_TOLERANCE });
+    return rotateLeadingGroup(preferred, cut, key)[0].s;
+  }
+  const targetLength = preferShort ? 8 : 11;
+  const penalty = (e) => Math.abs(e.s.zh.length - targetLength);
   const fallback = exactOnce
     .filter(({ s }) => s.zh.length >= 4)
-    .sort((a, b) => {
-      const targetLength = preferShort ? 8 : 11;
-      const aPenalty = Math.abs(a.s.zh.length - targetLength);
-      const bPenalty = Math.abs(b.s.zh.length - targetLength);
-      return (ci(b) - ci(a)) || (aPenalty - bPenalty) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i);
-    });
-  return fallback[0]?.s || null;
+    .sort((a, b) =>
+      (b.ci - a.ci) || (penalty(a) - penalty(b)) || (a.s.zh.length - b.s.zh.length) || (a.i - b.i));
+  if (fallback.length === 0) return null;
+  const cut = leadingGroupSize(fallback, { soft: penalty, softTolerance: LEN_TIE_TOLERANCE });
+  return rotateLeadingGroup(fallback, cut, key)[0].s;
 };
 
 const resolveNounMwKeys = (word, nounMW) => nounMW?.[word.id] || nounMW?.[word.hanzi] || null;

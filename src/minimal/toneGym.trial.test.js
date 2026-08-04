@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildToneTrial, buildSoundTrial, buildTrial, buildPairTrial } from './ToneGym.jsx';
-import { SYLLABLES, TONE_SETS, SOUND_SETS, PAIR_PATTERNS, TONE_PAIRS } from '../constants/toneDrills.js';
+import { SYLLABLES, TONE_SETS, SOUND_SETS, PAIR_PATTERNS, TONE_PAIRS, soundSetFrames } from '../constants/toneDrills.js';
 
 // The pure core of Tone Gym: given an option count it returns a target syllable
 // and the options shown (one of which is the target). These invariants keep the
@@ -20,22 +20,67 @@ describe('buildToneTrial', () => {
       }
     }
   });
+
+  it('at 2 options, free trials use a real contrast pair (not random singles)', () => {
+    const HARD = new Set(['1|2', '1|3', '1|4', '2|3', '2|4', '3|4']);
+    for (let i = 0; i < 60; i++) {
+      const { options } = buildToneTrial(2, null);
+      const tones = options.map((id) => SYLLABLES[id].tone).sort().join('|');
+      expect(HARD.has(tones)).toBe(true);
+    }
+  });
+
+  it('focus keeps the contour in options but rotates the spoken target', () => {
+    const targetTones = new Set();
+    let prev = null;
+    for (let i = 0; i < 80; i++) {
+      const t = buildToneTrial(2, prev?.base ?? null, {
+        focusTone: 3,
+        prevTargetTone: prev ? SYLLABLES[prev.target].tone : null,
+      });
+      const tones = t.options.map((id) => SYLLABLES[id].tone);
+      expect(tones).toContain(3);
+      expect(tones.length).toBe(2);
+      targetTones.add(SYLLABLES[t.target].tone);
+      prev = t;
+    }
+    // Both the focused tone and its partner should appear as the answer.
+    expect(targetTones.has(3)).toBe(true);
+    expect(targetTones.size).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('buildSoundTrial', () => {
   it('returns a real minimal pair (2 options) containing the target', () => {
     for (let i = 0; i < 60; i++) {
-      const { target, options, kind } = buildSoundTrial(null);
+      const { target, options, kind, setId } = buildSoundTrial(null);
       expect(kind).toBe('sound');
       expect(options.length).toBe(2);
       expect(options).toContain(target);
       const sorted = [...options].sort();
-      // A syllable can belong to more than one pair (e.g. shan1 ∈ s-sh AND an-ang),
-      // so match against ANY set whose options equal what was returned.
-      const matches = SOUND_SETS.some(s => s.options.includes(target)
-        && JSON.stringify([...s.options].sort()) === JSON.stringify(sorted));
+      // Match against ANY frame of ANY set (multi-frame variety).
+      const matches = SOUND_SETS.some((s) => soundSetFrames(s).some((frame) => {
+        const sortedF = [...frame].sort();
+        return sortedF.includes(target)
+          && JSON.stringify(sortedF) === JSON.stringify(sorted)
+          && s.id === setId;
+      }));
       expect(matches).toBe(true);
     }
+  });
+
+  it('rotates carrier syllables within a focused contrast (not always the same pair)', () => {
+    const bases = new Set();
+    let prev = null;
+    for (let i = 0; i < 80; i++) {
+      const t = buildTrial(2, prev, null, 'c:d-t');
+      if (t.kind === 'sound' && t.setId === 'd-t') {
+        bases.add([...t.options].map((id) => SYLLABLES[id].base).sort().join('|'));
+        prev = t;
+      }
+    }
+    // d-t has 6 frames — expect several distinct carrier pairs across 80 draws.
+    expect(bases.size).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -145,14 +190,38 @@ describe('buildTrial focus mode', () => {
     expect(onFocus / N).toBeGreaterThan(0.72);   // ~80% expected, allow variance
   });
 
-  it('pins ≥80% of trials to a focused tone', () => {
-    let onFocus = 0;
+  it('focus tone keeps that contour in the option set (≥80%), not as a stuck target', () => {
+    let withFocus = 0;
+    const targetTones = new Set();
     const N = 800;
     for (let i = 0; i < N; i++) {
-      const t = buildTrial(4, null, null, 'tone:3');
-      if (t.kind === 'tone' && SYLLABLES[t.target].tone === 3) onFocus++;
+      const t = buildTrial(2, null, null, 'tone:3');
+      if (t.kind === 'tone') {
+        const tones = t.options.map((id) => SYLLABLES[id].tone);
+        if (tones.includes(3)) withFocus++;
+        targetTones.add(SYLLABLES[t.target].tone);
+      }
     }
-    expect(onFocus / N).toBeGreaterThan(0.72);
+    expect(withFocus / N).toBeGreaterThan(0.72); // ~80% focused draws
+    // Spoken target must vary — not always dipping when training dipping.
+    expect(targetTones.size).toBeGreaterThanOrEqual(2);
+    expect(targetTones.has(3)).toBe(true);
+  });
+
+  it('focus neutral (tone:0) trains light second-syllable pair patterns', () => {
+    let neutralPairs = 0;
+    const patterns = new Set();
+    const N = 400;
+    for (let i = 0; i < N; i++) {
+      const t = buildTrial(2, null, null, 'tone:0');
+      if (t.kind === 'pair' && String(t.target).endsWith('-0')) {
+        neutralPairs++;
+        patterns.add(t.target);
+      }
+    }
+    expect(neutralPairs / N).toBeGreaterThan(0.72);
+    // Rotate among 妈妈 / 朋友 / 我们 / 谢谢 style frames, not one stuck word.
+    expect(patterns.size).toBeGreaterThanOrEqual(2);
   });
 
   it('pins ≥80% of trials to a focused tone-pair pattern', () => {

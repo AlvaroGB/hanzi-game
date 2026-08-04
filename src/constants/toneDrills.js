@@ -141,6 +141,117 @@ export const SYLLABLES = {
   guo1: { pinyin: 'guō', hanzi: '锅', tone: 1, base: 'guo' },
   xie2: { pinyin: 'xié', hanzi: '鞋', tone: 2, base: 'xie' }, // -ie vs -üe (xié/xué)
   xue2: { pinyin: 'xué', hanzi: '学', tone: 2, base: 'xue' },
+
+  // ── Multi-frame variety (same contrast, different carrier syllables) ──────
+  // Lets Tone Gym rotate bases so e.g. d–t is not always dà/tà. Each needs a
+  // common mono-syllable character; audio is already baked for legal tones.
+  // b–p
+  bi1: { pinyin: 'bī', hanzi: '逼', tone: 1, base: 'bi' },
+  pi1: { pinyin: 'pī', hanzi: '批', tone: 1, base: 'pi' },
+  bu4: { pinyin: 'bù', hanzi: '不', tone: 4, base: 'bu' },
+  pu4: { pinyin: 'pù', hanzi: '铺', tone: 4, base: 'pu' },
+  ban1: { pinyin: 'bān', hanzi: '班', tone: 1, base: 'ban' },
+  pan1: { pinyin: 'pān', hanzi: '攀', tone: 1, base: 'pan' },
+  bao1: { pinyin: 'bāo', hanzi: '包', tone: 1, base: 'bao' },
+  pao1: { pinyin: 'pāo', hanzi: '抛', tone: 1, base: 'pao' },
+  // d–t
+  di1: { pinyin: 'dī', hanzi: '低', tone: 1, base: 'di' },
+  ti1: { pinyin: 'tī', hanzi: '梯', tone: 1, base: 'ti' },
+  du1: { pinyin: 'dū', hanzi: '督', tone: 1, base: 'du' },
+  tu1: { pinyin: 'tū', hanzi: '突', tone: 1, base: 'tu' },
+  di4: { pinyin: 'dì', hanzi: '地', tone: 4, base: 'di' },
+  ti4: { pinyin: 'tì', hanzi: '替', tone: 4, base: 'ti' },
+  dao3: { pinyin: 'dǎo', hanzi: '导', tone: 3, base: 'dao' },
+  tao3: { pinyin: 'tǎo', hanzi: '讨', tone: 3, base: 'tao' },
+  dong1: { pinyin: 'dōng', hanzi: '东', tone: 1, base: 'dong' },
+  tong1: { pinyin: 'tōng', hanzi: '通', tone: 1, base: 'tong' },
+  // g–k
+  gu3: { pinyin: 'gǔ', hanzi: '古', tone: 3, base: 'gu' },
+  ku3: { pinyin: 'kǔ', hanzi: '苦', tone: 3, base: 'ku' },
+  ke1: { pinyin: 'kē', hanzi: '科', tone: 1, base: 'ke' },
+  gong1: { pinyin: 'gōng', hanzi: '工', tone: 1, base: 'gong' },
+  kong1: { pinyin: 'kōng', hanzi: '空', tone: 1, base: 'kong' },
+  // j–q
+  ju1: { pinyin: 'jū', hanzi: '居', tone: 1, base: 'ju' },
+  qu1: { pinyin: 'qū', hanzi: '区', tone: 1, base: 'qu' },
+  jia1: { pinyin: 'jiā', hanzi: '家', tone: 1, base: 'jia' },
+  qia1: { pinyin: 'qiā', hanzi: '掐', tone: 1, base: 'qia' },
+  // zh–ch
+  chu1: { pinyin: 'chū', hanzi: '出', tone: 1, base: 'chu' },
+  che1: { pinyin: 'chē', hanzi: '车', tone: 1, base: 'che' },
+  zhe1: { pinyin: 'zhē', hanzi: '遮', tone: 1, base: 'zhe' },
+  zhang1: { pinyin: 'zhāng', hanzi: '张', tone: 1, base: 'zhang' },
+  chang1: { pinyin: 'chāng', hanzi: '昌', tone: 1, base: 'chang' },
+  // z–c
+  zuo4: { pinyin: 'zuò', hanzi: '做', tone: 4, base: 'zuo' },
+  cuo4: { pinyin: 'cuò', hanzi: '错', tone: 4, base: 'cuo' },
+  zi4: { pinyin: 'zì', hanzi: '字', tone: 4, base: 'zi' },
+  ci4: { pinyin: 'cì', hanzi: '次', tone: 4, base: 'ci' },
+  zao3: { pinyin: 'zǎo', hanzi: '早', tone: 3, base: 'zao' },
+  cao3: { pinyin: 'cǎo', hanzi: '草', tone: 3, base: 'cao' },
+  // s–sh
+  si1: { pinyin: 'sī', hanzi: '思', tone: 1, base: 'si' },
+  su1: { pinyin: 'sū', hanzi: '苏', tone: 1, base: 'su' },
+  sa1: { pinyin: 'sā', hanzi: '撒', tone: 1, base: 'sa' },
+  sha1: { pinyin: 'shā', hanzi: '沙', tone: 1, base: 'sha' },
+  // n–l
+  ni3: { pinyin: 'nǐ', hanzi: '你', tone: 3, base: 'ni' },
+  li3: { pinyin: 'lǐ', hanzi: '里', tone: 3, base: 'li' },
+  nu3: { pinyin: 'nǔ', hanzi: '努', tone: 3, base: 'nu' },
+  lu3: { pinyin: 'lǔ', hanzi: '鲁', tone: 3, base: 'lu' },
+  niu2: { pinyin: 'niú', hanzi: '牛', tone: 2, base: 'niu' },
+  liu2: { pinyin: 'liú', hanzi: '留', tone: 2, base: 'liu' },
+  nei4: { pinyin: 'nèi', hanzi: '内', tone: 4, base: 'nei' },
+  lei4: { pinyin: 'lèi', hanzi: '累', tone: 4, base: 'lei' },
+  // an–ang / en–eng / in–ing
+  bang1: { pinyin: 'bāng', hanzi: '帮', tone: 1, base: 'bang' },
+  gan1: { pinyin: 'gān', hanzi: '干', tone: 1, base: 'gan' },
+  gang1: { pinyin: 'gāng', hanzi: '刚', tone: 1, base: 'gang' },
+  men2: { pinyin: 'mén', hanzi: '门', tone: 2, base: 'men' },
+  meng2: { pinyin: 'méng', hanzi: '盟', tone: 2, base: 'meng' },
+  ben3: { pinyin: 'běn', hanzi: '本', tone: 3, base: 'ben' },
+  beng3: { pinyin: 'běng', hanzi: '绷', tone: 3, base: 'beng' },
+  jin1: { pinyin: 'jīn', hanzi: '金', tone: 1, base: 'jin' },
+  jing1: { pinyin: 'jīng', hanzi: '经', tone: 1, base: 'jing' },
+  pin1: { pinyin: 'pīn', hanzi: '拼', tone: 1, base: 'pin' },
+  ping1: { pinyin: 'pīng', hanzi: '乒', tone: 1, base: 'ping' },
+  lin2: { pinyin: 'lín', hanzi: '林', tone: 2, base: 'lin' },
+  ling2: { pinyin: 'líng', hanzi: '零', tone: 2, base: 'ling' },
+  // u–ü
+  nv3: { pinyin: 'nǚ', hanzi: '女', tone: 3, base: 'nv' },
+  // ao–ou / ian–iang
+  lao3: { pinyin: 'lǎo', hanzi: '老', tone: 3, base: 'lao' },
+  lou3: { pinyin: 'lǒu', hanzi: '篓', tone: 3, base: 'lou' },
+  hao3: { pinyin: 'hǎo', hanzi: '好', tone: 3, base: 'hao' },
+  hou3: { pinyin: 'hǒu', hanzi: '吼', tone: 3, base: 'hou' },
+  qian1: { pinyin: 'qiān', hanzi: '千', tone: 1, base: 'qian' },
+  qiang1: { pinyin: 'qiāng', hanzi: '枪', tone: 1, base: 'qiang' },
+  lian2: { pinyin: 'lián', hanzi: '连', tone: 2, base: 'lian' },
+  liang2: { pinyin: 'liáng', hanzi: '良', tone: 2, base: 'liang' },
+  // zh–z / ch–c
+  zhao3: { pinyin: 'zhǎo', hanzi: '找', tone: 3, base: 'zhao' },
+  cu1: { pinyin: 'cū', hanzi: '粗', tone: 1, base: 'cu' },
+  // h–f / r–l / m–n / m–b / f–b / r–zh
+  hu1: { pinyin: 'hū', hanzi: '呼', tone: 1, base: 'hu' },
+  fu1: { pinyin: 'fū', hanzi: '夫', tone: 1, base: 'fu' },
+  he2: { pinyin: 'hé', hanzi: '和', tone: 2, base: 'he' },
+  fei1: { pinyin: 'fēi', hanzi: '飞', tone: 1, base: 'fei' },
+  bei1: { pinyin: 'bēi', hanzi: '杯', tone: 1, base: 'bei' },
+  ru4: { pinyin: 'rù', hanzi: '入', tone: 4, base: 'ru' },
+  rao4: { pinyin: 'rào', hanzi: '绕', tone: 4, base: 'rao' },
+  lao4: { pinyin: 'lào', hanzi: '烙', tone: 4, base: 'lao' },
+  mi3: { pinyin: 'mǐ', hanzi: '米', tone: 3, base: 'mi' },
+  bi3: { pinyin: 'bǐ', hanzi: '比', tone: 3, base: 'bi' },
+  man4: { pinyin: 'màn', hanzi: '慢', tone: 4, base: 'man' },
+  nan4: { pinyin: 'nàn', hanzi: '难', tone: 4, base: 'nan' },
+  mo2: { pinyin: 'mó', hanzi: '磨', tone: 2, base: 'mo' },
+  bo2: { pinyin: 'bó', hanzi: '伯', tone: 2, base: 'bo' },
+  fu4: { pinyin: 'fù', hanzi: '父', tone: 4, base: 'fu' },
+  // e–o / ie–üe
+  huo2: { pinyin: 'huó', hanzi: '活', tone: 2, base: 'huo' },
+  jie2: { pinyin: 'jié', hanzi: '结', tone: 2, base: 'jie' },
+  jue2: { pinyin: 'jué', hanzi: '决', tone: 2, base: 'jue' },
+  xu1: { pinyin: 'xū', hanzi: '需', tone: 1, base: 'xu' },
 };
 
 // Tone sets — the four tones of one base. The card picks a target and asks which
@@ -166,48 +277,147 @@ export const TONE_SETS = [
 
 // Sound sets — minimal pairs that isolate one initial or final at a fixed tone.
 // `note` labels the contrast for the debrief line after answering.
+// `options` is the canonical sample pair (Sound Map preview). Optional `frames`
+// lists alternate same-contrast carriers so Tone Gym can rotate bases (e.g. d–t
+// is not always dà/tà). When `frames` is omitted, the only frame is `options`.
 export const SOUND_SETS = [
-  { id: 'b-p', contrast: 'initial', note: 'b vs p', options: ['ba1', 'pa1'] },
-  { id: 'd-t', contrast: 'initial', note: 'd vs t', options: ['da4', 'ta4'] },
-  { id: 'g-k', contrast: 'initial', note: 'g vs k', options: ['gan3', 'kan3'] },
-  { id: 'j-q', contrast: 'initial', note: 'j vs q', options: ['ji1', 'qi1'] },
-  { id: 'zh-ch', contrast: 'initial', note: 'zh vs ch', options: ['zha1', 'cha1'] },
-  { id: 'z-c', contrast: 'initial', note: 'z vs c', options: ['zai4', 'cai4'] },
-  { id: 's-sh', contrast: 'initial', note: 's vs sh', options: ['san1', 'shan1'] },
-  { id: 'n-l', contrast: 'initial', note: 'n vs l', options: ['na4', 'la4'] },
-  { id: 'an-ang', contrast: 'final', note: '-an vs -ang', options: ['shan1', 'shang1'] },
-  { id: 'en-eng', contrast: 'final', note: '-en vs -eng', options: ['fen1', 'feng1'] },
-  { id: 'in-ing', contrast: 'final', note: '-in vs -ing', options: ['xin1', 'xing1'] },
-  { id: 'u-v', contrast: 'final', note: 'u vs ü', options: ['lu4', 'lv4'] },
+  {
+    id: 'b-p', contrast: 'initial', note: 'b vs p', options: ['ba1', 'pa1'],
+    frames: [['ba1', 'pa1'], ['bi1', 'pi1'], ['bu4', 'pu4'], ['ban1', 'pan1'], ['bao1', 'pao1']],
+  },
+  {
+    id: 'd-t', contrast: 'initial', note: 'd vs t', options: ['da4', 'ta4'],
+    frames: [['da4', 'ta4'], ['di1', 'ti1'], ['du1', 'tu1'], ['di4', 'ti4'], ['dao3', 'tao3'], ['dong1', 'tong1']],
+  },
+  {
+    id: 'g-k', contrast: 'initial', note: 'g vs k', options: ['gan3', 'kan3'],
+    frames: [['gan3', 'kan3'], ['gu3', 'ku3'], ['ge1', 'ke1'], ['gong1', 'kong1']],
+  },
+  {
+    id: 'j-q', contrast: 'initial', note: 'j vs q', options: ['ji1', 'qi1'],
+    frames: [['ji1', 'qi1'], ['ji4', 'qi4'], ['ju1', 'qu1'], ['jia1', 'qia1']],
+  },
+  {
+    id: 'zh-ch', contrast: 'initial', note: 'zh vs ch', options: ['zha1', 'cha1'],
+    frames: [['zha1', 'cha1'], ['zhu1', 'chu1'], ['zhe1', 'che1'], ['zhang1', 'chang1']],
+  },
+  {
+    id: 'z-c', contrast: 'initial', note: 'z vs c', options: ['zai4', 'cai4'],
+    frames: [['zai4', 'cai4'], ['zuo4', 'cuo4'], ['zi4', 'ci4'], ['zao3', 'cao3']],
+  },
+  {
+    id: 's-sh', contrast: 'initial', note: 's vs sh', options: ['san1', 'shan1'],
+    frames: [['san1', 'shan1'], ['su1', 'shu1'], ['sa1', 'sha1'], ['si1', 'shi1']],
+  },
+  {
+    id: 'n-l', contrast: 'initial', note: 'n vs l', options: ['na4', 'la4'],
+    frames: [['na4', 'la4'], ['ni3', 'li3'], ['nu3', 'lu3'], ['niu2', 'liu2'], ['nei4', 'lei4']],
+  },
+  {
+    id: 'an-ang', contrast: 'final', note: '-an vs -ang', options: ['shan1', 'shang1'],
+    frames: [['shan1', 'shang1'], ['ban1', 'bang1'], ['gan1', 'gang1'], ['fan1', 'fang1']],
+  },
+  {
+    id: 'en-eng', contrast: 'final', note: '-en vs -eng', options: ['fen1', 'feng1'],
+    frames: [['fen1', 'feng1'], ['men2', 'meng2'], ['ben3', 'beng3']],
+  },
+  {
+    id: 'in-ing', contrast: 'final', note: '-in vs -ing', options: ['xin1', 'xing1'],
+    frames: [['xin1', 'xing1'], ['jin1', 'jing1'], ['pin1', 'ping1'], ['lin2', 'ling2']],
+  },
+  {
+    id: 'u-v', contrast: 'final', note: 'u vs ü', options: ['lu4', 'lv4'],
+    frames: [['lu4', 'lv4'], ['nu3', 'nv3']],
+  },
   // The palatal↔retroflex confusions (j/q/x vs zh/ch/sh) — the single hardest
   // initial contrast for most learners.
-  { id: 'j-zh', contrast: 'initial', note: 'j vs zh', options: ['ji1', 'zhi1'] },
-  { id: 'q-ch', contrast: 'initial', note: 'q vs ch', options: ['qi1', 'chi1'] },
-  { id: 'x-sh', contrast: 'initial', note: 'x vs sh', options: ['xi1', 'shi1'] },
+  {
+    id: 'j-zh', contrast: 'initial', note: 'j vs zh', options: ['ji1', 'zhi1'],
+    frames: [['ji1', 'zhi1'], ['ju1', 'zhu1']],
+  },
+  {
+    id: 'q-ch', contrast: 'initial', note: 'q vs ch', options: ['qi1', 'chi1'],
+    frames: [['qi1', 'chi1'], ['qu1', 'chu1']],
+  },
+  {
+    id: 'x-sh', contrast: 'initial', note: 'x vs sh', options: ['xi1', 'shi1'],
+    frames: [['xi1', 'shi1'], ['xu1', 'shu1']],
+  },
   // Retroflex↔dental (zh/ch vs z/c) — the other classic tangle.
-  { id: 'zh-z', contrast: 'initial', note: 'zh vs z', options: ['zhan4', 'zan4'] },
-  { id: 'ch-c', contrast: 'initial', note: 'ch vs c', options: ['cha1', 'ca1'] },
+  {
+    id: 'zh-z', contrast: 'initial', note: 'zh vs z', options: ['zhan4', 'zan4'],
+    frames: [['zhan4', 'zan4'], ['zhao3', 'zao3']],
+  },
+  {
+    id: 'ch-c', contrast: 'initial', note: 'ch vs c', options: ['cha1', 'ca1'],
+    frames: [['cha1', 'ca1'], ['chu1', 'cu1']],
+  },
   // h↔f and r↔l — frequent for many first-language backgrounds.
-  { id: 'h-f', contrast: 'initial', note: 'h vs f', options: ['han4', 'fan4'] },
-  { id: 'r-l', contrast: 'initial', note: 'r vs l', options: ['re4', 'le4'] },
+  {
+    id: 'h-f', contrast: 'initial', note: 'h vs f', options: ['han4', 'fan4'],
+    frames: [['han4', 'fan4'], ['hu1', 'fu1']],
+  },
+  {
+    id: 'r-l', contrast: 'initial', note: 'r vs l', options: ['re4', 'le4'],
+    frames: [['re4', 'le4'], ['ru4', 'lu4'], ['rao4', 'lao4']],
+  },
   // Two more useful finals: the -ao/-ou back-vowel glide and the -ian/-iang nasal.
-  { id: 'ao-ou', contrast: 'final', note: '-ao vs -ou', options: ['dao4', 'dou4'] },
-  { id: 'ian-iang', contrast: 'final', note: '-ian vs -iang', options: ['xian1', 'xiang1'] },
+  {
+    id: 'ao-ou', contrast: 'final', note: '-ao vs -ou', options: ['dao4', 'dou4'],
+    frames: [['dao4', 'dou4'], ['lao3', 'lou3'], ['hao3', 'hou3']],
+  },
+  {
+    id: 'ian-iang', contrast: 'final', note: '-ian vs -iang', options: ['xian1', 'xiang1'],
+    frames: [['xian1', 'xiang1'], ['qian1', 'qiang1'], ['lian2', 'liang2']],
+  },
   // Complete the 21-initial inventory: m was the only initial with no contrast
   // pair. m–n (the nasal pair) gives it coverage; m–b and f–b add bilabial/
   // labiodental density; r–zh is extra retroflex exposure (r was thin too).
-  { id: 'm-n', contrast: 'initial', note: 'm vs n', options: ['ma4', 'na4'] },
-  { id: 'm-b', contrast: 'initial', note: 'm vs b', options: ['ma1', 'ba1'] },
-  { id: 'f-b', contrast: 'initial', note: 'f vs b', options: ['fa1', 'ba1'] },
-  { id: 'r-zh', contrast: 'initial', note: 'r vs zh', options: ['re4', 'zhe4'] },
+  {
+    id: 'm-n', contrast: 'initial', note: 'm vs n', options: ['ma4', 'na4'],
+    frames: [['ma4', 'na4'], ['mi3', 'ni3'], ['man4', 'nan4']],
+  },
+  {
+    id: 'm-b', contrast: 'initial', note: 'm vs b', options: ['ma1', 'ba1'],
+    frames: [['ma1', 'ba1'], ['mi3', 'bi3'], ['mo2', 'bo2']],
+  },
+  {
+    id: 'f-b', contrast: 'initial', note: 'f vs b', options: ['fa1', 'ba1'],
+    frames: [['fa1', 'ba1'], ['fu4', 'bu4'], ['fei1', 'bei1']],
+  },
+  {
+    id: 'r-zh', contrast: 'initial', note: 'r vs zh', options: ['re4', 'zhe4'],
+    frames: [['re4', 'zhe4'], ['ru4', 'zhu4']],
+  },
   // High-value final confusions. The two "i" sounds (buzzing apical -i after
   // sh/zh/ch/r/z/c/s vs the front "ee" -i after j/q/x) can't form a true minimal
   // pair — the vowel quality is bound to its initial — so this honestly pairs a
   // retroflex syllable against a palatal one to expose the two vowels.
-  { id: 'i-retroflex', contrast: 'final', note: 'retroflex -i vs front -i', options: ['shi1', 'xi1'] },
-  { id: 'e-o', contrast: 'final', note: '-e vs -uo', options: ['ge1', 'guo1'] },
-  { id: 'ie-ue', contrast: 'final', note: '-ie vs -üe', options: ['xie2', 'xue2'] },
+  {
+    id: 'i-retroflex', contrast: 'final', note: 'retroflex -i vs front -i', options: ['shi1', 'xi1'],
+    frames: [['shi1', 'xi1'], ['zhi1', 'ji1'], ['chi1', 'qi1']],
+  },
+  {
+    id: 'e-o', contrast: 'final', note: '-e vs -uo', options: ['ge1', 'guo1'],
+    frames: [['ge1', 'guo1'], ['he2', 'huo2']],
+  },
+  {
+    id: 'ie-ue', contrast: 'final', note: '-ie vs -üe', options: ['xie2', 'xue2'],
+    frames: [['xie2', 'xue2'], ['jie2', 'jue2']],
+  },
 ];
+
+/** Minimal-pair frames for a sound set (`frames` or a single `[options]`). */
+export function soundSetFrames(set) {
+  if (!set) return [];
+  if (Array.isArray(set.frames) && set.frames.length > 0) return set.frames;
+  return set.options ? [set.options] : [];
+}
+
+/** Every syllable id that appears in any frame of a set. */
+export function soundSetAllIds(set) {
+  return [...new Set(soundSetFrames(set).flat())];
+}
 
 // Every syllable id referenced by a set — the generation script's work list.
 export const ALL_SYLLABLE_IDS = Object.keys(SYLLABLES);

@@ -16,6 +16,9 @@ export const MAX_MODES_PER_SESSION = 5;
 const SPECIALTY_MODES = new Set([
   'register', 'word-family', 'radical-quiz', 'radical-spot',
   'component-build', 'grammar', 'char-disc', 'char-pick', 'collocation', 'context',
+  // char-discover is launched from Characters / drill picker — not random Smart Mix
+  // (it injects brand-new meanings and would fight the newcomer new-word cap).
+  'char-discover',
 ]);
 
 // Baseline skill → default mode (always allowed when skill is due).

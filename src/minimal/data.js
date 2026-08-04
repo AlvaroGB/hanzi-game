@@ -7,10 +7,11 @@ import {
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
 import { updateSrsSkill, updateSrsSkillWithSiblings, applyExposureCredit, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
-import { getDailyTier } from './dailyTiers.js';
+import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { VOCAB_BY_ID, ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
 import { detectProducedWords } from '../utils/teaHouseContext.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
+import { creditCharsFromVocabId } from './charLedger.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -73,6 +74,89 @@ export function getDailyGoal() {
   } catch { return DAILY_WORD_GOAL_DEFAULT; }
 }
 
+// ── Lifetime daily-rank records (best form + 龙 days) ────────────────────────
+// Persisted on the save blob so cloud sync carries them. Updated whenever a
+// session sees a higher daily-rank index or a first 龙 (Dragon) day of a date.
+export function getRankRecords(save = null) {
+  const s = save || loadGame() || {};
+  const rec = s.rankRecords || {};
+  return {
+    bestIndex: Number.isFinite(rec.bestIndex) ? rec.bestIndex : -1,
+    dragonDays: Number.isFinite(rec.dragonDays) ? rec.dragonDays : 0,
+    lastDragonDate: typeof rec.lastDragonDate === 'string' ? rec.lastDragonDate : null,
+  };
+}
+
+/** Local calendar date string YYYY-MM-DD (matches heatmap / dueTomorrow). */
+function localDateStr(now = Date.now()) {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Note that the learner has reached daily-rank `index` today.
+ * Raises best-ever index; on a first Dragon of the calendar day, bumps dragonDays.
+ * Returns the updated records object.
+ */
+export function noteRankProgress(index, now = Date.now()) {
+  const idx = Number.isFinite(index) ? index : -1;
+  if (idx < 0) return getRankRecords();
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+  const prev = getRankRecords(save);
+  const next = { ...prev };
+  let changed = false;
+  if (idx > next.bestIndex) {
+    next.bestIndex = idx;
+    changed = true;
+  }
+  // 龙 is the last tier — count distinct calendar days that reached apex.
+  if (idx >= DAILY_TIERS.length - 1) {
+    const today = localDateStr(now);
+    if (next.lastDragonDate !== today) {
+      next.dragonDays = (next.dragonDays || 0) + 1;
+      next.lastDragonDate = today;
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveGame(save.srsMap || {}, save.stats || defaultStats(), save.hskLevels, { rankRecords: next });
+  }
+  return next;
+}
+
+/**
+ * Personal confusion hotspots from srsMap.confusedWith — bidirectional merge,
+ * highest miss-count first. Used on Progress (Stats) for a remediation entry.
+ */
+export function topConfusedPairs(srsMap, limit = 6) {
+  const counts = new Map(); // "idA|idB" (sorted) → total misses either way
+  if (!srsMap) return [];
+  for (const [id, entry] of Object.entries(srsMap)) {
+    if (!entry?.confusedWith || !VOCAB_BY_ID[id]) continue;
+    for (const [otherId, n] of Object.entries(entry.confusedWith)) {
+      const count = Number(n) || 0;
+      if (count <= 0 || !VOCAB_BY_ID[otherId]) continue;
+      const a = id < otherId ? id : otherId;
+      const b = id < otherId ? otherId : id;
+      const key = `${a}|${b}`;
+      counts.set(key, (counts.get(key) || 0) + count);
+    }
+  }
+  return [...counts.entries()]
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, Math.max(0, limit))
+    .map(([key, count]) => {
+      const [idA, idB] = key.split('|');
+      const wordA = VOCAB_BY_ID[idA];
+      const wordB = VOCAB_BY_ID[idB];
+      return {
+        idA, idB, count,
+        wordA: { id: idA, hanzi: wordA.hanzi, pinyin: wordA.pinyin, english: wordA.english },
+        wordB: { id: idB, hanzi: wordB.hanzi, pinyin: wordB.pinyin, english: wordB.english },
+      };
+    });
+}
+
 // Cards per Smart Mix / drill session. Discrete presets; default 12.
 const SESSION_KEY = 'hanzi_session_length';
 export const SESSION_LENGTHS = [8, 12, 20];
@@ -125,6 +209,12 @@ export function rateWord(vocabId, skill, ratingKey, options = {}) {
     // a per-grade tally, so there's nothing to bump here: getItemsStudied derives
     // the count straight from the SRS map (a word newly crossing into "studied"
     // raises it; re-grading an already-studied word doesn't).
+    //
+    // Character map: writing / character-focused drills raise glyph status so the
+    // Characters tab stays interconnected with study (never demotes; manual wins).
+    try {
+      creditCharsFromVocabId(vocabId, quality, { skill, mode: options.mode || null });
+    } catch { /* ledger/storage unavailable — non-fatal */ }
   }
 }
 
@@ -455,6 +545,25 @@ export function everStudiedByHsk(srsMap) {
   return out;
 }
 
+// Discovered-word count per HSK level (1–3). Same shape as everStudiedByHsk, but
+// counts a word once it has ever been SEEN (isWordSeen → any skill's lastSeen>0),
+// which is the same test the Library uses for its seen list — so this count and
+// the Library agree. Also monotonic: lastSeen is stamped on presentation and never
+// cleared, so the number can only rise. Feeds Home's HSK ring, which asks "how many
+// meanings of this level have I still not met?" rather than "…not yet drilled
+// correctly" (that's everStudiedByHsk, which still drives Stats' bars and the Tea
+// House gate).
+export function discoveredByHsk(srsMap) {
+  const out = { 1: 0, 2: 0, 3: 0 };
+  if (!srsMap) return out;
+  for (const id of Object.keys(srsMap)) {
+    const v = VOCAB_BY_ID[id];
+    if (!v || out[v.hsk] == null) continue;
+    if (isWordSeen(srsMap[id])) out[v.hsk] += 1;
+  }
+  return out;
+}
+
 // Which HSK levels the learner has beaten (mastered ≥ HSK_BEAT_RATIO of). Returns
 // an ascending array, e.g. [1, 2]. Drives the HSK-beat notification.
 export function beatenHskLevels(srsMap) {
@@ -529,6 +638,8 @@ export function loadSnapshot() {
   // everStudiedByHsk[1] >= studiedByHsk[1] always — no currently-unlocked user
   // can become re-locked; the gate can only ever open, never close.
   const studiedHsk = everStudiedByHsk(srsMap);
+  const discoveredHsk = discoveredByHsk(srsMap);
+  const masteredHsk = masteredByHsk(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
   let masterySum = 0, masteryDen = 0;
@@ -562,6 +673,9 @@ export function loadSnapshot() {
     hsk1Studied: studiedHsk[1],            // HSK 1 words ever-studied → Tea House gate (monotonic)
     hsk1Complete: studiedHsk[1] >= (HSK_TOTALS[1] || Infinity),
     studiedByHskLevel: studiedHsk,         // {1,2,3} monotonic per-level → Stats HSK bars
+    discoveredByHskLevel: discoveredHsk,   // {1,2,3} monotonic per-level ever-seen → Home HSK ring (pale arc)
+    masteredByHskLevel: masteredHsk,       // {1,2,3} per-level mastered → Home HSK ring (solid arc)
+    rankRecords: getRankRecords(save),     // best-ever daily form + 龙 day count
   };
 }
 

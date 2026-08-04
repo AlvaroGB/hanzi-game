@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hanzi Samurai — Drill → Skill feedback map</title>
+<style>
+  :root {
+    --bg: #0f0a06;
+    --surface: #1a1410;
+    --surface-2: #241c16;
+    --text: #f5ebe0;
+    --text-2: #c4b5a5;
+    --text-3: #8a7a6a;
+    --line: #3a3028;
+    --recall: #c4785a;
+    --reading: #5a8fc4;
+    --listening: #5ab88a;
+    --production: #b85ac4;
+    --phonetics: #c4a85a;
+    --writing: #5ac4c0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "IBM Plex Sans", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    padding: 32px 20px 80px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; color: var(--text); }
+  h3 { font-size: 0.95rem; margin: 24px 0 8px; color: var(--text-2); }
+  p, li { color: var(--text-2); font-size: 0.95rem; }
+  .lede { color: var(--text-2); max-width: 62ch; margin-bottom: 28px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .s-recall { background: color-mix(in oklab, var(--recall) 22%, transparent); color: var(--recall); }
+  .s-reading { background: color-mix(in oklab, var(--reading) 22%, transparent); color: var(--reading); }
+  .s-listening { background: color-mix(in oklab, var(--listening) 22%, transparent); color: var(--listening); }
+  .s-production { background: color-mix(in oklab, var(--production) 22%, transparent); color: var(--production); }
+  .s-phonetics { background: color-mix(in oklab, var(--phonetics) 22%, transparent); color: var(--phonetics); }
+  .s-writing { background: color-mix(in oklab, var(--writing) 22%, transparent); color: var(--writing); }
+  .s-none { background: var(--surface-2); color: var(--text-3); }
+
+  /* Flow diagram */
+  .flow {
+    display: grid; gap: 10px; margin: 20px 0 8px;
+  }
+  @media (min-width: 800px) {
+    .flow { grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: center; }
+  }
+  .node {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; min-height: 88px;
+  }
+  .node strong { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+  .node span { font-size: 0.8rem; color: var(--text-3); }
+  .arrow {
+    text-align: center; color: var(--text-3); font-size: 1.25rem; padding: 4px;
+  }
+  @media (max-width: 799px) {
+    .arrow { transform: rotate(90deg); }
+  }
+
+  /* Sankey-ish skill columns */
+  .graph {
+    display: grid;
+    grid-template-columns: 1.1fr 0.4fr 1fr 0.4fr 1.2fr;
+    gap: 0; margin: 24px 0;
+    min-height: 520px;
+  }
+  @media (max-width: 900px) {
+    .graph { display: none; }
+    .graph-fallback { display: block !important; }
+  }
+  .graph-fallback { display: none; }
+  .col {
+    display: flex; flex-direction: column; gap: 6px; justify-content: flex-start;
+  }
+  .col-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-3); margin-bottom: 8px;
+  }
+  .drill {
+    font-size: 12px; padding: 7px 10px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line);
+    cursor: default;
+  }
+  .drill:hover { border-color: var(--text-3); }
+  .drill small { display: block; color: var(--text-3); font-size: 10px; margin-top: 2px; }
+  .skill-box {
+    flex: 1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column;
+    justify-content: center; border: 1px solid var(--line); min-height: 72px;
+    font-weight: 700; font-size: 14px;
+  }
+  .wires {
+    position: relative;
+  }
+  .wires svg { width: 100%; height: 100%; min-height: 520px; display: block; }
+  .effect {
+    font-size: 12px; padding: 10px 12px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .effect strong { display: block; margin-bottom: 4px; font-size: 12px; }
+  .effect code { font-size: 11px; color: var(--text-3); }
+
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px;
+  }
+  th, td {
+    text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:hover td { background: color-mix(in oklab, var(--surface) 80%, transparent); }
+  .warn { color: #e0a060; }
+  .ok { color: var(--listening); }
+  .tag { opacity: 0.55; text-decoration: line-through; }
+  .note {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin: 12px 0;
+  }
+  .note h3 { margin-top: 0; }
+  .matrix {
+    display: grid; grid-template-columns: 140px repeat(6, 1fr); gap: 2px; font-size: 11px;
+    overflow-x: auto;
+  }
+  .matrix .h, .matrix .r {
+    padding: 6px 4px; text-align: center; border-radius: 4px; background: var(--surface);
+  }
+  .matrix .h { color: var(--text-3); font-weight: 600; }
+  .matrix .r { text-align: left; padding-left: 8px; color: var(--text-2); }
+  .matrix .cell { text-align: center; border-radius: 4px; padding: 6px 2px; background: var(--surface-2); }
+  .matrix .g { background: color-mix(in oklab, var(--listening) 35%, var(--surface)); font-weight: 700; }
+  .matrix .t { background: color-mix(in oklab, var(--text-3) 15%, var(--surface)); color: var(--text-3); }
+  footer { margin-top: 48px; font-size: 12px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Drill → skill feedback map</h1>
+  <p class="lede">
+    How every grade in Hanzi Samurai lands on the six-skill SRS.
+    <strong style="color:var(--text)">Source of truth for grading:</strong>
+    <code style="color:var(--phonetics)">modeToSkill(mode)</code> in
+    <code>Study.jsx</code> → <code>rateWord(id, skill, rating)</code> →
+    <code>updateSrsSkillWithSiblings</code>.
+    Registry <code>skills[]</code> controls picker placement &amp; colour — only
+    <em>skills[0]</em> must match the graded track; extra tags are “also trains” labels, not multi-track grades.
+  </p>
+
+  <h2>1. Feedback pipeline</h2>
+  <div class="flow">
+    <div class="node">
+      <strong>Card mode</strong>
+      <span>recall · listening · char-disc · … from Smart Mix or focus drill</span>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node">
+      <strong>Learner feedback</strong>
+      <span>Self-rate 1–4 <em>or</em> MC correct/wrong → again/good</span>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node">
+      <strong>modeToSkill</strong>
+      <span>Exactly <em>one</em> of six tracks</span>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node">
+      <strong>SRS update</strong>
+      <span>SM-2 on that track + optional sibling fan-out</span>
+    </div>
+  </div>
+  <p style="font-size:13px;color:var(--text-3)">
+    Quality map: again=1 · hard=3 · good=4 · easy=5.
+    Daily cards / heatmap only increment when quality ≥ 3 (hard counts).
+  </p>
+
+  <h2>2. Skill graph (graded track)</h2>
+  <p>Each study drill feeds <strong>one</strong> skill. Edges show what a grade actually updates.</p>
+
+  <div class="graph" id="graph">
+    <div class="col" id="drills-col">
+      <div class="col-title">Drills (study modes)</div>
+    </div>
+    <div class="wires" id="wires-left"></div>
+    <div class="col" id="skills-col">
+      <div class="col-title">SRS skill track</div>
+    </div>
+    <div class="wires" id="wires-right"></div>
+    <div class="col">
+      <div class="col-title">Side effects</div>
+      <div class="effect"><strong>Sibling fan-out</strong>
+        <code>reading</code> → all studied same-hanzi meanings<br>
+        <code>listening</code> / <code>phonetics</code> → same pinyin only<br>
+        <code>recall</code> / <code>production</code> / <code>writing</code> → primary only
+      </div>
+      <div class="effect" style="margin-top:8px"><strong>Daily meters</strong>
+        quality ≥ 3 → +1 card toward rank ladder &amp; heatmap.<br>
+        Unlock ladder uses distinct meanings studied (everCorrect), not cards.
+      </div>
+      <div class="effect" style="margin-top:8px"><strong>Confusion log</strong>
+        Look-alikes wrong pick → <code>confusedWith[foilId]</code> (not an SRS skill).
+      </div>
+      <div class="effect" style="margin-top:8px"><strong>Standalones</strong>
+        Bloom: seed → production good; known words in sentence → reading exposure (no reps).<br>
+        Tone Gym: phonetics ledger only (no vocab SM-2).
+      </div>
+    </div>
+  </div>
+  <div class="graph-fallback note">
+    <p>On narrow screens, use the tables below — the full graph is desktop-oriented.</p>
+  </div>
+
+  <h2>3. Mode → graded skill (complete)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Drill</th>
+        <th>Mode</th>
+        <th>Feedback</th>
+        <th>Grades skill</th>
+        <th>Registry tags</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody id="table-body"></tbody>
+  </table>
+
+  <h2>4. Multi-tag drills (tags ≠ multi-grade)</h2>
+  <div class="note">
+    <h3>Design rule (current)</h3>
+    <p>
+      A card grades <strong>one skill</strong>. Extra entries in <code>skills[]</code>
+      only surface the drill under more picker groups and set secondary colour hints.
+      They do <strong>not</strong> apply a second SM-2 update. That keeps Smart Mix
+      pacing honest: one card = one skill rep.
+    </p>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Drill</th><th>Graded</th><th>Tagged but not graded</th><th>Why that primary is right</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Character meaning</td>
+        <td><span class="pill s-recall">recall</span></td>
+        <td><span class="pill s-writing tag">writing</span></td>
+        <td>Asks “what does this mean?”, not stroke production.</td>
+      </tr>
+      <tr>
+        <td>Dictation</td>
+        <td><span class="pill s-listening">listening</span></td>
+        <td><span class="pill s-writing tag">writing</span></td>
+        <td>Answer is recovered from <em>audio</em>; tiles are a response format. Writing track stays for stroke/component drills.</td>
+      </tr>
+      <tr>
+        <td>Collocations / Register</td>
+        <td><span class="pill s-production">production</span></td>
+        <td><span class="pill s-reading tag">reading</span></td>
+        <td>Choosing the word you would <em>say/use</em> in a frame — productive selection.</td>
+      </tr>
+      <tr>
+        <td>Look-alikes</td>
+        <td><span class="pill s-reading">reading</span></td>
+        <td><span class="pill s-writing tag">writing</span></td>
+        <td>Discriminating glyphs you see (visual reading). Confusion log captures writing-adjacent mixups separately.</td>
+      </tr>
+      <tr>
+        <td>Word family</td>
+        <td><span class="pill s-reading">reading</span></td>
+        <td><span class="pill s-recall tag">recall</span></td>
+        <td>Pattern membership from written forms, not free recall of meaning.</td>
+      </tr>
+      <tr>
+        <td>Radical recall / Pick character</td>
+        <td><span class="pill s-writing">writing</span></td>
+        <td><span class="pill s-recall tag">recall</span></td>
+        <td>Character structure / form knowledge; meaning is secondary scaffolding.</td>
+      </tr>
+      <tr>
+        <td>Grammar</td>
+        <td><span class="pill s-reading">reading</span></td>
+        <td><span class="pill s-production tag">production</span></td>
+        <td>Self-rate comprehension of pattern in text; not spoken production (yet).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. Sibling fan-out (multi-meaning words)</h2>
+  <div class="matrix" style="grid-template-columns: 120px 1fr 2fr; max-width: 720px;">
+    <div class="h">Skill</div><div class="h">Fans out?</div><div class="h">Rule</div>
+    <div class="r">reading</div><div class="cell g">yes</div><div class="cell">All studied siblings sharing hanzi</div>
+    <div class="r">listening</div><div class="cell g">yes</div><div class="cell">Studied siblings with same pinyin</div>
+    <div class="r">phonetics</div><div class="cell g">yes</div><div class="cell">Studied siblings with same pinyin</div>
+    <div class="r">writing</div><div class="cell t">no</div><div class="cell">Primary meaning only</div>
+    <div class="r">recall</div><div class="cell t">no</div><div class="cell">Meaning-specific</div>
+    <div class="r">production</div><div class="cell t">no</div><div class="cell">Meaning-specific</div>
+  </div>
+
+  <h2>6. Integrity checks (as of this review)</h2>
+  <ul>
+    <li class="ok">✓ Every live study mode’s <code>skills[0]</code> matches <code>modeToSkill</code> (no primary drift).</li>
+    <li class="ok">✓ Click path and keyboard path both call <code>modeToSkill</code> (cannot diverge).</li>
+    <li class="ok">✓ Self-graded MC maps correct→good, wrong→again on the same skill.</li>
+    <li class="ok">✓ Teach/intro cards <code>markSeen</code> without a grade (discovered, not studied).</li>
+    <li class="warn">⚠ Multi-tag drills document “also trains X” in the picker without X receiving SM-2 — intentional; if you want dual credit, that would be a product change (e.g. light secondary touch), not a bugfix.</li>
+    <li class="warn">⚠ Dictation’s writing tag is the most debatable: purely orthographic tile assembly could argue for writing; ear-first design keeps listening. Worth a product call, not a silent dual-grade.</li>
+  </ul>
+
+  <h2>7. Standalone surfaces</h2>
+  <table>
+    <thead><tr><th>Surface</th><th>What gets reinforced</th><th>What does not</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Sentence Bloom</td>
+        <td>Seed: full <span class="pill s-production">production</span> good.<br>Known incidental words: light <span class="pill s-reading">reading</span> exposure (lastSeen + due slide, <em>no</em> reps).</td>
+        <td>Unknown words (not discovery). Daily goal for exposure-only words.</td>
+      </tr>
+      <tr>
+        <td>Tone Gym</td>
+        <td>Phonetics ledger (element mastery + reinforce suggestions).</td>
+        <td>Per-vocab SM-2 tracks (no word id on pure ear units).</td>
+      </tr>
+      <tr>
+        <td>Tales / Tea House</td>
+        <td>Separate paths (seen stamps / chat production helpers where wired).</td>
+        <td>Not the Study <code>modeToSkill</code> graph.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <footer>
+    Generated for review from <code>src/minimal/Study.jsx</code> (<code>modeToSkill</code>),
+    <code>src/minimal/drills.js</code>, <code>src/minimal/data.js</code> (<code>rateWord</code>),
+    <code>src/utils/srs.js</code> (<code>updateSrsSkillWithSiblings</code>).
+    Open this file in a browser: <code>docs/SKILL_FEEDBACK_MAP.html</code>
+  </footer>
+</div>
+
+<script>
+const SKILLS = [
+  { key: 'recall', label: '意 Recall', color: 'var(--recall)' },
+  { key: 'reading', label: '读 Reading', color: 'var(--reading)' },
+  { key: 'listening', label: '听 Listening', color: 'var(--listening)' },
+  { key: 'production', label: '说 Production', color: 'var(--production)' },
+  { key: 'phonetics', label: '声 Phonetics', color: 'var(--phonetics)' },
+  { key: 'writing', label: '写 Writing', color: 'var(--writing)' },
+];
+
+const DRILLS = [
+  { id: 'recall', label: 'Recall meaning', mode: 'recall', feedback: 'self-rate', graded: 'recall', tags: ['recall'] },
+  { id: 'recall-produce', label: 'Recall word', mode: 'recall-produce', feedback: 'self-rate', graded: 'recall', tags: ['recall'] },
+  { id: 'char-meaning', label: 'Character meaning', mode: 'char-meaning', feedback: 'self-rate', graded: 'recall', tags: ['recall', 'writing'] },
+  { id: 'measure-word', label: 'Measure words', mode: 'measure-word', feedback: 'MC', graded: 'recall', tags: ['recall'] },
+  { id: 'read-context', label: 'Read in context', mode: 'reading', feedback: 'self-rate', graded: 'reading', tags: ['reading'] },
+  { id: 'opposites', label: 'Opposites', mode: 'antonym', feedback: 'MC', graded: 'reading', tags: ['reading'] },
+  { id: 'synonym', label: 'Synonyms', mode: 'synonym', feedback: 'MC', graded: 'reading', tags: ['reading'] },
+  { id: 'cloze', label: 'Cloze', mode: 'cloze', feedback: 'self-rate', graded: 'reading', tags: ['reading'] },
+  { id: 'in-context', label: 'In context', mode: 'context', feedback: 'MC', graded: 'reading', tags: ['reading'] },
+  { id: 'word-family', label: 'Word families', mode: 'word-family', feedback: 'MC', graded: 'reading', tags: ['reading', 'recall'] },
+  { id: 'look-alikes', label: 'Look-alikes', mode: 'char-disc', feedback: 'MC', graded: 'reading', tags: ['reading', 'writing'] },
+  { id: 'grammar', label: 'Grammar', mode: 'grammar', feedback: 'self-rate', graded: 'reading', tags: ['reading', 'production'] },
+  { id: 'sentence-builder', label: 'Sentence builder', mode: 'sentence-builder', feedback: 'MC', graded: 'reading', tags: ['reading'] },
+  { id: 'listening', label: 'Listen & understand', mode: 'listening', feedback: 'self-rate', graded: 'listening', tags: ['listening'] },
+  { id: 'listen-sentence', label: 'Sentence listening', mode: 'listen-sentence', feedback: 'self-rate', graded: 'listening', tags: ['listening'] },
+  { id: 'listen-choice', label: 'Which word', mode: 'listen-choice', feedback: 'MC', graded: 'listening', tags: ['listening'] },
+  { id: 'dictation', label: 'Dictation', mode: 'dictation', feedback: 'MC', graded: 'listening', tags: ['listening', 'writing'] },
+  { id: 'number-time', label: 'Numbers & time', mode: 'number-time', feedback: 'MC', graded: 'listening', tags: ['listening'] },
+  { id: 'say-it', label: 'Say it aloud', mode: 'production', feedback: 'self-rate', graded: 'production', tags: ['production'] },
+  { id: 'collocation', label: 'Collocations', mode: 'collocation', feedback: 'MC', graded: 'production', tags: ['production', 'reading'] },
+  { id: 'sentence-shadow', label: 'Sentence shadow', mode: 'sentence-shadow', feedback: 'self-rate', graded: 'production', tags: ['production'] },
+  { id: 'register', label: 'Register', mode: 'register', feedback: 'MC', graded: 'production', tags: ['production', 'reading'] },
+  { id: 'tone-match', label: 'Tone match', mode: 'phonetics', feedback: 'MC', graded: 'phonetics', tags: ['phonetics'] },
+  { id: 'writing', label: 'Stroke order', mode: 'writing', feedback: 'self-rate', graded: 'writing', tags: ['writing'] },
+  { id: 'radical-recall', label: 'Radical recall', mode: 'radical-quiz', feedback: 'self-rate', graded: 'writing', tags: ['writing', 'recall'] },
+  { id: 'pick-character', label: 'Pick the character', mode: 'char-pick', feedback: 'MC', graded: 'writing', tags: ['writing', 'recall'] },
+  { id: 'spot-radical', label: 'Spot the radical', mode: 'radical-spot', feedback: 'MC', graded: 'writing', tags: ['writing'] },
+  { id: 'build-word', label: 'Build the word', mode: 'component-build', feedback: 'MC', graded: 'writing', tags: ['writing'] },
+];
+
+const skillClass = (s) => 'pill s-' + s;
+
+// Table
+const tbody = document.getElementById('table-body');
+for (const d of DRILLS) {
+  const extra = d.tags.filter(t => t !== d.graded);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><strong>${d.label}</strong></td>
+    <td><code>${d.mode}</code></td>
+    <td>${d.feedback}</td>
+    <td><span class="${skillClass(d.graded)}">${d.graded}</span></td>
+    <td>${d.tags.map(t =>
+      `<span class="${skillClass(t)}${t !== d.graded ? ' tag' : ''}">${t}</span>`
+    ).join(' ')}</td>
+    <td class="${extra.length ? 'warn' : 'ok'}">${extra.length ? 'tag-only: ' + extra.join(', ') : 'aligned'}</td>
+  `;
+  tbody.appendChild(tr);
+}
+
+// Graph columns
+const drillsCol = document.getElementById('drills-col');
+const skillsCol = document.getElementById('skills-col');
+const bySkill = Object.fromEntries(SKILLS.map(s => [s.key, []]));
+for (const d of DRILLS) bySkill[d.graded].push(d);
+
+for (const s of SKILLS) {
+  for (const d of bySkill[s.key]) {
+    const el = document.createElement('div');
+    el.className = 'drill';
+    el.dataset.skill = s.key;
+    el.innerHTML = `${d.label}<small>${d.mode} · ${d.feedback}</small>`;
+    el.style.borderLeft = `3px solid ${s.color}`;
+    drillsCol.appendChild(el);
+  }
+}
+for (const s of SKILLS) {
+  const box = document.createElement('div');
+  box.className = 'skill-box';
+  box.dataset.skill = s.key;
+  box.style.background = `color-mix(in oklab, ${s.color} 18%, var(--surface))`;
+  box.style.color = s.color;
+  box.style.borderColor = `color-mix(in oklab, ${s.color} 40%, var(--line))`;
+  box.textContent = s.label;
+  box.style.flex = String(Math.max(1, bySkill[s.key].length));
+  skillsCol.appendChild(box);
+}
+
+// Draw bezier links drill→skill
+function drawLinks() {
+  const left = document.getElementById('wires-left');
+  const drills = [...drillsCol.querySelectorAll('.drill')];
+  const skills = [...skillsCol.querySelectorAll('.skill-box')];
+  if (!drills.length || !skills.length) return;
+  const h = Math.max(drillsCol.scrollHeight, skillsCol.scrollHeight, 520);
+  left.style.height = h + 'px';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 80 ${h}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const leftRect = left.getBoundingClientRect();
+  const skillCenters = {};
+  for (const box of skills) {
+    const r = box.getBoundingClientRect();
+    skillCenters[box.dataset.skill] = (r.top + r.height / 2) - leftRect.top;
+  }
+  for (const d of drills) {
+    const r = d.getBoundingClientRect();
+    const y0 = (r.top + r.height / 2) - leftRect.top;
+    const y1 = skillCenters[d.dataset.skill];
+    const path = document.createElementNS(svgNS, 'path');
+    const color = getComputedStyle(document.documentElement).getPropertyValue(
+      '--' + d.dataset.skill
+    ).trim() || '#888';
+    // map skill key to css var names we have
+    const map = {
+      recall: 'var(--recall)', reading: 'var(--reading)', listening: 'var(--listening)',
+      production: 'var(--production)', phonetics: 'var(--phonetics)', writing: 'var(--writing)',
+    };
+    path.setAttribute('d', `M 0 ${y0} C 40 ${y0}, 40 ${y1}, 80 ${y1}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', map[d.dataset.skill]);
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('opacity', '0.55');
+    svg.appendChild(path);
+  }
+  left.innerHTML = '';
+  left.appendChild(svg);
+}
+requestAnimationFrame(() => requestAnimationFrame(drawLinks));
+window.addEventListener('resize', () => requestAnimationFrame(drawLinks));
+</script>
+</body>
+</html>

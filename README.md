@@ -179,7 +179,5 @@ Progress is saved to `localStorage` automatically and synced to Firestore when s
 
 ## Credits
 
-Daily-tier emblem icons ("Snake", "Croc jaws", "Meditation" and "Dragon head" by
-[Lorc](https://lorcblog.blogspot.com/); "Panda" and "Yin yang" by
-[Delapouite](https://delapouite.com/)) are from [game-icons.net](https://game-icons.net),
-used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Daily-tier rank crests (snake → alligator → panda → monk → dragon) are original
+Imagine-generated imperial seal badges in `public/icons/ranks/`.

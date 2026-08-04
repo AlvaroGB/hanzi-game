@@ -12,15 +12,17 @@ The prototype reads and writes the **same** localStorage / Firestore save
 that the live app uses — `srsMap`, daily progress, streak — so progress
 is shared either direction. It does not migrate or wipe anything.
 
-## Surfaces (5 nav items)
+## Surfaces (7 nav items)
 
 | Tab | What |
 | --- | --- |
-| **Today** | Daily progress ring, due-cards count, streak, six-skill mastery list, **Notifications** (a persistent, clickable log of drill/tale unlocks and streak milestones — tap one to jump to the unlocked item, wherever it lives), Practice menu (Smart Mix · **Weak words** when any are struggling · Listening / Reading / Phonetics drills · Library), Overall-mastery footer. |
+| **Today** | Daily progress ring, due-cards count, streak, six-skill mastery list, **Notifications** (a persistent, clickable log of drill/tale unlocks and streak milestones — tap one to jump to the unlocked item, wherever it lives), Practice menu (Smart Mix · **Weak words** when any are struggling · Listening / Reading / Phonetics drills · Library), Overall-mastery footer. Path can surface **Character map** and **Sounds** when relevant. |
 | **Library** | Searchable list of every HSK 1–3 word (2,482 entries). HSK-level filter pills **plus a status filter (Any / Studied / Weak)**, mastery dot per row. On desktop this is a true **master/detail** split-pane (arrow-key navigable) with the selected word's detail pinned on the right; on mobile, taps open an iOS bottom sheet. Detail shows per-skill SRS state with "next due" ETA and a **"Study this word"** CTA that launches a focused mini-drill. |
-| **Tales** | 15 short Chinese dialogues. HSK filter, responsive grid of story cards. Reader has speaker labels per line, tappable hanzi (audio), pinyin toggle, tap-to-reveal English, and an optional "new words" footer. **Read-progress** is tracked locally — a Mark-as-read toggle, a green check on finished cards, and an "N of 15 read" header. |
+| **Characters** | Frequency-ordered grid of all ~923 unique HSK 1–3 glyphs. Tap once → Learning (blue); again → Learned (green); right-click / long-press jumps to Learned. **Interconnected with drills:** writing-track modes (stroke order, radicals, pick character, component build) and char-focused modes (look-alikes, char meaning) promote glyphs on Hard/Good/Easy via `creditCharsFromGrade` in `rateWord`. Single-char word SRS also auto-colours. Manual marks never write SRS. Reading-coverage ring, Study Next, detail Study CTA. Ledger: `charLedger.js` / `hanzi_char_ledger`. |
+| **Sounds** | First-class ear lab (was Library → Sounds). Sound Map of tones, initials, finals, tone-pair contours + mastery colours; Train opens focused Tone Gym; Start Tone Gym for curriculum mix; reinforce suggestions rail. Pure sound — no vocab required. Full HSK syllable chart planned next. |
+| **Tales** | 15 short Chinese dialogues. HSK filter, responsive grid of story cards. Reader has speaker labels per line, tappable hanzi (audio), pinyin toggle, **Unknown chars** toggle (underlines glyphs not yet Learned on the Characters map — opt-in, does not gate unlocks), tap-to-reveal English, and an optional "new words" footer. **Read-progress** is tracked locally — a Mark-as-read toggle, a green check on finished cards, and an "N of 15 read" header. |
 | **Tea House** | Chat with Yun (云) via the live app's `/api/chat` endpoint, posting a `vocabContext` built from the learner's SRS map. iMessage-style bubbles with hanzi/pinyin/english toggles and `newWords` chips. Falls back gracefully when the backend is unreachable. |
-| **Progress** | Four headline tiles, a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
+| **Progress** | Four headline tiles, character-map snapshot (learned / learning / % of text), a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
 
 Plus modal surfaces: **Onboarding** (Welcome → Six skills → HSK pick),
 **Settings** (Account / Google sign-in · HSK toggles · daily goal ·

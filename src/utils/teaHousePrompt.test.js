@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // The Tea House system-prompt builder lives in the serverless module; it is a
 // pure function (no fetch at import time), so we can unit-test the constructed
 // prompt from here — where the vitest `include` glob (src/**) actually runs.
-import { buildSystemPrompt } from '../../api/_ai/chat.js';
+import { buildSystemPrompt, sanitizeYunContent } from '../../api/_ai/chat.js';
 
 // Minimal well-formed vocabContext (the shape buildVocabContext returns).
 const baseCtx = (over = {}) => ({
@@ -71,5 +71,22 @@ describe('buildSystemPrompt — skill-dimension calibration (Bug 11)', () => {
     expect(() => buildSystemPrompt(ctx, null)).not.toThrow();
     const prompt = buildSystemPrompt(ctx, null);
     expect(prompt).toContain('STUDENT VOCABULARY CONTEXT');
+  });
+});
+
+describe('sanitizeYunContent', () => {
+  it('keeps pure Chinese replies intact', () => {
+    expect(sanitizeYunContent('你好！今天怎么样？')).toBe('你好！今天怎么样？');
+  });
+
+  it('does not wipe Chinese when residual braces/meta leak in', () => {
+    const s = sanitizeYunContent('好的 {\"score\":1} 你呢？');
+    expect(s).toContain('好的');
+    expect(s).toContain('你呢');
+    expect(s).not.toMatch(/[{}]/);
+  });
+
+  it('coerces rare array-shaped content', () => {
+    expect(sanitizeYunContent(['你', '好'])).toBe('你好');
   });
 });

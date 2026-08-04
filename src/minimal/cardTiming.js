@@ -21,3 +21,9 @@ export const CARD_AUTOPLAY_MS = CARD_ENTER_MS + 140;
 
 /** Front→back reveal within the same card — no full enter, just a short settle. */
 export const CARD_REVEAL_AUTOPLAY_MS = 180;
+
+/**
+ * Height expand when a flashcard opens front → back (RevealBlock).
+ * CSS `.mn-reveal-shell` transition MUST match so JS unmount waits for the close.
+ */
+export const CARD_REVEAL_EXPAND_MS = 380;

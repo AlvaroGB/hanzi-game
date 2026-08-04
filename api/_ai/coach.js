@@ -48,6 +48,7 @@ const MODE_HINT = {
   antonym: 'the learner picked the wrong "opposite" — emphasise the meaning contrast',
   synonym: 'the learner picked a word that does NOT mean the same — emphasise how the meanings differ',
   context: 'the learner misread the word\'s meaning in a sentence — emphasise the meaning difference',
+  'listen-choice': 'the learner misheard a sound-alike word — emphasise the sound (initial/final/tone) difference, not just meaning',
 };
 
 function fmtWord(w) {

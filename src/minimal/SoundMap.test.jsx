@@ -32,18 +32,41 @@ describe('SoundMap', () => {
     }
   });
 
-  it('renders every one of the 21 initials', () => {
+  it('renders every one of the 21 initials as train targets', () => {
     const c = render();
-    // Each initial glyph appears as a play button label ("Play <initial>").
+    // With onTrain, tiles open focused gym — aria is "Train <initial>".
     for (const ini of INITIALS) {
-      expect(c.querySelector(`[aria-label="Play ${ini}"]`)).toBeTruthy();
+      expect(c.querySelector(`[aria-label="Train ${ini}"]`)).toBeTruthy();
     }
+  });
+
+  it('tapping a tile calls onTrain with a focus key', () => {
+    const onTrain = vi.fn();
+    const c = render({ onTrain });
+    const tone = c.querySelector('[aria-label="Train high tone"]')
+      || c.querySelector('[aria-label^="Train"]');
+    expect(tone).toBeTruthy();
+    act(() => { tone.click(); });
+    expect(onTrain).toHaveBeenCalled();
+    expect(typeof onTrain.mock.calls[0][0]).toBe('string');
+  });
+
+  it('tapping neutral opens train (tone:0), does not play 妈妈', () => {
+    const onTrain = vi.fn();
+    const c = render({ onTrain });
+    const neutral = c.querySelector('[aria-label="Train neutral tone"]');
+    expect(neutral).toBeTruthy();
+    act(() => { neutral.click(); });
+    expect(onTrain).toHaveBeenCalledWith('tone:0');
   });
 
   it('shows the four Sound Map sections', () => {
     const c = render();
-    for (const head of ['Tones', 'Initials', 'Finals', 'Tone pairs']) {
+    for (const head of ['Tones', 'Initials', 'Endings', 'Tone pairs']) {
       expect(c.textContent).toContain(head);
     }
+    // Final contrasts use compact chips with full plain labels
+    expect(c.textContent).toContain('an · ang');
+    expect(c.textContent).toContain('u · ü');
   });
 });

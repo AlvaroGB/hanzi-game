@@ -1,0 +1,9 @@
+# Hanzi Samurai — https://hanzisamurai.com
+User-agent: *
+Allow: /
+
+# Legal / public pages
+Allow: /privacy.html
+Allow: /terms.html
+
+Sitemap: https://hanzisamurai.com/sitemap.xml

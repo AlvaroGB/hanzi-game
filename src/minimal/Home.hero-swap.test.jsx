@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 
 import Home from './Home.jsx';
 import { TONE_GYM_UNITS } from './phoneticsLedger.js';
+import { clearToneWarmupDone, markToneWarmupDone } from './toneWarmup.js';
 
 const LEDGER_KEY = 'hanzi_phonetics_ledger';
 
@@ -40,10 +41,17 @@ function seedMasteredLedger() {
 }
 
 let container;
+// Held so afterEach can unmount it. Detaching the container alone leaves the
+// React root alive, and its scheduler can then fire a task after jsdom has torn
+// the environment down — surfacing as "ReferenceError: window is not defined"
+// attributed to whichever file happens to be running next.
+let reactRoot;
 beforeEach(() => {
   try { localStorage.clear(); } catch { /* no storage */ }
+  clearToneWarmupDone();
 });
 afterEach(() => {
+  if (reactRoot) { act(() => reactRoot.unmount()); reactRoot = null; }
   if (container) { container.remove(); container = null; }
 });
 
@@ -51,6 +59,7 @@ function render(props) {
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  reactRoot = root;
   act(() => {
     root.render(
       <Home
@@ -66,15 +75,19 @@ function render(props) {
   return container;
 }
 
-describe('Home hero swap — empty ledger (Tone Gym recommended)', () => {
-  it('shows the Tone Gym hero with "Start here" and Smart Mix as a row', () => {
+describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
+  it('highlights Smart Mix first; Tone Gym is at most one map/ear step', () => {
     const c = render();
-    // Tone Gym hero + its Start-here pill (ear first, then Smart Mix for vocab).
+    // Coach model: prove meanings first; ear is a single optional path row.
     expect(c.textContent).toContain('Tone Gym');
-    expect(c.textContent).toContain('Start here');
-    expect(c.textContent).toMatch(/Warm up your ear|Main vocab path/);
-    // Smart Mix is demoted to a normal list row, not gone.
     expect(c.textContent).toContain('Smart Mix');
+    expect(c.textContent).not.toContain('Start here');
+    const current = c.querySelector('[aria-current="step"]');
+    expect(current).toBeTruthy();
+    expect(current.textContent).toContain('Smart Mix');
+    expect(c.textContent).not.toContain('Then: Smart Mix');
+    // Territory strip always surfaces Meanings / Hanzi / Sounds.
+    expect(c.textContent).toMatch(/Meanings|Hanzi|Sounds/);
   });
 
 
@@ -86,18 +99,41 @@ describe('Home hero swap — empty ledger (Tone Gym recommended)', () => {
 });
 
 describe('Home hero swap — all units passed (ear trained)', () => {
-  it('restores the Smart Mix hero and marks the Tone Gym row trained', () => {
+  it('restores the Smart Mix hero and features two drills (no More disclosure)', () => {
     seedMasteredLedger();
     const c = render();
     expect(c.textContent).toContain('Smart Mix');
-    // Primary path pill is "Continue" (was "Recommended"); secondary tools sit under More.
+    // Primary path pill is "Continue"; left CTA is continue/free practice (not Tone Start here).
     expect(c.textContent).toContain('Continue');
-    expect(c.textContent).toContain('More practice');
-    // Expand More to surface the trained Tone Gym badge.
-    const more = Array.from(c.querySelectorAll('button')).find(b => /More practice/i.test(b.textContent || ''));
-    expect(more).toBeTruthy();
-    act(() => { more.click(); });
-    expect(c.textContent).toContain('Ear trained');
+    expect(c.textContent).toMatch(/Continue studying|Free practice|Study due meanings/);
+    expect(c.textContent).not.toContain('Start here · Tone Gym');
+    expect(c.textContent).not.toContain('Then: Smart Mix');
+    // The old "More practice" disclosure is gone; featured drills sit on the path.
+    expect(c.textContent).not.toContain('More practice');
+    // Two unlocked baseline drills of different skills are always available at 0
+    // studied. The featured pair is day-stable; at least two baseline labels
+    // should appear on Today. (Was three — trimmed to two so the numbered path
+    // stays short enough to leave the notification log room on a phone.)
+    const featuredLabels = [
+      'Recall meaning', 'Read in context', 'Listen & understand', 'Tone match',
+      'Stroke order', 'Say it aloud', 'Sentence Bloom', 'Tone Gym',
+    ];
+    const hits = featuredLabels.filter(label => c.textContent.includes(label));
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Home hero swap — after Tone Gym warm-up round', () => {
+  it('hands the primary CTA to Smart Mix while ear is still learning', () => {
+    markToneWarmupDone();
+    const c = render();
+    // Primary is meaning path, not another forced Tone Gym start.
+    expect(c.textContent).toMatch(/Continue studying|Free practice|Study due meanings|Smart Mix/);
+    expect(c.textContent).not.toContain('Start here · Tone Gym');
+    expect(c.textContent).not.toContain('Then: Smart Mix');
+    // Ear stays on the path as the single map/ear step (not a second "Open Sounds").
+    expect(c.textContent).toContain('Tone Gym');
+    expect(c.textContent).not.toContain('Keep training your ear');
   });
 });
 

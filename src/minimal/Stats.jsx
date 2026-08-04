@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
-import { SKILLS } from './data.js';
+import { SKILLS, topConfusedPairs } from './data.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
-import { DRILLS, LAST_UNLOCK } from './drills.js';
+import { DRILLS, LAST_UNLOCK, isDrillUnlocked, getDrill } from './drills.js';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import { computeSkillProfile } from '../utils/srs.js';
+import { charProgressCounts } from './charLedger.js';
+import { computeCoverage } from './charCoverage.js';
+import { CHAR_TOTAL } from '../constants/charFrequency.js';
+import { masterySummary } from './phoneticsLedger.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
 
@@ -30,7 +34,7 @@ function heatLabel(dateStr) {
   return HEAT_LABEL_FMT.format(new Date(y, m - 1, d));
 }
 
-export default function Stats({ snapshot, isDesktop, onStudy }) {
+export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, onOpenSounds }) {
   const {
     studiedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
@@ -38,6 +42,8 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
     discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0,
     // Monotonic per-level studied counts (ever-correct) for the HSK bars.
     studiedByHskLevel,
+    rankRecords = { bestIndex: -1, dragonDays: 0 },
+    itemsStudied = 0,
   } = snapshot;
   // Monotonic count of words ever answered correctly per HSK level — never moves
   // backward when a word lapses. Fall back to an empty shape on older snapshots.
@@ -90,111 +96,309 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
     return n > (best?.days || 0) ? { tier: t, days: n } : best;
   }, null);
 
+  const bestTier = rankRecords.bestIndex >= 0 ? DAILY_TIERS[rankRecords.bestIndex] : null;
+  const confusionPairs = useMemo(() => topConfusedPairs(srsMap, 6), [srsMap]);
+  const lookAlikesUnlocked = isDrillUnlocked(getDrill('look-alikes') || { status: 'soon', unlockAt: 99999 }, itemsStudied);
+
+  // Knowledge ledgers refresh each render (same pattern as Home).
+  const charCounts = useMemo(() => charProgressCounts(srsMap), [srsMap]);
+  const charCov = useMemo(() => computeCoverage(srsMap), [srsMap]);
+  const ear = masterySummary();
+
   return (
     <div className="mn-stagger">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display">Progress</div>
       </div>
 
-      {/* Top row: headline stats + heatmap. Two-column on desktop, stacked on mobile. */}
-      <div style={isDesktop ? {
-        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.3fr)', gap: 24, marginTop: 16,
-      } : undefined}>
-
-      {/* Headline stats */}
-      <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
-        <div className="mn-card-lg" style={{ padding: 20 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            {/* Streak and Skill strength are the story — they get the emphasis
-                (a larger numeral + a warm/tint accent, streak with the living
-                flame at 7+). Discovered and Today stay quiet. */}
-            <Big label="Day streak" value={streak.count}
-              emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
-              flameLevel={flameLevel}
-              help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
-            <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
-              emphasis accent="var(--mn-success)"
-              help="The average of your six skills — the same numbers as the Skill strength radar below, rolled into one figure. It climbs gradually with every correct review and eases back as meanings fall due, so it tracks how durably things are stored right now. It's a soft measure; the strict “mastered” count below only ticks up once a meaning is fully locked in, which is why that one starts at zero and lags well behind." />
-            <Big label="Meanings discovered" value={discoveredCount}
-              sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
-              help="Every meaning you've met across HSK 1–3 — the top of your funnel. You learn each meaning separately, so 会 “can” and 会 “a meeting” count as two. From here a meaning moves into Learning (answered right at least once), then Mastered. One that slips is never lost — it just moves to “To refresh”." />
-            <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
-              help="Cards done today against your daily goal — a card is any drill answered, so a word reviewed in three drills counts three — and the scholar rank you've reached for it. Resets each morning." />
-          </div>
-          {/* Vocabulary funnel — the four lifecycle states as one bar that sums to
-              the discovered total: Seen (met, not yet answered correctly) →
-              Learning → To refresh → Mastered, each a slice of "Meanings
-              discovered" above. */}
-          <FunnelBar
-            discovered={discoveredCount}
-            mastered={masteredCount}
-            studiedEver={studiedEverCount}
-            forgotten={forgottenCount}
-          />
-        </div>
-      </div>
-
-      {/* Heatmap */}
-      <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          Last {WEEKS} weeks
-          <HelpTip title="Activity heatmap">
-            Each square is a day. Its colour is the rank you earned that day — from 蛇 Snake (just getting moving) up to 龙 Dragon (a huge day). Seeing your consistency at a glance is motivating: gaps show where the streak broke, and a steady wall of colour is the single best predictor of progress.
+      {/* ── 1. TODAY (priority) — habit, goal, calendar ───────────────────── */}
+      <div className="mn-section" style={isDesktop ? { paddingTop: 8 } : undefined}>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+          Today
+          <HelpTip title="Today’s progress">
+            Your daily habit first: streak, cards toward the goal, and the animal form you earned. The calendar shows which form each day became — 蛇 to 龙.
           </HelpTip>
         </div>
-        <div className="mn-card" style={{ padding: 16 }}>
-          <div className="mn-heat-rankgrid">
-            {grid.map((col, w) => (
-              <div key={w}>
-                {col.map((cell, d) => {
-                  const isToday = cell.date === todayStr;
-                  const isFuture = cell.date > todayStr;
-                  const rank = isFuture ? null : dayRank(cell.count);
-                  const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${rank ? ` · ${rank.hanzi} ${rank.en}` : ''}${isToday ? ' · today' : ''}`;
-                  // Edge-clamp the tooltip so it never spills off-screen: the
-                  // right-most two columns open leftward, the first opens right.
-                  const edge = w >= WEEKS - 2 ? 'mn-heat-tip-end' : w === 0 ? 'mn-heat-tip-start' : '';
-                  return (
-                    <div
-                      key={d}
-                      className={[
-                        'mn-heat-cell',
-                        isToday ? 'mn-heat-today' : '',
-                        edge,
-                      ].filter(Boolean).join(' ')}
-                      title={label}
-                      aria-label={label}
-                      tabIndex={isFuture ? -1 : 0}
-                      data-tip={isFuture ? undefined : label}
-                      style={{
-                        ...(rank ? { background: rank.color } : null),
-                        ...(isFuture ? { opacity: 0.25 } : null),
-                      }}
-                    />
-                  );
-                })}
+        <div style={isDesktop ? {
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: 16,
+        } : { display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+          <div className="mn-card-lg" style={{ padding: 18 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <Big label="Day streak" value={streak.count}
+                emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
+                flameLevel={flameLevel}
+                help="Consecutive days studied. A little every day beats a lot once a week." />
+              <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
+                emphasis accent={daily.tier?.current?.color || undefined}
+                help="Cards done today against your daily goal, and the animal form you’ve reached." />
+              <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
+                accent="var(--mn-success)"
+                help="Average of your six skills — same numbers as the radar below." />
+              <Big label="Meanings" value={discoveredCount}
+                sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
+                help="Meanings you’ve met across HSK 1–3. The top of your learning funnel." />
+            </div>
+            <FunnelBar
+              discovered={discoveredCount}
+              mastered={masteredCount}
+              studiedEver={studiedEverCount}
+              forgotten={forgottenCount}
+            />
+          </div>
+
+          <div className="mn-card-lg" style={{ padding: 16 }}>
+            <div className="mn-eyebrow" style={{ marginBottom: 10 }}>
+              Last {WEEKS} weeks
+            </div>
+            <div className="mn-heat-rankgrid mn-heat-animals">
+              {grid.map((col, w) => (
+                <div key={w}>
+                  {col.map((cell, d) => {
+                    const isToday = cell.date === todayStr;
+                    const isFuture = cell.date > todayStr;
+                    const rank = isFuture ? null : dayRank(cell.count);
+                    const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${rank ? ` · ${rank.hanzi} ${rank.en}` : ''}${isToday ? ' · today' : ''}`;
+                    const edge = w >= WEEKS - 2 ? 'mn-heat-tip-end' : w === 0 ? 'mn-heat-tip-start' : '';
+                    const icon = rank?.hanzi || '';
+                    return (
+                      <div
+                        key={d}
+                        className={[
+                          'mn-heat-cell',
+                          'mn-heat-animal',
+                          isToday ? 'mn-heat-today' : '',
+                          edge,
+                        ].filter(Boolean).join(' ')}
+                        title={label}
+                        aria-label={label}
+                        tabIndex={isFuture ? -1 : 0}
+                        data-tip={isFuture ? undefined : label}
+                        style={{
+                          ...(rank ? {
+                            background: `color-mix(in oklab, ${rank.color} 22%, var(--mn-surface))`,
+                            color: rank.color,
+                            borderColor: `color-mix(in oklab, ${rank.color} 40%, transparent)`,
+                          } : null),
+                          ...(isFuture ? { opacity: 0.28 } : null),
+                        }}
+                      >
+                        {!isFuture && icon ? (
+                          <span
+                            className="mn-hanzi"
+                            aria-hidden="true"
+                            style={{ fontSize: icon.length > 1 ? '0.72em' : '1em' }}
+                          >
+                            {icon}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center', marginTop: 12 }}>
+              {DAILY_TIERS.map((t) => (
+                <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--mn-text-2)' }}>
+                  <span
+                    className="mn-hanzi"
+                    style={{
+                      minWidth: 22, height: 22, padding: '0 3px', borderRadius: 6, flexShrink: 0,
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: t.hanzi.length > 1 ? 10 : 13,
+                      background: `color-mix(in oklab, ${t.color} 18%, var(--mn-surface))`,
+                      color: t.color,
+                      border: `0.5px solid color-mix(in oklab, ${t.color} 35%, transparent)`,
+                    }}
+                  >
+                    {t.hanzi}
+                  </span>
+                  {t.en}
+                  {rankDist[t.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>·{rankDist[t.id]}</span> : null}
+                </span>
+              ))}
+            </div>
+            <div className="mn-caption" style={{ marginTop: 10 }}>
+              {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
+              {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en}` : ''}
+            </div>
+            {(bestTier || rankRecords.dragonDays > 0) && (
+              <div className="mn-caption" style={{ marginTop: 4, color: 'var(--mn-text-2)' }}>
+                {bestTier && (
+                  <>Best form: <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
+                )}
+                {bestTier && rankRecords.dragonDays > 0 ? ' · ' : null}
+                {rankRecords.dragonDays > 0 && (
+                  <>龙 days: <strong className="mn-mono">{rankRecords.dragonDays}</strong></>
+                )}
               </div>
-            ))}
-          </div>
-          {/* Rank legend doubles as the distribution: each rank's colour + how
-              many days you reached it over the window. */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px 14px', alignItems: 'center', marginTop: 14 }}>
-            {DAILY_TIERS.map(t => (
-              <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--mn-text-2)' }}>
-                <span style={{ width: 11, height: 11, borderRadius: 3, background: t.color, flexShrink: 0 }} />
-                {t.hanzi} {t.en}
-                {rankDist[t.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>·{rankDist[t.id]}</span> : null}
-              </span>
-            ))}
-          </div>
-          <div className="mn-caption" style={{ marginTop: 10 }}>
-            {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
-            {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en} (${topRank.days} ${topRank.days === 1 ? 'day' : 'days'})` : ''}
+            )}
           </div>
         </div>
       </div>
 
+      {/* ── 2. KNOWLEDGE — Characters + Sounds inventories ─────────────────── */}
+      <div className="mn-section" style={isDesktop ? { marginTop: 24, padding: 0 } : undefined}>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+          Knowledge
+          <HelpTip title="Knowledge">
+            Long-term inventories: Characters (glyphs) and Sounds (ear). These grow as you mark hanzi and train Tone Gym — separate from today’s habit streak.
+          </HelpTip>
+        </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr',
+          gap: 12,
+        }}>
+          <button
+            type="button"
+            className="mn-card-lg mn-row-tap"
+            onClick={() => onOpenCharacters?.()}
+            style={{
+              width: '100%', textAlign: 'left', cursor: onOpenCharacters ? 'pointer' : 'default',
+              padding: 18, display: 'block', border: 'none',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+              <div className="mn-eyebrow">Characters</div>
+              {onOpenCharacters && (
+                <span className="mn-callout" style={{ color: 'var(--mn-skill-writing)' }}>Map →</span>
+              )}
+            </div>
+            <div style={{
+              display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12,
+            }}>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-success)', fontVariantNumeric: 'tabular-nums' }}>
+                  {charCounts.learned}
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Learned</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-tint)', fontVariantNumeric: 'tabular-nums' }}>
+                  {charCounts.learning}
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Learning</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-warn)', fontVariantNumeric: 'tabular-nums' }}>
+                  {charCounts.exposed || 0}
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Exposed</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums' }}>
+                  {(charCov.tokenPct * 100).toFixed(1)}%
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>of text</div>
+              </div>
+            </div>
+            <div className="mn-callout" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
+              {charCounts.tracked} of {CHAR_TOTAL} on the map
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="mn-card-lg mn-row-tap"
+            onClick={() => onOpenSounds?.()}
+            style={{
+              width: '100%', textAlign: 'left', cursor: onOpenSounds ? 'pointer' : 'default',
+              padding: 18, display: 'block', border: 'none',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+              <div className="mn-eyebrow">Sounds</div>
+              {onOpenSounds && (
+                <span className="mn-callout" style={{ color: 'var(--mn-skill-phonetics)' }}>Map →</span>
+              )}
+            </div>
+            <div style={{
+              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12,
+            }}>
+              <div>
+                <div style={{
+                  fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+                  color: ear.mastered ? 'var(--mn-success)' : 'var(--mn-skill-phonetics)',
+                }}>
+                  {ear.passed}
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text-3)' }}>
+                    {' '}/ {ear.total}
+                  </span>
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
+                  Units passed
+                </div>
+              </div>
+              <div>
+                <div style={{
+                  fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+                  color: ear.mastered ? 'var(--mn-success)' : 'var(--mn-text)',
+                }}>
+                  {ear.mastered ? 'Done' : `${Math.round((ear.passed / Math.max(1, ear.total)) * 100)}%`}
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
+                  Curriculum
+                </div>
+              </div>
+            </div>
+            <div className="mn-callout" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
+              {ear.mastered
+                ? 'All Tone Gym units passed'
+                : 'Train in Tone Gym · paints the Sounds map'}
+            </div>
+          </button>
+        </div>
       </div>
+
+      {/* Look-alike confusions the learner has actually logged in drills. */}
+      {confusionPairs.length > 0 && (
+        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
+          <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            Mixed-up pairs
+            <HelpTip title="Mixed-up pairs">
+              Characters or words you&apos;ve confused in Look-alikes and similar drills. The count is how often you mixed each pair — drill the hard ones until they stick.
+            </HelpTip>
+          </div>
+          <div className="mn-card" style={{ padding: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {confusionPairs.map((p) => (
+                <div
+                  key={`${p.idA}|${p.idB}`}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '8px 10px', borderRadius: 12,
+                    background: 'var(--mn-surface-2)',
+                  }}
+                >
+                  <span className="mn-hanzi" style={{ fontSize: 22 }}>{p.wordA.hanzi}</span>
+                  <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>↔</span>
+                  <span className="mn-hanzi" style={{ fontSize: 22 }}>{p.wordB.hanzi}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="mn-caption" style={{ color: 'var(--mn-text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.wordA.english} · {p.wordB.english}
+                    </div>
+                  </div>
+                  <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
+                    {p.count}×
+                  </span>
+                </div>
+              ))}
+            </div>
+            {onStudy && lookAlikesUnlocked && (
+              <button
+                type="button"
+                className="mn-cta mn-cta-tonal"
+                style={{ width: '100%', marginTop: 12 }}
+                onClick={() => onStudy(null, { drill: 'look-alikes' })}
+              >
+                Drill look-alikes
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* By HSK level */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
@@ -521,7 +725,7 @@ function Big({ label, value, sub, help, emphasis = false, accent, flameLevel = 0
     : '';
   return (
     <div style={{ minWidth: 0 }}>
-      <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <div className="mn-eyebrow mn-stat-label" style={{ display: 'inline-flex', gap: 4 }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>

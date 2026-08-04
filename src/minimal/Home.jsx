@@ -1,20 +1,28 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
-import { dueCount, dueTomorrowCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
-import { allowedHskLevels, paywallEnabled, isPro, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
+import { createPortal } from 'react-dom';
+import { dueCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
+import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
-import { getDrill, drillSkillColor } from './drills.js';
+import DrillTile from './DrillTile.jsx';
+import { getDrill, drillSkillColor, pickFeaturedDrills, unlockedLiveDrills } from './drills.js';
+import { buildStudiedIdSet } from '../utils/srs.js';
+import { isToneWarmupDone } from './toneWarmup.js';
+import { getPathDone } from './pathProgress.js';
+import { beltFor, getBeltWins } from './belts.js';
 import { getDailyTier } from './dailyTiers.js';
 import RankMedallion from './RankMedallion.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
-import { previewSessionWords } from './sessionPreview.js';
 import { useListNav } from './keyboard/useListNav.js';
 import { masterySummary, takeSuggestions, consumeSuggestion } from './phoneticsLedger.js';
 import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { charProgressCounts } from './charLedger.js';
+import { computeCoverage } from './charCoverage.js';
+import { buildTodayPathSteps } from './todayPath.js';
 
 // Human-readable label for a phonetics ledger element key, for the "Reinforce"
 // row: `c:<setId>` → the contrast note ("zh vs z"), `tone:N` → the contour name,
@@ -33,6 +41,93 @@ function reinforceLabel(key) {
   return key;
 }
 
+/** Quiet always-on strip: meanings · glyphs · ear → open the right surface. */
+function TerritoryStrip({
+  due = 0,
+  forgottenCount,
+  charProg,
+  charCovPct,
+  gym,
+  onStudy,
+  onOpenLibrary,
+  onOpenCharacters,
+  onOpenSounds,
+}) {
+  // One short, scannable line per territory — actionable when something needs
+  // work, a compact status otherwise. No long “· open map” clutter; labels name
+  // the place, values say the number that matters.
+  const known = (charProg.learned || 0) + (charProg.learning || 0);
+  const textPct = Math.round((charCovPct || 0) * 100);
+  const chips = [
+    {
+      key: 'meanings',
+      label: 'Meanings',
+      value: forgottenCount > 0
+        ? `${forgottenCount} refresh`
+        : due > 0
+          ? `${due} due`
+          : 'Shelf',
+      accent: forgottenCount > 0 ? 'var(--mn-warn)' : due > 0 ? 'var(--mn-tint)' : 'var(--mn-tint)',
+      onClick: forgottenCount > 0
+        ? () => onStudy?.(null, { refreshOnly: true })
+        : due > 0
+          ? () => onStudy?.()
+          : () => onOpenLibrary?.(),
+    },
+    {
+      key: 'hanzi',
+      label: 'Hanzi',
+      value: known > 0
+        ? (textPct > 0 ? `${known} · ${textPct}%` : `${known} known`)
+        : (charProg.exposed > 0 ? `${charProg.exposed} new` : 'Map'),
+      accent: 'var(--mn-skill-writing)',
+      onClick: () => onOpenCharacters?.(),
+      disabled: !onOpenCharacters,
+    },
+    {
+      key: 'sounds',
+      label: 'Sounds',
+      value: gym.mastered
+        ? 'Mastered'
+        : (gym.passed > 0
+          ? `${gym.passed}/${gym.total}`
+          : 'Train'),
+      accent: 'var(--mn-skill-phonetics)',
+      onClick: () => onOpenSounds?.(),
+      disabled: !onOpenSounds,
+    },
+  ];
+
+  return (
+    <div
+      className="mn-territory"
+      style={{ padding: 0, marginTop: 0 }}
+      aria-label="Meanings, Hanzi, Sounds"
+    >
+      <div className="mn-territory-row">
+        {chips.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className="mn-pressable mn-territory-chip"
+            disabled={c.disabled}
+            onClick={c.onClick}
+            style={{
+              cursor: c.disabled ? 'default' : 'pointer',
+              opacity: c.disabled ? 0.5 : 1,
+              // Accent lives on the label; keep chip surface neutral.
+              '--mn-territory-accent': c.accent,
+            }}
+          >
+            <span className="mn-territory-label">{c.label}</span>
+            <span className="mn-territory-value">{c.value}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Build watermark — git short-hash + build date, both stamped at build time
 // (see vite.config.js `define`). Falls back to 'dev' on `vite dev`, where the
 // constants may be absent.
@@ -43,7 +138,15 @@ const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 // When `complete` (goal met), the ring closes into a full, glowing band of the
 // tier colour and the centre gains a small check badge — so the ring itself
 // unmistakably reads "goal reached" at a glance, no separate label needed.
-function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false, swept = true, emblem = null, labelSize = null, subColor = null }) {
+// `contextValue` is an OPTIONAL second, always-larger fraction drawn as a pale
+// band beneath the main fill on the SAME circle. It exists for the HSK ring,
+// where two nested quantities share one track: pale = meanings discovered,
+// solid = meanings mastered. Because mastered ⊆ discovered the solid arc can
+// never overtake the pale one, so the containment is enforced by the geometry
+// rather than by a legend — the eye reads "met this much, locked in this much",
+// and the gap between the two arc ends IS the work remaining. Omit the prop and
+// the ring behaves exactly as before (rank ring, unchanged).
+function ProgressRing({ value, contextValue = null, size = 132, stroke = 10, label, sub, color, contextColor = null, complete = false, swept = true, emblem = null, labelSize = null, subColor = null }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = complete ? 1 : (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
@@ -54,6 +157,12 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, compl
   // met, the seal (mn-ring-complete) is likewise held until after the sweep so
   // the closing band lands into the arriving fill rather than popping at 0.
   const off = swept ? c * (1 - v) : c;
+  // Clamped to [v, 1]: the pale band is context for the fill, so it must never
+  // render shorter than the arc it sits behind even if the caller's two numbers
+  // disagree for a frame during a data refresh.
+  const ctx = Number.isFinite(contextValue)
+    ? Math.max(v, Math.min(1, contextValue))
+    : null;
   const sealed = complete && swept;
   // Badge scales gently with the ring so it stays proportional on mobile (132) vs desktop (144).
   const badge = Math.round(size * 0.2);
@@ -62,6 +171,16 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, compl
       <svg className={sealed ? 'mn-ring mn-ring-complete' : 'mn-ring'} width={size} height={size}>
         <circle className={sealed ? 'mn-ring-track mn-ring-track-met' : 'mn-ring-track'}
                 cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
+        {ctx != null && (
+          // Pale context band, same radius/width so it reads as one track. Drawn
+          // before the fill so the solid arc always sits on top of it.
+          <circle className="mn-ring-context" cx={size/2} cy={size/2} r={r} fill="none"
+                  strokeWidth={stroke}
+                  strokeLinecap="round"
+                  strokeDasharray={c}
+                  strokeDashoffset={swept ? c * (1 - ctx) : c}
+                  style={contextColor ? { stroke: contextColor } : undefined} />
+        )}
         <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none"
                 strokeWidth={sealed ? stroke + 1 : stroke}
                 strokeLinecap="round"
@@ -209,9 +328,9 @@ function groupNotifications(list) {
   return groups;
 }
 
-export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSettings, isDesktop,
+export default function Home({ snapshot, onStudy, onDailySession, onBloom, onToneGym, onOpenSettings, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
-                               onUpgrade, overlayOpen = false }) {
+                               onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds }) {
   const { streak, studiedCount, srsMap } = snapshot;
   // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
   // lapsed word stays counted here and just surfaces as "to refresh" below.
@@ -237,36 +356,50 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   // clean "not started yet", not a dimmed rank sitting there unearned.
   const notStarted = !tier.current;
   const heroColor = notStarted ? 'var(--mn-text-3)' : tier.current.color;
-  // Right hero ring — overall HSK-level progress. Target level L is the lowest
-  // of HSK 1–3 not yet fully studied; once a level is complete the ring rolls
-  // forward to the next. `studiedByHskLevel` is the monotonic ever-studied count
-  // per level (already on the snapshot), so this ring never runs backward. When
+  // Right hero ring — how far through the level's VOCABULARY the learner is, in
+  // the sense of "how much of HSK L have I actually met yet". Both the arc and the
+  // caption run on discovered (ever-seen) counts, not ever-studied: the ring's job
+  // here is coverage of the level, and the number under it reads as "meanings left
+  // to discover". Stats' per-level bars still use studiedByHskLevel — that's the
+  // stricter "drilled correctly" measure, and the two answer different questions.
+  // Target level L is the lowest of HSK 1–3 not yet fully discovered; once a level
+  // is covered the ring rolls forward to the next. discoveredByHskLevel is
+  // monotonic (lastSeen is never cleared), so this ring never runs backward. When
   // all three levels are done we pin to L=3 and seal the ring (100% + check).
   const hsk = useMemo(() => {
-    const studied = snapshot.studiedByHskLevel || { 1: 0, 2: 0, 3: 0 };
+    const discovered = snapshot.discoveredByHskLevel || { 1: 0, 2: 0, 3: 0 };
+    const mastered = snapshot.masteredByHskLevel || { 1: 0, 2: 0, 3: 0 };
+    const beaten = new Set(snapshot.hskBeaten || []);
     const levels = [1, 2, 3];
-    let level = levels.find((l) => (studied[l] || 0) < (HSK_TOTALS[l] || 0));
-    const allComplete = level == null;
-    if (allComplete) level = 3;
+    // The headline level holds until the level is BEATEN, not merely discovered.
+    // Discovery of a level completes long before it's learned, so rolling on
+    // discovery would evict HSK 1 from the dashboard while it was still the thing
+    // being worked on — and the real milestone would land off-screen with nothing
+    // to seal. Beaten is the existing 90%-mastered bar (HSK_BEAT_RATIO), already
+    // computed on the snapshot and already driving the HSK-beat notification.
+    let level = levels.find((l) => !beaten.has(l));
+    const allBeaten = level == null;
+    if (allBeaten) level = 3;
     const total = HSK_TOTALS[level] || 0;
-    const done = Math.min(studied[level] || 0, total);
-    const left = Math.max(0, total - done);
+    const met = Math.min(discovered[level] || 0, total);
+    const learned = Math.min(mastered[level] || 0, total);
+    const left = Math.max(0, total - met);
     return {
       level,
+      total,
+      met,
+      learned,
       left,
-      value: total > 0 ? done / total : 0,
-      complete: allComplete || left === 0,
+      // Solid arc = mastery (the real climb). Pale arc = discovery (coverage).
+      value: total > 0 ? learned / total : 0,
+      contextValue: total > 0 ? met / total : 0,
+      allMet: total > 0 && met >= total,
+      complete: allBeaten || beaten.has(level),
     };
-  }, [snapshot.studiedByHskLevel]);
+  }, [snapshot.discoveredByHskLevel, snapshot.masteredByHskLevel, snapshot.hskBeaten]);
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
   // Quiet forecast: words that fall due tomorrow (local day) and aren't already in
   // today's Due pile. Zero → render nothing (no visual noise for an empty forecast).
-  const dueTomorrow = useMemo(() => dueTomorrowCount(srsMap), [srsMap]);
-  // "Next up" — a quiet, read-only peek at the words the Smart Mix CTA will lead
-  // with (its most-due review head). Memoized on the srsMap snapshot so the chips
-  // are stable across re-renders within a visit and only refresh once a study
-  // session reschedules words (a new srsMap). Empty on a fresh account → row hidden.
-  const nextUp = useMemo(() => previewSessionWords(srsMap, snapshot.hsk, 5), [srsMap, snapshot.hsk]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
   // accomplishment surface (and nudges return visits). Read fresh each render
   // (cheap localStorage parse) so a just-grown bloom shows on return to Home.
@@ -284,26 +417,92 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   // The freshest weak-element suggestion (newest last), surfaced as a Reinforce
   // row; the rest are folded into a compact "+N more" caption.
   const suggestion = suggestions.length ? suggestions[suggestions.length - 1] : null;
-  const showToneHero = !gym.mastered && !!onToneGym;
+  // Ear not fully mastered — but after one Tone Gym round this session we hand
+  // the primary CTA to Smart Mix so newcomers can learn words (not loop forever).
+  const earStillLearning = !gym.mastered && !!onToneGym;
+  const toneWarmupDone = isToneWarmupDone();
+  // Which path steps are already ticked off today. Read fresh each render (cheap
+  // localStorage parse) — Home remounts on return from a session, so a round just
+  // finished shows as done immediately. Same freshness pattern as grownBlooms.
+  const pathDone = getPathDone();
+  const showToneHero = earStillLearning && !toneWarmupDone;
   const [pickerOpen, setPickerOpen] = useState(false);
-  // Secondary practice rows (Bloom, trained Tone Gym, All drills) sit behind a
-  // disclosure so Today leads with one path — not a menu of equally loud CTAs.
-  const [morePracticeOpen, setMorePracticeOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
 
+  // Primary CTA = composed daily session (meanings → ear when useful). Falls back
+  // to plain Smart Mix if the shell hasn't wired onDailySession yet.
+  // CTA does not restate the due count — the Due stat above is the one number.
+  const startPrimary = onDailySession || onStudy;
+  const nextStep = useMemo(() => {
+    if (due > 0) {
+      return {
+        kind: 'study',
+        cta: 'Start today\'s session',
+        run: () => startPrimary?.(),
+      };
+    }
+    return {
+      kind: 'study',
+      cta: tier.atApex ? 'Free practice' : 'Continue today\'s session',
+      run: () => startPrimary?.(),
+    };
+  }, [due, tier.atApex, startPrimary]);
+
+  const itemsStudied = snapshot.itemsStudied || studiedEverCount || 0;
+  // Every live drill the ladder has unlocked so far, in unlock order — the grid
+  // that replaced the "Browse all drills" text link.
+  const allUnlockedDrills = useMemo(() => unlockedLiveDrills(itemsStudied), [itemsStudied]);
+  // Today shows WHOLE ROWS only. The grid's columns are fixed per breakpoint (see
+  // .mn-drill-grid), so a count that isn't a multiple of them leaves one tile
+  // stranded on its own row — very obvious now that the rows stretch to fill the
+  // column. Trim to the last complete row and cap the block at three rows; the
+  // ladder reaches 30 drills, which was never going to fit here anyway. "All
+  // drills" shows the rest, locked ones included.
+  const unlockedDrills = useMemo(() => {
+    const cols = isDesktop ? 4 : 3;
+    const n = allUnlockedDrills.length;
+    if (n <= cols) return allUnlockedDrills;          // first partial row: show it
+    const rows = Math.min(3, Math.floor(n / cols));
+    return allUnlockedDrills.slice(0, rows * cols);
+  }, [allUnlockedDrills, isDesktop]);
+  // Belt win counts, read fresh each render (cheap localStorage parse) so a drill
+  // just finished shows its new belt on return. Same pattern as pathDone.
+  const beltWins = getBeltWins();
+  // 1–2 day-stable featured drills for the numbered path (keeps the path alive
+  // beyond Smart Mix without re-listing every tab).
+  const daySeed = useMemo(() => {
+    const d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }, []);
+  const featuredDrills = useMemo(() => {
+    const studiedSet = buildStudiedIdSet(srsMap);
+    return pickFeaturedDrills(itemsStudied, studiedSet, {
+      count: 2,
+      excludeIds: ['tone-gym'], // ear already handled as map/sounds step
+      seed: daySeed,
+    });
+  }, [itemsStudied, srsMap, daySeed]);
+
+  const launchFeaturedDrill = (drill) => {
+    if (!drill) return;
+    if (drill.launch === 'bloom') { onBloom?.(); return; }
+    if (drill.launch === 'tones') { onToneGym?.(); return; }
+    if (drill.launch === 'study') { onStudy?.(null, { drill: drill.id }); }
+  };
+
   // One-line world state under the title — what matters *today*, not a metric dump.
   const worldLine = (() => {
+    // No “N due” here — that number lives only on the Due stat.
     if (due > 0) {
-      return due === 1
-        ? '1 meaning is ready to review — catch it while it’s warm'
-        : `${due} meanings are ready to review — catch them while they’re warm`;
+      return 'Meanings are ready to review — catch them while they’re warm';
     }
     if (forgottenCount > 0) {
       return forgottenCount === 1
-        ? '1 meaning slipped — a quick refresh brings it back'
-        : `${forgottenCount} meanings slipped — a quick refresh brings them back`;
+        ? 'A meaning slipped — a quick refresh brings it back'
+        : 'Some meanings slipped — a quick refresh brings them back';
     }
     if (notStarted) {
       return `Start today’s climb — first stop ${tier.next.hanzi} ${tier.next.en}`;
@@ -341,7 +540,9 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
     items: navList,
     index: notifIndex,
     setIndex: setNotifIndex,
-    enabled: isDesktop && !overlayOpen && navList.length > 0,
+    // Only while the sheet is open: the log is no longer on the page, so without
+    // this the arrow keys would drive an invisible list from the Today screen.
+    enabled: isDesktop && notifOpen && !overlayOpen && navList.length > 0,
     onActivate: (note) => { if (note?.nav) openNotif(note); },
     getRowEl: (note, i) => document.querySelector(`[data-notif-index="${i}"]`),
   });
@@ -426,13 +627,20 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
   const hskRing = (
     <ProgressRing
       value={hsk.value}
+      contextValue={hsk.contextValue}
       size={ringSize}
       color="var(--mn-tint)"
       complete={hsk.complete}
       swept={ringSwept}
       label={`HSK ${hsk.level}`}
       labelSize={isDesktop ? 28 : 24}
-      sub={hsk.complete ? 'Complete' : `${hsk.left} meanings left`}
+      // The caption names whichever number is the current bottleneck, so it only
+      // ever carries ONE idea: meet the words, then learn them, then you're done.
+      sub={hsk.complete
+        ? 'Beaten'
+        : hsk.allMet
+          ? `${hsk.learned} of ${hsk.total} learned`
+          : `${hsk.left} to discover`}
       subColor="var(--mn-text-3)"
     />
   );
@@ -455,6 +663,41 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {/* Notifications moved off the page and behind this bell. As an always-
+              rendered log it ate ~600px — 80% of a phone screen — for what is
+              essentially a changelog you read once. Here it costs 36px and keeps
+              its unread badge visible. */}
+          <button
+            onClick={() => setNotifOpen(true)}
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            className="mn-pressable"
+            style={{
+              position: 'relative',
+              width: 36, height: 36, borderRadius: 999,
+              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: 'var(--mn-text-2)',
+            }}
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            {unreadCount > 0 && (
+              <span
+                className="mn-mono"
+                style={{
+                  position: 'absolute', top: -2, right: -2,
+                  minWidth: 17, height: 17, padding: '0 4px', boxSizing: 'border-box',
+                  borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
+                  fontSize: 10, fontWeight: 700, lineHeight: 1,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  boxShadow: '0 0 0 2px var(--mn-bg)',
+                }}
+              >{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
+          </button>
           {onOpenSettings && (
             <button
               onClick={onOpenSettings}
@@ -484,22 +727,19 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           the Ko-fi path + how-it-works); we never link Ko-fi from here directly. */}
       <TrialBanner isDesktop={isDesktop} onUpgrade={onUpgrade} />
 
-      {/* Early-product tour for free/trial learners only (hidden for paid Pro
-          and admin). Surfaces that exist at unlock 0 but sit outside primary nav. */}
-      <DiscoverStrip
-        isDesktop={isDesktop}
-        itemsStudied={snapshot.itemsStudied || studiedEverCount || 0}
-        onStudy={() => onStudy?.()}
-        onBloom={onBloom}
-        onToneGym={onToneGym}
-        onOpenDrills={() => { setHighlightDrill(null); setPickerOpen(true); }}
-      />
-
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
       {/* Hero card — today's progress */}
-      <div className="mn-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg" style={{ padding: 'var(--mn-card-pad)' }}>
+      <div className="mn-section mn-home-hero-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
+        <div className="mn-card-lg" style={{
+          padding: 'var(--mn-card-pad)',
+          // Desktop: this card stretches to match Today's path's height (see
+          // .mn-home-hero-section in tokens.css). Without this, the extra
+          // room just sat as dead space below the button; space-between
+          // spreads it evenly between the ring row, stats, and CTA instead —
+          // existing marginTop values below still hold as a minimum gap.
+          ...(isDesktop ? { display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } : null),
+        }}>
           <div style={
             isDesktop
               ? { display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-7)' }
@@ -528,60 +768,35 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
                 <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', color: heroColor }}>{daily.current}</span>
                 <span className="mn-caption" style={{ marginLeft: 6 }}>{daily.current === 1 ? 'card studied' : 'cards studied'}</span>
               </div>
-              {/* Goal status. When met, the celebration lives on the ring (its
-                  sealed glowing band + check badge), so here we give a calm,
-                  confident headline instead of the old cramped green check-line.
-                  When not met, the cue points to the NEXT rank on the ladder —
-                  蛇 snake from an empty start, then 鳄鱼 alligator, and up. */}
-              {tier.goalMet ? (
-                <div className="mn-title-3" style={{
-                  marginTop: 'var(--mn-sp-2)', fontWeight: 700,
-                  color: 'var(--mn-success)', letterSpacing: '-0.01em',
-                }}>
-                  Daily goal reached
-                </div>
-              ) : (
-                <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
-                  <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
-                  {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
-                  <strong style={{ color: 'var(--mn-success)' }}>{tier.next.hanzi} {tier.next.en}</strong>
-                </div>
-              )}
-              {/* Entice the next climb — only once the goal is behind you.
-                  A scannable current → next rank cue: the rank you've reached,
-                  a connector, and the rank you're climbing toward (tinted in its
-                  own colour). The "N more" count carries the distance — no linear
-                  meter, since the ring already reads as rank-toward-next. */}
-              {tier.goalMet && (
-                tier.atApex ? (
-                  <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
-                    龙 — the dragon, the highest form. A legendary day.
-                  </div>
+              {/* Goal status — a single light caption line, always. The old
+                  goalMet state stacked a bold headline plus a second row of
+                  large coloured hanzi + arrow icon; that read as a lot of
+                  competing weight for what the ring's own sealed glow + check
+                  badge already celebrates. One line keeps this block as calm
+                  as the not-yet-met state, just with a green lead-in. */}
+              <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
+                {tier.goalMet ? (
+                  <>
+                    <strong style={{ color: 'var(--mn-success)' }}>Daily goal reached</strong>
+                    {tier.atApex ? (
+                      <> — 龙, the dragon's highest form.</>
+                    ) : (
+                      <>
+                        {' '}·{' '}
+                        <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
+                        {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
+                        <strong style={{ color: tier.next.color }}>{tier.next.hanzi} {tier.next.en}</strong>
+                      </>
+                    )}
+                  </>
                 ) : (
-                  <div style={{
-                    marginTop: 'var(--mn-sp-2)', display: 'flex', alignItems: 'center',
-                    gap: 'var(--mn-sp-2)', flexWrap: 'wrap',
-                  }}>
-                    <span className="mn-hanzi" style={{
-                      fontSize: 16, fontWeight: 500,
-                      color: tier.current ? tier.current.color : 'var(--mn-text-2)',
-                    }}>{tier.current ? tier.current.hanzi : ''}</span>
-                    <svg width="20" height="8" viewBox="0 0 20 8" fill="none" aria-hidden="true"
-                         style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
-                      <path d="M0 4h17m0 0l-3.5-3M17 4l-3.5 3" stroke="currentColor"
-                            strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span className="mn-hanzi" style={{
-                      fontSize: 16, fontWeight: 600, color: tier.next.color,
-                    }}>{tier.next.hanzi}</span>
-                    <span className="mn-caption" style={{ marginLeft: 'var(--mn-sp-1)' }}>
-                      {tier.next.en} ·{' '}
-                      <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
-                      {tier.toNext === 1 ? 'card' : 'cards'} away
-                    </span>
-                  </div>
-                )
-              )}
+                  <>
+                    <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
+                    {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
+                    <strong style={{ color: 'var(--mn-success)' }}>{tier.next.hanzi} {tier.next.en}</strong>
+                  </>
+                )}
+              </div>
             </div>
             {isDesktop && hskRing}
           </div>
@@ -606,45 +821,10 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
             <Stat label="Discovered" value={snapshot.discoveredCount ?? studiedEverCount}
               help="Meanings you've met in a drill across HSK 1–3. Each sense counts on its own. The shelf only ever grows — if one slips, it stays discovered and just needs a refresh." />
           </div>
-          {/* Quiet forecast of tomorrow's review load — only when there's something
-              coming, so an empty forecast adds no noise. Sits just under the stats
-              row, dimmer than the Due number it previews (text-3). */}
-          {dueTomorrow > 0 && (
-            <div
-              className="mn-caption"
-              style={{ marginTop: 'var(--mn-sp-3)', textAlign: 'center', color: 'var(--mn-text-3)' }}
-            >
-              {dueTomorrow} due tomorrow
-            </div>
-          )}
-          <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
-            {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
+          {/* Primary launch — same nextStep as Today's path (never competes). */}
+          <button className="mn-cta" onClick={nextStep.run} style={{ marginTop: 'var(--mn-sp-5)' }}>
+            {nextStep.cta}
           </button>
-          {/* "Next up" preview — a concrete peek at the first few words the CTA
-              will serve, so the button isn't a black box. Display only (no tap
-              handlers): a quiet label + a wrapping row of hanzi chips, most-due
-              first. Hidden entirely when nothing's scheduled (fresh account). */}
-          {nextUp.length > 0 && (
-            <div style={{
-              marginTop: 'var(--mn-sp-3)', display: 'flex', alignItems: 'center',
-              justifyContent: 'center', flexWrap: 'wrap', gap: 'var(--mn-sp-2)',
-            }}>
-              <span className="mn-eyebrow">Next up</span>
-              {nextUp.map((w) => (
-                <span
-                  key={w.id}
-                  className="mn-hanzi"
-                  title={w.pinyin || undefined}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center',
-                    padding: '2px 9px', borderRadius: 8,
-                    background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
-                    color: 'var(--mn-text-2)', fontSize: 17, lineHeight: 1.25,
-                  }}
-                >{w.hanzi}</span>
-              ))}
-            </div>
-          )}
           {classLevel != null && (
             <div
               className="mn-caption"
@@ -653,6 +833,21 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
               Your class is focusing on HSK {classLevel}.
             </div>
           )}
+          {/* Territory under the CTA — keeps Meanings / Hanzi / Sounds reachable
+              without eating height under Today's path checklist. */}
+          <div style={{ marginTop: 'var(--mn-sp-4)' }}>
+            <TerritoryStrip
+              due={due}
+              forgottenCount={forgottenCount}
+              charProg={charProgressCounts(srsMap)}
+              charCovPct={computeCoverage(srsMap).tokenPct}
+              gym={gym}
+              onStudy={onStudy}
+              onOpenLibrary={onOpenLibrary}
+              onOpenCharacters={onOpenCharacters}
+              onOpenSounds={onOpenSounds}
+            />
+          </div>
         </div>
       </div>
 
@@ -662,7 +857,10 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           leaving the growable Notifications log free to fill the other. On mobile
           it follows the hero directly, above Practice + the log. */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        {/* flex, not inline-flex: an inline box sits in a line box, and the
+            half-leading above it pushed this heading ~4px lower than the
+            block-level heading in the opposite grid column. */}
+        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Skills
           <HelpTip title="The six skills">
             Knowing a word means six different things — reading it, hearing it, saying it, writing it, recalling its meaning, and nailing its tones. We track each separately so you find your blind spots instead of drilling what you already know. Tap any spoke to train that skill.
@@ -684,246 +882,132 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           Hero + Skills column on the left. On mobile it follows Skills, above the
           log. Per-skill drills live on the radar (tap a spoke) and in the "All
           drills" picker, and Library is a top-level tab, so none are duplicated. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <div
+        className="mn-section mn-home-path-section"
+        style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}
+      >
+        {/* flex, not inline-flex: an inline box sits in a line box, and the
+            half-leading above it pushed this heading ~4px lower than the
+            block-level heading in the opposite grid column. */}
+        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Today&apos;s path
           <HelpTip title="Today’s path">
-            One recommended start — Tone Gym while your ear is new, then Smart Mix for vocabulary. Extra tools (Bloom, all drills, refresh) stay a tap away under More, so the screen stays a path, not a menu.
+            Smart Mix first, then at most one Hanzi or Sounds quest, then a couple of drills. Meanings, Hanzi, and Sounds stay one tap under “Start today’s session.”
           </HelpTip>
         </div>
-        {/* Primary path — a single raised hero so the eye lands here first. */}
-        {showToneHero ? (
-          <button
-            className="mn-row-tap mn-practice-hero"
-            onClick={() => onToneGym()}
-            style={{ '--mn-tint': 'var(--mn-skill-phonetics)' }}
-          >
-            <div className="mn-practice-hero-icon mn-hanzi">耳</div>
-            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Tone Gym</span>
-                <span className="mn-pill-recommend">Start here</span>
-              </div>
-              <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
-                Warm up your ear — then Smart Mix for words
-              </div>
-            </div>
-          </button>
-        ) : (
-          <button className="mn-row-tap mn-practice-hero" onClick={() => onStudy()}>
-            <div className="mn-practice-hero-icon mn-hanzi">学</div>
-            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Smart Mix</span>
-                <span className="mn-pill-recommend">Continue</span>
-              </div>
-              <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
-                {due > 0
-                  ? <>Reviews and new words — <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong> now.</>
-                  : 'Adaptive mix of all six skills, tuned to your radar.'}
-              </div>
-            </div>
-            {due > 0 && (
-              <div className="mn-practice-due">
-                <span className="mn-mono mn-practice-due-n">{due}</span>
-                <span className="mn-practice-due-l">due</span>
-              </div>
-            )}
-          </button>
-        )}
+        {/* Path fills the row height next to the hero (desktop) so free vertical
+            space goes into breathing room between steps, not empty air below. */}
+        {(() => {
+          // Every step is the SAME row shape — no hero card. What marks "do this
+          // now" is the highlight, not a different size, so the list reads as one
+          // checklist you work down rather than a headline plus leftovers.
+          const steps = buildTodayPathSteps({ snapshot, daySeed }).map((s) => {
+            const launch = s.launch || {};
+            let onClick = () => {};
+            if (launch.kind === 'daily') onClick = () => (onDailySession || onStudy)?.();
+            else if (launch.kind === 'study') onClick = () => onStudy?.(null, launch.opts || {});
+            else if (launch.kind === 'tones') {
+              onClick = () => {
+                if (launch.opts?.focus) consumeSuggestion?.(launch.opts.focus);
+                onToneGym?.(launch.opts || {});
+              };
+            } else if (launch.kind === 'characters') onClick = () => onOpenCharacters?.(launch.opts || {});
+            else if (launch.kind === 'bloom') onClick = () => onBloom?.();
+            return { ...s, onClick };
+          });
 
-        <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
-          {/* Actionable side-paths only — reinforce, demoted Smart Mix, refresh. */}
-          {onToneGym && suggestion && (
-            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
-                    onClick={() => { consumeSuggestion(suggestion.key); onToneGym({ focus: suggestion.key }); }}>
-              <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Reinforce: {reinforceLabel(suggestion.key)}</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {suggestion.wordId && VOCAB_BY_ID[suggestion.wordId]
-                    ? `from ${VOCAB_BY_ID[suggestion.wordId].hanzi}`
-                    : 'from a missed word'}
-                  {suggestions.length > 1 ? ` · +${suggestions.length - 1} more` : ''}
-                </div>
-              </div>
-              <Chevron />
-            </button>
-          )}
-          {showToneHero && (
-            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onStudy()}>
-              <IconHanzi glyph="学" color="var(--mn-tint)" />
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {due > 0
-                    ? `Main vocab path · ${due} due for review`
-                    : 'Main vocab path — words and the six skills'}
-                </div>
-              </div>
-              <Chevron />
-            </button>
-          )}
-          {forgottenCount > 0 && (
-            <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }}
-                    onClick={() => onStudy(null, { refreshOnly: true })}>
-              <IconHanzi glyph="复" color="var(--mn-warn)" />
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>To refresh</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {forgottenCount} {forgottenCount === 1 ? 'meaning has' : 'meanings have'} slipped — bring {forgottenCount === 1 ? 'it' : 'them'} back
-                </div>
-              </div>
-              <Chevron />
-            </button>
-          )}
+          // The first unfinished step is "now". Everything before it is ticked,
+          // everything after waits its turn — so finishing a round automatically
+          // promotes the next row without any extra state.
+          const nowIdx = steps.findIndex(s => !pathDone.has(s.key));
 
-          {/* Optional tools — collapsed so the path stays obvious. */}
-          <button
-            type="button"
-            className="mn-row mn-row-tap mn-pressable"
-            style={{ width: '100%' }}
-            onClick={() => setMorePracticeOpen(v => !v)}
-            aria-expanded={morePracticeOpen}
-          >
-            <IconHanzi glyph="多" color="var(--mn-text-2)" />
-            <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>More practice</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                Bloom, drills{onToneGym && !showToneHero ? ', Tone Gym' : ''}
-              </div>
-            </div>
-            <span style={{ color: 'var(--mn-text-3)', fontSize: 12, marginRight: 4 }} aria-hidden="true">
-              {morePracticeOpen ? '▾' : '▸'}
-            </span>
-          </button>
-          {morePracticeOpen && (
-            <>
-              {onBloom && (
-                <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={onBloom}>
-                  <IconHanzi glyph="长" color="var(--mn-skill-production)" />
-                  <div style={{ flex: 1, textAlign: 'left' }}>
-                    <div style={{ fontSize: 16, fontWeight: 500 }}>Sentence Bloom</div>
-                    <div className="mn-caption" style={{ marginTop: 2 }}>
-                      {grownBlooms > 0
-                        ? `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`
-                        : 'Grow one word into a sentence · speak aloud'}
+          return (
+            <ol className="mn-path">
+              {steps.map((s, i) => {
+                const done = pathDone.has(s.key);
+                const isNow = i === nowIdx;
+                return (
+                  <li className={`mn-path-step${done ? ' is-done' : ''}`} key={s.key}>
+                    <div className="mn-path-rail" aria-hidden="true">
+                      <span className={`mn-path-num${done ? ' is-done' : isNow ? ' is-now' : ''}`}>
+                        {done ? (
+                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                            <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2"
+                                  strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        ) : i + 1}
+                      </span>
                     </div>
-                  </div>
-                  <Chevron />
-                </button>
-              )}
-              {onToneGym && !showToneHero && (
-                <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => onToneGym()}>
-                  <IconHanzi glyph="耳" color="var(--mn-skill-phonetics)" />
-                  <div style={{ flex: 1, textAlign: 'left' }}>
-                    <div style={{ fontSize: 16, fontWeight: 500 }}>Tone Gym</div>
-                    <div className="mn-caption" style={{ marginTop: 2 }}>
-                      Ear training ·{' '}
-                      <span style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 600 }}>✓ Ear trained</span>
+                    <div className="mn-path-body">
+                      <button
+                        type="button"
+                        className={`mn-row mn-row-tap mn-pressable${isNow ? ' mn-path-row-now' : ''}`}
+                        style={{ width: '100%' }}
+                        onClick={s.onClick}
+                        aria-current={isNow ? 'step' : undefined}
+                      >
+                        <IconHanzi glyph={s.glyph} color={s.color} />
+                        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+                          <div style={{ fontSize: 16, fontWeight: 500 }}>{s.title}</div>
+                          {s.blurb && <div className="mn-caption" style={{ marginTop: 2 }}>{s.blurb}</div>}
+                        </div>
+                        <Chevron />
+                      </button>
                     </div>
-                  </div>
-                  <Chevron />
-                </button>
-              )}
-              <button className="mn-row mn-row-tap mn-pressable" style={{ width: '100%' }} onClick={() => setPickerOpen(true)}>
-                <IconHanzi glyph="练" color="var(--mn-text-2)" />
-                <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>All drills</div>
-                  <div className="mn-caption" style={{ marginTop: 2 }}>Every skill and session type</div>
-                </div>
-                <Chevron />
-              </button>
-            </>
-          )}
-        </div>
+                  </li>
+                );
+              })}
+            </ol>
+          );
+        })()}
       </div>
 
-      {/* Notifications — a compact, persistent log of every unlock and milestone.
-          Each entry stays put (no dismiss): tapping one jumps straight to the
-          newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
-          A passive log, so it sits last — filling the right rail's leftover
-          height on desktop (mn-home-notif-section caps it at the left column's
-          bottom edge; a long log scrolls inside), at the bottom of the page on
-          mobile. See notifications.js. */}
-      <div className="mn-section mn-home-notif-section" style={{ padding: isDesktop ? 0 : undefined }}>
+      {/* Your drills — free picks (not numbered path steps). */}
+      <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            Notifications
-            {unreadCount > 0 && (
-              <span className="mn-mono" style={{
-                minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box',
-                borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-                fontSize: 11, fontWeight: 700, lineHeight: 1,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              }}>{unreadCount}</span>
-            )}
-            <HelpTip title="Notifications">
-              As you study, you unlock new drills, reading tales, and streak milestones — they're all logged here. Tap one to jump straight to it. They stay in the list so nothing earned ever gets lost.
+            Your drills
+            <HelpTip title="Your drills">
+              Every drill you&apos;ve unlocked so far, coloured by the skill it trains. More appear as you study — tap “All drills” to see what&apos;s still locked and how far off it is.
             </HelpTip>
           </span>
-          {unreadCount > 0 && onMarkAllRead && (
-            <button
-              onClick={onMarkAllRead}
-              className="mn-pressable"
-              // nowrap + no-shrink so the label never collapses into a stacked
-              // "Mark / all / read" column when the header's left side (title +
-              // count badge + help) is wide; the -margin/padding keeps the
-              // visual position while lifting the tap target off the 12px text.
-              style={{
-                flexShrink: 0, whiteSpace: 'nowrap',
-                fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)',
-                background: 'transparent',
-                margin: '-8px -6px', padding: '8px 6px', borderRadius: 8,
-              }}
-            >Mark all read</button>
-          )}
+          <button
+            type="button"
+            onClick={() => { setHighlightDrill(null); setPickerOpen(true); }}
+            className="mn-pressable mn-tap-slop"
+            // No negative margin here (the pattern the notification header used):
+            // pulling the button up by 8px made this whole heading box start
+            // higher than "Skills" opposite it, so the two column headings sat on
+            // different baselines. mn-tap-slop already carries the 44px touch
+            // target without touching layout.
+            style={{
+              flexShrink: 0, whiteSpace: 'nowrap',
+              fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)',
+              background: 'transparent',
+              padding: '0 2px', borderRadius: 8,
+            }}
+          >All drills</button>
         </div>
-        {notifications.length > 0 ? (() => {
-          // The Today screen is a fixed viewport frame (.mn-scroll.is-fixed — see
-          // tokens.css), so the Notifications log is the one flex-growing region and
-          // scrolls INSIDE its rail on BOTH desktop and mobile: .mn-home-notif-rail
-          // fills the column's leftover height and scrolls internally, so every row
-          // is rendered. (Mobile previously capped to a few rows behind a "Show all"
-          // toggle to avoid a nested scroll while the whole page scrolled; now that
-          // the page is a fixed frame, that inner scroll IS the intended mechanism.)
-          const visible = notifications;
-          const groups = groupNotifications(visible);
-          // Flat position of each row (matches useListNav's index space), for the
-          // keyboard highlight + data-notif-index scroll target.
-          const flatIndex = new Map(visible.map((n, i) => [n.key, i]));
-          return (
-            <div className="mn-list mn-home-notif-rail">
-              {groups.map(group => (
-                <div key={group.label}>
-                  <div className="mn-notif-group">{group.label}</div>
-                  {group.items.map((note, i) => {
-                    const gi = flatIndex.get(note.key);
-                    return (
-                    <NotificationRow
-                      key={note.key}
-                      note={note}
-                      index={gi}
-                      active={isDesktop && gi === notifIndex}
-                      // Timestamp only on the first row of a group: a burst of
-                      // unlocks shares one stamp, so repeating it down the run
-                      // is the visual noise we're cutting.
-                      showTime={i === 0}
-                      onClick={() => openNotif(note)}
-                    />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          );
-        })() : (
-          <div className={isDesktop ? 'mn-card-lg mn-home-notif-empty' : 'mn-card-lg'} style={{ padding: 'var(--mn-card-pad)', textAlign: 'center' }}>
-            <div className="mn-hanzi-kai" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
-            <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
-          </div>
-        )}
+        <div className="mn-drill-grid">
+          {/* Skill colour owns the tile (what it trains); the belt is a separate
+              band along the bottom (how far you've taken it), so the two signals
+              never fight for the same ink. Same component the All-drills picker
+              uses, so the catalogue looks like the thing it catalogues. */}
+          {unlockedDrills.map((d) => (
+            <DrillTile
+              key={d.id}
+              drill={d}
+              color={drillSkillColor(d)}
+              wins={beltWins[d.mode || d.id] || 0}
+              onClick={() => launchFeaturedDrill(d)}
+            />
+          ))}
+        </div>
       </div>
+
+      {/* Notifications now live in a sheet behind the header bell — see
+          NotificationsSheet below. Keeping the log always-rendered here cost ~600px
+          of a 748px phone viewport for a passive changelog. */}
 
       </div>
       </div>
@@ -964,96 +1048,126 @@ export default function Home({ snapshot, onStudy, onBloom, onToneGym, onOpenSett
           }}
         />
       )}
+
+      {notifOpen && (
+        <NotificationsSheet
+          notifications={notifications}
+          unreadCount={unreadCount}
+          isDesktop={isDesktop}
+          activeIndex={notifIndex}
+          onMarkAllRead={onMarkAllRead}
+          onOpen={(note) => { setNotifOpen(false); openNotif(note); }}
+          onClose={() => { setNotifOpen(false); setNotifIndex(-1); }}
+        />
+      )}
     </div>
   );
 }
 
-// Early "what's inside" chips — so week-1 learners find Tone Gym / Bloom / drills
-// without hunting the nav (docs/PACING.md W0). Aimed at free + trialing users only:
-// paid Pro, gift licenses, and the owner/admin plan already own the product and
-// should not see onboarding chrome. Session-dismiss only (not permanent
-// localStorage). Still auto-hides after DISCOVER_UNTIL_MEANINGS studied.
-const DISCOVER_SESSION_KEY = 'hanzi_discover_dismissed_session';
-const DISCOVER_UNTIL_MEANINGS = 80;
-// Migrate away from the old forever-dismiss key so existing installs see the strip again.
-const DISCOVER_LEGACY_KEY = 'hanzi_discover_dismissed';
-
-function DiscoverStrip({ isDesktop, itemsStudied = 0, onStudy, onBloom, onToneGym, onOpenDrills }) {
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      // One-time: clear the legacy permanent dismiss so trial users get another look.
-      if (localStorage.getItem(DISCOVER_LEGACY_KEY) === '1') {
-        localStorage.removeItem(DISCOVER_LEGACY_KEY);
-      }
-      return sessionStorage.getItem(DISCOVER_SESSION_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  // Paid / gift / admin Pro (isPro && !trial) — never show the tour strip.
-  // Trial still counts as pro in the cache, so isTrialing keeps the strip for them.
-  if (isPro() && !isTrialing()) return null;
-  if (dismissed) return null;
-  if ((itemsStudied || 0) >= DISCOVER_UNTIL_MEANINGS) return null;
-
-  const chips = [
-    { key: 'study', label: 'Smart Mix', hint: 'Main vocab path', onClick: onStudy },
-    { key: 'tones', label: 'Tone Gym', hint: '2-min ear warm-up', onClick: onToneGym },
-    { key: 'bloom', label: 'Sentence Bloom', hint: 'Grow a sentence', onClick: onBloom },
-    { key: 'drills', label: 'All drills', hint: 'Browse every exercise', onClick: onOpenDrills },
-  ].filter(c => typeof c.onClick === 'function');
-
-  if (!chips.length) return null;
-
-  const dismiss = () => {
-    try { sessionStorage.setItem(DISCOVER_SESSION_KEY, '1'); } catch {}
-    setDismissed(true);
-  };
-
-  return (
+// The notification log, lifted off the page into a sheet behind the header bell.
+// Same rows and grouping as before — only the container changed. Portals into
+// `.mn-root` rather than <body>: the design tokens are scoped to .mn-root, and
+// .mn-root carries no transform, so a position:fixed child anchors to the
+// viewport instead of to an animated page wrapper.
+function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex = -1, onMarkAllRead, onOpen, onClose }) {
+  const groups = groupNotifications(notifications);
+  // Flat position of each row, matching useListNav's index space — it's what the
+  // keyboard highlight and its scroll-into-view target key off.
+  const flatIndex = new Map(notifications.map((n, i) => [n.key, i]));
+  return createPortal(
     <div
-      data-discover-strip="1"
-      style={{ padding: isDesktop ? 0 : '0 20px', marginTop: isDesktop ? 0 : 'var(--mn-sp-3)', marginBottom: isDesktop ? 12 : 0 }}
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex',
+        alignItems: isDesktop ? 'center' : 'flex-end',
+        justifyContent: 'center',
+        zIndex: 20,
+        animation: 'mn-fade-up 200ms ease-out',
+        padding: isDesktop ? 24 : 0,
+      }}
     >
-      <div className="mn-card" style={{ padding: '12px 14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <div className="mn-eyebrow" style={{ flex: 1 }}>What&apos;s inside</div>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="mn-caption"
-            aria-label="Hide what's inside for this visit"
-            style={{ background: 'none', border: 'none', color: 'var(--mn-text-3)', cursor: 'pointer', padding: 4 }}
-          >
-            Hide
-          </button>
+      <div
+        onClick={e => e.stopPropagation()}
+        className="mn-card-lg"
+        role="dialog"
+        aria-label="Notifications"
+        style={{
+          background: 'var(--mn-surface)',
+          width: '100%',
+          maxWidth: 560,
+          margin: '0 auto',
+          borderTopLeftRadius: isDesktop ? 22 : 28,
+          borderTopRightRadius: isDesktop ? 22 : 28,
+          borderBottomLeftRadius: isDesktop ? 22 : 0,
+          borderBottomRightRadius: isDesktop ? 22 : 0,
+          padding: isDesktop ? '24px 28px 28px' : '12px 20px 32px',
+          maxHeight: isDesktop ? '82vh' : '88vh',
+          overflowY: 'auto',
+          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+          boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
+        }}
+      >
+        {!isDesktop && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+            <div style={{ width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
+          <div className="mn-title-1">Notifications</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {unreadCount > 0 && onMarkAllRead && (
+              <button
+                onClick={onMarkAllRead}
+                className="mn-pressable mn-tap-slop"
+                style={{
+                  whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500,
+                  color: 'var(--mn-tint)', background: 'transparent',
+                  padding: '8px 6px', borderRadius: 8,
+                }}
+              >Mark all read</button>
+            )}
+            <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
+          </div>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {chips.map(c => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={c.onClick}
-              className="mn-pressable"
-              style={{
-                textAlign: 'left',
-                padding: '10px 12px',
-                borderRadius: 12,
-                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
-                border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
-                cursor: 'pointer',
-                minWidth: isDesktop ? 140 : 'calc(50% - 4px)',
-                flex: isDesktop ? '1 1 140px' : '1 1 calc(50% - 4px)',
-              }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>{c.label}</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>{c.hint}</div>
-            </button>
-          ))}
-        </div>
+
+        {notifications.length > 0 ? (
+          <div className="mn-list" style={{ marginTop: 'var(--mn-sp-2)' }}>
+            {groups.map(group => (
+              <div key={group.label}>
+                <div className="mn-notif-group">{group.label}</div>
+                {group.items.map((note, i) => {
+                  const gi = flatIndex.get(note.key);
+                  return (
+                    <NotificationRow
+                      key={note.key}
+                      note={note}
+                      index={gi}
+                      active={isDesktop && gi === activeIndex}
+                      // Timestamp only on the first row of a group: a burst of
+                      // unlocks shares one stamp, so repeating it is pure noise.
+                      showTime={i === 0}
+                      onClick={() => onOpen(note)}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={{ padding: '28px 0 12px', textAlign: 'center' }}>
+            <div className="mn-hanzi-kai" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
+            <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>
+              No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.mn-root') || document.body,
   );
 }
 

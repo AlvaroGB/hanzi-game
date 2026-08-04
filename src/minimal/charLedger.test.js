@@ -1,0 +1,206 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  charStatus,
+  charStatusInfo,
+  setCharStatus,
+  cycleCharStatus,
+  markCharLearned,
+  charProgressCounts,
+  buildStatusMap,
+  buildKnownPartsHintSet,
+  isKnownPartsHint,
+  mapComponentsOf,
+  clearCharLedgerForTests,
+  seedCharLedgerFromSrs,
+  creditCharsFromGrade,
+  shouldCreditCharsFromGrade,
+} from './charLedger.js';
+import { CHAR_LIST } from '../constants/charFrequency.js';
+
+// In-memory localStorage (vitest node env has none).
+beforeEach(() => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  };
+  clearCharLedgerForTests();
+});
+
+describe('charLedger', () => {
+  it('defaults to unknown', () => {
+    const ch = CHAR_LIST[0].char;
+    expect(charStatus(ch, {})).toBe('unknown');
+  });
+
+  it('cycles unknown → learning → learned → unknown', () => {
+    const ch = CHAR_LIST[0].char;
+    expect(cycleCharStatus(ch, {})).toBe('learning');
+    expect(charStatus(ch, {})).toBe('learning');
+    expect(cycleCharStatus(ch, {})).toBe('learned');
+    expect(cycleCharStatus(ch, {})).toBe('unknown');
+  });
+
+  it('derives exposed from lastSeen without successful reps', () => {
+    const withSingle = CHAR_LIST.find((c) => c.singleIds?.length);
+    const id = withSingle.singleIds[0];
+    const srsMap = {
+      [id]: {
+        recall: { repetitions: 0, lastSeen: Date.now() },
+      },
+    };
+    expect(charStatus(withSingle.char, srsMap)).toBe('exposed');
+  });
+
+  it('markCharLearned jumps to learned', () => {
+    const ch = CHAR_LIST[1].char;
+    expect(markCharLearned(ch, {})).toBe('learned');
+    expect(charStatus(ch, {})).toBe('learned');
+  });
+
+  it('manual override beats empty SRS', () => {
+    const ch = CHAR_LIST[2].char;
+    setCharStatus(ch, 'learned', { source: 'manual' });
+    expect(charStatus(ch, {})).toBe('learned');
+  });
+
+  it('derives learning from SRS single-char studied card', () => {
+    const withSingle = CHAR_LIST.find((c) => c.singleIds?.length);
+    expect(withSingle).toBeTruthy();
+    const id = withSingle.singleIds[0];
+    const srsMap = {
+      [id]: {
+        recall: { repetitions: 2, lastSeen: Date.now() },
+      },
+    };
+    // No manual mark
+    expect(charStatus(withSingle.char, srsMap)).toBe('learning');
+  });
+
+  it('derives learned from mastered single-char card', () => {
+    const withSingle = CHAR_LIST.find((c) => c.singleIds?.length);
+    const id = withSingle.singleIds[0];
+    const srsMap = {
+      [id]: {
+        recall: { repetitions: 8, lastSeen: Date.now() },
+        reading: { repetitions: 7, lastSeen: Date.now() },
+        listening: { repetitions: 7, lastSeen: Date.now() },
+      },
+    };
+    expect(charStatus(withSingle.char, srsMap)).toBe('learned');
+  });
+
+  it('manual unknown clears override so SRS can re-assert', () => {
+    const withSingle = CHAR_LIST.find((c) => c.singleIds?.length);
+    const id = withSingle.singleIds[0];
+    const srsMap = {
+      [id]: { recall: { repetitions: 2, lastSeen: 1 } },
+    };
+    setCharStatus(withSingle.char, 'learned', { source: 'manual' });
+    expect(charStatus(withSingle.char, srsMap)).toBe('learned');
+    setCharStatus(withSingle.char, 'unknown');
+    expect(charStatus(withSingle.char, srsMap)).toBe('learning');
+  });
+
+  it('progress counts sum to total', () => {
+    setCharStatus(CHAR_LIST[0].char, 'learning');
+    setCharStatus(CHAR_LIST[1].char, 'learned');
+    const c = charProgressCounts({});
+    expect(c.learning + c.learned + c.unknown).toBe(c.total);
+    expect(c.learning).toBeGreaterThanOrEqual(1);
+    expect(c.learned).toBeGreaterThanOrEqual(1);
+  });
+
+  it('buildStatusMap covers every list entry', () => {
+    const map = buildStatusMap({});
+    expect(map.size).toBe(CHAR_LIST.length);
+  });
+
+  it('seedCharLedgerFromSrs writes soft srs entries', () => {
+    const withSingle = CHAR_LIST.find((c) => c.singleIds?.length);
+    const id = withSingle.singleIds[0];
+    const srsMap = {
+      [id]: { recall: { repetitions: 3, lastSeen: 1 } },
+    };
+    const n = seedCharLedgerFromSrs(srsMap);
+    expect(n).toBeGreaterThan(0);
+    expect(charStatus(withSingle.char, srsMap)).toBe('learning');
+  });
+
+  it('charStatusInfo reports provenance', () => {
+    const ch = CHAR_LIST[0].char;
+    expect(charStatusInfo(ch, {}).source).toBe('none');
+    setCharStatus(ch, 'learning', { source: 'manual' });
+    expect(charStatusInfo(ch, {})).toMatchObject({ status: 'learning', source: 'manual' });
+  });
+
+  it('shouldCreditCharsFromGrade covers writing + char modes', () => {
+    expect(shouldCreditCharsFromGrade('writing', 'writing')).toBe(true);
+    expect(shouldCreditCharsFromGrade('writing', 'radical-quiz')).toBe(true);
+    expect(shouldCreditCharsFromGrade('reading', 'char-disc')).toBe(true);
+    expect(shouldCreditCharsFromGrade('recall', 'char-meaning')).toBe(true);
+    // Skill may return true; multi-char cloze is gated inside creditCharsFromGrade
+    expect(shouldCreditCharsFromGrade('reading', 'cloze')).toBe(true);
+    expect(shouldCreditCharsFromGrade('recall', 'recall')).toBe(true);
+  });
+
+  it('single-char recall Good promotes to learned', () => {
+    const ch = CHAR_LIST.find((c) => c.singleIds?.length)?.char || CHAR_LIST[0].char;
+    expect(creditCharsFromGrade(ch, 4, { skill: 'recall', mode: 'recall' })).toBeGreaterThan(0);
+    expect(charStatus(ch, {})).toBe('learned');
+  });
+
+  it('multi-char cloze does not auto-promote components', () => {
+    const a = CHAR_LIST[10].char;
+    const b = CHAR_LIST[11].char;
+    expect(creditCharsFromGrade(a + b, 4, { skill: 'reading', mode: 'cloze' })).toBe(0);
+  });
+
+  it('writing grade promotes multi-char components to learning, not learned', () => {
+    // Pick a multi-char headword made of in-list glyphs
+    const multi = CHAR_LIST.find((c) => c.char === '学') || CHAR_LIST[10];
+    const a = multi.char;
+    // Use two known chars
+    const b = CHAR_LIST.find((c) => c.char !== a)?.char;
+    const hanzi = a + b;
+    expect(creditCharsFromGrade(hanzi, 4, { skill: 'writing', mode: 'writing' })).toBeGreaterThan(0);
+    expect(charStatus(a, {})).toBe('learning');
+    expect(charStatus(b, {})).toBe('learning');
+    expect(charStatusInfo(a, {}).source).toBe('drill');
+  });
+
+  it('Good/Easy on single-char writing promotes to learned', () => {
+    const ch = CHAR_LIST.find((c) => c.singleIds?.length)?.char || CHAR_LIST[0].char;
+    creditCharsFromGrade(ch, 4, { skill: 'writing', mode: 'writing' });
+    expect(charStatus(ch, {})).toBe('learned');
+  });
+
+  it('drill credit does not override manual', () => {
+    const ch = CHAR_LIST[5].char;
+    setCharStatus(ch, 'learning', { source: 'manual' });
+    creditCharsFromGrade(ch, 5, { skill: 'writing' });
+    expect(charStatusInfo(ch, {})).toMatchObject({ status: 'learning', source: 'manual' });
+  });
+
+  it('Again (quality < 3) does not credit', () => {
+    const ch = CHAR_LIST[6].char;
+    expect(creditCharsFromGrade(ch, 1, { skill: 'writing' })).toBe(0);
+    expect(charStatus(ch, {})).toBe('unknown');
+  });
+
+  it('isKnownPartsHint when unknown but radical components are learned', () => {
+    // 好 = 女 + 子; mark every mapped component learned, 好 stays unknown
+    const map = buildStatusMap({});
+    expect(map.get('好') || 'unknown').toBe('unknown');
+    const parts = mapComponentsOf('好');
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts).toEqual(expect.arrayContaining(['女', '子']));
+    for (const p of parts) setCharStatus(p, 'learned', { source: 'manual' });
+    const map2 = buildStatusMap({});
+    expect(isKnownPartsHint('好', map2)).toBe(true);
+    const hints = buildKnownPartsHintSet(map2);
+    expect(hints.has('好')).toBe(true);
+  });
+});

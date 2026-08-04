@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { isStruggling } from '../utils/srs.js';
 import { saveBloom, loadBlooms } from '../utils/blooms.js';
 import { creditBloomPractice, creditBloomExposure, isStudied } from './data.js';
+import { recordBeltWin } from './belts.js';
 import { segmentSentence, readingStats } from '../utils/segment.js';
 import { speak, stopSpeaking } from './audio.js';
 import { authHeaders } from '../firebase';
@@ -149,6 +150,17 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; stopSpeaking(); }, []);
 
+  // Path checklist only ticks when a real bloom was grown this visit (same bar as
+  // saveBloom: ≥2 revealed steps). Opening the picker and backing out must not
+  // mark done. Track with a ref so "new word" after a grow still counts.
+  const grewThisVisitRef = useRef(false);
+  useEffect(() => {
+    if (revealed >= 2) grewThisVisitRef.current = true;
+  }, [revealed]);
+  const leaveBloom = useCallback(() => {
+    onExit?.({ completed: grewThisVisitRef.current });
+  }, [onExit]);
+
   // Generate the WHOLE arc in one call, then reveal one level per tap with no
   // further latency. The model plans simple→ornate as a deliberate progression
   // instead of six independent guesses, and the single wait reuses the
@@ -263,6 +275,11 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       if (!creditedRef.current.has(seed.id)) {
         creditedRef.current.add(seed.id);
         creditBloomPractice(seed.id);
+        // Belt credit — Bloom grades outside Study's rate(), so without this its
+        // tile would sit at white belt no matter how much you grew. One win per
+        // seed actually grown (the creditedRef dedupe), not per reveal, so the
+        // belt can't be farmed by re-revealing the same arc.
+        try { recordBeltWin('sentence-bloom'); } catch { /* storage unavailable */ }
       }
       // Light passive-exposure credit for the KNOWN incidental words in the
       // deepest sentence grown so far — once per word per session (exposedRef
@@ -339,7 +356,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
 
     return (
       <div className="mn-enter" style={wrap(isDesktop)}>
-        <Header isDesktop={isDesktop} onExit={onExit} />
+        <Header isDesktop={isDesktop} onExit={leaveBloom} />
         <div style={{ flex: 1, overflowY: 'auto', padding: isDesktop ? '8px 4px' : '8px 20px 20px' }}>
           <div className="mn-title-2" style={{ marginBottom: 4 }}>Pick a word to grow</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)', fontSize: 14, marginBottom: 16 }}>
@@ -508,7 +525,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
 
   return (
     <div className="mn-enter" style={wrap(isDesktop)}>
-      <Header isDesktop={isDesktop} onExit={onExit}
+      <Header isDesktop={isDesktop} onExit={leaveBloom}
         seed={seed}
         showPinyin={showPinyin} setShowPinyin={setShowPinyin}
         showEn={showEn} setShowEn={setShowEn}

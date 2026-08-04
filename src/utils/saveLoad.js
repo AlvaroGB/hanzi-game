@@ -814,6 +814,25 @@ export const mergeSaves = (local, cloud) => {
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
   const mockExams = unionMockExams(local?.mockExams, cloud?.mockExams);
+  // Lifetime daily-rank records: take the better form and more 龙 days, keep the
+  // more recent lastDragonDate so a same-day re-count stays stable across devices.
+  const lr = local?.rankRecords || {};
+  const cr = cloud?.rankRecords || {};
+  const bestIndex = Math.max(
+    Number.isFinite(lr.bestIndex) ? lr.bestIndex : -1,
+    Number.isFinite(cr.bestIndex) ? cr.bestIndex : -1,
+  );
+  const dragonDays = Math.max(
+    Number.isFinite(lr.dragonDays) ? lr.dragonDays : 0,
+    Number.isFinite(cr.dragonDays) ? cr.dragonDays : 0,
+  );
+  const lastDragonDate = [lr.lastDragonDate, cr.lastDragonDate]
+    .filter((d) => typeof d === 'string' && d)
+    .sort()
+    .pop() || null;
+  const rankRecords = (bestIndex >= 0 || dragonDays > 0)
+    ? { bestIndex, dragonDays, lastDragonDate }
+    : null;
   return {
     version: SAVE_VERSION,
     srsMap,
@@ -834,6 +853,7 @@ export const mergeSaves = (local, cloud) => {
     // and capped to the most-recent window (see unionMockExams). Conditionally
     // spread so a legacy/never-sat merge stays byte-clean (no empty array).
     ...(mockExams.length ? { mockExams } : {}),
+    ...(rankRecords ? { rankRecords } : {}),
     // The merge carries the HIGHER epoch stamp — a union of post-clear data is
     // itself post-clear data (0 when neither side ever cleared).
     progressEpoch: Math.max(getSaveEpoch(local), getSaveEpoch(cloud)),

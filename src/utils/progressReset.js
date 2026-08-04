@@ -76,6 +76,11 @@ const FEATURES = [
   'hanzi_yun_facts_v1',
   'hanzi_yun_chat_v1',
   'hanzi_yun_events_v1',
+  // Characters tab: per-glyph learning/learned ledger (charLedger.js).
+  'hanzi_char_ledger',
+  // Phonetics / Tone Gym element proficiency (phoneticsLedger.js) — was missing
+  // from clear and could leak ear-training progress across accounts.
+  'hanzi_phonetics_ledger',
 ];
 
 // Notification announce-once / log state. These decide whether a milestone

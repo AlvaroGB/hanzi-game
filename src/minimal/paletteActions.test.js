@@ -49,7 +49,7 @@ describe('planPaletteAction', () => {
   });
 
   it('preserves the entered action key verbatim', () => {
-    for (const key of ['study', 'weak', 'bloom', 'tones', 'sounds', 'library', 'tales', 'teahouse', 'stats', 'settings', 'teacher', 'admin']) {
+    for (const key of ['study', 'weak', 'bloom', 'tones', 'sounds', 'library', 'characters', 'tales', 'teahouse', 'stats', 'settings', 'teacher', 'admin']) {
       expect(planPaletteAction(key, {}).enter).toBe(key);
     }
   });
