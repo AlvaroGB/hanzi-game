@@ -1,8 +1,9 @@
 // ── Sounds — first-class ear-training home ───────────────────────────────────
-// Hosts the Sound Map (tones, initials, finals, pairs) and the full legal
-// syllable chart. Parallel inventory to Meanings (senses) and Characters (glyphs).
+// Hosts the Sound Map (tones, initials, finals, pairs). Full syllable chart is
+// opt-in (collapsed by default) so the map can sit centered without overwhelm.
+// Parallel inventory to Meanings (senses) and Characters (glyphs).
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import SoundMap from './SoundMap.jsx';
 import SyllableChart from './SyllableChart.jsx';
 import HelpTip from './HelpTip.jsx';
@@ -36,6 +37,8 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
   const nextLabel = summary.nextUnits?.length
     ? summary.nextUnits.map((id) => TONE_GYM_UNITS.find((u) => u.id === id)?.label || id).join(' · ')
     : null;
+  // Syllable chart is dense preview reference — collapsed until asked for.
+  const [syllablesOpen, setSyllablesOpen] = useState(false);
 
   const rail = (
     <>
@@ -185,8 +188,8 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
             Sounds
             <HelpTip title="Sounds">
               Tap any map tile (tones, initials, endings, pairs) to train it in Tone Gym.
-              Arrows = contours; highlighted pair = third-tone sandhi. Legal syllables below are audio preview only;
-              their colors update from Tone Gym answers, not browsing.
+              Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
+              for audio preview of every base — colours there update from Tone Gym answers, not browsing.
             </HelpTip>
           </div>
           {!isDesktop && (
@@ -204,40 +207,46 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
         <InventoryLegend domain="sounds" style={{ padding: '0 0 6px' }} />
       </div>
 
-      <div className="mn-inv-body">
-        <div className="mn-inv-main">
-          {/* Compact train map */}
-          <SoundMap
-            onTrain={(focus) => {
-              if (overlayOpen) return;
-              try { if (focus) consumeSuggestion(focus); } catch { /* */ }
-              onToneGym?.({ focus });
-            }}
-            isDesktop={isDesktop}
-            compact
-          />
-
-          {/* Full legal syllable inventory — always on this screen */}
-          <div style={{
-            marginTop: 14,
-            paddingTop: 12,
-            borderTop: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
-          }}>
-            <div style={{
-              display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-              gap: 10, flexWrap: 'wrap',
-              padding: isDesktop ? '0 0 8px' : '0 16px 8px',
-            }}>
-              <div>
-                <div className="mn-section-head" style={{ padding: 0, margin: 0 }}>
-                  All legal syllables
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, marginTop: 2 }}>
-                  {LEGAL_SYLLABLE_LIST.length} bases · preview · progress from Tone Gym
-                </div>
-              </div>
+      <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}`}>
+        <div className="mn-inv-main mn-sounds-main">
+          {/* Map stage: centered tones / initials / endings / pairs without chart noise */}
+          <div className="mn-sounds-map-stage">
+            <div className="mn-sounds-map-col">
+              <SoundMap
+                onTrain={(focus) => {
+                  if (overlayOpen) return;
+                  try { if (focus) consumeSuggestion(focus); } catch { /* */ }
+                  onToneGym?.({ focus });
+                }}
+                isDesktop={isDesktop}
+                compact
+              />
             </div>
-            <SyllableChart isDesktop={isDesktop} compact />
+          </div>
+
+          {/* Full syllable inventory — opt-in so the map stays the focus */}
+          <div className="mn-sounds-syllables" style={{ padding: isDesktop ? 0 : '0 16px' }}>
+            <button
+              type="button"
+              className="mn-sounds-syllables-toggle mn-pressable"
+              aria-expanded={syllablesOpen}
+              onClick={() => setSyllablesOpen((v) => !v)}
+            >
+              <span className="mn-sounds-syllables-toggle-text">
+                <span className="mn-sounds-syllables-title">All possible syllables</span>
+                <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
+                  {LEGAL_SYLLABLE_LIST.length} bases · preview · progress from Tone Gym
+                </span>
+              </span>
+              <span className="mn-sounds-syllables-chevron" aria-hidden="true">
+                {syllablesOpen ? '▾' : '▸'}
+              </span>
+            </button>
+            {syllablesOpen && (
+              <div className="mn-sounds-syllables-panel">
+                <SyllableChart isDesktop={isDesktop} compact />
+              </div>
+            )}
           </div>
         </div>
         <aside className="mn-inv-rail" style={{ padding: isDesktop ? 0 : '0 20px' }}>

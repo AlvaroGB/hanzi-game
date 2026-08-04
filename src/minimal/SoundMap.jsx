@@ -144,8 +144,7 @@ function plainFinalLabel(id, fallbackNote) {
 }
 
 /**
- * Compact ending chip — label is the full contrast (e.g. "an · ang"), sized to
- * content so a short pair doesn't stretch across the whole map.
+ * Ending contrast chip — fills its grid cell (same full-width feel as tone pairs).
  * Tap plays a sample; train opens Tone Gym focused on that pair.
  */
 function FinalContrastChip({
@@ -171,16 +170,16 @@ function FinalContrastChip({
       aria-label={canTrain ? `Train ${a11y}` : `Play ${a11y}`}
       title={canTrain ? `Train ${a11y}` : undefined}
       style={{
-        display: 'inline-flex',
+        display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 0,
-        width: 'auto',
-        maxWidth: '100%',
-        minHeight: compact ? 30 : 34,
-        padding: compact ? '4px 10px' : '5px 12px',
+        width: '100%',
+        minWidth: 0,
+        minHeight: compact ? 36 : 42,
+        padding: compact ? '7px 8px' : '9px 10px',
         textAlign: 'center',
-        borderRadius: 999,
+        borderRadius: compact ? 10 : 12,
         background: dim
           ? 'var(--mn-surface-2)'
           : `color-mix(in oklab, ${accent} 12%, var(--mn-surface))`,
@@ -188,17 +187,18 @@ function FinalContrastChip({
         opacity: dim ? 0.85 : 1,
         cursor: (canTrain || canPlay) ? 'pointer' : 'default',
         boxSizing: 'border-box',
-        flex: '0 0 auto',
       }}
     >
       <span style={{
         fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        fontSize: compact ? 12.5 : 13.5,
+        fontSize: compact ? 13 : 14,
         fontWeight: 600,
         lineHeight: 1.2,
         letterSpacing: '0.02em',
         color: dim ? 'var(--mn-text-2)' : accent,
-        whiteSpace: 'nowrap',
+        // Allow wrap on narrow cells (e.g. "ian · iang") rather than clipping.
+        whiteSpace: 'normal',
+        textAlign: 'center',
       }}>
         {label}
       </span>
@@ -217,17 +217,17 @@ function Tile({
   const accent = highlight ? 'var(--mn-warn)' : accentForSoundStatus(status);
   const dim = status === 'unseen' && !highlight;
   const pad = dense
-    ? (compact ? '3px 1px' : '5px 2px')
+    ? (compact ? '6px 4px' : '8px 5px')
     : (compact ? '7px 6px' : '9px 8px');
   const canTrain = !!(trainKey && onTrain);
   const canPlay = !!sampleId;
   const a11y = playLabel || (typeof glyph === 'string' ? glyph : title) || 'sound';
   const glyphLen = typeof glyph === 'string' ? glyph.length : 1;
-  // Dense one-row initials: shrink multi-letter labels (zh/ch/sh) so they fit.
+  // Initials wrap across rows — keep zh/ch/sh readable (no single-row squeeze).
   const glyphSize = dense
     ? (compact
-      ? (glyphLen > 1 ? 10 : 12)
-      : (glyphLen > 1 ? 11 : 13))
+      ? (glyphLen > 1 ? 12 : 14)
+      : (glyphLen > 1 ? 13 : 15))
     : (compact ? 15 : 17);
 
   const onActivate = () => {
@@ -254,10 +254,10 @@ function Tile({
         gap: dense ? 0 : 2,
         width: '100%',
         minWidth: 0,
-        minHeight: dense ? (compact ? 28 : 34) : (compact ? 40 : 46),
+        minHeight: dense ? (compact ? 34 : 40) : (compact ? 40 : 46),
         padding: pad,
         textAlign: center ? 'center' : 'left',
-        borderRadius: dense ? (compact ? 6 : 8) : (compact ? 8 : 'var(--mn-r-md)'),
+        borderRadius: dense ? (compact ? 8 : 10) : (compact ? 8 : 'var(--mn-r-md)'),
         background: highlight
           ? 'color-mix(in oklab, var(--mn-warn) 16%, var(--mn-surface))'
           : dim
@@ -336,11 +336,14 @@ function EvenGrid({ children, cols, compact, min = 0, tight = false }) {
 export default function SoundMap({ onTrain, isDesktop, compact = false }) {
   const model = soundMapModel();
   const pad = isDesktop ? 0 : (compact ? '0 16px' : '0 20px');
-  const sectionGap = compact ? 14 : 18;
+  const sectionGap = compact ? 16 : 20;
   const initialTiles = model.initials.flatMap((group) => group.tiles);
 
   return (
-    <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', gap: sectionGap }}>
+    <div
+      className="mn-enter mn-sound-map"
+      style={{ display: 'flex', flexDirection: 'column', gap: sectionGap, width: '100%' }}
+    >
       {/* Tones — 5 equal columns */}
       <div style={{ padding: pad }}>
         <SectionHead compact={compact}>Tones</SectionHead>
@@ -377,10 +380,10 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
         </EvenGrid>
       </div>
 
-      {/* Initials — one even row (21 consonants), minimal cell width */}
+      {/* Initials — wrap across rows (auto-fill); never force a single cramped row */}
       <div style={{ padding: pad }}>
         <SectionHead compact={compact}>Initials</SectionHead>
-        <EvenGrid cols={initialTiles.length || 21} compact={compact} tight>
+        <EvenGrid min={compact ? 40 : 44} compact={compact} tight>
           {initialTiles.map((tile) => (
             <Tile
               key={tile.initial}
@@ -401,14 +404,8 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
       {model.finals.length > 0 && (
         <div style={{ padding: pad }}>
           <SectionHead compact={compact}>Endings</SectionHead>
-          {/* Content-sized chips; full contrast text, no full-width empty rows */}
-          <div style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: compact ? 5 : 6,
-            width: '100%',
-          }}>
+          {/* Full-width chips in an even grid — same presence as tone pairs */}
+          <EvenGrid min={compact ? 108 : 120} compact={compact}>
             {model.finals.map((f) => (
               <FinalContrastChip
                 key={f.key}
@@ -420,7 +417,7 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 onTrain={onTrain}
               />
             ))}
-          </div>
+          </EvenGrid>
         </div>
       )}
 
@@ -467,6 +464,7 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
           lineHeight: 1.4,
           fontSize: compact ? 11 : 12,
           color: 'var(--mn-text-3)',
+          textAlign: 'center',
         }}>
           Marks: → high · ↗ rising · ↺ dipping · ↘ falling · · neutral.
         </div>

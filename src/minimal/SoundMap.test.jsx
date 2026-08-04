@@ -32,7 +32,7 @@ describe('SoundMap', () => {
     }
   });
 
-  it('renders every one of the 21 initials as train targets', () => {
+  it('renders every one of the 21 initials as train targets (wraps, not one forced row)', () => {
     const c = render();
     // With onTrain, tiles open focused gym — aria is "Train <initial>".
     for (const ini of INITIALS) {

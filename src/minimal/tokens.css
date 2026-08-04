@@ -1863,6 +1863,95 @@
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory .mn-inv-rail {
   overflow: visible;
 }
+
+/* ── Sounds: centered map stage; syllable chart opt-in ───────────────────────
+   With the dense chart collapsed, tones / initials / endings / pairs sit in a
+   reading-width column centered in the main pane (and vertically when height allows). */
+.mn-sounds-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  gap: 12px;
+}
+.mn-sounds-map-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 4px 0 8px;
+  box-sizing: border-box;
+}
+.mn-sounds-map-col {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.mn-sounds-syllables {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: 4px;
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-sounds-syllables-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  border-radius: 10px;
+}
+.mn-sounds-syllables-toggle:hover {
+  background: color-mix(in oklab, var(--mn-text) 5%, transparent);
+}
+.mn-sounds-syllables-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mn-sounds-syllables-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-text-2);
+}
+.mn-sounds-syllables-chevron {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--mn-text-3);
+  width: 20px;
+  text-align: center;
+}
+.mn-sounds-syllables-panel {
+  padding: 4px 0 12px;
+}
+/* When the chart is open, stop vertically centering the map — top-align so the
+   chart has room to scroll naturally under the map. */
+.mn-sounds-body.is-syllables-open .mn-sounds-map-stage {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+.mn-app:not(.is-desktop) .mn-sounds-map-col,
+.mn-app:not(.is-desktop) .mn-sounds-syllables {
+  max-width: none;
+}
 .mn-scroll.is-fixed.is-lib .mn-lib-list,
 .mn-scroll.is-fixed.is-lib .mn-lib-detail {
   min-height: 0;
