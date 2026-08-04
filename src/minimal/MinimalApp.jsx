@@ -429,6 +429,14 @@ export default function MinimalApp() {
           const fresh = readLocalSaveData({ key: userSaveKey });
           const finalMerged = fresh ? mergeSaves(fresh, merged) : merged;
           writeLocalSaveData({ ...finalMerged, ownerUid: user.uid }, { key: userSaveKey });
+          // Hydrate before reload so the next pass already has glyph marks if
+          // loadGame's hydrate runs after; writeLocalSaveData alone is enough for
+          // loadGame → normalizeLoadedSaveData → hydrateCharLedgerFromSave.
+          try {
+            if (finalMerged.charLedger) {
+              import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged)).catch(() => {});
+            }
+          } catch { /* */ }
           window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
           return;
         }
@@ -450,7 +458,16 @@ export default function MinimalApp() {
           firstSmartTrainingCompleted: merged.firstSmartTrainingCompleted,
           ...(Array.isArray(merged.mockExams) ? { mockExams: merged.mockExams } : {}),
           ...(merged.yunFacts ? { yunFacts: merged.yunFacts } : {}),
+          // Characters map marks (manual + drill stamps) — must ride the merge
+          // or a second device only sees SRS-derived "learning", never "learned".
+          ...(merged.charLedger ? { charLedger: merged.charLedger } : {}),
         });
+        // Apply merged glyph ledger to this device's Characters localStorage.
+        try {
+          if (merged.charLedger) {
+            import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged)).catch(() => {});
+          }
+        } catch { /* */ }
         refresh();
         setCloudSettled(true);
       } catch {
@@ -640,6 +657,30 @@ export default function MinimalApp() {
     if (needsOnboarding && !computeNeedsOnboarding()) setNeedsOnboarding(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudSettled]);
+
+  // After cloud settle: push any device-local Characters marks that predate
+  // cloud embedding (so the PC with the real map uploads without a new study).
+  useEffect(() => {
+    if (!cloudSettled || !user) return;
+    try {
+      const raw = localStorage.getItem('hanzi_char_ledger');
+      if (!raw) return;
+      const led = JSON.parse(raw);
+      if (!led?.chars || !Object.keys(led.chars).length) return;
+      const save = loadGame();
+      const cloudN = Object.keys(save?.charLedger?.chars || {}).length;
+      const localN = Object.keys(led.chars).length;
+      // Only force a push when local has marks the save is missing (or is empty).
+      if (localN > 0 && localN > cloudN) {
+        saveGame(save?.srsMap || {}, save?.stats, save?.hskLevels, {
+          charLedger: led,
+          ...(save?.yunFacts ? { yunFacts: save.yunFacts } : {}),
+          ...(Array.isArray(save?.mockExams) ? { mockExams: save.mockExams } : {}),
+        });
+      }
+    } catch { /* ignore */ }
+  }, [cloudSettled, user]);
+
   // Reload the snapshot and, in the same pass, detect any tales that just
   // crossed the unlock threshold (study sessions feed this). collectNewlyUnlocked
   // is idempotent — it only ever returns a given story once — so calling it on

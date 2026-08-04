@@ -14,8 +14,12 @@ import {
   seedCharLedgerFromSrs,
   creditCharsFromGrade,
   shouldCreditCharsFromGrade,
+  mergeCharLedgers,
+  hydrateCharLedgerFromSave,
+  readLedger,
 } from './charLedger.js';
 import { CHAR_LIST } from '../constants/charFrequency.js';
+import { mergeSaves } from '../utils/saveLoad.js';
 
 // In-memory localStorage (vitest node env has none).
 beforeEach(() => {
@@ -27,6 +31,51 @@ beforeEach(() => {
     clear: () => store.clear(),
   };
   clearCharLedgerForTests();
+});
+
+describe('mergeCharLedgers / cloud sync', () => {
+  it('prefers higher status across devices', () => {
+    const a = { version: 1, chars: { 中: { status: 'learning', source: 'drill', updatedAt: 1 } }, prefs: {} };
+    const b = { version: 1, chars: { 中: { status: 'learned', source: 'manual', updatedAt: 2 } }, prefs: {} };
+    const m = mergeCharLedgers(a, b);
+    expect(m.chars['中'].status).toBe('learned');
+    expect(m.chars['中'].source).toBe('manual');
+  });
+
+  it('keeps glyphs present on only one side', () => {
+    const a = { version: 1, chars: { 中: { status: 'learned', source: 'manual', updatedAt: 1 } }, prefs: {} };
+    const b = { version: 1, chars: { 学: { status: 'learning', source: 'drill', updatedAt: 1 } }, prefs: {} };
+    const m = mergeCharLedgers(a, b);
+    expect(m.chars['中'].status).toBe('learned');
+    expect(m.chars['学'].status).toBe('learning');
+  });
+
+  it('hydrates localStorage from a save blob without wiping richer local marks', () => {
+    const ch = CHAR_LIST[0].char;
+    setCharStatus(ch, 'learned', { source: 'manual' });
+    hydrateCharLedgerFromSave({
+      charLedger: {
+        version: 1,
+        chars: {
+          [ch]: { status: 'learning', source: 'drill', updatedAt: 1 },
+          [CHAR_LIST[1].char]: { status: 'learning', source: 'manual', updatedAt: 9 },
+        },
+        prefs: {},
+      },
+    });
+    const led = readLedger();
+    expect(led.chars[ch].status).toBe('learned'); // local manual wins
+    expect(led.chars[CHAR_LIST[1].char].status).toBe('learning'); // cloud-only kept
+  });
+
+  it('mergeSaves carries charLedger on the cloud blob', () => {
+    const merged = mergeSaves(
+      { srsMap: {}, charLedger: { version: 1, chars: { 中: { status: 'learned', source: 'manual', updatedAt: 1 } }, prefs: {} } },
+      { srsMap: {}, charLedger: { version: 1, chars: { 国: { status: 'learning', source: 'drill', updatedAt: 2 } }, prefs: {} } },
+    );
+    expect(merged.charLedger.chars['中'].status).toBe('learned');
+    expect(merged.charLedger.chars['国'].status).toBe('learning');
+  });
 });
 
 describe('charLedger', () => {

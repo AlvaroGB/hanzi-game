@@ -9,6 +9,7 @@ import { SAVE_VERSION } from './saveVersion.js';
 import {
   getCachedProgressEpoch, getSaveEpoch, isSaveStaleForEpoch, isProgressTombstone,
 } from './progressEpoch.js';
+import { mergeCharLedgers, hydrateCharLedgerFromSave } from '../minimal/charLedger.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 // Re-exported from its own dependency-free module so the serverless
@@ -315,6 +316,18 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     progressEpoch: Math.max(getSaveEpoch(existing), cachedEpoch),
     timestamp: Date.now(),
   });
+  // Characters map ledger rides the same cloud save as srsMap (device-local
+  // hanzi_char_ledger alone does not follow sign-in). Always re-embed the
+  // current device ledger so manual marks and drill stamps sync.
+  try {
+    const raw = localStorage.getItem('hanzi_char_ledger');
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object' && o.chars && typeof o.chars === 'object') {
+        data.charLedger = o;
+      }
+    }
+  } catch { /* ignore */ }
   if (metaUpdates && typeof metaUpdates === 'object') {
     Object.assign(data, stripUndefinedDeep(metaUpdates));
   }
@@ -510,6 +523,11 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     // before mock exams shipped simply gain an empty history in-memory, matching
     // how stats/chatStats/grammarMap default above.
     if (!Array.isArray(data.mockExams)) data.mockExams = [];
+    // Characters map: fold cloud/local save stamps into device localStorage so
+    // the Characters tab matches the account, not just this browser.
+    if (data.charLedger) {
+      try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
+    }
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
@@ -789,6 +807,8 @@ export const emptyBaselineFromTombstone = (tomb) => ({
   hskLevels: null,
   firstSmartTrainingCompleted: false,
   mockExams: [],
+  // Explicit empty so a post-clear merge does not re-hydrate a stale device ledger.
+  charLedger: { version: 1, chars: {}, prefs: { filter: 'all', range: 'all' } },
   progressEpoch: getSaveEpoch(tomb),
   timestamp: Math.max(Number(tomb?.clearedAt) || 0, Number(tomb?.timestamp) || 0) || Date.now(),
 });
@@ -814,6 +834,9 @@ export const mergeSaves = (local, cloud) => {
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
   const mockExams = unionMockExams(local?.mockExams, cloud?.mockExams);
+  // Characters map: merge per-glyph status (manual marks + drill stamps).
+  let charLedger = mergeCharLedgers(local?.charLedger, cloud?.charLedger);
+  if (charLedger && !Object.keys(charLedger.chars || {}).length) charLedger = null;
   // Lifetime daily-rank records: take the better form and more 龙 days, keep the
   // more recent lastDragonDate so a same-day re-count stays stable across devices.
   const lr = local?.rankRecords || {};
@@ -854,6 +877,8 @@ export const mergeSaves = (local, cloud) => {
     // spread so a legacy/never-sat merge stays byte-clean (no empty array).
     ...(mockExams.length ? { mockExams } : {}),
     ...(rankRecords ? { rankRecords } : {}),
+    // Characters map ledger — union of both devices' glyph marks.
+    ...(charLedger ? { charLedger } : {}),
     // The merge carries the HIGHER epoch stamp — a union of post-clear data is
     // itself post-clear data (0 when neither side ever cleared).
     progressEpoch: Math.max(getSaveEpoch(local), getSaveEpoch(cloud)),

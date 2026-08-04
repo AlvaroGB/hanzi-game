@@ -24,24 +24,116 @@ function freshLedger() {
   return { version: VERSION, chars: {}, prefs: { filter: 'all', range: 'all' } };
 }
 
+/** Normalize a raw blob into a ledger shape (or null if unusable). */
+export function normalizeCharLedger(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.version != null && raw.version !== VERSION) return null;
+  return {
+    version: VERSION,
+    chars: raw.chars && typeof raw.chars === 'object' && !Array.isArray(raw.chars) ? { ...raw.chars } : {},
+    prefs: raw.prefs && typeof raw.prefs === 'object'
+      ? { filter: 'all', range: 'all', ...raw.prefs }
+      : { filter: 'all', range: 'all' },
+  };
+}
+
 export function readLedger() {
   try {
     const o = JSON.parse(localStorage.getItem(CHAR_LEDGER_KEY));
-    if (!o || typeof o !== 'object' || o.version !== VERSION) return freshLedger();
-    return {
-      version: VERSION,
-      chars: o.chars && typeof o.chars === 'object' && !Array.isArray(o.chars) ? o.chars : {},
-      prefs: o.prefs && typeof o.prefs === 'object' ? o.prefs : { filter: 'all', range: 'all' },
-    };
+    return normalizeCharLedger(o) || freshLedger();
   } catch {
     return freshLedger();
   }
 }
 
-function writeLedger(led) {
+/** Local-only write — does not touch the cloud save (avoids save loops). */
+function writeLedgerLocalOnly(led) {
   try {
     localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify(led));
   } catch { /* storage unavailable */ }
+}
+
+// Debounced cloud push so marking 50 glyphs doesn't fire 50 Firestore writes.
+let _cloudSyncTimer = null;
+function scheduleCharLedgerCloudSync(led) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
+  } catch { /* */ }
+  _cloudSyncTimer = setTimeout(() => {
+    _cloudSyncTimer = null;
+    // Dynamic import avoids a static cycle (charLedger ↔ saveLoad).
+    import('../utils/saveLoad.js').then(({ saveGame, readLocalSaveData }) => {
+      try {
+        const existing = readLocalSaveData() || {};
+        saveGame(existing.srsMap || {}, undefined, undefined, {
+          charLedger: normalizeCharLedger(led) || led,
+        });
+      } catch { /* ignore */ }
+    }).catch(() => {});
+  }, 500);
+}
+
+function writeLedger(led) {
+  writeLedgerLocalOnly(led);
+  scheduleCharLedgerCloudSync(led);
+}
+
+/**
+ * Merge two character ledgers for cloud↔local sync.
+ * Per glyph: higher status rank wins; ties prefer manual over drill; then newer updatedAt.
+ * Pure — no I/O.
+ */
+export function mergeCharLedgers(a, b) {
+  const A = normalizeCharLedger(a) || freshLedger();
+  const B = normalizeCharLedger(b) || freshLedger();
+  const out = {
+    version: VERSION,
+    chars: {},
+    prefs: { ...A.prefs, ...B.prefs },
+  };
+  const keys = new Set([...Object.keys(A.chars), ...Object.keys(B.chars)]);
+  for (const ch of keys) {
+    const x = A.chars[ch];
+    const y = B.chars[ch];
+    if (!x) { out.chars[ch] = { ...y }; continue; }
+    if (!y) { out.chars[ch] = { ...x }; continue; }
+    const rx = STATUS_RANK[x.status] || 0;
+    const ry = STATUS_RANK[y.status] || 0;
+    if (rx !== ry) {
+      out.chars[ch] = { ...(rx > ry ? x : y) };
+      continue;
+    }
+    // Equal rank: prefer manual marks (learner override) over auto/drill.
+    if (x.source === 'manual' && y.source !== 'manual') {
+      out.chars[ch] = { ...x };
+      continue;
+    }
+    if (y.source === 'manual' && x.source !== 'manual') {
+      out.chars[ch] = { ...y };
+      continue;
+    }
+    out.chars[ch] = { ...((Number(y.updatedAt) || 0) >= (Number(x.updatedAt) || 0) ? y : x) };
+  }
+  return out;
+}
+
+/**
+ * Hydrate device localStorage from a cloud/local save blob's `charLedger`.
+ * Merges with any existing device marks so neither side is clobbered.
+ * Does not re-push to cloud (caller may save next).
+ */
+export function hydrateCharLedgerFromSave(saveOrLedger) {
+  const incoming = normalizeCharLedger(saveOrLedger?.charLedger ?? saveOrLedger);
+  if (!incoming || !Object.keys(incoming.chars).length) {
+    // Still accept empty+prefs? Skip if no chars to avoid wiping.
+    if (!incoming) return readLedger();
+    // Empty cloud ledger: keep local.
+    return readLedger();
+  }
+  const merged = mergeCharLedgers(readLedger(), incoming);
+  writeLedgerLocalOnly(merged);
+  return merged;
 }
 
 const SKILLS_SEEN = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
