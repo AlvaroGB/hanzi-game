@@ -133,6 +133,15 @@ const FINAL_PLAIN = {
   'i-retroflex': 'shi · xi',
   'e-o': 'e · uo',
   'ie-ue': 'ie · üe',
+  // Expert-backed gap set (nasals + glides)
+  'an-en': 'an · en',
+  'ang-eng': 'ang · eng',
+  'ai-ei': 'ai · ei',
+  'uan-uang': 'uan · uang',
+  'eng-ong': 'eng · ong',
+  'iu-ou': 'iu · ou',
+  'iao-iu': 'iao · iu',
+  'un-un-front': 'un · ün',
 };
 
 function plainFinalLabel(id, fallbackNote) {

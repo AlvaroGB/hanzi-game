@@ -65,8 +65,11 @@ describe('SoundMap', () => {
     for (const head of ['Tones', 'Initials', 'Endings', 'Tone pairs']) {
       expect(c.textContent).toContain(head);
     }
-    // Final contrasts use compact chips with full plain labels
+    // Final contrasts use full plain labels (n/ng family + expert gap set)
     expect(c.textContent).toContain('an · ang');
     expect(c.textContent).toContain('u · ü');
+    expect(c.textContent).toContain('uan · uang');
+    expect(c.textContent).toContain('eng · ong');
+    expect(c.textContent).toContain('ai · ei');
   });
 });

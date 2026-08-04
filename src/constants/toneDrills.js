@@ -252,6 +252,43 @@ export const SYLLABLES = {
   jie2: { pinyin: 'jié', hanzi: '结', tone: 2, base: 'jie' },
   jue2: { pinyin: 'jué', hanzi: '决', tone: 2, base: 'jue' },
   xu1: { pinyin: 'xū', hanzi: '需', tone: 1, base: 'xu' },
+
+  // ── Extra high-value finals (expert pinyin curricula) ─────────────────────
+  // an–en, ang–eng, ai–ei, uan–uang, eng–ong, iu–ou, iao–iu, un–ün.
+  // Chart MP3s already ship under public/audio/syllables/; these entries give
+  // Tone Gym display pinyin + a mono-syllable hanzi source for any re-bake.
+  // an–en
+  // (fan1/fen1, wan*/wen* already above)
+  // ang–eng uses fang1/feng1 already above
+  // ai–ei
+  bai3: { pinyin: 'bǎi', hanzi: '百', tone: 3, base: 'bai' },
+  bei3: { pinyin: 'běi', hanzi: '北', tone: 3, base: 'bei' },
+  hai1: { pinyin: 'hāi', hanzi: '嗨', tone: 1, base: 'hai' },
+  hei1: { pinyin: 'hēi', hanzi: '黑', tone: 1, base: 'hei' },
+  mai3: { pinyin: 'mǎi', hanzi: '买', tone: 3, base: 'mai' },
+  mei3: { pinyin: 'měi', hanzi: '美', tone: 3, base: 'mei' },
+  // uan–uang
+  guan1: { pinyin: 'guān', hanzi: '关', tone: 1, base: 'guan' },
+  guang1: { pinyin: 'guāng', hanzi: '光', tone: 1, base: 'guang' },
+  huan1: { pinyin: 'huān', hanzi: '欢', tone: 1, base: 'huan' },
+  huang1: { pinyin: 'huāng', hanzi: '荒', tone: 1, base: 'huang' },
+  wang1: { pinyin: 'wāng', hanzi: '汪', tone: 1, base: 'wang' },
+  // eng–ong
+  deng1: { pinyin: 'dēng', hanzi: '灯', tone: 1, base: 'deng' },
+  leng3: { pinyin: 'lěng', hanzi: '冷', tone: 3, base: 'leng' },
+  long3: { pinyin: 'lǒng', hanzi: '拢', tone: 3, base: 'long' },
+  // iu–ou / iao–iu
+  lou2: { pinyin: 'lóu', hanzi: '楼', tone: 2, base: 'lou' },
+  jiao1: { pinyin: 'jiāo', hanzi: '交', tone: 1, base: 'jiao' },
+  jiu1: { pinyin: 'jiū', hanzi: '纠', tone: 1, base: 'jiu' },
+  you1: { pinyin: 'yōu', hanzi: '优', tone: 1, base: 'you' },
+  // un–ün (spelling: after j/q/x, "un" is phonologically ün)
+  cun1: { pinyin: 'cūn', hanzi: '村', tone: 1, base: 'cun' },
+  qun2: { pinyin: 'qún', hanzi: '群', tone: 2, base: 'qun' },
+  zun1: { pinyin: 'zūn', hanzi: '尊', tone: 1, base: 'zun' },
+  jun1: { pinyin: 'jūn', hanzi: '军', tone: 1, base: 'jun' },
+  xun1: { pinyin: 'xūn', hanzi: '熏', tone: 1, base: 'xun' },
+  lun2: { pinyin: 'lún', hanzi: '轮', tone: 2, base: 'lun' },
 };
 
 // Tone sets — the four tones of one base. The card picks a target and asks which
@@ -404,6 +441,48 @@ export const SOUND_SETS = [
   {
     id: 'ie-ue', contrast: 'final', note: '-ie vs -üe', options: ['xie2', 'xue2'],
     frames: [['xie2', 'xue2'], ['jie2', 'jue2']],
+  },
+  // ── Expert-backed final gaps ───────────────────────────────────────────────
+  // Pinyin curricula (front vs back nasals; compound glides) stress these next.
+  // an–en / ang–eng: vowel quality inside the same n/ng family (beyond pure n↔ng).
+  {
+    id: 'an-en', contrast: 'final', note: '-an vs -en', options: ['fan1', 'fen1'],
+    frames: [['fan1', 'fen1'], ['wan1', 'wen1'], ['wan2', 'wen2'], ['wan4', 'wen4']],
+  },
+  {
+    id: 'ang-eng', contrast: 'final', note: '-ang vs -eng', options: ['fang1', 'feng1'],
+    frames: [['fang1', 'feng1']],
+  },
+  // ai–ei: open vs close front diphthong (百/北, 黑/嗨).
+  {
+    id: 'ai-ei', contrast: 'final', note: '-ai vs -ei', options: ['bai3', 'bei3'],
+    frames: [['bai3', 'bei3'], ['hai1', 'hei1'], ['mai3', 'mei3']],
+  },
+  // uan–uang: the u-glide n/ng pair (completes an/ang · ian/iang · uan/uang).
+  {
+    id: 'uan-uang', contrast: 'final', note: '-uan vs -uang', options: ['guan1', 'guang1'],
+    frames: [['guan1', 'guang1'], ['huan1', 'huang1']],
+  },
+  // eng–ong: two back nasals English speakers collapse (灯/东, 冷/拢).
+  {
+    id: 'eng-ong', contrast: 'final', note: '-eng vs -ong', options: ['deng1', 'dong1'],
+    frames: [['deng1', 'dong1'], ['leng3', 'long3']],
+  },
+  // iu–ou / iao–iu: high-front glide finals (楼/留, 交/纠).
+  {
+    id: 'iu-ou', contrast: 'final', note: '-iu vs -ou', options: ['liu2', 'lou2'],
+    frames: [['liu2', 'lou2']],
+  },
+  {
+    id: 'iao-iu', contrast: 'final', note: '-iao vs -iu', options: ['jiao1', 'jiu1'],
+    frames: [['jiao1', 'jiu1']],
+  },
+  // un–ün: rounded back vs front nasal. True same-initial pairs are rare in the
+  // chart (lün/nün thin); we use common carriers that isolate the vowel colour
+  // (村 cūn vs 群 qún; 尊 zūn vs 军 jūn) — still the contrast every textbook drills.
+  {
+    id: 'un-un-front', contrast: 'final', note: '-un vs -ün', options: ['cun1', 'qun2'],
+    frames: [['cun1', 'qun2'], ['zun1', 'jun1']],
   },
 ];
 
