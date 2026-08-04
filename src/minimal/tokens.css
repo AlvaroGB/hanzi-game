@@ -1280,6 +1280,55 @@
    settles into the upper third instead of stretching to fill. */
 .mn-stage-tail { flex: 1 1 auto; min-height: clamp(0px, 2vh, 40px); }
 
+/* ── Drill card slot — the desktop "no jumping buttons" frame ──────────────
+   PROBLEM: the action footer (Show answer / Continue / the 4-button rating
+   grid) sits in normal flow directly below the card, so revealing an answer
+   grew the card and shoved the buttons DOWN the screen — measured at ~343px on
+   a 1440×900 intro card. The learner's next tap target moved most of a
+   screen-height between two consecutive taps.
+
+   FIX: reuse the technique mobile already uses (a fixed frame + auto margin,
+   see the thumb-zone block below), but sized for a landscape viewport. The card
+   is wrapped in a TRANSPARENT slot that reserves the height a revealed card
+   typically needs, and the footer starts at the slot's bottom edge — one stable
+   Y for every state of every drill mode.
+
+   The reserve is transparent stage background, NOT a stretched card: a short
+   card keeps its natural height and the skill glow fills the gap, so the frame
+   never reads as an empty box.
+
+   The card is CENTRED in the slot, not top-anchored. Top-anchoring was tried
+   first and stranded ~270px of dead air between a short card and its buttons.
+   Centred, the same reserve splits above and below, the composition reads
+   deliberate at 1440px, and a reveal unfolds the card outward from its middle
+   over the existing 380ms expand — growth, not a jump.
+
+   The height is derived from the viewport rather than fixed, so short laptop
+   windows compress gracefully instead of clipping or overflowing — the same
+   posture as the `max-height` rules used on Today. The cap keeps very tall
+   windows from stranding the buttons miles below the card; the floor keeps a
+   tiny window usable. A card taller than the reserve (a rich teach card with a
+   long breakdown) simply grows past it and pushes the footer as before —
+   graceful degradation, not a clip. */
+.mn-drill-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mn-app.is-desktop .mn-stage {
+  /* The subtrahend is the rest of the stage at its TALLEST: session band +
+     upper breathing room (~71px) + a revealed rating footer (question line,
+     4-button grid, shortcut bar ≈ 200px) + the lower breathing room (~27px).
+     Reserving more than that would make a revealed reveal-then-rate card scroll
+     the page — the thing this frame exists to avoid. */
+  --mn-drill-slot-h: clamp(260px, calc(100dvh - 305px), 620px);
+}
+.mn-app.is-desktop .mn-drill-slot {
+  min-height: var(--mn-drill-slot-h);
+  justify-content: center;
+}
+
 /* Mobile: keep the card under the header but drop its action footer into the
    thumb zone. The desktop weighting above assumes a tall landscape stage; on a
    375×812 phone it stranded ~400px of dead space BELOW a short card while the
@@ -1693,6 +1742,133 @@
 }
 .mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
 
+/* ── Drill stage: desktop surface craft + pointer affordances ──────────────
+   Everything here is scoped to `.mn-app.is-desktop .mn-stage`, so the mobile
+   drill card keeps exactly the treatment it had. */
+
+/* The card gets real elevation on desktop: a three-layer shadow (contact →
+   ambient → long soft cast) instead of one flat drop, plus a hairline tinted
+   toward the CURRENT drill's skill colour rather than a neutral grey, so the
+   paper belongs to the glow behind it. A whisper of the same tint at the top of
+   the fill gives the surface a light source. Both crossfade on the same 480ms
+   as `.mn-stage::before`, so a skill change re-tints glow and card together. */
+.mn-app.is-desktop .mn-stage .mn-card-lg {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 4%, var(--mn-surface)) 0%,
+      var(--mn-surface) 46%
+    );
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, .05),
+    0 10px 26px -10px rgba(0, 0, 0, .18),
+    0 32px 64px -28px rgba(0, 0, 0, .30),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 26%, transparent),
+    inset 0 1px 0 0 color-mix(in oklab, #fff 8%, transparent);
+  transition: background 480ms ease, box-shadow 480ms ease;
+}
+/* Dark mode: the cast needs to be deeper to register against near-black, and
+   the tint hairline can carry a little more colour without glaring. */
+@media (prefers-color-scheme: dark) {
+  .mn-root:not([data-theme="light"]) .mn-app.is-desktop .mn-stage .mn-card-lg {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .30),
+      0 12px 30px -10px rgba(0, 0, 0, .45),
+      0 36px 70px -28px rgba(0, 0, 0, .55),
+      inset 0 0 0 0.5px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 32%, transparent),
+      inset 0 1px 0 0 color-mix(in oklab, #fff 6%, transparent);
+  }
+}
+.mn-root[data-theme="dark"] .mn-app.is-desktop .mn-stage .mn-card-lg {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, .30),
+    0 12px 30px -10px rgba(0, 0, 0, .45),
+    0 36px 70px -28px rgba(0, 0, 0, .55),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 32%, transparent),
+    inset 0 1px 0 0 color-mix(in oklab, #fff 6%, transparent);
+}
+
+/* Pointer affordances. Mouse users previously got nothing on the rating grid or
+   the answer options beyond the shared :active press — the whole footer read as
+   inert until clicked. Gated behind a real pointer so nothing sticks on touch,
+   and behind :not(:active) so the press sink always wins. */
+@media (hover: hover) and (pointer: fine) {
+  /* Rating buttons: lift + a soft cast in the button's own SRS colour, so
+     hovering "Good" previews green the way hovering the CTA previews blue. */
+  .mn-app.is-desktop .mn-stage .mn-cta.mn-cta-tonal.mn-rate-btn:hover:not(:active) {
+    background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 24%, transparent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 60%, transparent);
+  }
+  /* Multiple-choice option tiles. Only shadow/transform — the colour swap lives
+     in each tile's inline style and must stay the answer-feedback channel. The
+     graded classes own transform via their pop/sink keyframes, so skip them. */
+  .mn-app.is-desktop .mn-stage .mn-opt:not(.mn-opt-correct):not(.mn-opt-wrong):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--mn-text) 55%, transparent);
+  }
+}
+/* `!important` is load-bearing, not laziness: every option tile carries an
+   INLINE `transition: border-color 200ms ease, background 200ms ease` (the
+   shared option-button look), and an inline declaration outranks any selector.
+   Without this the hover lift above would snap with no easing. The inline pair
+   is re-declared here so nothing is lost by taking the property over. */
+.mn-app.is-desktop .mn-stage .mn-opt {
+  transition:
+    transform var(--mn-dur-fast) var(--mn-ease-out),
+    box-shadow var(--mn-dur-fast) var(--mn-ease-out),
+    border-color 200ms ease,
+    background 200ms ease !important;
+}
+
+/* The 4-button SRS rating grid. Mobile keeps its existing 64px; desktop gets a
+   little more room now that the column is wider. Declared here rather than
+   inline so the short-viewport rule below can compress it. */
+.mn-cta.mn-rate-btn { height: 64px; }
+.mn-app.is-desktop .mn-cta.mn-rate-btn { height: 70px; }
+
+/* Short desktop windows (13" laptops, half-height browser windows). The card
+   frame already shrinks with the viewport via `--mn-drill-slot-h`; squeeze the
+   chrome around it too so a revealed card clears the fold at more heights than
+   it otherwise would. Same posture as the Today screen's max-height rules —
+   compress, don't clip. This buys real room (confirmed: less overflow than
+   before the slot existed) but isn't a guarantee — a sufficiently tall
+   revealed card (see the reserve-exceeding drills noted above) can still push
+   its footer past the fold below roughly 830px of viewport height. */
+@media (max-height: 800px) {
+  .mn-app.is-desktop .mn-stage-card { padding-top: clamp(12px, 2.5vh, 28px); padding-bottom: 12px; }
+  .mn-app.is-desktop .mn-cta.mn-rate-btn { height: 60px; }
+  .mn-app.is-desktop .mn-kbd-bar { margin-top: 10px; padding: 5px 12px; }
+}
+/* Below that, the shortcut bar is the cheapest thing left to give up — it's the
+   least load-bearing chrome (a discoverability aid, not the primary controls)
+   and reclaiming its ~53px measurably helps the rating grid clear the fold. */
+@media (max-height: 740px) {
+  .mn-app.is-desktop .mn-kbd-bar { display: none; }
+}
+
+/* Keyboard shortcut bar (desktop only). Was loose 11px grey text under the
+   buttons and read like debug output; now one quiet inline strip that sits at
+   the same optical weight as a caption. Still secondary, still unobtrusive —
+   just legible. 12px floor per the readability standard. */
+.mn-kbd-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 14px;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 4%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 7%, transparent);
+}
+
 /* Library split-pane (desktop) — balanced list + detail */
 .mn-app.is-desktop .mn-lib-split {
   display: grid;
@@ -2009,6 +2185,9 @@
   width: 100%;
 }
 .mn-wd-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   padding: 18px 16px 16px;
   margin: 0 0 14px;
@@ -2023,17 +2202,22 @@
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
 }
 .mn-wd-hanzi {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  margin: 0 auto;
   font-size: 58px;
   line-height: 1.05;
   font-weight: 300;
   letter-spacing: -0.02em;
+  text-align: center;
   background: transparent;
   color: var(--mn-text);
   cursor: pointer;
   padding: 0;
   border: 0;
+  box-sizing: border-box;
 }
 .mn-wd-hanzi:hover { opacity: 0.88; }
 .mn-wd-pinyin {
@@ -2056,18 +2240,21 @@
   background: color-mix(in oklab, var(--mn-text) 9%, transparent);
 }
 .mn-wd-gloss {
+  width: 100%;
   margin-top: 10px;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--mn-text);
   letter-spacing: -0.01em;
+  text-align: center;
 }
 .mn-wd-meta {
   display: flex;
   gap: 6px;
   justify-content: center;
   flex-wrap: wrap;
+  width: 100%;
   margin-top: 12px;
 }
 .mn-wd-actions {

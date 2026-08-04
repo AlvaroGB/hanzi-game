@@ -554,7 +554,7 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
       {/* Pinyin on the tile so you don't need the sheet just to read it. */}
       <span style={{
         fontFamily: 'var(--mn-font-mono)',
-        fontSize: 10.5,
+        fontSize: 11,
         fontWeight: 500,
         color: isHint ? accent : 'var(--mn-text-2)',
         lineHeight: 1.05,
