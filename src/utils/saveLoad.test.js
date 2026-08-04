@@ -468,9 +468,54 @@ describe('mock-exam result persistence', () => {
     expect('mockExams' in merged).toBe(false);
   });
 
+  it('mergeSaves unions sideProgress so phonetics/belts/path follow the account', () => {
+    const local = {
+      version: 11,
+      srsMap: {},
+      timestamp: 100,
+      sideProgress: {
+        belts: { recall: 5 },
+        pathDone: { '2026-08-01': ['study'] },
+      },
+    };
+    const cloud = {
+      version: 11,
+      srsMap: {},
+      timestamp: 200,
+      sideProgress: {
+        belts: { recall: 20, bloom: 3 },
+        phoneticsLedger: {
+          version: 1,
+          elements: { d: { window: [true, true], passedAt: 1 } },
+          suggestions: [],
+          syllables: {},
+        },
+      },
+    };
+    const merged = mergeSaves(local, cloud);
+    expect(merged.sideProgress.belts.recall).toBe(20);
+    expect(merged.sideProgress.belts.bloom).toBe(3);
+    expect(merged.sideProgress.pathDone['2026-08-01']).toEqual(['study']);
+    expect(merged.sideProgress.phoneticsLedger.elements.d.passedAt).toBe(1);
+  });
+
+  it('saveGame embeds sideProgress from device localStorage', () => {
+    localStorage.setItem('hanzi_belt_wins', JSON.stringify({ recall: 15 }));
+    localStorage.setItem('hanzi_phonetics_ledger', JSON.stringify({
+      version: 1,
+      elements: { zh: { window: [true] } },
+      suggestions: [],
+      syllables: {},
+    }));
+    const data = saveGame({}, defaultStats(), null);
+    expect(data.sideProgress?.belts?.recall).toBe(15);
+    expect(data.sideProgress?.phoneticsLedger?.elements?.zh).toBeTruthy();
+  });
+
   it('a cleared account (tombstone baseline) starts with an empty history', () => {
     const base = emptyBaselineFromTombstone({ progressEpoch: 3, clearedAt: 7777 });
     expect(base.mockExams).toEqual([]);
+    expect(base.sideProgress).toEqual({});
   });
 
   it('capMockExams discards malformed entries lacking a dateISO', () => {

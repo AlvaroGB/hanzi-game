@@ -251,6 +251,11 @@ export function recordModeServed(mode, now = Date.now()) {
   writeModeMixMeta(meta);
 }
 
+/** Drop the in-memory mirror so the next read reloads localStorage (cloud hydrate). */
+export function invalidateModeMixCache() {
+  memoryMeta = null;
+}
+
 // Test helpers
 export function _resetModeMixForTests() {
   memoryMeta = null;

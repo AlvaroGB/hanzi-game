@@ -178,6 +178,18 @@ describe('clearAllProgress', () => {
     });
     expect(() => clearAllProgress()).not.toThrow();
   });
+
+  it('clears date-keyed path progress and belt/mode-mix keys', () => {
+    localStorage.setItem('hanzi_path_done_2026-08-01', '["study"]');
+    localStorage.setItem('hanzi_path_progress_2026-08-01', '{"study":3}');
+    localStorage.setItem('hanzi_belt_wins', '{"recall":9}');
+    localStorage.setItem('hanzi_mode_mix_meta', '{"modes":{}}');
+    clearAllProgress();
+    expect(localStorage.getItem('hanzi_path_done_2026-08-01')).toBeNull();
+    expect(localStorage.getItem('hanzi_path_progress_2026-08-01')).toBeNull();
+    expect(localStorage.getItem('hanzi_belt_wins')).toBeNull();
+    expect(localStorage.getItem('hanzi_mode_mix_meta')).toBeNull();
+  });
 });
 
 describe('clearOnSignOut', () => {

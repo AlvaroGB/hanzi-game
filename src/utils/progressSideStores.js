@@ -1,0 +1,430 @@
+// ── Cloud-synced learning side stores ────────────────────────────────────────
+// Everything that is "your progress" must ride the Firestore game save — not
+// live only in device localStorage. Vocab SRS already does; charLedger was
+// wired next; this module bags the remaining progress keys so saveGame embeds
+// them, loadGame hydrates them, and mergeSaves unions them across devices.
+//
+// Preferences (theme, volume, session length, daily goal minutes, pinyin toggle)
+// stay device-local on purpose.
+
+const PATH_DONE_PREFIX = 'hanzi_path_done_';
+const PATH_PROGRESS_PREFIX = 'hanzi_path_progress_';
+
+// Simple JSON localStorage keys that store progress objects/arrays/scalars.
+const JSON_KEYS = {
+  phoneticsLedger: 'hanzi_phonetics_ledger',
+  blooms: 'hanzi_blooms',
+  belts: 'hanzi_belt_wins',
+  modeMix: 'hanzi_mode_mix_meta',
+  drillsAnnounced: 'hanzi_drills_announced',
+  drillsPractised: 'hanzi_drills_practised',
+  drillsNew: 'hanzi_drills_new',
+  drillsDismissed: 'hanzi_drills_dismissed',
+  notifLog: 'hanzi_notif_log',
+  streakAnnounced: 'hanzi_streak_announced',
+  hskAnnounced: 'hanzi_hsk_beaten_announced',
+  welcomeAnnounced: 'hanzi_welcome_announced',
+  talesRusty: 'hanzi_tales_rusty',
+  talesUnlocked: 'hanzi_tales_unlocked',
+  talesUnseen: 'hanzi_tales_unseen',
+  talesCardDismissed: 'hanzi_tales_card_dismissed',
+  talesRead: 'hanzi_tales_read',
+  talesReadAt: 'hanzi_tales_read_at',
+  grammarSrs: 'hanzi_samurai_grammar_srs',
+  grammarSeen: 'hanzi_grammar_seen',
+  errorPairs: 'hanzi_samurai_error_pairs',
+  milestones: 'hanzi_milestones',
+  studyActivity: 'hanziSamurai_studyActivity',
+  dailyWords: 'hanziSamurai_daily_words',
+  // Streak/daily may also exist as scoped keys — collect handles that.
+  streak: 'hanziSamurai_streak',
+  dailyMinutes: 'hanziSamurai_daily',
+};
+
+const SCALAR_KEYS = {
+  wordsStudied: 'hanzi_words_studied',
+  talesLastUnlock: 'hanzi_tales_last_unlock',
+};
+
+function safeParse(raw, fallback = null) {
+  if (raw == null || raw === '') return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function readJsonKey(key) {
+  try {
+    return safeParse(localStorage.getItem(key), null);
+  } catch {
+    return null;
+  }
+}
+
+function writeJsonKey(key, value) {
+  if (value == null) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* quota / private */ }
+}
+
+function writeScalarKey(key, value) {
+  if (value == null || value === '') return;
+  try {
+    localStorage.setItem(key, String(value));
+  } catch { /* */ }
+}
+
+/** Collect date-keyed path keys into a map. */
+function collectPrefixed(prefix) {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(prefix)) continue;
+      const date = k.slice(prefix.length);
+      if (!date) continue;
+      const v = readJsonKey(k);
+      if (v != null) out[date] = v;
+    }
+  } catch { /* */ }
+  return out;
+}
+
+function hydratePrefixed(prefix, map) {
+  if (!map || typeof map !== 'object') return;
+  for (const [date, value] of Object.entries(map)) {
+    if (!date || value == null) continue;
+    writeJsonKey(`${prefix}${date}`, value);
+  }
+}
+
+/**
+ * Snapshot every learning side-store from this device into one plain object
+ * suitable for embedding on the game save as `sideProgress`.
+ */
+export function collectSideProgress() {
+  const bag = {};
+  for (const [field, key] of Object.entries(JSON_KEYS)) {
+    const v = readJsonKey(key);
+    if (v != null) bag[field] = v;
+  }
+  for (const [field, key] of Object.entries(SCALAR_KEYS)) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v != null && v !== '') bag[field] = v;
+    } catch { /* */ }
+  }
+  // Yun chat/events: prefer bare keys; also scoop any __scoped variant with max content.
+  for (const base of ['hanzi_yun_chat_v1', 'hanzi_yun_events_v1']) {
+    const field = base.includes('chat') ? 'yunChat' : 'yunEvents';
+    let best = readJsonKey(base);
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(`${base}__`)) continue;
+        const v = readJsonKey(k);
+        if (v == null) continue;
+        const score = Array.isArray(v) ? v.length : (typeof v === 'object' ? Object.keys(v).length : 0);
+        const bestScore = Array.isArray(best) ? best.length : (best && typeof best === 'object' ? Object.keys(best).length : 0);
+        if (score >= bestScore) best = v;
+      }
+    } catch { /* */ }
+    if (best != null) bag[field] = best;
+  }
+  const pathDone = collectPrefixed(PATH_DONE_PREFIX);
+  if (Object.keys(pathDone).length) bag.pathDone = pathDone;
+  const pathProgress = collectPrefixed(PATH_PROGRESS_PREFIX);
+  if (Object.keys(pathProgress).length) bag.pathProgress = pathProgress;
+  return bag;
+}
+
+/**
+ * Write a sideProgress bag into device localStorage (no cloud push).
+ * Merges array/object fields with existing local where both exist.
+ */
+export function hydrateSideProgress(bag, { replace = false } = {}) {
+  if (!bag || typeof bag !== 'object') return;
+  const local = replace ? {} : collectSideProgress();
+  const merged = mergeSideProgress(local, bag);
+
+  for (const [field, key] of Object.entries(JSON_KEYS)) {
+    if (merged[field] != null) writeJsonKey(key, merged[field]);
+  }
+  for (const [field, key] of Object.entries(SCALAR_KEYS)) {
+    if (merged[field] != null) writeScalarKey(key, merged[field]);
+  }
+  if (merged.yunChat != null) writeJsonKey('hanzi_yun_chat_v1', merged.yunChat);
+  if (merged.yunEvents != null) writeJsonKey('hanzi_yun_events_v1', merged.yunEvents);
+  if (merged.pathDone) hydratePrefixed(PATH_DONE_PREFIX, merged.pathDone);
+  if (merged.pathProgress) hydratePrefixed(PATH_PROGRESS_PREFIX, merged.pathProgress);
+
+  // Belts/modeMix keep in-memory mirrors — drop so the next read reloads storage.
+  try {
+    import('../minimal/belts.js').then((m) => m.invalidateBeltWinsCache?.()).catch(() => {});
+  } catch { /* */ }
+  try {
+    import('../minimal/modeMix.js').then((m) => m.invalidateModeMixCache?.()).catch(() => {});
+  } catch { /* */ }
+}
+
+function isPlainObject(v) {
+  return v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function unionStringArrays(a, b, cap = 500) {
+  const out = [];
+  const seen = new Set();
+  for (const x of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    const s = String(x);
+    if (seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+function maxNumberMaps(a, b) {
+  const out = { ...(isPlainObject(a) ? a : {}) };
+  if (!isPlainObject(b)) return out;
+  for (const [k, v] of Object.entries(b)) {
+    const n = Number(v);
+    const m = Number(out[k]);
+    if (Number.isFinite(n)) out[k] = Number.isFinite(m) ? Math.max(m, n) : n;
+    else if (out[k] == null) out[k] = v;
+  }
+  return out;
+}
+
+function mergePhonetics(a, b) {
+  if (!isPlainObject(a)) return isPlainObject(b) ? structuredCloneSafe(b) : null;
+  if (!isPlainObject(b)) return structuredCloneSafe(a);
+  const out = {
+    version: 1,
+    elements: {},
+    suggestions: [],
+    syllables: {},
+  };
+  const ek = new Set([
+    ...Object.keys(a.elements || {}),
+    ...Object.keys(b.elements || {}),
+  ]);
+  for (const k of ek) {
+    const x = a.elements?.[k];
+    const y = b.elements?.[k];
+    if (!x) { out.elements[k] = { ...y }; continue; }
+    if (!y) { out.elements[k] = { ...x }; continue; }
+    // Sticky pass: any passedAt wins; else longer/more-correct window.
+    const passedAt = x.passedAt || y.passedAt || null;
+    const wx = Array.isArray(x.window) ? x.window : [];
+    const wy = Array.isArray(y.window) ? y.window : [];
+    // Prefer the window with more samples; if equal, prefer more correct.
+    let window = wx;
+    if (wy.length > wx.length) window = wy;
+    else if (wy.length === wx.length) {
+      const sx = wx.reduce((s, v) => s + (v ? 1 : 0), 0);
+      const sy = wy.reduce((s, v) => s + (v ? 1 : 0), 0);
+      if (sy > sx) window = wy;
+    }
+    out.elements[k] = { window: window.slice(-6), ...(passedAt ? { passedAt } : {}) };
+  }
+  // Suggestions: newest-last union by key
+  const byKey = new Map();
+  for (const s of [...(a.suggestions || []), ...(b.suggestions || [])]) {
+    if (s?.key) byKey.set(s.key, s);
+  }
+  out.suggestions = [...byKey.values()].slice(-5);
+  out.syllables = maxNumberMaps(
+    Object.fromEntries(Object.entries(a.syllables || {}).map(([k, v]) => [k, v?.plays || 0])),
+    Object.fromEntries(Object.entries(b.syllables || {}).map(([k, v]) => [k, v?.plays || 0])),
+  );
+  // restore syllable shape
+  const syl = {};
+  for (const [k, plays] of Object.entries(out.syllables)) {
+    const ax = a.syllables?.[k];
+    const bx = b.syllables?.[k];
+    syl[k] = {
+      plays: Number(plays) || 0,
+      heardAt: Math.max(Number(ax?.heardAt) || 0, Number(bx?.heardAt) || 0) || Date.now(),
+    };
+  }
+  out.syllables = syl;
+  return out;
+}
+
+function mergeBlooms(a, b) {
+  if (!isPlainObject(a)) return isPlainObject(b) ? structuredCloneSafe(b) : {};
+  if (!isPlainObject(b)) return structuredCloneSafe(a);
+  const out = { ...a };
+  for (const [seedId, listB] of Object.entries(b)) {
+    if (!Array.isArray(listB)) continue;
+    const listA = Array.isArray(out[seedId]) ? out[seedId] : [];
+    const byOpener = new Map();
+    for (const entry of [...listA, ...listB]) {
+      if (!entry?.steps?.[0]?.hanzi) continue;
+      const opener = entry.steps[0].hanzi;
+      const prev = byOpener.get(opener);
+      if (!prev || (entry.steps?.length || 0) > (prev.steps?.length || 0)) {
+        byOpener.set(opener, entry);
+      } else if ((entry.steps?.length || 0) === (prev.steps?.length || 0)
+        && (Number(entry.ts) || 0) > (Number(prev.ts) || 0)) {
+        byOpener.set(opener, entry);
+      }
+    }
+    out[seedId] = [...byOpener.values()]
+      .sort((x, y) => (Number(y.ts) || 0) - (Number(x.ts) || 0))
+      .slice(0, 8);
+  }
+  return out;
+}
+
+function mergeNotifLog(a, b) {
+  const byKey = new Map();
+  for (const e of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    if (!e?.key) continue;
+    const prev = byKey.get(e.key);
+    if (!prev || (Number(e.ts) || 0) >= (Number(prev.ts) || 0)) byKey.set(e.key, e);
+  }
+  return [...byKey.values()]
+    .sort((x, y) => (Number(x.ts) || 0) - (Number(y.ts) || 0))
+    .slice(-60);
+}
+
+function mergeDateStringMaps(a, b) {
+  // pathDone: date → string[]
+  const out = { ...(isPlainObject(a) ? a : {}) };
+  if (!isPlainObject(b)) return out;
+  for (const [date, list] of Object.entries(b)) {
+    out[date] = unionStringArrays(out[date], list, 50);
+  }
+  return out;
+}
+
+function mergePathProgressMaps(a, b) {
+  const out = { ...(isPlainObject(a) ? a : {}) };
+  if (!isPlainObject(b)) return out;
+  for (const [date, obj] of Object.entries(b)) {
+    out[date] = maxNumberMaps(out[date], obj);
+  }
+  return out;
+}
+
+function structuredCloneSafe(v) {
+  try {
+    return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+  } catch {
+    return v;
+  }
+}
+
+function mergeStreak(a, b) {
+  if (!isPlainObject(a)) return isPlainObject(b) ? { ...b } : null;
+  if (!isPlainObject(b)) return { ...a };
+  // Prefer higher streak count; if equal, later lastStudyDate.
+  const ca = Number(a.count) || 0;
+  const cb = Number(b.count) || 0;
+  if (cb > ca) return { ...b };
+  if (ca > cb) return { ...a };
+  const da = String(a.lastStudyDate || '');
+  const db = String(b.lastStudyDate || '');
+  return db >= da ? { ...b } : { ...a };
+}
+
+/**
+ * Union two sideProgress bags. Pure.
+ */
+export function mergeSideProgress(local, cloud) {
+  const a = isPlainObject(local) ? local : {};
+  const b = isPlainObject(cloud) ? cloud : {};
+  const out = {};
+
+  // Phonetics
+  const ph = mergePhonetics(a.phoneticsLedger, b.phoneticsLedger);
+  if (ph) out.phoneticsLedger = ph;
+
+  // Blooms
+  const bl = mergeBlooms(a.blooms, b.blooms);
+  if (bl && Object.keys(bl).length) out.blooms = bl;
+
+  // Belts / mode mix / maps of numbers: max
+  if (a.belts || b.belts) out.belts = maxNumberMaps(a.belts, b.belts);
+  if (a.modeMix || b.modeMix) {
+    // Prefer richer object; shallow max numbers inside
+    out.modeMix = { ...(isPlainObject(a.modeMix) ? a.modeMix : {}), ...(isPlainObject(b.modeMix) ? b.modeMix : {}) };
+  }
+  if (a.studyActivity || b.studyActivity) out.studyActivity = maxNumberMaps(a.studyActivity, b.studyActivity);
+  if (a.dailyWords || b.dailyWords) out.dailyWords = maxNumberMaps(a.dailyWords, b.dailyWords);
+  if (a.grammarSrs || b.grammarSrs) out.grammarSrs = maxNumberMaps(a.grammarSrs, b.grammarSrs);
+  if (a.errorPairs || b.errorPairs) out.errorPairs = maxNumberMaps(a.errorPairs, b.errorPairs);
+  if (a.milestones || b.milestones) out.milestones = { ...(a.milestones || {}), ...(b.milestones || {}) };
+  if (a.talesRusty || b.talesRusty) out.talesRusty = { ...(a.talesRusty || {}), ...(b.talesRusty || {}) };
+  if (a.talesReadAt || b.talesReadAt) out.talesReadAt = maxNumberMaps(a.talesReadAt, b.talesReadAt);
+
+  // String arrays: union
+  for (const field of [
+    'drillsAnnounced', 'drillsPractised', 'drillsNew', 'drillsDismissed',
+    'streakAnnounced', 'hskAnnounced', 'grammarSeen',
+    'talesUnlocked', 'talesUnseen', 'talesCardDismissed', 'talesRead',
+  ]) {
+    if (a[field] || b[field]) out[field] = unionStringArrays(a[field], b[field]);
+  }
+
+  if (a.welcomeAnnounced || b.welcomeAnnounced) {
+    out.welcomeAnnounced = a.welcomeAnnounced || b.welcomeAnnounced;
+  }
+
+  if (a.notifLog || b.notifLog) out.notifLog = mergeNotifLog(a.notifLog, b.notifLog);
+
+  // Scalars: max number or prefer longer string
+  const wa = parseInt(a.wordsStudied, 10);
+  const wb = parseInt(b.wordsStudied, 10);
+  if (Number.isFinite(wa) || Number.isFinite(wb)) {
+    out.wordsStudied = String(Math.max(Number.isFinite(wa) ? wa : 0, Number.isFinite(wb) ? wb : 0));
+  }
+  const ta = Number(a.talesLastUnlock);
+  const tb = Number(b.talesLastUnlock);
+  if (Number.isFinite(ta) || Number.isFinite(tb)) {
+    out.talesLastUnlock = String(Math.max(Number.isFinite(ta) ? ta : 0, Number.isFinite(tb) ? tb : 0));
+  }
+
+  const st = mergeStreak(a.streak, b.streak);
+  if (st) out.streak = st;
+  if (a.dailyMinutes || b.dailyMinutes) {
+    // Prefer the day that matches; max minutes
+    const da = isPlainObject(a.dailyMinutes) ? a.dailyMinutes : {};
+    const db = isPlainObject(b.dailyMinutes) ? b.dailyMinutes : {};
+    if (da.date && db.date && da.date === db.date) {
+      out.dailyMinutes = { date: da.date, minutes: Math.max(Number(da.minutes) || 0, Number(db.minutes) || 0) };
+    } else {
+      // keep more recent date string
+      const pick = String(db.date || '') >= String(da.date || '') ? db : da;
+      out.dailyMinutes = { ...pick };
+    }
+  }
+
+  if (a.pathDone || b.pathDone) out.pathDone = mergeDateStringMaps(a.pathDone, b.pathDone);
+  if (a.pathProgress || b.pathProgress) out.pathProgress = mergePathProgressMaps(a.pathProgress, b.pathProgress);
+
+  // Yun chat/events: prefer longer history
+  for (const field of ['yunChat', 'yunEvents']) {
+    const x = a[field];
+    const y = b[field];
+    if (x == null && y == null) continue;
+    if (x == null) { out[field] = y; continue; }
+    if (y == null) { out[field] = x; continue; }
+    const sx = Array.isArray(x) ? x.length : (isPlainObject(x) ? Object.keys(x).length : 0);
+    const sy = Array.isArray(y) ? y.length : (isPlainObject(y) ? Object.keys(y).length : 0);
+    out[field] = sy >= sx ? y : x;
+  }
+
+  return out;
+}
+
+/** True if bag has any meaningful content. */
+export function sideProgressHasData(bag) {
+  if (!bag || typeof bag !== 'object') return false;
+  return Object.keys(bag).length > 0;
+}

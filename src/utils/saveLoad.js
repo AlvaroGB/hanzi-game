@@ -10,6 +10,12 @@ import {
   getCachedProgressEpoch, getSaveEpoch, isSaveStaleForEpoch, isProgressTombstone,
 } from './progressEpoch.js';
 import { mergeCharLedgers, hydrateCharLedgerFromSave } from '../minimal/charLedger.js';
+import {
+  collectSideProgress,
+  hydrateSideProgress,
+  mergeSideProgress,
+  sideProgressHasData,
+} from './progressSideStores.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 // Re-exported from its own dependency-free module so the serverless
@@ -328,6 +334,13 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
       }
     }
   } catch { /* ignore */ }
+  // All other learning side stores (phonetics, blooms, belts, path, tales,
+  // drills meta, streak/activity, grammar SRS, Yun chat, …) — same cloud ride.
+  // Preferences (theme, volume, session length) stay device-local on purpose.
+  try {
+    const bag = collectSideProgress();
+    if (sideProgressHasData(bag)) data.sideProgress = bag;
+  } catch { /* ignore */ }
   if (metaUpdates && typeof metaUpdates === 'object') {
     Object.assign(data, stripUndefinedDeep(metaUpdates));
   }
@@ -527,6 +540,10 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     // the Characters tab matches the account, not just this browser.
     if (data.charLedger) {
       try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
+    }
+    // Side progress bag (phonetics, blooms, belts, path, tales, …).
+    if (data.sideProgress) {
+      try { hydrateSideProgress(data.sideProgress); } catch { /* ignore */ }
     }
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
@@ -809,6 +826,7 @@ export const emptyBaselineFromTombstone = (tomb) => ({
   mockExams: [],
   // Explicit empty so a post-clear merge does not re-hydrate a stale device ledger.
   charLedger: { version: 1, chars: {}, prefs: { filter: 'all', range: 'all' } },
+  sideProgress: {},
   progressEpoch: getSaveEpoch(tomb),
   timestamp: Math.max(Number(tomb?.clearedAt) || 0, Number(tomb?.timestamp) || 0) || Date.now(),
 });
@@ -837,6 +855,8 @@ export const mergeSaves = (local, cloud) => {
   // Characters map: merge per-glyph status (manual marks + drill stamps).
   let charLedger = mergeCharLedgers(local?.charLedger, cloud?.charLedger);
   if (charLedger && !Object.keys(charLedger.chars || {}).length) charLedger = null;
+  // Learning side stores (phonetics, blooms, belts, path, tales, …).
+  const sideProgress = mergeSideProgress(local?.sideProgress, cloud?.sideProgress);
   // Lifetime daily-rank records: take the better form and more 龙 days, keep the
   // more recent lastDragonDate so a same-day re-count stays stable across devices.
   const lr = local?.rankRecords || {};
@@ -879,6 +899,8 @@ export const mergeSaves = (local, cloud) => {
     ...(rankRecords ? { rankRecords } : {}),
     // Characters map ledger — union of both devices' glyph marks.
     ...(charLedger ? { charLedger } : {}),
+    // Side progress bag — union of both devices' learning meta.
+    ...(sideProgressHasData(sideProgress) ? { sideProgress } : {}),
     // The merge carries the HIGHER epoch stamp — a union of post-clear data is
     // itself post-clear data (0 when neither side ever cleared).
     progressEpoch: Math.max(getSaveEpoch(local), getSaveEpoch(cloud)),

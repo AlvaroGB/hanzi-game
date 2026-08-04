@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  collectSideProgress,
+  hydrateSideProgress,
+  mergeSideProgress,
+  sideProgressHasData,
+} from './progressSideStores.js';
+
+const createStorage = () => {
+  const store = new Map();
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)); },
+    removeItem: (key) => { store.delete(key); },
+    clear: () => { store.clear(); },
+    get length() { return store.size; },
+    key: (i) => [...store.keys()][i] ?? null,
+  };
+};
+
+describe('progressSideStores', () => {
+  beforeEach(() => {
+    global.localStorage = createStorage();
+  });
+
+  it('collects phonetics, belts, and path keys from localStorage', () => {
+    localStorage.setItem('hanzi_phonetics_ledger', JSON.stringify({
+      version: 1,
+      elements: { d: { window: [true, true], passedAt: 10 } },
+      suggestions: [],
+      syllables: {},
+    }));
+    localStorage.setItem('hanzi_belt_wins', JSON.stringify({ recall: 12 }));
+    localStorage.setItem('hanzi_path_done_2026-08-01', JSON.stringify(['study', 'tone']));
+    localStorage.setItem('hanzi_path_progress_2026-08-01', JSON.stringify({ study: 5 }));
+    localStorage.setItem('hanzi_words_studied', '42');
+
+    const bag = collectSideProgress();
+    expect(bag.phoneticsLedger.elements.d.passedAt).toBe(10);
+    expect(bag.belts.recall).toBe(12);
+    expect(bag.pathDone['2026-08-01']).toEqual(['study', 'tone']);
+    expect(bag.pathProgress['2026-08-01'].study).toBe(5);
+    expect(bag.wordsStudied).toBe('42');
+    expect(sideProgressHasData(bag)).toBe(true);
+  });
+
+  it('merges phonetics with sticky pass and richer window', () => {
+    const a = {
+      phoneticsLedger: {
+        version: 1,
+        elements: { d: { window: [true] } },
+        suggestions: [],
+        syllables: {},
+      },
+    };
+    const b = {
+      phoneticsLedger: {
+        version: 1,
+        elements: { d: { window: [false, true, true], passedAt: 99 } },
+        suggestions: [],
+        syllables: {},
+      },
+    };
+    const m = mergeSideProgress(a, b);
+    expect(m.phoneticsLedger.elements.d.passedAt).toBe(99);
+    expect(m.phoneticsLedger.elements.d.window.length).toBe(3);
+  });
+
+  it('merges belts by max and path done by union', () => {
+    const m = mergeSideProgress(
+      { belts: { recall: 5 }, pathDone: { '2026-08-01': ['study'] } },
+      { belts: { recall: 20, bloom: 3 }, pathDone: { '2026-08-01': ['tone'], '2026-08-02': ['study'] } },
+    );
+    expect(m.belts.recall).toBe(20);
+    expect(m.belts.bloom).toBe(3);
+    expect(m.pathDone['2026-08-01'].sort()).toEqual(['study', 'tone']);
+    expect(m.pathDone['2026-08-02']).toEqual(['study']);
+  });
+
+  it('hydrates cloud bag into device localStorage', () => {
+    hydrateSideProgress({
+      belts: { recall: 30 },
+      wordsStudied: '100',
+      pathDone: { '2026-08-03': ['bloom'] },
+    });
+    expect(JSON.parse(localStorage.getItem('hanzi_belt_wins')).recall).toBe(30);
+    expect(localStorage.getItem('hanzi_words_studied')).toBe('100');
+    expect(JSON.parse(localStorage.getItem('hanzi_path_done_2026-08-03'))).toEqual(['bloom']);
+  });
+
+  it('hydrate merges with existing local rather than clobbering', () => {
+    localStorage.setItem('hanzi_belt_wins', JSON.stringify({ recall: 40 }));
+    hydrateSideProgress({ belts: { recall: 10, tone: 5 } });
+    const belts = JSON.parse(localStorage.getItem('hanzi_belt_wins'));
+    expect(belts.recall).toBe(40);
+    expect(belts.tone).toBe(5);
+  });
+});

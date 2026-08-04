@@ -15,10 +15,9 @@
 // Thresholds widen as you climb, so the first two belts arrive quickly
 // (the motivating part) and black is a genuine commitment.
 //
-// Storage is localStorage, matching modeMix and pathProgress. That means
-// belts are per-device and do NOT sync across a signed-in user's devices;
-// moving them into the cloud save is a schema change worth doing on its
-// own rather than smuggling in here.
+// Storage is localStorage for instant reads, and the win map also rides the
+// cloud save as `sideProgress.belts` (see progressSideStores.js) so a signed-in
+// learner keeps belt ranks across devices.
 // ============================================================
 
 const KEY = 'hanzi_belt_wins';
@@ -93,6 +92,11 @@ export function recordBeltWin(drillKey) {
   writeAll(all);
   const after = beltFor(all[drillKey]);
   return { before: before.belt, after: after.belt, promoted: before.belt.id !== after.belt.id };
+}
+
+/** Drop the in-memory mirror so the next read reloads localStorage (cloud hydrate). */
+export function invalidateBeltWinsCache() {
+  memoryWins = null;
 }
 
 /** Test helper. */

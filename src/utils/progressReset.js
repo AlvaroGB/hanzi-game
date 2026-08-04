@@ -81,6 +81,15 @@ const FEATURES = [
   // Phonetics / Tone Gym element proficiency (phoneticsLedger.js) — was missing
   // from clear and could leak ear-training progress across accounts.
   'hanzi_phonetics_ledger',
+  // Drill belts + mode-mix meta (cloud-synced via sideProgress).
+  'hanzi_belt_wins',
+  'hanzi_mode_mix_meta',
+];
+
+// Date-keyed path keys are not fixed names — clear by prefix in clearAllProgress.
+const PATH_PREFIXES = [
+  'hanzi_path_done_',
+  'hanzi_path_progress_',
 ];
 
 // Notification announce-once / log state. These decide whether a milestone
@@ -159,6 +168,16 @@ export const clearKeysWithScopedVariants = (bases) => {
 // Remove every progress key (and its per-account scoped variants).
 export const clearAllProgress = () => {
   clearKeysWithScopedVariants(PROGRESS_KEYS);
+  // Daily path done/progress keys are date-suffixed (`hanzi_path_done_YYYY-MM-DD`),
+  // not listed as fixed bases — wipe by prefix so a reset can't leave yesterday's ticks.
+  try {
+    const keys = Object.keys(localStorage);
+    for (const k of keys) {
+      if (PATH_PREFIXES.some((p) => k.startsWith(p))) {
+        try { localStorage.removeItem(k); } catch { /* ignore */ }
+      }
+    }
+  } catch { /* storage disabled */ }
 };
 
 // Sign-out wipe: progress plus account-scoped identity (and their scoped

@@ -436,6 +436,9 @@ export default function MinimalApp() {
             if (finalMerged.charLedger) {
               import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged)).catch(() => {});
             }
+            if (finalMerged.sideProgress) {
+              import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress)).catch(() => {});
+            }
           } catch { /* */ }
           window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
           return;
@@ -461,11 +464,15 @@ export default function MinimalApp() {
           // Characters map marks (manual + drill stamps) — must ride the merge
           // or a second device only sees SRS-derived "learning", never "learned".
           ...(merged.charLedger ? { charLedger: merged.charLedger } : {}),
+          ...(merged.sideProgress ? { sideProgress: merged.sideProgress } : {}),
         });
-        // Apply merged glyph ledger to this device's Characters localStorage.
+        // Apply merged glyph ledger + side progress to this device's localStorage.
         try {
           if (merged.charLedger) {
             import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged)).catch(() => {});
+          }
+          if (merged.sideProgress) {
+            import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(merged.sideProgress)).catch(() => {});
           }
         } catch { /* */ }
         refresh();
@@ -658,26 +665,68 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudSettled]);
 
-  // After cloud settle: push any device-local Characters marks that predate
-  // cloud embedding (so the PC with the real map uploads without a new study).
+  // After cloud settle: push any device-local progress that predates cloud
+  // embedding (Characters marks + side stores) so the PC with the real data
+  // uploads without needing a new study session.
   useEffect(() => {
     if (!cloudSettled || !user) return;
     try {
-      const raw = localStorage.getItem('hanzi_char_ledger');
-      if (!raw) return;
-      const led = JSON.parse(raw);
-      if (!led?.chars || !Object.keys(led.chars).length) return;
       const save = loadGame();
-      const cloudN = Object.keys(save?.charLedger?.chars || {}).length;
-      const localN = Object.keys(led.chars).length;
-      // Only force a push when local has marks the save is missing (or is empty).
-      if (localN > 0 && localN > cloudN) {
-        saveGame(save?.srsMap || {}, save?.stats, save?.hskLevels, {
-          charLedger: led,
-          ...(save?.yunFacts ? { yunFacts: save.yunFacts } : {}),
-          ...(Array.isArray(save?.mockExams) ? { mockExams: save.mockExams } : {}),
-        });
+      const meta = {};
+      let needsPush = false;
+
+      const raw = localStorage.getItem('hanzi_char_ledger');
+      if (raw) {
+        const led = JSON.parse(raw);
+        const localN = Object.keys(led?.chars || {}).length;
+        const cloudN = Object.keys(save?.charLedger?.chars || {}).length;
+        if (localN > 0 && localN > cloudN) {
+          meta.charLedger = led;
+          needsPush = true;
+        }
       }
+
+      // Side stores (phonetics, blooms, belts, path, tales, …).
+      import('../utils/progressSideStores.js').then((m) => {
+        try {
+          const bag = m.collectSideProgress?.() || {};
+          if (!m.sideProgressHasData?.(bag)) {
+            if (needsPush) {
+              saveGame(save?.srsMap || {}, save?.stats, save?.hskLevels, {
+                ...meta,
+                ...(save?.yunFacts ? { yunFacts: save.yunFacts } : {}),
+                ...(Array.isArray(save?.mockExams) ? { mockExams: save.mockExams } : {}),
+              });
+            }
+            return;
+          }
+          const cloudBag = save?.sideProgress || {};
+          // Push when local has fields cloud is missing, or any richer scalar count.
+          const localKeys = Object.keys(bag).length;
+          const cloudKeys = Object.keys(cloudBag).length;
+          if (localKeys > cloudKeys || !m.sideProgressHasData(cloudBag)) {
+            meta.sideProgress = m.mergeSideProgress?.(cloudBag, bag) || bag;
+            needsPush = true;
+          }
+          if (needsPush) {
+            saveGame(save?.srsMap || {}, save?.stats, save?.hskLevels, {
+              ...meta,
+              ...(save?.yunFacts ? { yunFacts: save.yunFacts } : {}),
+              ...(Array.isArray(save?.mockExams) ? { mockExams: save.mockExams } : {}),
+            });
+          }
+        } catch { /* ignore */ }
+      }).catch(() => {
+        if (needsPush) {
+          try {
+            saveGame(save?.srsMap || {}, save?.stats, save?.hskLevels, {
+              ...meta,
+              ...(save?.yunFacts ? { yunFacts: save.yunFacts } : {}),
+              ...(Array.isArray(save?.mockExams) ? { mockExams: save.mockExams } : {}),
+            });
+          } catch { /* ignore */ }
+        }
+      });
     } catch { /* ignore */ }
   }, [cloudSettled, user]);
 
