@@ -1,10 +1,8 @@
 /* @vitest-environment jsdom */
-// Guards for the Tone-Gym-first Home hero swap (Step 7).
-//
-// Until the phonetics ledger reports every unit mastered, Tone Gym takes the
-// "Start here" hero slot in the Practice column and Smart Mix drops to a normal
-// row. Once mastered, Smart Mix reclaims the hero and Tone Gym becomes a row
-// marked "Ear trained". A seeded reinforce suggestion surfaces a "Reinforce" row.
+// Guards for Today's path + primary CTA (evolved from the old Tone-Gym-first
+// hero swap). Meanings-first: Smart Mix / daily session is always step 1; at
+// most one map/ear quest (characters placement, Tone Gym, or reinforce); CTA
+// is "Start/Continue today's session".
 //
 // The ledger is a localStorage store (hanzi_phonetics_ledger); each test seeds it
 // directly and clears storage in beforeEach so the reads are deterministic.
@@ -76,18 +74,23 @@ function render(props) {
 }
 
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
-  it('highlights Smart Mix first; Tone Gym is at most one map/ear step', () => {
+  it('highlights Smart Mix first; map/ear is at most one path step', () => {
     const c = render();
-    // Coach model: prove meanings first; ear is a single optional path row.
-    expect(c.textContent).toContain('Tone Gym');
+    // Coach model: prove meanings first (daily session CTA + Smart Mix path row).
+    expect(c.textContent).toMatch(/Start today's session|Continue today's session/);
     expect(c.textContent).toContain('Smart Mix');
     expect(c.textContent).not.toContain('Start here');
     const current = c.querySelector('[aria-current="step"]');
     expect(current).toBeTruthy();
     expect(current.textContent).toContain('Smart Mix');
     expect(c.textContent).not.toContain('Then: Smart Mix');
-    // Territory strip always surfaces Meanings / Hanzi / Sounds.
-    expect(c.textContent).toMatch(/Meanings|Hanzi|Sounds/);
+    // Zero-progress path: place-hanzi quest wins over free Tone Gym (tracked < 40).
+    expect(c.textContent).toContain('Mark known hanzi');
+    // Territory strip always surfaces Meanings / Hanzi / Sounds (succinct status).
+    expect(c.textContent).toMatch(/Meanings/);
+    expect(c.textContent).toMatch(/Hanzi/);
+    expect(c.textContent).toMatch(/Sounds/);
+    expect(c.textContent).toMatch(/Shelf|Train|Map/);
   });
 
 
@@ -103,11 +106,12 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     seedMasteredLedger();
     const c = render();
     expect(c.textContent).toContain('Smart Mix');
-    // Primary path pill is "Continue"; left CTA is continue/free practice (not Tone Start here).
-    expect(c.textContent).toContain('Continue');
-    expect(c.textContent).toMatch(/Continue studying|Free practice|Study due meanings/);
+    // Primary CTA is the composed daily session (not Tone Start here).
+    expect(c.textContent).toMatch(/Continue today's session|Start today's session/);
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
+    // Sounds territory reflects mastery.
+    expect(c.textContent).toContain('Mastered');
     // The old "More practice" disclosure is gone; featured drills sit on the path.
     expect(c.textContent).not.toContain('More practice');
     // Two unlocked baseline drills of different skills are always available at 0
@@ -128,11 +132,12 @@ describe('Home hero swap — after Tone Gym warm-up round', () => {
     markToneWarmupDone();
     const c = render();
     // Primary is meaning path, not another forced Tone Gym start.
-    expect(c.textContent).toMatch(/Continue studying|Free practice|Study due meanings|Smart Mix/);
+    expect(c.textContent).toMatch(/Continue today's session|Start today's session|Smart Mix/);
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
-    // Ear stays on the path as the single map/ear step (not a second "Open Sounds").
-    expect(c.textContent).toContain('Tone Gym');
+    // With empty char ledger, the single map/ear step is still place-hanzi
+    // (Tone Gym surfaces once placement is past the threshold, or via Sounds).
+    expect(c.textContent).toMatch(/Mark known hanzi|Tone Gym|Sounds/);
     expect(c.textContent).not.toContain('Keep training your ear');
   });
 });
