@@ -1,8 +1,9 @@
 // ── Mock Exam — a seeded, timed HSK practice sitting ─────────────────────────
 // A standalone flow (mounted by MinimalApp like Tone Gym / Sentence Bloom), NOT a
-// Study card: it has no SRS identity and never touches the review scheduler. The
-// pure engine (./mockExam.js) owns WHAT the exam is — the per-level blueprint,
-// deterministic item selection, grading and scoring. This screen owns the sitting:
+// Study card. The pure engine (./mockExam.js) owns WHAT the exam is — blueprint,
+// item selection, grading and scoring. On finish, answered items soft-rate the
+// matching skill (and wrong MC foils feed confusedWith) without daily-goal
+// inflation — so exam evidence joins Study truth. This screen owns the sitting:
 // a level-pick intro, a sectioned run with a per-section wall-clock countdown, and
 // a results readout.
 //
@@ -30,6 +31,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { speak } from './audio.js';
 import { isHskLevelLocked } from './plan.js';
 import { saveMockExamResult } from '../utils/saveLoad.js';
+import { creditMockExamEvidence } from './learnerTruth.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
 // English labels for the engine's Chinese section keys/labels.
@@ -418,6 +420,7 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
     // exam never reaches here, so it's never saved (saveMockExamResult dedupes by
     // dateISO+seed+level and caps the synced history).
     try { saveMockExamResult(r); } catch { /* storage unavailable — non-fatal */ }
+    try { creditMockExamEvidence(exam, responsesRef.current); } catch { /* soft SRS write — non-fatal */ }
   }, [exam]);
 
   const nextSection = useCallback(() => {

@@ -22,9 +22,10 @@
 // and carrier base both rotate; hard confusions preferred), never "hear only the
 // tone you tapped." Neutral focus (tone:0) uses light second-syllable pair words.
 //
-// Standalone flow (mounted by MinimalApp like Sentence Bloom), not a Study card:
-// it has no SRS identity and never touches the review scheduler. Unit passes and
-// full mastery are logged to the Today feed (notifications.logToneGymMilestone).
+// Standalone flow (mounted by MinimalApp like Sentence Bloom), not a Study card.
+// Unit passes and full mastery are logged to the Today feed. Pair trials that
+// carry a vocab wordId also soft-rate srsMap.phonetics (no daily-goal inflation)
+// so Tone Gym and Study phonetics share one skill truth.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,6 +38,7 @@ import { speakSyllable, hasSyllable } from './audio.js';
 import {
   recordTrialResult, elementForTrial, masterySummary, recordSyllablesFromTrial,
 } from './phoneticsLedger.js';
+import { creditGymPhonetics } from './learnerTruth.js';
 import { logToneGymMilestone } from './notifications.js';
 import { getSessionLength } from './data.js';
 import SoundMap from './SoundMap.jsx';
@@ -559,6 +561,10 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
       const res = recordTrialResult(elementForTrial(trial), correct);
       // Legal-chart colors / Your-ear syllable row: drill outcomes only (not chart taps).
       try { recordSyllablesFromTrial(trial, correct); } catch { /* */ }
+      // Pair trials are vocab-anchored — bridge into srsMap.phonetics.
+      if (trial.kind === 'pair' && trial.wordId) {
+        try { creditGymPhonetics(trial.wordId, correct); } catch { /* */ }
+      }
       if (res && res.justMastered) { logToneGymMilestone({ mastered: true }); roundEvent.current = 'mastered'; }
       else if (res && res.justPassedUnit) { logToneGymMilestone({ unitId: res.justPassedUnit }); if (roundEvent.current !== 'mastered') roundEvent.current = res.justPassedUnit; }
     } catch { /* ledger/storage unavailable */ }

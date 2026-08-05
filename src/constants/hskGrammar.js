@@ -3,8 +3,10 @@
 // Informed by standard reference grammars (e.g. Yip & Rimmington essentials,
 // AllSet / integrated textbook progressions) — no linguistic jargon.
 //
-// Unlock: wordsRequired = high-water studied-word count (same axis as drills).
-// Paced so early rules open in the first sessions; HSK 2/3 track real progress.
+// Unlock: wordsRequired = high-water studied-word count (same axis as drills),
+// OR demonstrated pattern mastery within GRAMMAR_MASTERY_EARLY_SLACK (see
+// isGrammarRuleUnlocked in learnerTruth.js). Paced so early rules open in the
+// first sessions; HSK 2/3 track real progress.
 
 const HSK_GRAMMAR = [
   {

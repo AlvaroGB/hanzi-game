@@ -384,6 +384,11 @@ export function cycleCharStatus(char, srsMap = null) {
     // Path checklist: need several manual marks today — not a single tap.
     import('./pathProgress.js').then((m) => m.recordCharPathMark?.()).catch(() => {});
   } catch { /* */ }
+  try {
+    import('./learnerTruth.js').then((m) => {
+      m.creditManualCharWriting?.(char, { asLearned: next === 'learned' });
+    }).catch(() => {});
+  } catch { /* */ }
   return next;
 }
 
@@ -398,6 +403,11 @@ export function markCharLearned(char, srsMap = null) {
   setCharStatus(char, 'learned', { source: 'manual' });
   try {
     import('./pathProgress.js').then((m) => m.recordCharPathMark?.()).catch(() => {});
+  } catch { /* */ }
+  try {
+    import('./learnerTruth.js').then((m) => {
+      m.creditManualCharWriting?.(char, { asLearned: true });
+    }).catch(() => {});
   } catch { /* */ }
   return 'learned';
 }

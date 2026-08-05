@@ -12,6 +12,8 @@ import { loadBlooms } from '../utils/blooms.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { dueCount, forgottenIdsInLevels } from './data.js';
 import { allowedHskLevels } from './plan.js';
+import { countDueGrammarPatterns } from './learnerTruth.js';
+import { isDrillUnlocked, getDrill } from './drills.js';
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -148,6 +150,21 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       title: 'To refresh',
       blurb: `${forgottenCount} ${forgottenCount === 1 ? 'meaning has' : 'meanings have'} slipped — bring ${forgottenCount === 1 ? 'it' : 'them'} back`,
       launch: { kind: 'study', opts: { refreshOnly: true } },
+    });
+  }
+
+  // Grammar patterns due in GrammarSrs (particle/prep + linked HSK topics).
+  let grammarDue = 0;
+  try { grammarDue = countDueGrammarPatterns(itemsStudied); } catch { /* */ }
+  const grammarDrill = getDrill('grammar');
+  if (grammarDue > 0 && grammarDrill && isDrillUnlocked(grammarDrill, itemsStudied)) {
+    steps.push({
+      key: 'grammar-due',
+      glyph: '法',
+      color: 'var(--mn-skill-reading)',
+      title: 'Grammar patterns',
+      blurb: `${grammarDue} pattern${grammarDue === 1 ? '' : 's'} due · particles & prep`,
+      launch: { kind: 'study', opts: { focusDrill: 'grammar' } },
     });
   }
 

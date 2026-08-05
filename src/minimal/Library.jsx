@@ -207,7 +207,7 @@ function masteryFor(card) {
 }
 
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord, onProGate, overlayOpen = false }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
@@ -772,6 +772,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     word={detailWord}
                     srsMap={snapshot.srsMap}
                     onStudyWord={onStudyWord}
+                    onStudyGrammarWord={onStudyGrammarWord}
                     onBloomWord={onBloomWord}
                     onSelectWord={setSelected}
                     compact
@@ -789,6 +790,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           srsMap={snapshot.srsMap}
           onClose={() => setSelected(null)}
           onStudyWord={onStudyWord}
+          onStudyGrammarWord={onStudyGrammarWord}
           onBloomWord={onBloomWord}
           onSelectWord={setSelected}
         />
@@ -1101,9 +1103,10 @@ function CycleChevron({ back = false }) {
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
 // `compact`: desktop split-pane — centered column, hero plate, section bands.
 // Mobile keeps a looser stacked sheet layout.
-function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, compact = false }) {
+function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, compact = false }) {
   const card = srsMap?.[word.id];
   const studied = !!card;
+  const hasGrammar = !!(PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi]);
 
   const metaPills = (
     <>
@@ -1194,7 +1197,7 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
         </header>
 
         {/* Zone 2 — do something */}
-        {(onStudyWord || onBloomWord) && (
+        {(onStudyWord || onStudyGrammarWord || onBloomWord) && (
           <div className="mn-wd-actions">
             {onStudyWord && (
               <button
@@ -1203,6 +1206,19 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
                 onClick={() => onStudyWord(word)}
               >
                 Study this word
+              </button>
+            )}
+            {hasGrammar && onStudyGrammarWord && (
+              <button
+                type="button"
+                className="mn-wd-secondary"
+                onClick={() => onStudyGrammarWord(word)}
+              >
+                <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
+                <span className="mn-wd-secondary-label">Drill this pattern</span>
+                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                  <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
             )}
             {onBloomWord && (
@@ -1273,11 +1289,22 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
         </div>
       </div>
 
-      {(onStudyWord || onBloomWord) && (
+      {(onStudyWord || onStudyGrammarWord || onBloomWord) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
           {onStudyWord && (
             <button className="mn-cta" onClick={() => onStudyWord(word)}>
               Study this word
+            </button>
+          )}
+          {hasGrammar && onStudyGrammarWord && (
+            <button
+              type="button"
+              className="mn-wd-secondary"
+              onClick={() => onStudyGrammarWord(word)}
+              style={{ height: 48, borderRadius: 14, justify: '1px solid color-mix(in oklab, var(--mn-text) 12%, transparent)' }}
+            >
+              <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
+              <span className="mn-wd-secondary-label">Drill this pattern</span>
             </button>
           )}
           {onBloomWord && (
@@ -2592,7 +2619,7 @@ function WordBlooms({ word, compact = false }) {
   );
 }
 
-function WordSheet({ word, srsMap, onClose, onStudyWord, onBloomWord, onSelectWord }) {
+function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord }) {
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
   // carries a transform from the page-transition animation. A transformed
   // ancestor becomes the containing block for position:fixed descendants, so
@@ -2630,6 +2657,7 @@ function WordSheet({ word, srsMap, onClose, onStudyWord, onBloomWord, onSelectWo
           word={word}
           srsMap={srsMap}
           onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
+          onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
           onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
           onSelectWord={onSelectWord}
         />

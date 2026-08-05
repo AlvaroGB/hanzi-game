@@ -91,6 +91,9 @@ export const DRILLS = [
     skills: ['reading'], launch: 'study', mode: 'sentence-builder', status: 'live', unlockAt: 130, glyph: '排' },
   { id: 'cloze', label: 'Cloze', blurb: 'Fill the blank in a sentence',
     skills: ['reading'], launch: 'study', mode: 'cloze', status: 'live', unlockAt: 160, glyph: '填' },
+  // Particles/preps show up early in HSK 1; surface GrammarCard once sentence drills exist.
+  { id: 'grammar', label: 'Grammar points', blurb: 'Drill particles and sentence patterns',
+    skills: ['reading', 'production'], launch: 'study', mode: 'grammar', status: 'live', unlockAt: 180, glyph: '语' },
   { id: 'measure-word', label: 'Measure words', blurb: 'Recall the classifier a noun takes',
     skills: ['recall'], launch: 'study', mode: 'measure-word', status: 'live', unlockAt: 220, glyph: '量' },
   { id: 'synonym', label: 'Synonyms', blurb: 'Match a word to its near-twin',
@@ -120,12 +123,10 @@ export const DRILLS = [
     skills: ['writing'], launch: 'study', mode: 'radical-spot', status: 'live', unlockAt: 1400, glyph: '找' },
   { id: 'build-word', label: 'Build the word', blurb: 'Assemble a word from its components',
     skills: ['writing'], launch: 'study', mode: 'component-build', status: 'live', unlockAt: 1550, glyph: '搭' },
-  { id: 'grammar', label: 'Grammar points', blurb: 'Drill particles and sentence patterns',
-    skills: ['reading', 'production'], launch: 'study', mode: 'grammar', status: 'live', unlockAt: 1700, glyph: '语' },
 ];
 
-// Highest unlockAt (grammar). Under the ~2,503 HSK 1–3 studyable ceiling.
-export const LAST_UNLOCK = 1700;
+// Highest unlockAt (build-word). Under the ~2,503 HSK 1–3 studyable ceiling.
+export const LAST_UNLOCK = 1550;
 
 // Items studied at which a drill unlocks (0 for a baseline drill).
 export function drillUnlockAt(drill) {

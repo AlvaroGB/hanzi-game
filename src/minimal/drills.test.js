@@ -65,6 +65,13 @@ describe('drills registry', () => {
     expect(drillUnlockAt(getDrill('sentence-builder'))).toBeLessThanOrEqual(160);
     expect(drillUnlockAt(getDrill('cloze'))).toBeLessThanOrEqual(200);
   });
+
+  it('grammar unlocks in the mid ladder after sentence drills, not at the ceiling', () => {
+    const g = drillUnlockAt(getDrill('grammar'));
+    expect(g).toBeGreaterThan(drillUnlockAt(getDrill('cloze')));
+    expect(g).toBeLessThan(drillUnlockAt(getDrill('measure-word')));
+    expect(g).toBeLessThanOrEqual(200);
+  });
 });
 
 describe('drillState', () => {
@@ -103,6 +110,20 @@ describe('modeToSkill ↔ drills registry (feedback integrity)', () => {
       if (d.status !== 'live' || d.launch !== 'study' || !d.mode) continue;
       expect(d.skills?.length, d.id).toBeGreaterThan(0);
       expect(modeToSkill(d.mode), `${d.id} (${d.mode})`).toBe(d.skills[0]);
+    }
+  });
+
+  it('multi-skill live study drills list genuine secondary skills for soft credit', () => {
+    const multi = DRILLS.filter(
+      (d) => d.status === 'live' && d.launch === 'study' && d.mode && d.skills.length > 1,
+    );
+    expect(multi.length).toBeGreaterThan(0);
+    for (const d of multi) {
+      expect(d.skills[0], d.id).toBe(modeToSkill(d.mode));
+      for (const s of d.skills.slice(1)) {
+        expect(SKILL_KEYS, `${d.id} secondary ${s}`).toContain(s);
+        expect(s, `${d.id} duplicates primary`).not.toBe(d.skills[0]);
+      }
     }
   });
 

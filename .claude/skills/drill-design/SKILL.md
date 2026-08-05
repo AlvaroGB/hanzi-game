@@ -24,7 +24,7 @@ comment of `drills.js` before touching it.
 - **`id`** — stable kebab-case key (used by the ladder script, picker, focus-drill routing). Never reuse.
 - **`label`** — short, plain noun phrase shown in the picker (≤2 words ideal). Match the existing register: "Opposites", "Cloze", "Measure words".
 - **`blurb`** — one plain-spoken sentence, imperative, no jargon: "Fill the blank in a sentence." Reads like a human explaining it, not a spec.
-- **`skills`** — array; **first entry is the primary skill it grades toward**. List every skill it genuinely trains so it surfaces under each. The six skills: `recall, reading, listening, production, phonetics, writing`.
+- **`skills`** — array; **first entry is the primary skill** (`rateWord` / daily goal). Further entries are skills the drill genuinely trains: they surface the drill in those picker groups **and** get a soft SRS credit via `creditSecondarySkills` (same rating, no daily-goal double-count). The six skills: `recall, reading, listening, production, phonetics, writing`.
 - **`launch`** — `'study'` (renders inside the shared card runner via `mode`) or a standalone surface like `'bloom'` (its own screen; `mode: null`).
 - **`mode`** — the card-mode string the Study runner registers. Must be unique. For standalone drills it's `null`.
 - **`status`** — `'live'` (launchable) or `'soon'` (listed but disabled; placeholder for a not-yet-ported drill, `mode` string reserved).
@@ -41,7 +41,7 @@ SRS scale. Used for open recall where there's no single tappable answer:
 `recall, reading, listening, writing, production, char-meaning, cloze, radical-quiz, grammar`.
 
 - Component signature `({ word, revealed })`. When `revealed` is true, render the answer block (usually the shared `<Reveal>`).
-- The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/success/tint)`) after reveal and calls `rateWord`.
+- The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/success/tint)`) after reveal and calls `rateWord` on `skills[0]`, then `creditSecondarySkills` for any further `skills[]`.
 - Do **not** add the mode to `SELF_GRADED_MODES`.
 
 ### B. Self-grading multiple choice

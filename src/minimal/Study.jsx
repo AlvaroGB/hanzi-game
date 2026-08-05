@@ -6,6 +6,9 @@ import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
+import {
+  rateGrammarEvidence, isGrammarWordDue, recordStudyEarElements, creditSecondarySkills,
+} from './learnerTruth.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
 import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, nextLockedDrill } from './drills.js';
@@ -76,6 +79,7 @@ const DICTATION_DRILL = DRILLS.find(d => d.mode === 'dictation');
 // across every studied word. Folding it into the always-available recall slot
 // (probability-gated) lets it rotate in naturally, like the other variants.
 const WRITING_DRILL = DRILLS.find(d => d.mode === 'writing');
+const GRAMMAR_DRILL = DRILLS.find(d => d.mode === 'grammar');
 import { ANTONYM_MAP, SYNONYM_MAP, VOCAB_BY_ID, FAMILY_MAP, HANZI_TO_IDS } from '../constants/vocabData.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { NOUN_MW } from '../constants/measureWords.js';
@@ -936,6 +940,9 @@ const PHONETICS_MIN_STUDIED = 5;
 // Chosen so a newcomer with no phonetics reps still reliably meets tone pairs (the cap,
 // not this probability, is what keeps it to a single card).
 const PHONETICS_INJECT_P = 0.4;
+// When a particle/prep can host GrammarCard, occasionally prefer it over another
+// reading skin so patterns show up in Smart Mix without a separate GrammarSrs.
+const GRAMMAR_INJECT_P = 0.45;
 
 // --- Newcomer "slow lift-off" knobs (default Smart Mix only) ---
 // Until the learner has this many distinct STUDIED items, the default Smart Mix runs a
@@ -1363,6 +1370,24 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       })();
       if (!surfacedDue && Math.random() < PHONETICS_INJECT_P) {
         mode = 'phonetics';
+      }
+    }
+    // Grammar blend: when this headword has a curated particle/prep card and the
+    // drill is unlocked, occasionally skin the card as Grammar points. Prefer
+    // patterns that are due in GrammarSrs so practice tracks pattern truth.
+    if (mode !== 'grammar' && mode !== 'writing' && mode !== 'phonetics' && mode !== 'recall-produce'
+        && prev !== 'grammar'
+        && isDrillUnlocked(GRAMMAR_DRILL, itemsStudied)
+        && canRenderMode(w, 'grammar', sample)
+        && (srsMap[w.id]?.introduced === true || isStudied(srsMap[w.id]))) {
+      const surfacedDue = (() => {
+        const sk = srsMap[w.id]?.[modeToSkill(mode)];
+        return sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now;
+      })();
+      let grammarDue = false;
+      try { grammarDue = isGrammarWordDue(w); } catch { /* */ }
+      if (!surfacedDue && (grammarDue || Math.random() < GRAMMAR_INJECT_P)) {
+        mode = 'grammar';
       }
     }
     if (mode === 'writing') {
@@ -2973,11 +2998,11 @@ export function slowSubject(mode, isIntro) {
 // nothing double-plays; each keeps owning its bespoke prompt.
 const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-choice', 'phonetics', 'dictation', 'number-time', 'sentence-shadow']);
 
-// Single source of truth: which SRS skill track a card mode rates. Used by both
-// the click path (rate) and the desktop keyboard path so they can never diverge.
-// Every live study drill's registry `skills[0]` MUST equal this (see drills.test.js).
-// Extra skills[] entries only place the drill in more picker groups — they do not
-// multi-grade. Export for audit tests and the feedback map.
+// Single source of truth: which SRS skill track a card mode rates as PRIMARY.
+// Used by both the click path (rate) and the desktop keyboard path so they can
+// never diverge. Every live study drill's registry `skills[0]` MUST equal this
+// (see drills.test.js). Extra skills[] entries are soft-credited via
+// creditSecondarySkills (no daily-goal double-count). Export for audit tests.
 export function modeToSkill(mode) {
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
   if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder') return 'reading';
@@ -3557,7 +3582,20 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     if (chromeHidden) return;
     const skill = modeToSkill(mode);
     try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
+    // Multi-skill drills: soft-credit skills[1..] so picker labels match truth.
+    try { creditSecondarySkills(word.id, mode, ratingKey); } catch { /* */ }
+    // GrammarCard also writes pattern-level GrammarSrs (particle_/prep_/linked hsk_).
+    if (mode === 'grammar') {
+      try { rateGrammarEvidence(word, ratingKey); } catch { /* grammar store unavailable */ }
+    }
     maybeCelebrateRank();
+    // Ear bridge: Study phonetics success/fail updates Tone Gym tone elements so
+    // the ledger and srsMap.phonetics stay interconnected.
+    if (mode === 'phonetics' || skill === 'phonetics') {
+      try {
+        recordStudyEarElements(word, ratingKey === 'good' || ratingKey === 'easy');
+      } catch { /* ledger unavailable */ }
+    }
     // Phonetics diagnosis: a missed listening/phonetics word may point at a weak
     // phonetic element — record a Tone Gym reinforce suggestion (surfaced on Home).
     // Pure ledger write; no SRS or UI effect here. See diagnoseWordComponents.

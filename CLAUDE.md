@@ -2,8 +2,16 @@
 
 A Chinese-learning app (HSK 1–3): React 19 + Vite + TailwindCSS frontend, Zustand
 state, Firebase (Auth/Firestore), Vercel serverless backend, Stripe billing. The
-primary UI lives in `src/minimal/`. AI features (Tea House chat, Sentence Bloom)
-call DeepSeek/xAI Grok via `api/_ai/*` behind the `api/ai.js` router.
+**active product UI is `src/minimal/` (`MinimalApp`)** — all new features, drills,
+and UX work target MinimalApp only.
+
+`src/HanziSamurai.jsx` and the legacy `src/components/` game shell are **deprecated**.
+They remain loadable via `?ui=legacy` / `?ui=classic` as an escape hatch, but agents
+must not add features there, port drills into them, or treat `HanziSamurai()` as the
+architecture hub. Prefer deleting/narrowing legacy paths over extending them.
+
+AI features (Tea House chat, Sentence Bloom) call DeepSeek/xAI Grok via
+`api/_ai/*` behind the `api/ai.js` router.
 
 ## Development team & routing (read this first)
 
@@ -17,8 +25,8 @@ Subagents can't spawn subagents, so this top-level routing always happens here.
 **The roster** (all on Opus):
 
 - **tech-lead** — architect/planner (read-only); plans non-trivial & multi-domain work.
-- **frontend-engineer** — `src/minimal/` UI, `src/components/`, `tokens.css`, responsive/dark, drill card visuals.
-- **drill-designer** — `drills.js`, `Study.jsx` logic, `srs.js`, `StudyEngine.js`: grading, SRS, unlock ladder.
+- **frontend-engineer** — `src/minimal/` UI, `tokens.css`, responsive/dark, drill card visuals. Not legacy `HanziSamurai.jsx` / MainMenu game shell.
+- **drill-designer** — `drills.js`, `Study.jsx` logic, `srs.js`: grading, SRS, unlock ladder (Minimal Study only).
 - **content-curator** — `hsk-vocabulary.json`, `example-sentences.json`, `src/constants/*`: vocab, sentences, translations, breakdowns.
 - **audio-engineer** — `audio.js`, `scripts/generate-*-audio.mjs`, `public/audio/`: TTS, music/SFX.
 - **backend-engineer** — `api/*`, `vercel.json`, `firebase.js`: auth, Stripe, classes, lifecycle, the 12-function cap.
@@ -92,3 +100,4 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - Visualize: open `graphify-out/graph-3d.html` (3D, named color legend). Rebuild with `python3 scripts/build-graphify-3d.py` after `graphify update` / `cluster-only`.
+- Content coverage (vocab/sentences/grammar keys/drill unlocks): read `graphify-out/content-index.json` (rebuild: `node scripts/graphify-index-content.mjs`). Do not expect raw JSON corpora in the AST graph.

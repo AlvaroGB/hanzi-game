@@ -199,6 +199,34 @@ function maxNumberMaps(a, b) {
   return out;
 }
 
+/**
+ * Merge GrammarSrs card maps. Prefer the richer SM-2 card (more reps), then the
+ * sooner nextReview when reps tie — maxNumberMaps would corrupt nested cards.
+ */
+function mergeGrammarSrsMaps(a, b) {
+  const out = { ...(isPlainObject(a) ? a : {}) };
+  if (!isPlainObject(b)) return out;
+  for (const [id, card] of Object.entries(b)) {
+    if (!isPlainObject(card)) continue;
+    const local = out[id];
+    if (!isPlainObject(local)) {
+      out[id] = { ...card };
+      continue;
+    }
+    const lr = Number(local.repetitions) || 0;
+    const rr = Number(card.repetitions) || 0;
+    if (rr > lr) out[id] = { ...card };
+    else if (rr < lr) continue;
+    else {
+      // Same reps: keep whichever was seen more recently / is further along.
+      const lt = Number(local.lastSeen) || 0;
+      const rt = Number(card.lastSeen) || 0;
+      if (rt >= lt) out[id] = { ...card };
+    }
+  }
+  return out;
+}
+
 function mergePhonetics(a, b) {
   if (!isPlainObject(a)) return isPlainObject(b) ? structuredCloneSafe(b) : null;
   if (!isPlainObject(b)) return structuredCloneSafe(a);
@@ -357,7 +385,7 @@ export function mergeSideProgress(local, cloud) {
   }
   if (a.studyActivity || b.studyActivity) out.studyActivity = maxNumberMaps(a.studyActivity, b.studyActivity);
   if (a.dailyWords || b.dailyWords) out.dailyWords = maxNumberMaps(a.dailyWords, b.dailyWords);
-  if (a.grammarSrs || b.grammarSrs) out.grammarSrs = maxNumberMaps(a.grammarSrs, b.grammarSrs);
+  if (a.grammarSrs || b.grammarSrs) out.grammarSrs = mergeGrammarSrsMaps(a.grammarSrs, b.grammarSrs);
   if (a.errorPairs || b.errorPairs) out.errorPairs = maxNumberMaps(a.errorPairs, b.errorPairs);
   if (a.milestones || b.milestones) out.milestones = { ...(a.milestones || {}), ...(b.milestones || {}) };
   if (a.talesRusty || b.talesRusty) out.talesRusty = { ...(a.talesRusty || {}), ...(b.talesRusty || {}) };

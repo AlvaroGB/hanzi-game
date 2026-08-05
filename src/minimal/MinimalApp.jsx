@@ -1445,6 +1445,7 @@ export default function MinimalApp() {
       preselect={pendingWord}
       onConsumePreselect={() => setPendingWord(null)}
       onStudyWord={(w) => goStudy(null, { wordId: w.id })}
+      onStudyGrammarWord={(w) => goStudy(null, { wordId: w.id, focusDrill: 'grammar' })}
       onBloomWord={(w) => goBloom(w)}
       // HSK 2/3 are Pro. When a free user reaches for that (locked) content, open
       // the paywall instead of silently filtering it away. No-op while dormant.
@@ -1484,6 +1485,7 @@ export default function MinimalApp() {
       snapshot={snapshot}
       isDesktop={isDesktop}
       onStudy={() => goStudy()}
+      onPracticeGrammar={() => goStudy(null, { focusDrill: 'grammar' })}
     />;
   } else if (tab === 'tales') {
     body = talesUnlocked

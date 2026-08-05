@@ -13,8 +13,9 @@ import {
   localizeGrammarRule,
   UI_LANGUAGE_STORAGE_KEY,
 } from '../utils/grammarLocale.js';
+import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './learnerTruth.js';
 
-export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
+export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar }) {
   const studied = useMemo(
     () => getItemsStudied(snapshot?.srsMap || {}),
     [snapshot?.srsMap],
@@ -51,20 +52,25 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
       .filter((r) => hskFilter === 'all' || r.hsk === hskFilter)
       .map((r) => {
         const loc = localizeGrammarRule(r, lang);
+        const unlocked = isGrammarRuleUnlocked(r, studied);
         return {
           ...loc,
-          unlocked: studied >= (r.wordsRequired || 0),
+          unlocked,
           wordsRequired: r.wordsRequired,
           hsk: r.hsk,
           id: r.id,
+          strength: grammarRuleStrength(r.id),
+          unlockedByMastery: unlocked && studied < (r.wordsRequired || 0),
         };
       });
   }, [hskFilter, studied, lang]);
 
   const unlockedCount = useMemo(
-    () => HSK_GRAMMAR.filter((r) => studied >= (r.wordsRequired || 0)).length,
+    () => HSK_GRAMMAR.filter((r) => isGrammarRuleUnlocked(r, studied)).length,
     [studied],
   );
+
+  const duePatterns = useMemo(() => countDueGrammarPatterns(studied), [studied]);
 
   const selected = useMemo(() => {
     if (selectedId) {
@@ -105,6 +111,16 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
           </div>
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
             {labels.openCount(unlockedCount, HSK_GRAMMAR.length, studied)}
+            {duePatterns > 0 ? (
+              <>
+                {' · '}
+                <span style={{ color: 'var(--mn-warn)' }}>
+                  {lang === 'spanish'
+                    ? `${duePatterns} patrón${duePatterns === 1 ? '' : 'es'} pendiente${duePatterns === 1 ? '' : 's'}`
+                    : `${duePatterns} pattern${duePatterns === 1 ? '' : 's'} due`}
+                </span>
+              </>
+            ) : null}
           </span>
         </div>
         <div style={{
@@ -154,7 +170,16 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
                       <span className="mn-grammar-chip-title">{r.title}</span>
                       <span className="mn-grammar-chip-sub">
                         {r.unlocked
-                          ? r.pattern
+                          ? (r.unlockedByMastery
+                            ? (lang === 'spanish' ? 'Por práctica · ' : 'From practice · ')
+                            : '')
+                            + (r.strength === 'due'
+                            ? (lang === 'spanish' ? 'Repasar · ' : 'Due · ') + r.pattern
+                            : r.strength === 'strong'
+                              ? (lang === 'spanish' ? 'Fuerte · ' : 'Strong · ') + r.pattern
+                              : r.strength === 'learning'
+                                ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
+                                : r.pattern)
                           : labels.wordsPlus(r.wordsRequired)}
                       </span>
                     </span>
@@ -177,7 +202,12 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
                 {labels.back}
               </button>
             )}
-            <RuleDetail rule={selected} onStudy={onStudy} labels={labels} />
+            <RuleDetail
+              rule={selected}
+              onStudy={onStudy}
+              onPracticeGrammar={onPracticeGrammar}
+              labels={labels}
+            />
           </aside>
         )}
       </div>
@@ -185,7 +215,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy }) {
   );
 }
 
-function RuleDetail({ rule, onStudy, labels }) {
+function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
   if (!rule) return null;
   const locked = !rule.unlocked;
   return (
@@ -296,6 +326,17 @@ function RuleDetail({ rule, onStudy, labels }) {
                 ))}
               </div>
             </>
+          )}
+
+          {onPracticeGrammar && (
+            <button
+              type="button"
+              className="mn-cta"
+              style={{ width: '100%', height: 44, fontSize: 15, marginTop: 16 }}
+              onClick={() => onPracticeGrammar()}
+            >
+              {labels.practicePatterns}
+            </button>
           )}
         </>
       )}

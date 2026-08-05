@@ -1,0 +1,195 @@
+{
+  "builtAt": "2026-08-05T13:20:24.709Z",
+  "vocab": {
+    "hsk1to3": 2503,
+    "byHsk": {
+      "1": 551,
+      "2": 846,
+      "3": 1106
+    }
+  },
+  "sentences": {
+    "keyedEntries": 2670,
+    "wordsWithAtLeastOne": 2503,
+    "wordsMissing": 0,
+    "totalExamples": 12515,
+    "missingSample": []
+  },
+  "grammar": {
+    "particleAndPrepKeys": 45,
+    "headwordsInHsk1to3": 68,
+    "orphanKeysNotInVocab": [],
+    "note": "Study grammar drill gates on PARTICLE_GRAMMAR|PREPOSITION_GRAMMAR; GrammarRules inventory uses HSK_GRAMMAR topics. GrammarSrs.js is intentionally unwired."
+  },
+  "drills": {
+    "live": [
+      {
+        "id": "recall",
+        "mode": "recall",
+        "unlockAt": 0
+      },
+      {
+        "id": "read-context",
+        "mode": "reading",
+        "unlockAt": 0
+      },
+      {
+        "id": "listening",
+        "mode": "listening",
+        "unlockAt": 0
+      },
+      {
+        "id": "tone-match",
+        "mode": "phonetics",
+        "unlockAt": 0
+      },
+      {
+        "id": "writing",
+        "mode": "writing",
+        "unlockAt": 0
+      },
+      {
+        "id": "say-it",
+        "mode": "production",
+        "unlockAt": 0
+      },
+      {
+        "id": "sentence-bloom",
+        "mode": null,
+        "unlockAt": 0
+      },
+      {
+        "id": "tone-gym",
+        "mode": null,
+        "unlockAt": 0
+      },
+      {
+        "id": "char-discover",
+        "mode": "char-discover",
+        "unlockAt": 8
+      },
+      {
+        "id": "recall-produce",
+        "mode": "recall-produce",
+        "unlockAt": 12
+      },
+      {
+        "id": "char-meaning",
+        "mode": "char-meaning",
+        "unlockAt": 25
+      },
+      {
+        "id": "listen-sentence",
+        "mode": "listen-sentence",
+        "unlockAt": 40
+      },
+      {
+        "id": "opposites",
+        "mode": "antonym",
+        "unlockAt": 55
+      },
+      {
+        "id": "number-time",
+        "mode": "number-time",
+        "unlockAt": 70
+      },
+      {
+        "id": "listen-choice",
+        "mode": "listen-choice",
+        "unlockAt": 90
+      },
+      {
+        "id": "dictation",
+        "mode": "dictation",
+        "unlockAt": 110
+      },
+      {
+        "id": "sentence-builder",
+        "mode": "sentence-builder",
+        "unlockAt": 130
+      },
+      {
+        "id": "cloze",
+        "mode": "cloze",
+        "unlockAt": 160
+      },
+      {
+        "id": "grammar",
+        "mode": "grammar",
+        "unlockAt": 180
+      },
+      {
+        "id": "measure-word",
+        "mode": "measure-word",
+        "unlockAt": 220
+      },
+      {
+        "id": "synonym",
+        "mode": "synonym",
+        "unlockAt": 280
+      },
+      {
+        "id": "sentence-shadow",
+        "mode": "sentence-shadow",
+        "unlockAt": 350
+      },
+      {
+        "id": "in-context",
+        "mode": "context",
+        "unlockAt": 450
+      },
+      {
+        "id": "collocation",
+        "mode": "collocation",
+        "unlockAt": 550
+      },
+      {
+        "id": "look-alikes",
+        "mode": "char-disc",
+        "unlockAt": 650
+      },
+      {
+        "id": "lookalike-match",
+        "mode": "lookalike-match",
+        "unlockAt": 720
+      },
+      {
+        "id": "register",
+        "mode": "register",
+        "unlockAt": 800
+      },
+      {
+        "id": "word-family",
+        "mode": "word-family",
+        "unlockAt": 950
+      },
+      {
+        "id": "radical-recall",
+        "mode": "radical-quiz",
+        "unlockAt": 1100
+      },
+      {
+        "id": "pick-character",
+        "mode": "char-pick",
+        "unlockAt": 1250
+      },
+      {
+        "id": "spot-radical",
+        "mode": "radical-spot",
+        "unlockAt": 1400
+      },
+      {
+        "id": "build-word",
+        "mode": "component-build",
+        "unlockAt": 1550
+      }
+    ],
+    "soon": [],
+    "grammarDrillUnlockAt": 180
+  },
+  "agentHints": [
+    "Prefer this file for content coverage questions; graphify AST graph for code wiring.",
+    "After vocab/sentence edits: node scripts/graphify-index-content.mjs",
+    "Grammar UX backlog: lower grammar unlockAt, Today Path grammar step, Library teach→grammar, defer GrammarSrs."
+  ]
+}

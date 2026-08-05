@@ -7,6 +7,11 @@
 - institutional features live in dev only, gated by user role — do not create separate branches for features
 - To deploy a fix to production: merge dev → main, Vercel auto-deploys
 
+# Active UI shell
+
+- **Product UI = MinimalApp (`src/minimal/`) only.** New work goes there.
+- `HanziSamurai.jsx` / legacy `?ui=legacy` shell is deprecated — do not add features or drills to it.
+
 # Learner data is sacred — HARD RULES (no exceptions, no "just this once")
 
 A real account's entire study history was destroyed once by an agent driving a
