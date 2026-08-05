@@ -260,6 +260,7 @@ function promoteChar(led, char, targetStatus, source = 'drill') {
 export function isCharFocusedMode(mode = null) {
   return mode === 'writing'
     || mode === 'char-disc'
+    || mode === 'lookalike-match'
     || mode === 'char-meaning'
     || mode === 'char-discover'
     || mode === 'char-pick'

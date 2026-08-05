@@ -6,8 +6,11 @@ import {
 } from './data.js';
 import {
   drillsForSkill, liveDrillCountForSkill, unlockedDrillCountForSkill,
-  liveModesForSkill, drillPickerState, drillReady, drillUnlockAt, getDrill,
+  liveModesForSkill, drillUnlockAt, getDrill,
 } from './drills.js';
+import {
+  drillPickerState, isDrillContentReady, drillReadyHint,
+} from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { isDrillNew } from './notifications.js';
 import HelpTip from './HelpTip.jsx';
@@ -41,11 +44,11 @@ const SKILL_LABEL = Object.fromEntries(SKILLS.map(s => [s.key, s.label]));
 export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null }) {
   const { isDesktop } = useViewport();
   const { srsMap } = snapshot;
+  const hskLevels = snapshot.hsk || [1, 2, 3];
   const itemsStudied = snapshot.itemsStudied || 0;
   const sessionLen = getSessionLength();
-  // The learner's studied-word Set — drives a drill's data-readiness gate (e.g.
-  // Numbers & time stays locked until its digit words are studied). Same set
-  // pickPool builds, so the picker's lock and the session's render gate agree.
+  // The learner's studied-word Set — drives explicit requiresReady predicates
+  // (e.g. number-time digits). Full content readiness also needs srsMap.
   const studiedSet = useMemo(() => buildStudiedIdSet(srsMap), [srsMap]);
 
   // When opened from a notification, the skill group owning the highlighted
@@ -216,6 +219,8 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
               onPick={onPick}
               itemsStudied={itemsStudied}
               studiedSet={studiedSet}
+              srsMap={srsMap}
+              hskLevels={hskLevels}
               highlightDrill={highlightDrill}
               beltWins={beltWins}
             />
@@ -239,7 +244,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 // has more than one UNLOCKED drill, a "Mixed" launcher leads the list (it blends
 // those drills). Each drill renders in one of three states: launchable, a
 // "Locked" reward with the milestone still to reach, or "Soon" (not yet ported).
-function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null, highlightDrill = null, beltWins = {} }) {
+function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null, srsMap = null, hskLevels = [1, 2, 3], highlightDrill = null, beltWins = {} }) {
   const drills = drillsForSkill(skill.key);
   const mixable = liveModesForSkill(skill.key, itemsStudied).length > 1;
 
@@ -275,18 +280,19 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, s
               already have. */}
           <div className="mn-drill-grid" style={{ marginTop: 4 }}>
             {drills.map(d => {
-              const state = drillPickerState(d, itemsStudied, studiedSet);
+              const state = drillPickerState(d, itemsStudied, studiedSet, srsMap, hskLevels);
               // A drill can be locked two ways: it hasn't crossed its items-studied
               // milestone (show how far off it is, with a progress count), or it's
-              // crossed the count but its required data isn't studied yet (show its
-              // readyHint, no count — a count would imply the milestone is the block).
+              // crossed the count but has no content yet (show readyHint — never
+              // launch into an empty session).
               const need = drillUnlockAt(d);
               const locked = state === 'locked';
-              const prereqBlocked = locked && itemsStudied >= need && !drillReady(d, studiedSet);
+              const prereqBlocked = locked && itemsStudied >= need
+                && !isDrillContentReady(d, studiedSet, srsMap, hskLevels);
               const lockHint = !locked
                 ? null
                 : prereqBlocked
-                  ? (d.readyHint || 'Not ready yet')
+                  ? drillReadyHint(d)
                   : `Unlocks at ${need} words studied`;
               return (
                 <DrillTile

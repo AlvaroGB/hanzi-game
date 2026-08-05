@@ -875,9 +875,13 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
             orphaned on screen during leave/hold empty beat). */}
         {isDesktop && (
           <div
+            // Same quiet strip Study's shortcut hints now use (`.mn-kbd-bar`,
+            // tokens.css) — Tone Gym sits on the same stage, so the two screens
+            // must not carry two different hint treatments. Only the column
+            // direction is kept inline; padding/gap/size come from the class.
+            className="mn-kbd-bar"
             style={{
-              flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center',
-              gap: 6, padding: '12px 20px 0', fontSize: 12, color: 'var(--mn-text-3)',
+              flex: '0 0 auto', flexDirection: 'column', alignItems: 'center',
               // Extra guard: fully hide during hold so nothing peeks in the gap
               opacity: (cardPhase === 'hold') ? 0 : 1,
               transition: 'opacity 120ms ease',
@@ -1009,8 +1013,11 @@ function Kbd({ children }) {
     <kbd style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       minWidth: 18, height: 18, padding: '0 4px', marginRight: 4, borderRadius: 4,
-      background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-      fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+      // 14% to match Study's Kbd: the caps sit on the tinted `.mn-kbd-bar`
+      // strip now, and at 10% they were near-invisible against it in light mode.
+      background: 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
+      // 12px floor — these caps spell words, so the readability rule applies.
+      fontFamily: 'var(--mn-font-mono)', fontSize: 12, color: 'var(--mn-text-2)',
     }}>{children}</kbd>
   );
 }

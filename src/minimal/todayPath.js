@@ -2,6 +2,7 @@
 // Results uses it to offer "continue with the next path item" after a round.
 
 import { pickFeaturedDrills, drillSkillColor } from './drills.js';
+import { isDrillContentReady } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
 import { masterySummary, takeSuggestions } from './phoneticsLedger.js';
@@ -167,10 +168,13 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
     })();
 
-  const featured = pickFeaturedDrills(itemsStudied, buildStudiedIdSet(srsMap), {
+  const studiedSet = buildStudiedIdSet(srsMap);
+  const hskLevels = snapshot?.hsk || [1, 2, 3];
+  const featured = pickFeaturedDrills(itemsStudied, studiedSet, {
     count: 2,
     excludeIds: ['tone-gym'],
     seed,
+    isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, hskLevels),
   });
 
   let grownBlooms = 0;

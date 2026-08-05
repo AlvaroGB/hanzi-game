@@ -37,6 +37,7 @@
 //   3. HIGHEST VALUE FIRST — non-baseline drills ordered by pedagogical yield
 //      (ascending unlockAt = value order).
 import { numberTimeReady } from '../utils/numberDictation.js';
+import { lookAlikesReady } from '../constants/confusables.js';
 
 export const DRILLS = [
   // ——— Live: ported to the minimal Study runner ———
@@ -81,7 +82,7 @@ export const DRILLS = [
   // Beyond unlockAt, number-time needs studied digit words (`requiresReady`).
   { id: 'number-time', label: 'Numbers & time', blurb: 'Hear a number, time, date, price, year, age or temperature — type it in',
     skills: ['listening'], launch: 'study', mode: 'number-time', status: 'live', unlockAt: 70, glyph: '数',
-    requiresReady: numberTimeReady, readyHint: 'Learn your number words first' },
+    requiresReady: numberTimeReady, readyHint: 'Study the number words (一, 二, 三…) first — this drill builds on them.' },
   { id: 'listen-choice', label: 'Which word', blurb: 'Hear it, pick the word you heard from sound-alikes',
     skills: ['listening'], launch: 'study', mode: 'listen-choice', status: 'live', unlockAt: 90, glyph: '聆' },
   { id: 'dictation', label: 'Dictation', blurb: 'Hear it, then spell the word from tiles',
@@ -100,8 +101,13 @@ export const DRILLS = [
     skills: ['reading'], launch: 'study', mode: 'context', status: 'live', unlockAt: 450, glyph: '境' },
   { id: 'collocation', label: 'Collocations', blurb: 'Choose the word that fits the phrase',
     skills: ['production', 'reading'], launch: 'study', mode: 'collocation', status: 'live', unlockAt: 550, glyph: '配' },
+  // Beyond unlockAt, needs at least one studied single-char with a curated look-alike.
   { id: 'look-alikes', label: 'Look-alikes', blurb: 'Tell confusable characters apart',
-    skills: ['reading', 'writing'], launch: 'study', mode: 'char-disc', status: 'live', unlockAt: 650, glyph: '辨' },
+    skills: ['reading', 'writing'], launch: 'study', mode: 'char-disc', status: 'live', unlockAt: 650, glyph: '辨',
+    requiresReady: lookAlikesReady, readyHint: 'Study single-character words that have look-alikes first' },
+  { id: 'lookalike-match', label: 'Match twins', blurb: 'Give each look-alike character its pinyin or meaning',
+    skills: ['reading', 'writing'], launch: 'study', mode: 'lookalike-match', status: 'live', unlockAt: 720, glyph: '贴',
+    requiresReady: lookAlikesReady, readyHint: 'Study single-character words that have look-alikes first' },
   { id: 'register', label: 'Register', blurb: 'Pick the word that fits the situation',
     skills: ['production', 'reading'], launch: 'study', mode: 'register', status: 'live', unlockAt: 800, glyph: '礼' },
   { id: 'word-family', label: 'Word families', blurb: 'Spot the members that belong together',
@@ -142,21 +148,18 @@ export function isDrillUnlocked(drill, itemsStudied = 0) {
   return drillState(drill, itemsStudied) === 'unlocked';
 }
 
-// Data-readiness gate, layered ON TOP of the items-studied count. Most drills
-// have none (always ready once unlocked). A drill with a `requiresReady`
-// predicate — e.g. Numbers & time, which can't dictate a number the learner
-// hasn't studied the digits for — is only ready when that predicate passes for
-// the learner's studied-word Set (`buildStudiedIdSet`). `readyHint` on the entry
-// is the picker's "why it's still locked" caption. One source of truth: both the
-// picker and the unlock-notification scan consult this.
+// Data-readiness gate, layered ON TOP of the items-studied count.
+// Explicit `requiresReady` predicates (e.g. number-time digits) live on the
+// drill entry. Full "would this focused session be empty?" checks live in
+// drillContentReady.js (`isDrillContentReady`) — the picker must use that so
+// no study drill launches into an empty pool.
 export function drillReady(drill, studiedSet) {
   if (!drill.requiresReady) return true;
   return !!studiedSet && drill.requiresReady(studiedSet);
 }
 
-// Picker-facing availability: like drillState, but a count-unlocked drill whose
-// data isn't ready yet (see drillReady) reads as 'locked' rather than launchable,
-// so the picker never shows it as tappable/"New" before its prereqs are studied.
+// Count-only picker state. Prefer drillContentReady.drillPickerState when an
+// srsMap is available — that also locks drills with no renderable content.
 export function drillPickerState(drill, itemsStudied = 0, studiedSet = null) {
   const state = drillState(drill, itemsStudied);
   if (state === 'unlocked' && !drillReady(drill, studiedSet)) return 'locked';
@@ -210,12 +213,17 @@ export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
   count = 3,
   excludeIds = [],
   seed = null,
+  // Optional: (drill) => boolean — when set, also requires content readiness
+  // (see drillContentReady.isDrillContentReady). Home passes this so featured
+  // tiles never deep-link into an empty focused session.
+  isContentReady = null,
 } = {}) {
   const exclude = new Set(excludeIds || []);
   const pool = DRILLS.filter(d =>
     d.status === 'live'
     && isDrillUnlocked(d, itemsStudied)
     && drillReady(d, studiedSet)
+    && (!isContentReady || isContentReady(d))
     && !exclude.has(d.id)
   );
   if (pool.length === 0 || count <= 0) return [];

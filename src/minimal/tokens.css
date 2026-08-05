@@ -1289,27 +1289,42 @@
 
    FIX: reuse the technique mobile already uses (a fixed frame + auto margin,
    see the thumb-zone block below), but sized for a landscape viewport. The card
-   is wrapped in a TRANSPARENT slot that reserves the height a revealed card
-   typically needs, and the footer starts at the slot's bottom edge — one stable
-   Y for every state of every drill mode.
+   is wrapped in a slot that reserves the height a revealed card typically
+   needs, and the footer starts at the slot's bottom edge — one stable Y for
+   every state of every drill mode.
 
-   The reserve is transparent stage background, NOT a stretched card: a short
-   card keeps its natural height and the skill glow fills the gap, so the frame
-   never reads as an empty box.
+   THE CARD ITSELF CARRIES THE RESERVE, top-anchored. Two earlier passes both
+   got this wrong and the history is worth keeping:
 
-   The card is CENTRED in the slot, not top-anchored. Top-anchoring was tried
-   first and stranded ~270px of dead air between a short card and its buttons.
-   Centred, the same reserve splits above and below, the composition reads
-   deliberate at 1440px, and a reveal unfolds the card outward from its middle
-   over the existing 380ms expand — growth, not a jump.
+     1. Reserve on the wrapper only, card shrink-wrapped and TOP-anchored. The
+        footer stopped moving, but a short card left ~270px of visible gap
+        between the card's bottom edge and its buttons — dead air on the page
+        background.
+     2. Reserve on the wrapper only, card shrink-wrapped and CENTRED. The gap
+        split above and below and read tidier — but centring means the card's
+        own top edge (and the hanzi right under it) MOVES whenever the content
+        height changes. Measured −114px of hanzi travel on a single recall
+        reveal at 1440×900, and ~9px word-to-word. Stable footer, jumping
+        headline: the instability the learner actually notices.
+
+   So the reserve moved onto `.mn-card-lg`: the card is a fixed-size PANEL, its
+   content top-anchored inside it. The outer surface (shadow, hairline, top and
+   bottom edges) never moves or resizes; the hanzi is pinned a constant 44px of
+   padding from a constant card top; a reveal — or a shorter word — just fills
+   more or less of the SAME panel from the top down. What used to be a gap on
+   the page background is now padding at the bottom of a stable surface, which
+   reads as a dialog rather than as dead air.
 
    The height is derived from the viewport rather than fixed, so short laptop
    windows compress gracefully instead of clipping or overflowing — the same
    posture as the `max-height` rules used on Today. The cap keeps very tall
    windows from stranding the buttons miles below the card; the floor keeps a
-   tiny window usable. A card taller than the reserve (a rich teach card with a
-   long breakdown) simply grows past it and pushes the footer as before —
-   graceful degradation, not a clip. */
+   tiny window usable. `min-height` (not `height`) so a card taller than the
+   reserve (a rich teach card with a long breakdown) still grows past it and
+   pushes the footer as before — graceful degradation, not a clip. Crucially it
+   now grows DOWNWARD from a fixed top, so even an over-tall card holds its
+   hanzi still; shrinking those cards back inside the reserve is a separate,
+   compatible follow-up. */
 .mn-drill-slot {
   width: 100%;
   display: flex;
@@ -1318,15 +1333,53 @@
 }
 .mn-app.is-desktop .mn-stage {
   /* The subtrahend is the rest of the stage at its TALLEST: session band +
-     upper breathing room (~71px) + a revealed rating footer (question line,
+     upper breathing room (~90px) + a revealed rating footer (question line,
      4-button grid, shortcut bar ≈ 200px) + the lower breathing room (~27px).
      Reserving more than that would make a revealed reveal-then-rate card scroll
      the page — the thing this frame exists to avoid. */
-  --mn-drill-slot-h: clamp(260px, calc(100dvh - 305px), 620px);
+  --mn-drill-slot-h: clamp(260px, calc(100dvh - 324px), 620px);
 }
 .mn-app.is-desktop .mn-drill-slot {
   min-height: var(--mn-drill-slot-h);
-  justify-content: center;
+  justify-content: flex-start;
+}
+/* The panel. Direct child only: cards nested INSIDE a drill body (result cards,
+   Reveal panels) must keep sizing to their content. */
+.mn-app.is-desktop .mn-drill-slot > .mn-card-lg {
+  min-height: var(--mn-drill-slot-h);
+}
+
+/* ── Session-band back control (desktop) ───────────────────────────────────
+   The circular exit button in the drill session band. Its resting wash lives
+   HERE rather than in an inline style, and that's the whole point of the class:
+   an inline `background` outranks every stylesheet state below, so the button
+   had hover/active/focus rules that could never fire — the same
+   inline-beats-stylesheet trap the drill-design skill flags for `transform`,
+   just reached through `background`.
+
+   It also can't use `.mn-pressable`'s generic washes: those assume an element
+   with NO fill of its own and paint 4% on hover / 6% on active, which would have
+   DIMMED a control already resting at 7%. States here build upward instead
+   (7% → 12% → 16%), so the button gets brighter as the pointer engages it.
+   The scale press mirrors `.mn-pressable`'s idiom (transform, so no layout
+   shift). Focus keeps the global `:focus-visible` ring but rounds it to the
+   button's own shape. */
+.mn-session-back {
+  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+  transition:
+    background var(--mn-dur-fast) ease,
+    transform var(--mn-dur-fast) var(--mn-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-session-back:hover { background: color-mix(in oklab, var(--mn-text) 12%, transparent); }
+}
+.mn-session-back:active {
+  background: color-mix(in oklab, var(--mn-text) 16%, transparent);
+  transform: scale(0.92);
+}
+.mn-session-back:focus-visible {
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  border-radius: 999px;
 }
 
 /* Mobile: keep the card under the header but drop its action footer into the
@@ -2039,15 +2092,15 @@
   overflow: visible;
 }
 
-/* ── Sounds: centered map stage; syllable chart opt-in ───────────────────────
-   With the dense chart collapsed, tones / initials / endings / pairs sit in a
-   reading-width column centered in the main pane (and vertically when height allows). */
+/* ── Sounds: one centered column (title + map + syllables), vertically mid ───
+   Title / map / syllables share .mn-sounds-map-col. The column is vertically
+   centered in the main pane when the chart is collapsed (ease of reading);
+   opening syllables top-aligns so the tall chart can scroll from the top. */
 .mn-sounds-main {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  gap: 12px;
 }
 .mn-sounds-map-stage {
   flex: 1 1 auto;
@@ -2061,21 +2114,38 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 4px 0 8px;
+  padding: 0 0 8px;
   box-sizing: border-box;
 }
 .mn-sounds-map-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
+  box-sizing: border-box;
+}
+.mn-sounds-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Match SoundMap compact section pad on mobile so title aligns with tiles */
+  padding: 0 2px;
+}
+.mn-sounds-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 .mn-sounds-syllables {
   flex: 0 0 auto;
   width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
   padding-top: 4px;
   border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  box-sizing: border-box;
 }
 .mn-sounds-syllables-toggle {
   display: flex;
@@ -2117,15 +2187,33 @@
 .mn-sounds-syllables-panel {
   padding: 4px 0 12px;
 }
-/* When the chart is open, stop vertically centering the map — top-align so the
-   chart has room to scroll naturally under the map. */
+/* Sounds has no separate chrome — body sits flush under the shell header. */
+.mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-sounds-body {
+  margin-top: 0;
+}
+.mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-sounds-body {
+  margin-top: 0;
+}
+/* Keep the Your-ear rail vertically mid with the map column (desktop). */
+.mn-app.is-desktop .mn-sounds-body .mn-inv-rail {
+  justify-content: center;
+}
+/* Tall syllable chart: top-align map + rail so scrolling starts from the head. */
 .mn-sounds-body.is-syllables-open .mn-sounds-map-stage {
-  flex: 0 0 auto;
   justify-content: flex-start;
 }
-.mn-app:not(.is-desktop) .mn-sounds-map-col,
-.mn-app:not(.is-desktop) .mn-sounds-syllables {
+.mn-app.is-desktop .mn-sounds-body.is-syllables-open .mn-inv-rail {
+  justify-content: flex-start;
+}
+.mn-app:not(.is-desktop) .mn-sounds-map-col {
   max-width: none;
+  padding-top: 12px;
+}
+/* Match SoundMap compact section pad (0 16px) so title / syllables share the tile edge. */
+.mn-app:not(.is-desktop) .mn-sounds-head,
+.mn-app:not(.is-desktop) .mn-sounds-syllables {
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 /* ── Grammar rules: narrow list chips, wide detail ───────────────────────────
@@ -2258,10 +2346,12 @@
 .mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
   width: 100%;
   max-width: 460px;
-  min-height: min(100%, 640px);
+  /* Prefer the pane height when short; don’t force a tall empty box that
+     then “overflows” when content grows past the viewport. */
+  min-height: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 22px 20px 28px;
+  padding: 18px 18px 22px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -2413,6 +2503,7 @@
   color: var(--mn-text-3);
   flex-shrink: 0;
 }
+/* Legacy band hooks (kept if referenced elsewhere) */
 .mn-wd-band {
   margin-bottom: 16px;
   padding: 12px 12px 10px;
@@ -2453,6 +2544,116 @@
   min-width: 0;
   color: var(--mn-text);
 }
+
+/* Compact progress strip — one row collapsed; accordion-expands for labels */
+.mn-wd-progress {
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  overflow: hidden;
+}
+.mn-wd-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--mn-text);
+  font: inherit;
+}
+.mn-wd-progress-head:hover {
+  background: color-mix(in oklab, var(--mn-text) 4%, transparent);
+}
+.mn-wd-progress-title {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+}
+.mn-wd-progress-strip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-end;
+}
+.mn-wd-progress-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 36px;
+}
+.mn-wd-progress-glyph {
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.mn-wd-progress-track {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  overflow: hidden;
+}
+.mn-wd-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+}
+.mn-wd-progress-chevron {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--mn-text-3);
+  width: 1em;
+  text-align: center;
+}
+.mn-wd-progress-body {
+  padding: 2px 10px 10px;
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mn-wd-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  min-width: 0;
+}
+.mn-wd-progress-row-glyph {
+  width: 1.1em;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.mn-wd-progress-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text);
+}
+.mn-wd-progress-hint {
+  margin: 4px 0 0;
+  color: var(--mn-text-3);
+  line-height: 1.35;
+}
 .mn-wd-body {
   display: flex;
   flex-direction: column;
@@ -2486,6 +2687,70 @@
 .mn-wd-example:hover {
   background: color-mix(in oklab, var(--mn-tint) 7%, var(--mn-surface-2));
   border-color: color-mix(in oklab, var(--mn-tint) 22%, transparent);
+}
+
+/* Word-detail reference drawers — collapsed by default so dense cards stay short */
+.mn-wd-drawer {
+  margin-top: 10px;
+  border-radius: 14px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  background: color-mix(in oklab, var(--mn-text) 3%, var(--mn-surface-2));
+  overflow: hidden;
+}
+.mn-wd-drawer.is-open {
+  background: var(--mn-surface-2);
+}
+.mn-wd-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  text-align: left;
+  background: transparent;
+  color: var(--mn-text);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.mn-wd-drawer-head:hover {
+  background: color-mix(in oklab, var(--mn-text) 4%, transparent);
+}
+.mn-wd-drawer-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.mn-wd-drawer-count {
+  flex-shrink: 0;
+  min-width: 1.4em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-wd-drawer-chevron {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--mn-text-3);
+  width: 1em;
+  text-align: center;
+}
+.mn-wd-drawer-body {
+  padding: 0 8px 10px;
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-wd-drawer-body > .mn-section-head:first-child,
+.mn-wd-drawer-body > .mn-section-head:first-of-type {
+  margin-top: 10px;
+}
+.mn-wd-body > .mn-wd-drawer:first-child {
+  margin-top: 12px;
 }
 
 /* Desktop split: slightly prefer the detail column so the centered card has room */

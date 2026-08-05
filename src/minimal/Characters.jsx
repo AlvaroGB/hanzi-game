@@ -185,10 +185,27 @@ export default function Characters({
   const q = query.trim().toLowerCase();
   const qFold = q ? foldPinyin(q) : '';
 
+  // Freeze which glyphs belong in a *status* filter (Not known / Exposed / …)
+  // at the moment that filter is selected (or the page mounts with it). Marking
+  // a char Learning → Learned must NOT yank it out of the grid mid-pass — the
+  // tile recolors in place so mis-taps stay visible. Membership re-evaluates
+  // when the status filter itself changes, or on a full remount/reload — not
+  // on every ledger tick. Range / group / search stay live on top of this set.
+  const statusMembership = useMemo(() => {
+    if (filter === 'all') return null;
+    const set = new Set();
+    for (const item of CHAR_LIST) {
+      if ((statusMap.get(item.char) || 'unknown') === filter) set.add(item.char);
+    }
+    return set;
+    // statusMap intentionally omitted: capture statuses when `filter` changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
+
   const visible = useMemo(() => {
     return CHAR_LIST.filter((item) => {
       if (item.rank < range.lo || item.rank > range.hi) return false;
-      if (filter !== 'all' && (statusMap.get(item.char) || 'unknown') !== filter) return false;
+      if (statusMembership && !statusMembership.has(item.char)) return false;
       if (!charPassesLenses(item, { groupKey, radicalKey, knownPartsSet })) return false;
       if (!q) return true;
       if (item.char.includes(query.trim())) return true;
@@ -197,7 +214,7 @@ export default function Characters({
       if (String(item.rank) === q) return true;
       return false;
     });
-  }, [filter, range, statusMap, groupKey, radicalKey, knownPartsSet, q, qFold, query]);
+  }, [statusMembership, range, groupKey, radicalKey, knownPartsSet, q, qFold, query]);
 
   const bump = useCallback(() => setTick((t) => t + 1), []);
 

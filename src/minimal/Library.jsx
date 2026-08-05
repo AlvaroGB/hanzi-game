@@ -5,17 +5,27 @@ import sentences from '../example-sentences.json';
 import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
-import { ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, VOCAB_BY_ID } from '../constants/vocabData.js';
+import {
+  ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, VOCAB_BY_ID,
+  HANZI_TO_IDS, MULTI_MEANING,
+} from '../constants/vocabData.js';
 import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
+import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from '../constants/separableVerbs.js';
+import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
+import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
+import { COLLOCATION_PAIRS } from '../constants/collocations.js';
+import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import { speak, speakSentence } from './audio.js';
 import { foldPinyin } from './pinyinTone.js';
 import HelpTip from './HelpTip.jsx';
 import { useListNav } from './keyboard/useListNav.js';
 import { charStatus } from './charLedger.js';
 import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
+import { combinationsFor } from '../utils/wordCombinations.js';
+import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
 
 // "How to tell them apart" tip for a confusable pair. The tips file is keyed by
 // the two characters joined with "|" in sorted (code-point) order, so build that
@@ -1094,7 +1104,6 @@ function CycleChevron({ back = false }) {
 function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, compact = false }) {
   const card = srsMap?.[word.id];
   const studied = !!card;
-  const gap = compact ? 0 : 18;
 
   const metaPills = (
     <>
@@ -1106,6 +1115,16 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
           {word.type}
         </span>
       )}
+      {MULTI_MEANING.has(word.hanzi) && (
+        <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
+          Multi-meaning
+        </span>
+      )}
+      {SEPARABLE_VERBS.has(word.hanzi) && (
+        <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
+          Separable
+        </span>
+      )}
       {word.topics?.slice(0, compact ? 2 : 2).map((t) => (
         <span key={t} className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
           {t}
@@ -1114,56 +1133,36 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
     </>
   );
 
+  // Spine (expanded) + accordion drawers — see wordDetailPriority.js.
+  // openSection: null | drawer id | 'progress' — only one extra block open at a time
+  // so dense cards don’t stack past the pane.
+  const [openSection, setOpenSection] = useState(null);
+  const prevWordId = useRef(word.id);
+  if (prevWordId.current !== word.id) {
+    prevWordId.current = word.id;
+    setOpenSection(null);
+  }
+
+  const learnMore = (
+    <WordDetailLearnMore
+      word={word}
+      srsMap={srsMap}
+      onSelectWord={onSelectWord}
+      compact={compact}
+      openDrawer={openSection && openSection !== 'progress' ? openSection : null}
+      onOpenDrawer={(id) => setOpenSection((prev) => (prev === id ? null : id))}
+    />
+  );
+
+  // Ultra-compact skill strip (one row). Full labels only on demand so it
+  // never burns half a viewport the way the old 6-row list did.
   const progressBlock = studied && (
-    compact ? (
-      <section className="mn-wd-band" aria-label="Your progress">
-        <div className="mn-wd-band-head">
-          <span className="mn-wd-band-title">Your progress</span>
-          <HelpTip title="Your progress" size={13}>
-            Strength in this exact word, by skill. Bars fill as you review —
-            the scheduler decides when each skill returns.
-          </HelpTip>
-        </div>
-        <div className="mn-wd-skills">
-          {SKILLS.map((s) => {
-            const sk = card[s.key];
-            const reps = sk?.repetitions || 0;
-            const mastery = Math.min(1, reps / 7);
-            return (
-              <div key={s.key} className="mn-wd-skill">
-                <span className="mn-wd-skill-label">{s.label}</span>
-                <MasteryBar value={mastery} color={s.color} compact />
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    ) : (
-      <>
-        <div className="mn-section-head" style={{
-          padding: '0 2px', display: 'flex', alignItems: 'center', gap: 5,
-          marginBottom: undefined,
-        }}>
-          Your progress
-          <HelpTip title="Your progress">
-            Your strength in this exact word, broken out by skill, with each bar&apos;s countdown showing when spaced repetition will surface it next. Reviewing right before that date — not sooner — is what makes the memory stick with the least effort.
-          </HelpTip>
-        </div>
-        <div className="mn-list" style={{ marginBottom: gap }}>
-          {SKILLS.map((s) => {
-            const sk = card[s.key];
-            const reps = sk?.repetitions || 0;
-            const mastery = Math.min(1, reps / 7);
-            return (
-              <div key={s.key} className="mn-row" style={{ padding: '10px 16px' }}>
-                <span style={{ fontSize: 14, fontWeight: 500, flex: 1, minWidth: 0 }}>{s.label}</span>
-                <MasteryBar value={mastery} color={s.color} />
-              </div>
-            );
-          })}
-        </div>
-      </>
-    )
+    <ProgressStrip
+      card={card}
+      expanded={openSection === 'progress'}
+      onToggle={() => setOpenSection((prev) => (prev === 'progress' ? null : 'progress'))}
+      compact={compact}
+    />
   );
 
   if (compact) {
@@ -1225,14 +1224,9 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
         {/* Zone 3 — progress (only if studied) */}
         {progressBlock}
 
-        {/* Zone 4 — learn more (examples + reference) */}
+        {/* Zone 4 — learn more (examples + full reference stack) */}
         <div className="mn-wd-body">
-          <ExampleSentences key={word.id} word={word} compact />
-          <CharBreakdown word={word} srsMap={srsMap} compact />
-          <Confusables word={word} compact />
-          <MeasureWords word={word} compact />
-          <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact />
-          <WordBlooms word={word} compact />
+          {learnMore}
         </div>
       </div>
     );
@@ -1280,7 +1274,7 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
       </div>
 
       {(onStudyWord || onBloomWord) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: gap }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
           {onStudyWord && (
             <button className="mn-cta" onClick={() => onStudyWord(word)}>
               Study this word
@@ -1312,12 +1306,167 @@ function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord, comp
 
       {progressBlock}
 
-      <ExampleSentences key={word.id} word={word} compact={false} />
-      <CharBreakdown word={word} srsMap={srsMap} compact={false} />
-      <Confusables word={word} compact={false} />
-      <MeasureWords word={word} compact={false} />
-      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={false} />
-      <WordBlooms word={word} compact={false} />
+      {learnMore}
+    </>
+  );
+}
+
+// Single-row skill strip. Expanded mode shows full labels; only one of
+// progress / drawers can be expanded at a time (parent owns openSection).
+function ProgressStrip({ card, expanded, onToggle, compact = false }) {
+  const skills = SKILLS.map((s) => {
+    const sk = card[s.key];
+    const reps = sk?.repetitions || 0;
+    const mastery = Math.min(1, reps / 7);
+    return { ...s, mastery, reps };
+  });
+
+  return (
+    <section
+      className={`mn-wd-progress${expanded ? ' is-open' : ''}`}
+      aria-label="Your progress"
+    >
+      <button
+        type="button"
+        className="mn-wd-progress-head mn-pressable"
+        onClick={onToggle}
+        aria-expanded={expanded}
+      >
+        <span className="mn-wd-progress-title">Progress</span>
+        {!expanded && (
+          <span className="mn-wd-progress-strip" aria-hidden="true">
+            {skills.map((s) => (
+              <span
+                key={s.key}
+                className="mn-wd-progress-cell"
+                title={`${s.label}: ${Math.round(s.mastery * 100)}%`}
+              >
+                <span className="mn-wd-progress-glyph" style={{ color: s.color }}>{s.glyph}</span>
+                <span className="mn-wd-progress-track">
+                  <span style={{ width: `${s.mastery * 100}%`, background: s.color }} />
+                </span>
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="mn-wd-progress-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+      </button>
+      {expanded && (
+        <div className="mn-wd-progress-body">
+          {skills.map((s) => (
+            <div key={s.key} className="mn-wd-progress-row">
+              <span className="mn-wd-progress-row-glyph" style={{ color: s.color }}>{s.glyph}</span>
+              <span className="mn-wd-progress-row-label">{s.label}</span>
+              <MasteryBar value={s.mastery} color={s.color} compact={compact} />
+            </div>
+          ))}
+          <p className="mn-caption mn-wd-progress-hint">
+            Bars fill as you review each skill. The scheduler decides when each returns.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Collapsible reference drawer — count badge + chevron; accordion (one open).
+function DetailDrawer({ id, label, count, open, onToggle, compact = false, children }) {
+  return (
+    <section className={`mn-wd-drawer${open ? ' is-open' : ''}`} data-drawer={id}>
+      <button
+        type="button"
+        className="mn-wd-drawer-head mn-pressable"
+        onClick={onToggle}
+        aria-expanded={open}
+      >
+        <span className="mn-wd-drawer-label">{label}</span>
+        {count > 0 && (
+          <span className="mn-wd-drawer-count" aria-hidden="true">{count}</span>
+        )}
+        <span className="mn-wd-drawer-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
+      </button>
+      {open && (
+        <div className="mn-wd-drawer-body" style={{ paddingTop: compact ? 4 : 6 }}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Reference stack: auto spine (≤3 expanded beats) + accordion drawers.
+// openDrawer / onOpenDrawer are owned by WordDetail so Progress can join the
+// same exclusive-expand set.
+function WordDetailLearnMore({
+  word, srsMap, onSelectWord, compact = false,
+  openDrawer = null, onOpenDrawer,
+}) {
+  const hasExamples = !!(sentences[word.id] || sentences[word.hanzi] || []).length;
+  const avail = useMemo(
+    () => detectWordDetailSections(word, srsMap, { hasExamples }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [word.id, word.hanzi, srsMap, hasExamples],
+  );
+  const layout = useMemo(() => buildWordDetailLayout(avail), [avail]);
+
+  // Keys include word.id so local UI state (show-all, cyclers, more-examples)
+  // resets when the shelf selection changes.
+  const k = (section) => `${word.id}:${section}`;
+  const renderSection = (key) => {
+    switch (key) {
+      case 'examples':
+        return <ExampleSentences key={k('examples')} word={word} compact={compact} />;
+      case 'otherMeanings':
+        return <OtherMeanings key={k('otherMeanings')} word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={compact} />;
+      case 'breakdown':
+        return <CharBreakdown key={k('breakdown')} word={word} srsMap={srsMap} compact={compact} />;
+      case 'separable':
+        return <SeparableVerbNote key={k('separable')} word={word} compact={compact} />;
+      case 'grammar':
+        return <GrammarPocket key={k('grammar')} word={word} compact={compact} />;
+      case 'combinations':
+        return <WordCombinations key={k('combinations')} word={word} onSelectWord={onSelectWord} compact={compact} />;
+      case 'collocations':
+        return <CollocationNotes key={k('collocations')} word={word} onSelectWord={onSelectWord} compact={compact} />;
+      case 'register':
+        return <RegisterNotes key={k('register')} word={word} onSelectWord={onSelectWord} compact={compact} />;
+      case 'measure':
+        return <MeasureWords key={k('measure')} word={word} compact={compact} />;
+      case 'confusables':
+        return <Confusables key={k('confusables')} word={word} compact={compact} />;
+      case 'personalConfusions':
+        return <PersonalConfusions key={k('personalConfusions')} word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={compact} />;
+      case 'related':
+        return <RelatedWords key={k('related')} word={word} srsMap={srsMap} onSelectWord={onSelectWord} compact={compact} />;
+      case 'blooms':
+        return <WordBlooms key={k('blooms')} word={word} compact={compact} />;
+      default:
+        return null;
+    }
+  };
+
+  // When a drawer is open, keep only Examples on the spine so the open
+  // section doesn’t fight multi-section teaching beats for vertical space.
+  const spineKeys = openDrawer
+    ? layout.spine.filter((key) => key === 'examples')
+    : layout.spine;
+
+  return (
+    <>
+      {spineKeys.map((key) => renderSection(key))}
+      {layout.drawers.map((d) => (
+        <DetailDrawer
+          key={d.id}
+          id={d.id}
+          label={d.label}
+          count={d.count}
+          open={openDrawer === d.id}
+          onToggle={() => onOpenDrawer?.(d.id)}
+          compact={compact}
+        >
+          {d.sections.map((key) => renderSection(key))}
+        </DetailDrawer>
+      ))}
     </>
   );
 }
@@ -1643,6 +1792,636 @@ function MeasureWords({ word, compact = false }) {
               </span>
             </span>
             <SpeakAffordance />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ── Restored legacy Meanings detail sections ─────────────────────────────────
+// The old vocab modal (Use / Build / Link / Track) carried multi-meaning
+// siblings, separable verbs, particle/preposition grammar, collocation notes,
+// register pairs, and personal confusions. Those live again here as plain
+// stacked sections — digestibility polish comes later.
+
+// Other dictionary meanings of the same hanzi (e.g. 长 zhǎng / 长 cháng).
+function OtherMeanings({ word, srsMap, onSelectWord, compact = false }) {
+  const siblings = useMemo(() => {
+    if (!MULTI_MEANING.has(word.hanzi)) return [];
+    const ids = HANZI_TO_IDS[word.hanzi] || [];
+    return ids
+      .filter((id) => id !== word.id)
+      .map((id) => VOCAB_BY_ID[id])
+      .filter(Boolean);
+  }, [word.id, word.hanzi]);
+
+  if (!siblings.length) return null;
+  const accent = 'var(--mn-skill-phonetics)';
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        Other meanings of {word.hanzi}
+        <HelpTip title="Other meanings" size={compact ? 13 : undefined}>
+          Same characters, different sense (and often different tone). Chinese
+          dictionaries list these as separate entries — learning one does not
+          automatically unlock the others.
+        </HelpTip>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
+        {siblings.map((sib) => {
+          const seen = isSeen(srsMap?.[sib.id]);
+          return (
+            <button
+              key={sib.id}
+              type="button"
+              className="mn-row-tap mn-pressable"
+              onClick={() => onSelectWord?.(sib)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
+                padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12,
+                textAlign: 'left',
+                background: 'var(--mn-surface-2)',
+                border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+                opacity: seen ? 1 : 0.72,
+              }}
+            >
+              <span style={{ minWidth: 0 }}>
+                <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 12 : undefined }}>
+                  {sib.pinyin}
+                </span>
+                <span className="mn-caption" style={{
+                  display: 'block', maxWidth: compact ? 160 : 220,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  fontSize: compact ? 12 : undefined,
+                }}>
+                  {sib.english}
+                  {sib.type ? ` · ${sib.type}` : ''}
+                  {!seen ? ' · locked' : ''}
+                </span>
+              </span>
+              <OpenAffordance />
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+// Separable verb (离合词): V + insert + O patterns. One example + optional more.
+function SeparableVerbNote({ word, compact = false }) {
+  const [showMore, setShowMore] = useState(false);
+  if (!SEPARABLE_VERBS.has(word.hanzi)) return null;
+  const exList = SEPARABLE_EXAMPLES[word.hanzi] || [];
+  const chars = [...word.hanzi];
+  const verbPart = chars.length >= 2 ? chars[0] : word.hanzi;
+  const objPart = chars.length >= 2 ? chars.slice(1).join('') : '';
+  const accent = 'var(--mn-skill-phonetics)';
+  const visible = showMore ? exList : exList.slice(0, 1);
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        Separable verb
+        <HelpTip title="Separable verb" size={compact ? 13 : undefined}>
+          离合词 — verb-object compounds that split. Aspect markers and modifiers
+          go between the verb and the object (吃了饭, 见过面), not after the whole word.
+        </HelpTip>
+      </div>
+      <div style={{
+        margin: compact ? '0 2px 10px' : '0 4px 14px',
+        padding: compact ? '8px 10px' : '10px 12px',
+        borderRadius: compact ? 10 : 12,
+        background: `color-mix(in oklab, ${accent} 10%, var(--mn-surface-2))`,
+        border: `0.5px solid color-mix(in oklab, ${accent} 36%, transparent)`,
+      }}>
+        {chars.length >= 2 && (
+          <div className="mn-hanzi" style={{
+            fontSize: compact ? 16 : 18, lineHeight: 1.3, marginBottom: 6,
+            color: accent,
+          }}>
+            {verbPart}
+            <span style={{ opacity: 0.45, margin: '0 6px', fontWeight: 400 }}>···</span>
+            {objPart}
+            <span className="mn-caption" style={{ marginLeft: 8, color: 'var(--mn-text-3)', fontFamily: 'inherit' }}>
+              V + insert + O
+            </span>
+          </div>
+        )}
+        {visible.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8 }}>
+            {visible.map((ex, j) => (
+              <button
+                key={j}
+                type="button"
+                className="mn-pressable"
+                onClick={() => speak(ex.zh)}
+                style={{
+                  textAlign: 'left', background: 'transparent', padding: 0,
+                }}
+              >
+                <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 16, lineHeight: 1.35 }}>{ex.zh}</div>
+                <div className="mn-mono mn-caption" style={{ fontSize: compact ? 11 : 12 }}>{ex.py}</div>
+                {ex.en && (
+                  <div className="mn-caption" style={{ color: 'var(--mn-text-2)', fontSize: compact ? 12 : undefined }}>{ex.en}</div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {exList.length > 1 && (
+          <button
+            type="button"
+            className="mn-pressable"
+            onClick={() => setShowMore((v) => !v)}
+            style={{
+              marginTop: 6, background: 'transparent', padding: 0,
+              fontSize: 12, color: accent, fontWeight: 500,
+            }}
+          >
+            {showMore ? 'Show less' : `More examples (${exList.length - 1})`}
+          </button>
+        )}
+        <div className="mn-caption" style={{ marginTop: compact ? 6 : 8, color: 'var(--mn-text-2)', lineHeight: 1.4 }}>
+          Tip: insert 了 / 过 / a modifier between verb and object
+          {verbPart && objPart ? (
+            <> — e.g. <span className="mn-hanzi" style={{ fontSize: '1.05em' }}>{verbPart}了{objPart}</span></>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Particle / preposition grammar pocket (function, pattern, tip, examples).
+// One example by default; rest behind “More examples”.
+function GrammarPocket({ word, compact = false }) {
+  const [showMore, setShowMore] = useState(false);
+  const pg = useMemo(() => {
+    if (word.type === 'particle') return PARTICLE_GRAMMAR[word.hanzi] || null;
+    if (word.type === 'preposition') return PREPOSITION_GRAMMAR[word.hanzi] || null;
+    // Fall back: some particles are typed differently in the bank.
+    return PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi] || null;
+  }, [word.hanzi, word.type]);
+
+  if (!pg) return null;
+  const isPrep = !!PREPOSITION_GRAMMAR[word.hanzi] && word.type !== 'particle';
+  const accent = isPrep ? 'var(--mn-skill-listening)' : 'var(--mn-text-2)';
+  const label = isPrep ? 'Preposition' : 'Particle';
+  const examples = pg.examples || [];
+  const visible = showMore ? examples : examples.slice(0, 1);
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        {label}
+        <HelpTip title={label} size={compact ? 13 : undefined}>
+          How this function word patterns in a sentence — not just its dictionary gloss.
+        </HelpTip>
+      </div>
+      <div style={{
+        margin: compact ? '0 2px 10px' : '0 4px 14px',
+        padding: compact ? '8px 10px' : '10px 12px',
+        borderRadius: compact ? 10 : 12,
+        background: 'var(--mn-surface-2)',
+        border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+      }}>
+        {pg.function && (
+          <div style={{ fontSize: compact ? 13 : 14, fontWeight: 500, marginBottom: 4 }}>{pg.function}</div>
+        )}
+        {pg.pattern && (
+          <div className="mn-mono" style={{
+            display: 'inline-block',
+            fontSize: compact ? 12 : 13,
+            padding: '3px 8px',
+            borderRadius: 8,
+            background: `color-mix(in oklab, ${accent} 14%, transparent)`,
+            color: accent,
+            marginBottom: 6,
+          }}>
+            {pg.pattern}
+          </div>
+        )}
+        {pg.tip && (
+          <div className="mn-body" style={{
+            color: 'var(--mn-text-2)', fontSize: compact ? 13 : undefined, lineHeight: 1.45, marginBottom: 8,
+          }}>
+            {pg.tip}
+          </div>
+        )}
+        {visible.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8 }}>
+            {visible.map((ex, j) => (
+              <button
+                key={j}
+                type="button"
+                className="mn-pressable"
+                onClick={() => speakSentence(ex.zh)}
+                style={{ textAlign: 'left', background: 'transparent', padding: 0 }}
+              >
+                <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 16, lineHeight: 1.35 }}>{ex.zh}</div>
+                <div className="mn-mono mn-caption" style={{ fontSize: compact ? 11 : 12 }}>{ex.py}</div>
+                {ex.en && (
+                  <div className="mn-caption" style={{ color: 'var(--mn-text-2)', fontSize: compact ? 12 : undefined }}>{ex.en}</div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {examples.length > 1 && (
+          <button
+            type="button"
+            className="mn-pressable"
+            onClick={() => setShowMore((v) => !v)}
+            style={{
+              marginTop: 6, background: 'transparent', padding: 0,
+              fontSize: 12, color: accent, fontWeight: 500,
+            }}
+          >
+            {showMore ? 'Show less' : `More examples (${examples.length - 1})`}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+// HSK-graph combinations: words that start with this headword (left/lead) and
+// words that end with it (right/trail). Default top 6 total; “Show all” expands.
+const COMBO_PREVIEW = 6;
+
+function WordCombinations({ word, onSelectWord, compact = false }) {
+  const [showAll, setShowAll] = useState(false);
+  const combos = useMemo(
+    () => combinationsFor(word.hanzi, { limit: 48 }),
+    [word.hanzi],
+  );
+  const total = combos.startsWith.length + combos.endsWith.length;
+  if (!total) return null;
+  const accent = 'var(--mn-skill-writing)';
+
+  // Split the preview budget evenly across the two sides when both exist.
+  let starts = combos.startsWith;
+  let ends = combos.endsWith;
+  if (!showAll && total > COMBO_PREVIEW) {
+    const half = Math.ceil(COMBO_PREVIEW / 2);
+    if (starts.length && ends.length) {
+      starts = starts.slice(0, half);
+      ends = ends.slice(0, COMBO_PREVIEW - starts.length);
+    } else if (starts.length) {
+      starts = starts.slice(0, COMBO_PREVIEW);
+    } else {
+      ends = ends.slice(0, COMBO_PREVIEW);
+    }
+  }
+
+  const chipRow = (list) => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8 }}>
+      {list.map((w) => (
+        <RelatedChip key={w.id} word={w} accent={accent} onSelectWord={onSelectWord} compact={compact} />
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        Combinations
+        <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontWeight: 500 }}>{total}</span>
+        <HelpTip title="Combinations" size={compact ? 13 : undefined}>
+          Other HSK words built around this one. “Starts with” keeps {word.hanzi} on
+          the left (学 → 学生); “Ends with” keeps it on the right (学 → 大学).
+          Seeing the graph is how compounds stop feeling random.
+        </HelpTip>
+      </div>
+      <div style={{ padding: compact ? '0 2px 10px' : '0 4px 14px', display: 'flex', flexDirection: 'column', gap: compact ? 8 : 10 }}>
+        {starts.length > 0 && (
+          <div>
+            <div className="mn-caption" style={{ marginBottom: 5, color: 'var(--mn-text-2)' }}>
+              Starts with {word.hanzi} <span style={{ opacity: 0.55 }}>({word.hanzi} + …)</span>
+            </div>
+            {chipRow(starts)}
+          </div>
+        )}
+        {ends.length > 0 && (
+          <div>
+            <div className="mn-caption" style={{ marginBottom: 5, color: 'var(--mn-text-2)' }}>
+              Ends with {word.hanzi} <span style={{ opacity: 0.55 }}>(… + {word.hanzi})</span>
+            </div>
+            {chipRow(ends)}
+          </div>
+        )}
+        {total > COMBO_PREVIEW && (
+          <button
+            type="button"
+            className="mn-pressable"
+            onClick={() => setShowAll((v) => !v)}
+            style={{
+              alignSelf: 'flex-start', background: 'transparent', padding: 0,
+              fontSize: 12, color: accent, fontWeight: 500,
+            }}
+          >
+            {showAll ? 'Show less' : `Show all ${total}`}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+// Collocation pairs — one card at a time (same cycler pattern as Examples).
+function CollocationNotes({ word, onSelectWord, compact = false }) {
+  const pairs = useMemo(() => {
+    const h = word.hanzi;
+    return COLLOCATION_PAIRS.filter((p) => p.correctHanzi === h || p.foilHanzi === h);
+  }, [word.hanzi]);
+  const [i, setI] = useState(0);
+  const prevHanzi = useRef(word.hanzi);
+  if (prevHanzi.current !== word.hanzi) {
+    prevHanzi.current = word.hanzi;
+    setI(0);
+  }
+  if (!pairs.length) return null;
+  const accent = 'var(--mn-skill-production)';
+  const n = pairs.length;
+  const idx = Math.min(i, n - 1);
+  const p = pairs[idx];
+  const step = (d) => setI((idx + d + n) % n);
+  const navSize = compact ? 24 : 30;
+  const navStyle = {
+    width: navSize, height: navSize, padding: 0, borderRadius: 999,
+    justifyContent: 'center', color: 'var(--mn-text-2)',
+  };
+
+  const resolve = (hanzi) => {
+    const ids = HANZI_TO_IDS[hanzi];
+    if (ids?.length) return VOCAB_BY_ID[ids[0]] || null;
+    return null;
+  };
+  const isCorrect = p.correctHanzi === word.hanzi;
+  const otherHanzi = isCorrect ? p.foilHanzi : p.correctHanzi;
+  const other = resolve(otherHanzi);
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          Collocations
+          <HelpTip title="Collocations" size={compact ? 13 : undefined}>
+            Near-synonyms that are not interchangeable. The blank sentence shows the
+            slot; the note is the rule of thumb.
+          </HelpTip>
+        </span>
+        {n > 1 && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: compact ? 3 : 5 }}>
+            <button type="button" className="mn-pill mn-pressable" onClick={() => step(-1)}
+              aria-label="Previous collocation" style={navStyle}><CycleChevron back /></button>
+            <span className="mn-mono" aria-hidden="true" style={{
+              fontSize: 12, color: 'var(--mn-text-2)', minWidth: 26, textAlign: 'center',
+            }}>{idx + 1}/{n}</span>
+            <button type="button" className="mn-pill mn-pressable" onClick={() => step(1)}
+              aria-label="Next collocation" style={navStyle}><CycleChevron /></button>
+          </span>
+        )}
+      </div>
+      <div style={{ padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
+        <div style={{
+          padding: compact ? '8px 10px' : '10px 12px',
+          borderRadius: compact ? 10 : 12,
+          background: 'var(--mn-surface-2)',
+          border: `0.5px solid color-mix(in oklab, ${accent} 28%, transparent)`,
+        }}>
+          <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 16, lineHeight: 1.4 }}>
+            {p.sentence}
+          </div>
+          {p.pinyin && (
+            <div className="mn-mono mn-caption" style={{ fontSize: compact ? 11 : 12 }}>{p.pinyin}</div>
+          )}
+          {p.english && (
+            <div className="mn-caption" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{p.english}</div>
+          )}
+          <div className="mn-body" style={{
+            marginTop: 6, fontSize: compact ? 13 : 13.5, lineHeight: 1.45, color: 'var(--mn-text)',
+          }}>
+            {p.note}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8, alignItems: 'center' }}>
+            <span className="mn-pill" style={{ fontSize: 11, padding: '3px 8px' }}>
+              fits: {p.correctHanzi}
+            </span>
+            {other && (
+              <button
+                type="button"
+                className="mn-pill mn-pressable"
+                onClick={() => onSelectWord?.(other)}
+                style={{ fontSize: 11, padding: '3px 8px' }}
+              >
+                vs {other.hanzi} {other.pinyin}
+              </button>
+            )}
+            {!other && otherHanzi && (
+              <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>vs {otherHanzi}</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Register / near-synonym usage pairs — one scenario at a time.
+function RegisterNotes({ word, onSelectWord, compact = false }) {
+  const items = useMemo(() => {
+    const h = word.hanzi;
+    return REGISTER_PAIRS.filter(
+      (p) => p.anchorHanzi === h || (p.options || []).includes(h) || p.correctHanzi === h,
+    );
+  }, [word.hanzi]);
+  const [i, setI] = useState(0);
+  const prevHanzi = useRef(word.hanzi);
+  if (prevHanzi.current !== word.hanzi) {
+    prevHanzi.current = word.hanzi;
+    setI(0);
+  }
+  if (!items.length) return null;
+  const accent = 'var(--mn-skill-recall)';
+  const n = items.length;
+  const idx = Math.min(i, n - 1);
+  const p = items[idx];
+  const step = (d) => setI((idx + d + n) % n);
+  const navSize = compact ? 24 : 30;
+  const navStyle = {
+    width: navSize, height: navSize, padding: 0, borderRadius: 999,
+    justifyContent: 'center', color: 'var(--mn-text-2)',
+  };
+
+  const resolve = (hanzi) => {
+    const ids = HANZI_TO_IDS[hanzi];
+    if (ids?.length) return VOCAB_BY_ID[ids[0]] || null;
+    return null;
+  };
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          Register &amp; usage
+          <HelpTip title="Register & usage" size={compact ? 13 : undefined}>
+            Dictionary synonyms that are not free substitutes — politeness, counting,
+            ability vs permission, question vs statement “or”, and similar traps.
+          </HelpTip>
+        </span>
+        {n > 1 && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: compact ? 3 : 5 }}>
+            <button type="button" className="mn-pill mn-pressable" onClick={() => step(-1)}
+              aria-label="Previous register note" style={navStyle}><CycleChevron back /></button>
+            <span className="mn-mono" aria-hidden="true" style={{
+              fontSize: 12, color: 'var(--mn-text-2)', minWidth: 26, textAlign: 'center',
+            }}>{idx + 1}/{n}</span>
+            <button type="button" className="mn-pill mn-pressable" onClick={() => step(1)}
+              aria-label="Next register note" style={navStyle}><CycleChevron /></button>
+          </span>
+        )}
+      </div>
+      <div style={{ padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
+        <div style={{
+          padding: compact ? '8px 10px' : '10px 12px',
+          borderRadius: compact ? 10 : 12,
+          background: 'var(--mn-surface-2)',
+          border: `0.5px solid color-mix(in oklab, ${accent} 28%, transparent)`,
+        }}>
+          <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 16, lineHeight: 1.4 }}>
+            {p.context}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+            {(p.options || []).map((opt) => {
+              const v = resolve(opt);
+              const win = opt === p.correctHanzi;
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className="mn-pill mn-pressable"
+                  onClick={() => v && onSelectWord?.(v)}
+                  style={{
+                    fontSize: 12,
+                    padding: '4px 10px',
+                    border: win
+                      ? `0.5px solid color-mix(in oklab, ${accent} 55%, transparent)`
+                      : undefined,
+                    background: win
+                      ? `color-mix(in oklab, ${accent} 16%, transparent)`
+                      : undefined,
+                  }}
+                >
+                  {opt}{win ? ' ✓' : ''}
+                </button>
+              );
+            })}
+          </div>
+          {p.note && (
+            <div className="mn-body" style={{
+              marginTop: 6, fontSize: compact ? 13 : 13.5, lineHeight: 1.45, color: 'var(--mn-text)',
+            }}>
+              {p.note}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Personal confusion hotspots from this word's srsMap.confusedWith (and reverse).
+function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
+  const items = useMemo(() => {
+    if (!srsMap) return [];
+    const counts = new Map();
+    const bump = (id, n) => {
+      if (!id || id === word.id || !(n > 0)) return;
+      counts.set(id, (counts.get(id) || 0) + n);
+    };
+    const own = srsMap[word.id]?.confusedWith;
+    if (own) {
+      for (const [otherId, n] of Object.entries(own)) bump(otherId, n);
+    }
+    for (const [id, entry] of Object.entries(srsMap)) {
+      if (id === word.id) continue;
+      const n = entry?.confusedWith?.[word.id];
+      if (n > 0) bump(id, n);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([id, count]) => {
+        const v = VOCAB_BY_ID[id];
+        return v ? { word: v, count } : null;
+      })
+      .filter(Boolean);
+  }, [word.id, srsMap]);
+
+  if (!items.length) return null;
+  const accent = 'var(--mn-danger)';
+
+  return (
+    <>
+      <div className="mn-section-head" style={{
+        padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
+        fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
+      }}>
+        Often mixed up
+        <HelpTip title="Often mixed up" size={compact ? 13 : undefined}>
+          Words you have actually confused with this one in drills — your personal
+          trap list, not the curated look-alikes above.
+        </HelpTip>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
+        {items.map(({ word: w, count }) => (
+          <button
+            key={w.id}
+            type="button"
+            className="mn-row-tap mn-pressable"
+            onClick={() => onSelectWord?.(w)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
+              padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12,
+              textAlign: 'left',
+              background: `color-mix(in oklab, ${accent} 10%, var(--mn-surface-2))`,
+              border: `0.5px solid color-mix(in oklab, ${accent} 36%, transparent)`,
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{w.hanzi}</span>
+            <span style={{ minWidth: 0 }}>
+              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 12 : undefined }}>{w.pinyin}</span>
+              <span className="mn-caption" style={{
+                display: 'block', maxWidth: compact ? 100 : 132,
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                fontSize: compact ? 12 : undefined,
+              }}>{w.english}</span>
+            </span>
+            <span className="mn-mono mn-caption" style={{ color: accent, opacity: 0.75 }}>{count}×</span>
+            <OpenAffordance />
           </button>
         ))}
       </div>

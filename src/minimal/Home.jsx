@@ -8,6 +8,7 @@ import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
 import DrillTile from './DrillTile.jsx';
 import { getDrill, drillSkillColor, pickFeaturedDrills, unlockedLiveDrills } from './drills.js';
+import { isDrillContentReady } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
@@ -483,8 +484,9 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
       count: 2,
       excludeIds: ['tone-gym'], // ear already handled as map/sounds step
       seed: daySeed,
+      isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, snapshot.hsk || [1, 2, 3]),
     });
-  }, [itemsStudied, srsMap, daySeed]);
+  }, [itemsStudied, srsMap, daySeed, snapshot.hsk]);
 
   const launchFeaturedDrill = (drill) => {
     if (!drill) return;

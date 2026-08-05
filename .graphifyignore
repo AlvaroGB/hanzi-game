@@ -1,0 +1,13 @@
+# Large binary / generated assets — keep the graph focused on code + content wiring
+public/audio/
+public/audio/**
+dist/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+*.mp3
+*.wav
+*.ogg
+*.webm
+firepit-log.txt

@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { SKILLS, topConfusedPairs } from './data.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { DRILLS, LAST_UNLOCK, isDrillUnlocked, getDrill } from './drills.js';
+import { isDrillContentReady } from './drillContentReady.js';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
-import { computeSkillProfile } from '../utils/srs.js';
+import { buildStudiedIdSet, computeSkillProfile } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
 import { computeCoverage } from './charCoverage.js';
 import { CHAR_TOTAL } from '../constants/charFrequency.js';
@@ -98,7 +99,10 @@ export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, 
 
   const bestTier = rankRecords.bestIndex >= 0 ? DAILY_TIERS[rankRecords.bestIndex] : null;
   const confusionPairs = useMemo(() => topConfusedPairs(srsMap, 6), [srsMap]);
-  const lookAlikesUnlocked = isDrillUnlocked(getDrill('look-alikes') || { status: 'soon', unlockAt: 99999 }, itemsStudied);
+  const lookAlikesDrill = getDrill('look-alikes') || { status: 'soon', unlockAt: 99999 };
+  const studiedSet = useMemo(() => buildStudiedIdSet(srsMap), [srsMap]);
+  const lookAlikesUnlocked = isDrillUnlocked(lookAlikesDrill, itemsStudied)
+    && isDrillContentReady(lookAlikesDrill, studiedSet, srsMap, snapshot?.hsk || [1, 2, 3]);
 
   // Knowledge ledgers refresh each render (same pattern as Home).
   const charCounts = useMemo(() => charProgressCounts(srsMap), [srsMap]);

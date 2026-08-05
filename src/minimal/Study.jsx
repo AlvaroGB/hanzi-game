@@ -82,6 +82,7 @@ import { NOUN_MW } from '../constants/measureWords.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from '../constants/confusables.js';
+import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { loadGame } from '../utils/saveLoad.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -94,8 +95,8 @@ import { STARTER_WORD_IDS } from '../constants/starterWords.js';
 import {
   ListenChoiceCard, PhoneticsCard, AntonymCard, SynonymCard, MeasureWordCard,
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
-  PickCharacterCard, ComponentBuildCard, DictationCard, NumberTimeCard,
-  SentenceBuilderCard, RegisterCard,
+  LookAlikeMatchCard, PickCharacterCard, ComponentBuildCard, DictationCard,
+  NumberTimeCard, SentenceBuilderCard, RegisterCard,
 } from './drillCards.jsx';
 
 // ── Phonetics diagnosis (Tone Gym reinforcement bridge) ──────────────────────
@@ -348,6 +349,68 @@ function listeningSentence(word) {
   return arr.find(s => s.zh && s.zh.includes(word.hanzi)) || arr[0];
 }
 
+// Aimed-practice eligibility: taught in study, or graded at least once (covers
+// restores that lost the `introduced` flag). Tale-seen-only words stay out.
+export function isFocusDrillEligible(card) {
+  return !!card && (card.introduced === true || isStudied(card));
+}
+
+// Same renderability bar pickPool uses for focused drills — shared so the picker
+// can lock a drill until at least one eligible word would actually render a card.
+export function canRenderStudyMode(w, mode, studiedSet) {
+  const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+  return (
+    mode === 'reading'   ? !!sample :
+    mode === 'antonym'   ? antonymsFor(w).length > 0 :
+    mode === 'synonym'   ? synonymsFor(w).length > 0 :
+    mode === 'phonetics' ? !!makeMultiTonePair(w.pinyin) :
+    mode === 'writing'   ? !!(w.hanzi && w.hanzi.length > 0) :
+    mode === 'char-meaning' ? !!charMeaningTarget(w) :
+    mode === 'char-discover' ? !!(w.hanzi && [...w.hanzi].length === 1) :
+    mode === 'cloze'     ? !!clozeSample(w) :
+    mode === 'measure-word' ? (w.type === 'noun' && measureWordKeys(w).length > 0) :
+    mode === 'context'   ? !!clozeSample(w) :
+    mode === 'collocation' ? collocationPairsFor(w).length > 0 :
+    mode === 'word-family' ? !!wordFamilyFor(w) :
+    mode === 'radical-quiz' ? !!radicalForWord(w) :
+    mode === 'radical-spot' ? !!radicalForWord(w) :
+    mode === 'char-disc' ? !!confusableFoilFor(w) :
+    mode === 'lookalike-match' ? !!lookAlikeMatchSet(w) :
+    mode === 'char-pick' ? !!pickCharDistractors(w) :
+    mode === 'component-build' ? !!buildWordParts(w) :
+    mode === 'grammar'   ? !!grammarInfoFor(w) :
+    mode === 'listen-sentence' ? !!listeningSentence(w) :
+    mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
+    mode === 'dictation' ? !!dictationChars(w) :
+    mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
+    mode === 'sentence-builder' ? !!sentenceBuilderSample(w, studiedSet) :
+    mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
+    mode === 'register' ? registerItemsFor(w).length > 0 :
+    true
+  );
+}
+
+// True when a focused launch of this study drill would serve ≥1 card. Standalone
+// surfaces (bloom / tones) are always content-ready. Used by the picker so a
+// drill stays locked until it has something to show — never an empty session.
+export function studyDrillHasContent(drill, srsMap, hskLevels = [1, 2, 3]) {
+  if (!drill || drill.launch !== 'study' || !drill.mode) return true;
+  if (!srsMap) return false;
+  const allowed = allowedHskLevels(hskLevels);
+  if (!allowed.length) return false;
+  if (drill.id === 'char-discover') {
+    return pickCharFrontierWords(srsMap, { limit: 1, allowedHsk: allowed }).length > 0;
+  }
+  const levels = new Set(allowed);
+  const studiedSet = buildStudiedIdSet(srsMap);
+  for (const w of vocab) {
+    if (!levels.has(w.hsk)) continue;
+    if (!isFocusDrillEligible(srsMap[w.id])) continue;
+    if (canRenderStudyMode(w, drill.mode, studiedSet)) return true;
+  }
+  return false;
+}
+
 // The example a card shows ALONGSIDE its headword — recall, recall-produce,
 // listening and the intro teach card, where the sentence is supporting context
 // rather than the thing being drilled. Was a flat `sentences[word.id][0]`, i.e.
@@ -558,6 +621,71 @@ export function confusableFoilFor(word) {
   if (!entry) return null;
   const withPy = entry.confusables.filter(c => c.pinyin);
   return (withPy.length ? withPy : entry.confusables)[0]; // { char, pinyin, english, id }
+}
+
+// ── Match twins (lookalike-match) ────────────────────────────────────────────
+// The look-alike CLUSTER behind the Match-twins drill: a single-character word
+// plus up to three of its confusable neighbours, each carrying the label the
+// learner has to hand back to it. Two variants, because a cluster that can't
+// field distinct English glosses can often still field distinct readings:
+//   'pinyin'  → labels are readings   ('mǎi' / 'mài')
+//   'meaning' → labels are glosses    ('buy' / 'sell')
+// Ask for one variant to build exactly that; ask for none and it returns the
+// first viable one, which is all canRenderMode needs (truthy = some variant
+// works). The card asks for both and picks between the viable ones, so the same
+// word can come back as either question.
+//
+// Labels inside a cluster must be DISTINCT: two members reading `jì` would make
+// an all-or-nothing grade unwinnable by knowledge alone, so a duplicate-label
+// foil is dropped rather than shown. Foils that are also on the character map
+// come first — real characters the learner meets elsewhere read better as tabs
+// than the sub-character components the confusable list also carries — but a
+// vocab-enriched foil that isn't on the map is still fair game.
+export const LOOKALIKE_MATCH_VARIANTS = ['pinyin', 'meaning'];
+export const LOOKALIKE_MATCH_MAX = 4;
+
+// Cap meaning labels so a long gloss ("measure word for mountains") doesn't
+// wrap five lines under a ~80px CharTile column. Pinyin never hits this.
+const LOOKALIKE_MEANING_MAX_LEN = 16;
+
+// The one short label a cluster member shows for a variant (first sense only —
+// "buy; purchase" would swamp a tab), or null when that member can't be labelled.
+function lookAlikeLabel(member, variant) {
+  const raw = variant === 'pinyin' ? member?.pinyin : member?.english;
+  const label = (raw || '').split(/[,;(]/)[0].trim() || null;
+  if (!label) return null;
+  if (variant === 'meaning' && label.length > LOOKALIKE_MEANING_MAX_LEN) return null;
+  return label;
+}
+
+export function lookAlikeMatchSet(word, variant = null) {
+  const hanzi = word?.hanzi || '';
+  if ([...hanzi].length !== 1) return null;             // single characters only
+  const entry = getConfusablesForWord(hanzi, VOCAB_BY_ID).find(e => e.char === hanzi);
+  if (!entry?.confusables?.length) return null;
+  const foils = [...entry.confusables]
+    .sort((a, b) => (CHAR_BY_GLYPH[b.char] ? 1 : 0) - (CHAR_BY_GLYPH[a.char] ? 1 : 0));
+  const gloss = lookAlikeLabel(word, 'meaning');
+  for (const v of (variant ? [variant] : LOOKALIKE_MATCH_VARIANTS)) {
+    const own = lookAlikeLabel(word, v);
+    if (!own) continue;                                  // target itself unlabelled
+    const usedChars = new Set([hanzi]);
+    const usedLabels = new Set([own.toLowerCase()]);
+    const chars = [{ char: hanzi, pinyin: word.pinyin || null, english: gloss, id: word.id, label: own }];
+    for (const f of foils) {
+      if (chars.length >= LOOKALIKE_MATCH_MAX) break;
+      const label = lookAlikeLabel(f, v);
+      if (!label || usedChars.has(f.char) || usedLabels.has(label.toLowerCase())) continue;
+      usedChars.add(f.char);
+      usedLabels.add(label.toLowerCase());
+      chars.push({
+        char: f.char, pinyin: f.pinyin || null, english: lookAlikeLabel(f, 'meaning'),
+        id: f.id || null, label,
+      });
+    }
+    if (chars.length >= 2) return { chars, variant: v };
+  }
+  return null;
 }
 
 // Personal-confusion foils the learner has actually logged for this word (and the
@@ -903,47 +1031,15 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // the runner threads into the comprehensible-input cards.
   const studiedSet = buildStudiedIdSet(srsMap);
 
-  // Can this word render as the given drill mode? `sample` is an EXISTENCE probe
-  // (`!!sample`) — never the sentence a card ends up showing, which each card
-  // picks for itself. Reading needs a sample
-  // sentence; the opposite/antonym drill needs a resolvable antonym; the
-  // synonym drill a same-meaning variant; phonetics a usable tone pair; writing
-  // a hanzi. recall/listening/production render for every word.
-  const canRenderMode = (w, mode, sample) =>
-    mode === 'reading'   ? !!sample :
-    mode === 'antonym'   ? antonymsFor(w).length > 0 :
-    mode === 'synonym'   ? synonymsFor(w).length > 0 :
-    mode === 'phonetics' ? !!makeMultiTonePair(w.pinyin) :
-    mode === 'writing'   ? !!(w.hanzi && w.hanzi.length > 0) :
-    mode === 'char-meaning' ? !!charMeaningTarget(w) :
-    mode === 'char-discover' ? !!(w.hanzi && [...w.hanzi].length === 1) :
-    mode === 'cloze'     ? !!clozeSample(w) :
-    // Only true nouns take a classifier — the auto-generated map has a little
-    // non-noun noise (verbs/adjectives), so require the noun type too.
-    mode === 'measure-word' ? (w.type === 'noun' && measureWordKeys(w).length > 0) :
-    mode === 'context'   ? !!clozeSample(w) :
-    mode === 'collocation' ? collocationPairsFor(w).length > 0 :
-    mode === 'word-family' ? !!wordFamilyFor(w) :
-    mode === 'radical-quiz' ? !!radicalForWord(w) :
-    mode === 'radical-spot' ? !!radicalForWord(w) :
-    mode === 'char-disc' ? !!confusableFoilFor(w) :
-    mode === 'char-pick' ? !!pickCharDistractors(w) :
-    mode === 'component-build' ? !!buildWordParts(w) :
-    mode === 'grammar'   ? !!grammarInfoFor(w) :
-    mode === 'listen-sentence' ? !!listeningSentence(w) :
-    mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
-    mode === 'dictation' ? !!dictationChars(w) :
-    // Numbers & time: only anchor words (digits, 点, 月/号, 块/毛, 星期, …) whose
-    // prerequisite words (digits + the category's own words) are all studied.
-    mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
-    // Sentence builder: a comprehensible sentence that segments to 3–8 word tiles.
-    mode === 'sentence-builder' ? !!sentenceBuilderSample(w, studiedSet) :
-    // Sentence shadow: a comprehensible sentence exists to hear-and-repeat.
-    mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
-    // Register: a curated near-synonym item is anchored to this word.
-    mode === 'register' ? registerItemsFor(w).length > 0 :
-    // recall-produce (meaning→Chinese) renders for every word, like recall.
-    true;
+  // Can this word render as the given drill mode? Delegates to the shared
+  // canRenderStudyMode so the picker lock and the session pool never disagree.
+  const canRenderMode = (w, mode, sample) => {
+    // `sample` is unused — existence is re-derived inside canRenderStudyMode so
+    // picker readiness and pickPool share one implementation. Kept in the
+    // signature so call sites stay readable.
+    void sample;
+    return canRenderStudyMode(w, mode, studiedSet);
+  };
 
   // Smart-mix renderability is keyed by the SKILL that surfaced a card; reading
   // there folds in the antonym/synonym variants (reassigned to those modes below).
@@ -1036,12 +1132,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       });
 
   // A drill picked explicitly from the All-drills list is AIMED practice: only
-  // words the learner has already been TAUGHT (introduced), drilled in that one
-  // mode. Never inject fresh vocabulary here — a first-encounter teach card would
-  // read as an unwanted "smart mix" rather than focused practice. Order due-first,
-  // then top up with introduced-but-not-yet-due words so a short aimed session
-  // still fills out; if too few words are introduced the session is simply shorter
-  // (or, rarely, empty). focusSkill / Mixed keep the 70/30 studied+fresh blend.
+  // words the learner already knows — see isFocusDrillEligible. Never inject
+  // brand-new vocabulary here. Order due-first, then top up with known-but-not-
+  // yet-due words so a short aimed session still fills out; if too few words
+  // qualify the session is simply shorter (picker content-readiness should
+  // prevent empty launches). focusSkill / Mixed keep the 70/30 studied+fresh blend.
   let merged;
   if (refreshOnly) {
     // Refresh CANNOT use the due/fresh blend below. A forgotten word (isWordForgotten)
@@ -1057,7 +1152,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     merged = [...all].sort(() => Math.random() - 0.5).slice(0, count);
   } else if (focusDrill) {
     merged = all
-      .filter(w => srsMap[w.id]?.introduced === true)
+      .filter(w => isFocusDrillEligible(srsMap[w.id]))
       .map(w => ({ w, due: dueScore(w) }))
       .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
       .slice(0, count)
@@ -1328,6 +1423,7 @@ export const MODE_LABEL = {
   'word-family': { eyebrow: 'Word family', tint: 'var(--mn-skill-reading)' },
   'radical-quiz': { eyebrow: 'Radical', tint: 'var(--mn-skill-writing)' },
   'char-disc': { eyebrow: 'Look-alikes', tint: 'var(--mn-skill-reading)' },
+  'lookalike-match': { eyebrow: 'Match twins', tint: 'var(--mn-skill-reading)' },
   'char-pick': { eyebrow: 'Pick character', tint: 'var(--mn-skill-writing)' },
   'radical-spot': { eyebrow: 'Spot the radical', tint: 'var(--mn-skill-writing)' },
   'component-build': { eyebrow: 'Build the word', tint: 'var(--mn-skill-writing)' },
@@ -2738,10 +2834,10 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation', 'number-time', 'sentence-builder', 'register']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
-const TILE_MODES = new Set(['component-build', 'dictation', 'sentence-builder']);
+const TILE_MODES = new Set(['component-build', 'dictation', 'sentence-builder', 'lookalike-match']);
 
 // Audio-spoiler gate. On some cards the R (word) / E (example) / S (slow) audio
 // would hand the learner the very answer they're meant to produce/recall — the
@@ -2764,7 +2860,11 @@ const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze
 // register: the anchor word IS the correct option, so the R-key fallback
 // speak(word.hanzi) would name the answer — and a self-graded card has no reveal
 // phase to un-gate into. Gate throughout.
-const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register']);
+// lookalike-match: in its pinyin variant the headword's READING is the label the
+// learner has to place, so speaking it hands over an answer. The variant is
+// picked per card and this gate is per mode, so gate the drill throughout (the
+// card itself re-enables tap-to-hear once it's graded).
+const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register', 'lookalike-match']);
 
 // Single source of truth for BOTH the desktop key handler and the desktop hint
 // bar, so the two can never drift: would firing R/E/S right now reveal the
@@ -2880,7 +2980,7 @@ const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-
 // multi-grade. Export for audit tests and the feedback map.
 export function modeToSkill(mode) {
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
-  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'grammar' || mode === 'sentence-builder') return 'reading';
+  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder') return 'reading';
   if (mode === 'phonetics') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build' || mode === 'char-discover') return 'writing';
   if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register') return 'production';
@@ -3090,17 +3190,19 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     setCardPhase(p);
   }, []);
 
-  // Words already TAUGHT (introduced in study) before this session began. Keyed on
-  // the `introduced` flag, NOT lastSeen — a word can be "seen" via tale reading
-  // (lastSeen>0) yet never taught, and such a word must still get its first-encounter
-  // teach card on its first drill. The flag is set only by the study teach-card path
-  // (markSeen / advanceIntro); existing users are backfilled at load (saveLoad v10).
-  // Captured from the session-start snapshot so a word's "first encounter" status
-  // stays fixed for the whole session even as markSeen() writes it through.
+  // Words already known before this session began. Keyed on `introduced` OR any
+  // successful skill rep (`isStudied`) — NOT bare lastSeen. A word can be "seen"
+  // via tale reading (lastSeen>0) yet never taught, and such a word must still get
+  // its first-encounter teach card on its first drill. Graded words without the
+  // introduced flag (legacy / restore) skip the teach card. The flag is set by the
+  // study teach-card path (markSeen / advanceIntro); existing users are backfilled
+  // at load (saveLoad v10). Captured from the session-start snapshot so a word's
+  // "first encounter" status stays fixed for the whole session even as markSeen()
+  // writes it through.
   const introducedAtStart = useMemo(() => {
     const set = new Set();
     for (const [id, e] of Object.entries(startSnapshot.srsMap || {})) {
-      if (e && e.introduced === true) set.add(id);
+      if (e && (e.introduced === true || isStudied(e))) set.add(id);
     }
     return set;
     // Frozen at mount (startSnapshot), so a word's first-encounter status can't
@@ -3325,25 +3427,36 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   }
 
   if (!pool.length) {
-    // A focused drill with an empty pool means its data isn't ready for this
-    // learner yet — not "no words at all". Numbers & time is the concrete case:
-    // it needs the number words studied before it can dictate one, so say so
-    // rather than falling through to the generic "pick an HSK level" copy.
-    const isNumberTime = focusDrill === 'number-time';
+    // Empty focused session = this drill's data isn't ready for this learner yet
+    // (or no HSK level is selected) — never the generic "no words to study" copy,
+    // which reads like a broken onboarding state after unlocking Look-alikes etc.
+    const levelsOk = allowedHskLevels(startSnapshot.hsk).length > 0;
+    const focusMeta = focusDrill ? getDrill(focusDrill) : null;
+    const focusNotReady = levelsOk && !!focusDrill;
+    const glyph = focusNotReady
+      ? (focusMeta?.glyph || '字')
+      : (weakOnly || refreshOnly) ? '✓' : '字';
+    const title = focusNotReady
+      ? 'Not ready yet'
+      : refreshOnly ? 'Nothing to refresh'
+      : weakOnly ? 'No words need work'
+      : 'No words to study yet';
+    const body = focusNotReady
+      ? (focusMeta?.readyHint
+        || 'Study a few more words this drill can use, then try again.')
+      : refreshOnly
+      ? 'Nothing has slipped right now — keep it up.'
+      : weakOnly
+      ? 'Nothing is struggling right now — keep it up.'
+      : 'Pick at least one HSK level to start.';
     return (
       <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>{isNumberTime ? '数' : (weakOnly || refreshOnly) ? '✓' : '字'}</div>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>{glyph}</div>
         <div className="mn-title-2" style={{ marginBottom: 8 }}>
-          {isNumberTime ? 'Not ready yet' : refreshOnly ? 'Nothing to refresh' : weakOnly ? 'No words need work' : 'No words to study yet'}
+          {title}
         </div>
         <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
-          {isNumberTime
-            ? 'Study the number words (一, 二, 三…) first — this drill builds on them.'
-            : refreshOnly
-            ? 'Nothing has slipped right now — keep it up.'
-            : weakOnly
-            ? 'Nothing is struggling right now — keep it up.'
-            : 'Pick at least one HSK level to start.'}
+          {body}
         </div>
         <button className="mn-cta" onClick={onExit}>Back</button>
       </div>
@@ -3517,6 +3630,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     else if (mode === 'word-family') cardBody = <WordFamilyCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'radical-quiz') cardBody = <RadicalRecallCard key={word.id} word={word} revealed={viewRevealed} />;
     else if (mode === 'char-disc')  cardBody = <LookAlikesCard   key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
+    else if (mode === 'lookalike-match') cardBody = <LookAlikeMatchCard key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'char-pick')  cardBody = <PickCharacterCard key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
@@ -3535,6 +3649,62 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     else                             cardBody = <RecallCard     key={word.id} word={word} revealed={viewRevealed} />;
   }
 
+  // Newly-unlocked drill — a celebratory banner so reaching a drill you earned
+  // feels like a reward, not just another card. Shows once, then the novelty is
+  // spent (markDrillPractised fires the moment it paints).
+  //
+  // LAYOUT: same bug class as the cold-open line and the episode beat, and the
+  // worst of the three — it was a plain in-flow sibling between the band and
+  // `.mn-stage-card`, so appearing shoved the card region (and the hanzi with
+  // it) 49px down, measured at 1440×900. And unlike the cold-open line, which
+  // can only ever fire on card 1, `newDrill` is keyed on displayIdx and turns
+  // truthy on ANY card whose mode belongs to a drill the learner hasn't
+  // practised — so the shove could land mid-session, between two consecutive
+  // cards, which is exactly what the fixed card panel exists to prevent.
+  //
+  // On desktop it's taken out of flow like the other two, painting into
+  // `.mn-stage-card`'s ~45px of top padding (5vh at 900px) instead of pushing
+  // anything. That strip is the constraint, so the pill is SIZED to it rather
+  // than the strip being grown to fit the pill: the in-flow version measures
+  // 49px, and reserving that much padding on every card forever — for a banner
+  // most sessions never show — is the trade the earlier two captions already
+  // refused. Tightening the line boxes and shaving 1px of padding brings it to
+  // ~36px, which clears the hairline above and the card's top edge below with a
+  // few px to spare. Below ~830px of viewport height the strip shrinks faster
+  // than the pill and the pill hangs into the card's own 44px of top padding —
+  // empty by construction, and it paints over it cleanly thanks to the band's
+  // z-index (see the band comment). It never rides UP over the hairline or the
+  // counter, because it's anchored to the band's bottom edge, not the card's top.
+  //
+  // Rendered from one variable at two sites — inside the band on desktop (the
+  // positioning parent), in its original in-flow slot on mobile — so the mobile
+  // DOM and layout are byte-for-byte what they were.
+  const unlockBanner = newDrill ? (
+    <div
+      className="mn-fade-up"
+      style={{
+        display: 'flex', justifyContent: 'center',
+        ...(isDesktop ? {
+          position: 'absolute', top: '100%', left: 0, right: 0,
+          marginTop: 4, padding: '0 20px', pointerEvents: 'none',
+        } : { padding: '4px 20px 0' }),
+      }}
+    >
+      <div style={{
+        display: 'inline-flex', alignItems: 'center', gap: 9,
+        maxWidth: 480, padding: isDesktop ? '6px 15px' : '8px 16px', borderRadius: 999,
+        background: `color-mix(in oklab, ${modeInfo.tint} 16%, var(--mn-surface))`,
+        border: `0.5px solid color-mix(in oklab, ${modeInfo.tint} 40%, transparent)`,
+      }}>
+        <span className="mn-hanzi" style={{ fontSize: 18, color: modeInfo.tint, ...(isDesktop ? { lineHeight: 1.2 } : null) }}>{newDrill.glyph}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, ...(isDesktop ? { lineHeight: 1.2 } : null) }}>
+          <span style={{ color: modeInfo.tint }}>New drill unlocked · </span>
+          {newDrill.label}
+        </span>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div
       className="mn-enter mn-stage"
@@ -3551,38 +3721,114 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       <div style={{ position: 'absolute', top: 8, right: 12, zIndex: 60 }}>
         <AdminAudioFlag user={user} word={word} sample={cardSample} />
       </div>
-      {/* Extremely minimal session band: the progress hairline is the dominant
-          element, with one slim row above it — a bare ‹ back glyph (generous
-          invisible hit area) and a tiny quiet counter. No Exit pill, no HelpTip:
-          this reclaims vertical space so more cards clear the viewport without
-          scrolling. The row is squeezed as tight as the glyph/counter allow —
-          minimal vertical padding and a modest glyph — so the band costs only a
-          few px above the hairline. flex:0 0 auto so the layout never stretches
-          or scrolls the band away. */}
-      <div style={{ flex: '0 0 auto' }}>
+      {/* Minimal session band: the progress hairline plus one slim row above it —
+          a back control and a quiet counter. No Exit pill, no HelpTip: this
+          reclaims vertical space so more cards clear the viewport without
+          scrolling. flex:0 0 auto so the layout never stretches or scrolls the
+          band away.
+
+          MOBILE keeps the original hyper-tight execution (bare ‹ glyph with an
+          invisible ≥40px hit area, bare 12px counter) — on a 375px screen every
+          px of band is a px the card doesn't get.
+
+          DESKTOP gets the same composition with real craft, since the band was
+          reading as legacy: a proper circular icon button (the app's standard
+          36px header-button idiom from Home, at 30px to stay slim) with an SVG
+          chevron rather than a literal ‹ character, and the counter in a `.mn-pill`
+          so it sits ON something instead of floating. Both are inert per card —
+          no new effects, one extra element — which matters because this band
+          re-renders on every single card transition.
+
+          Alignment: the row is sized `calc(100% - 40px)` / maxWidth 720 — exactly
+          the hairline's box — so the back button's left edge and the hairline's
+          left end share one vertical line instead of being 20px apart. That
+          alignment plus the desktop bottom padding is what makes the band read as
+          composed at 1440px rather than a phone band stretched wide. */}
+      {/* `.mn-stage > *` already sets position:relative (tokens.css) — the
+          anchor the out-of-flow captions below hang off (cold-open line and,
+          on desktop, the drill-unlock banner).
+          z-index 2 (over the `.mn-stage > *` baseline of 1) is what keeps those
+          captions on TOP of `.mn-stage-card`. Both sit at z-index 1, and the
+          card region comes LATER in the DOM, so it wins the paint order tie —
+          fine while a caption stays inside the strip, but the unlock banner is
+          tall enough to hang below it on short windows (the ≤800px rule
+          squeezes `.mn-stage-card`'s top padding to ~20px) and would be
+          half-swallowed by the card. Raising the band lifts every caption
+          anchored to it in one move. Desktop only: on mobile all of them are in
+          flow and nothing overlaps. */}
+      <div style={{ flex: '0 0 auto', ...(isDesktop ? { zIndex: 2 } : null) }}>
         <div style={{
           display: 'flex', alignItems: 'center',
-          padding: isDesktop ? '2px 20px 2px' : '1px 12px 1px',
-          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 18,
+          padding: isDesktop ? '4px 0 7px' : '1px 12px 1px',
+          maxWidth: 720, width: isDesktop ? 'calc(100% - 40px)' : '100%',
+          margin: '0 auto', minHeight: 18,
         }}>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
-            <button
-              onClick={onExit}
-              aria-label="Exit session"
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--mn-text-3)', fontSize: 19, lineHeight: 1,
-                padding: 11, margin: -11,   // ≥40px hit area, but only ~19px of layout height
-              }}
-            >
-              ‹
-            </button>
+            {isDesktop ? (
+              <button
+                onClick={onExit}
+                aria-label="Exit session"
+                // Fill + hover/active/focus all live in `.mn-session-back`
+                // (tokens.css). Deliberately NOT an inline `background`: an
+                // inline value outranks every state rule and would leave the
+                // button visually inert under the cursor. Nor `.mn-pressable`,
+                // whose 4%/6% washes would dim a control that rests at 7%.
+                className="mn-session-back"
+                style={{
+                  width: 30, height: 30, borderRadius: 999,
+                  border: 'none', cursor: 'pointer',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'var(--mn-text-2)',
+                }}
+              >
+                {/* Same chevron geometry as Library's OpenAffordance/CycleChevron,
+                    mirrored to point back — one chevron shape across the app. */}
+                <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+                     style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
+                  <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ) : (
+              <button
+                onClick={onExit}
+                aria-label="Exit session"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: 'var(--mn-text-3)', fontSize: 19, lineHeight: 1,
+                  padding: 11, margin: -11,   // ≥40px hit area, but only ~19px of layout height
+                }}
+              >
+                ‹
+              </button>
+            )}
           </div>
-          <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
-            {Math.min(idx, pool.length - 1) + 1}/{pool.length}
-          </span>
-          {/* Right slot mirrors the back glyph so the counter stays centred; the
+          {isDesktop ? (
+            // tabular-nums: the counter changes on every card, and proportional
+            // mono digits would nudge the pill's width (and the whole centred
+            // row) as the numbers roll over.
+            <span className="mn-pill mn-mono" style={{
+              height: 24, padding: '0 11px', gap: 0,
+              fontSize: 12, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums',
+              // NOT `.mn-pill`'s own `--mn-surface-2` fill: pills elsewhere sit on a
+              // card, where surface-2 reads against surface. This one sits on the
+              // page, and in light mode surface-2 (#f5efe2) vs the paper bg (#f1ece1)
+              // is a 4/255 difference — invisible, so the counter floated exactly as
+              // before. The same text-derived wash the back button uses reads in both
+              // themes AND visually pairs the two ends of the row. Inline also parks
+              // `.mn-pill:hover`, which would otherwise light up a non-interactive
+              // element on cursor drift.
+              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+            }}>
+              <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{Math.min(idx, pool.length - 1) + 1}</span>
+              <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{pool.length}</span>
+            </span>
+          ) : (
+            <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
+              {Math.min(idx, pool.length - 1) + 1}/{pool.length}
+            </span>
+          )}
+          {/* Right slot mirrors the back control so the counter stays centred; the
               audio flag lives in the floating top-right control, not here. */}
           <div style={{ flex: 1 }} />
         </div>
@@ -3596,38 +3842,47 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
           }} />
         </div>
-        {sessionIntent && (
+        {/* Cold-open intent line. It renders on card 1 ONLY, so in normal flow it
+            vanished on the first advance and pulled the whole card region — and
+            the hanzi with it — 24px up between card 1 and card 2: the same jump
+            the fixed-height card panel exists to eliminate, just triggered once
+            per session instead of every reveal.
+            On desktop it's taken OUT of flow instead (the band is the positioning
+            parent) so it costs zero layout height and nothing moves when it goes.
+            There's room: it paints into `.mn-stage-card`'s ~45px of top padding,
+            which is empty by construction. Reserving the box instead would have
+            cost every card 24px of panel forever for a line only card 1 shows.
+            Mobile keeps it in flow — the band there is a different, tighter
+            composition and its card is content-sized anyway.
+            COEXISTENCE: on desktop it's suppressed while the drill-unlock banner
+            is up. Both can fire on card 1 of a first-ever session, and the banner
+            is an opaque pill occupying the same strip — the intent line didn't
+            degrade, it vanished completely behind it. When the learner has just
+            earned a drill, that's the more important of the two messages, and the
+            intent line is pure scene-setting, so it yields rather than fighting
+            for the space. */}
+        {sessionIntent && !(isDesktop && newDrill) && (
           <div
             className="mn-caption"
             style={{
               textAlign: 'center', marginTop: 6, color: 'var(--mn-text-3)',
               letterSpacing: '0.01em',
+              ...(isDesktop ? {
+                position: 'absolute', top: '100%', left: 0, right: 0,
+                pointerEvents: 'none',
+              } : null),
             }}
           >
             {sessionIntent}
           </div>
         )}
+        {/* Desktop: the unlock banner hangs off the band, out of flow (see the
+            `unlockBanner` note above). Mobile renders the same element in its
+            original in-flow slot below. */}
+        {isDesktop && unlockBanner}
       </div>
 
-      {/* Newly-unlocked drill — a celebratory banner so reaching a drill you
-          earned feels like a reward, not just another card. Shows once, then the
-          novelty is spent. */}
-      {newDrill && (
-        <div className="mn-fade-up" style={{ display: 'flex', justifyContent: 'center', padding: '4px 20px 0' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 9,
-            maxWidth: 480, padding: '8px 16px', borderRadius: 999,
-            background: `color-mix(in oklab, ${modeInfo.tint} 16%, var(--mn-surface))`,
-            border: `0.5px solid color-mix(in oklab, ${modeInfo.tint} 40%, transparent)`,
-          }}>
-            <span className="mn-hanzi" style={{ fontSize: 18, color: modeInfo.tint }}>{newDrill.glyph}</span>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>
-              <span style={{ color: modeInfo.tint }}>New drill unlocked · </span>
-              {newDrill.label}
-            </span>
-          </div>
-        </div>
-      )}
+      {!isDesktop && unlockBanner}
 
       {/* Card + footer share ONE leave/enter fade (outer unit). Inner shell is
           the paper card; actions sit under it but animate in lockstep — no
@@ -3644,28 +3899,66 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             // FOR a large screen rather than a phone card centred in a void.
             width: '100%', maxWidth: isDesktop ? 600 : 560,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
+            // Positioning parent for the out-of-flow episode beat below. Set
+            // unconditionally: CardSwap only sometimes carries a transform (which
+            // would establish a containing block by accident), and an anchor that
+            // exists only mid-animation is not an anchor.
+            position: 'relative',
           }}
         >
-          {episodeBeat && (
+          {/* Episode mid-beat ("Halfway · finish strong", "Last card · close it
+              out"). Same shape of bug as the cold-open line above: it renders on
+              exactly 2 cards of a session, so in normal flow it shoved the panel
+              — and the hanzi — 26px down when it appeared and 26px back up when
+              it went, twice per session.
+              On desktop it's absolutely positioned instead. With the beat out of
+              flow the slot becomes the unit's first in-flow child, so `bottom:
+              100%` of the unit lands the caption exactly where it used to sit
+              (the 8px that was `marginBottom` is now `marginBottom` on an
+              out-of-flow box, same gap), painting into `.mn-stage-card`'s ~45px
+              of top padding. It stays a child of the CardSwap unit, so it still
+              fades in and out in lockstep with the card.
+              It can never collide with the cold-open line: that one is card 1
+              only, and the earliest beat is `ceil(pool.length / 2)` with a
+              4-card minimum — card 2 at the very earliest.
+              Mobile keeps it in flow, where the card is content-sized anyway.
+              COEXISTENCE: it CAN collide with the drill-unlock banner, and on
+              desktop it yields to it — same precedence, and for the same
+              reason, as the cold-open line above. `newDrill` is keyed on
+              displayIdx and fires on whatever card first carries a
+              not-yet-practised drill, so nothing stops that card from also
+              being the halfway or the last one; when it is, the banner now
+              fills the strip the beat paints into and the beat would sit
+              underneath an opaque pill. Rank them by rarity: a beat comes round
+              twice every session, an unlock is once per drill for the life of
+              the account. Mobile needs no rule — both are in flow there, the
+              banner above the card and the beat inside the card unit, so they
+              stack instead of overlapping. */}
+          {episodeBeat && !(isDesktop && newDrill) && (
             <div
               className="mn-caption"
               style={{
                 textAlign: 'center', marginBottom: 8, color: modeInfo.tint,
                 fontWeight: 600, letterSpacing: '0.02em',
+                ...(isDesktop ? {
+                  position: 'absolute', bottom: '100%', left: 0, right: 0,
+                  pointerEvents: 'none',
+                } : null),
               }}
             >
               {episodeBeat}
             </div>
           )}
-          {/* Card SLOT — a transparent frame, not a surface. On desktop it holds
-              a reserved height (tokens.css `.mn-drill-slot`) so the action footer
-              below it docks to ONE stable Y: revealing an answer grows the card
-              INTO the reserve instead of shoving the buttons down the screen.
-              The leftover is stage background (with its skill glow), never empty
-              card, so a short card still reads as a card — not a stretched box.
-              On mobile the slot carries no min-height at all — it's a plain
-              full-width column, so the existing thumb-zone footer docking and
-              the card's own sizing are byte-for-byte unchanged. */}
+          {/* Card SLOT + fixed-size panel. On desktop the slot AND the card both
+              carry the reserved height (tokens.css `.mn-drill-slot`), with the
+              card's content top-anchored inside it. Two stability guarantees fall
+              out of that: the action footer below docks to ONE Y (the slot's
+              bottom edge), and the card's own top edge — plus the hanzi right
+              under it — never moves either, on reveal or between words. A reveal
+              fills more of the same panel from the top down instead of
+              re-centring it. On mobile the slot carries no min-height at all —
+              it's a plain full-width column, so the existing thumb-zone footer
+              docking and the card's own sizing are byte-for-byte unchanged. */}
           <div className="mn-drill-slot">
             <div
               className="mn-card-lg"

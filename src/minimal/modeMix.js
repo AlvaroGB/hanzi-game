@@ -15,7 +15,8 @@ export const MAX_MODES_PER_SESSION = 5;
 // Modes that are "specialty" — low weight even when unlocked (picker is primary).
 const SPECIALTY_MODES = new Set([
   'register', 'word-family', 'radical-quiz', 'radical-spot',
-  'component-build', 'grammar', 'char-disc', 'char-pick', 'collocation', 'context',
+  'component-build', 'grammar', 'char-disc', 'lookalike-match', 'char-pick',
+  'collocation', 'context',
   // char-discover is launched from Characters / drill picker — not random Smart Mix
   // (it injects brand-new meanings and would fight the newcomer new-word cap).
   'char-discover',

@@ -54,7 +54,7 @@ dictation`.
 - Component signature `({ word, onDone })`. Call `onDone(correct: boolean)`; the runner maps `correct ? 'good' : 'again'`.
 - Build options in a `useMemo(() => …, [word.id])` so they're stable per word; return `null` when the word can't host the drill and fall back: `if (!built) return <RecallCard word={word} revealed />;`.
 - Randomise option order; keep `Math.random()` **out of render** — do the coin-flip in the `useMemo` builder or a lazy `useState(() => …)` initializer (purity rule).
-- **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved.
+- **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation, sentence-builder, lookalike-match) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved. Assembly is **tap-to-slot**, never HTML5 drag: tap a rack tile then tap a slot (or tap a slot first, then a tile), tap a filled slot to pop it back while unsolved, and grade all-or-nothing the moment the last slot fills. Add the mode to `TILE_MODES` so the desktop hint bar advertises 1–9 place / Backspace undo, and fill `useTileKeys()` after the early return.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
 The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'`, `borderRadius:14`,
@@ -112,6 +112,43 @@ always shows the same one teaches the learner to recall the example instead of r
   resolved sample (`cardSample` in the runner), not array index 0 — a flag has to name the recording
   the admin actually just heard. It only diverges from the on-screen sentence for reading/listen-sentence
   mode, where the card's studiedIds-aware pick isn't available at the runner's scope.
+
+## The shared shell around your card (don't re-invent it)
+
+Your card component only ever renders `cardBody`. Everything around it — the surface,
+the reserved height, the action footer, the shortcut bar — belongs to the runner and is
+already handled. Two things to know so you don't fight it:
+
+- **The desktop card panel (`.mn-drill-slot`, tokens.css).** On desktop the card is a
+  **fixed-size panel, top-anchored** — both the slot and `.mn-card-lg` inside it carry the
+  same reserved, viewport-derived height (`--mn-drill-slot-h`, ~576px at 1440×900), and your
+  `cardBody` flows from the panel's top down. Two things stay nailed in place as a result:
+  the action footer (it starts at the slot's bottom edge) *and* the card's own top edge plus
+  the hanzi right under it. A reveal fills more of the same panel; a shorter word fills less.
+  Measured: 0px of hanzi movement front→revealed and word→word across recall, phonetics and
+  intro cards.
+  The card is **not** centred in the reserve — that was the previous design and it traded a
+  stable footer for a headline that moved ~114px on a single recall reveal. If you're tempted
+  to re-centre something, don't; anchor it.
+  **Practical consequence: keep a card's revealed height within the reserve.** A card that
+  blows past it still renders and still holds its hanzi still (it grows downward from the
+  fixed top), but it pushes the footer — the thing the frame exists to prevent. This isn't
+  hypothetical: as of this writing, stroke order (front state alone), next-characters
+  (revealed 689px), opposites, number-&-time, **and the intro/teach card** (revealed
+  613–689px depending on how much breakdown the word carries) all exceed the reserve. At the
+  689px end the page actually overflows the fold by ~80px at 1440×900. Check your card
+  against the reserve before shipping rather than assuming the panel covers you.
+  Because the panel is now taller than most front states, **empty space at the bottom of the
+  card is expected and intentional** — it reads as a dialog's padding. Do not "fill" it with
+  decoration, and do not set heights on your card: the reserve is shell-level.
+  Mobile's slot carries no reserved height (`min-height: auto`) and its card still shrink-wraps;
+  its footer docks to the thumb zone as before.
+- **Desktop pointer + keyboard affordances are shell-level.** `.mn-cta` (CTA), `.mn-cta-tonal
+  .mn-rate-btn` (the SRS rating grid) and `.mn-opt` (option tiles) all get a hover lift behind
+  `@media (hover: hover) and (pointer: fine)`, and the shortcut hints render as one quiet strip
+  (`.mn-kbd-bar`). Press physics come from `.mn-cta:active` / `.mn-opt*` keyframes. **Never write
+  `transform` into an option or rating button's inline style** — an inline transform outranks
+  every stylesheet rule and permanently kills the hover/press treatment for that element.
 
 ## Heading, colour, typography conventions
 

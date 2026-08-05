@@ -2,6 +2,8 @@
 // Characters that look eerily similar and are easily confused.
 // Bidirectional: if A confuses with B, then B confuses with A.
 
+import { VOCAB_BY_ID } from './vocabData.js';
+
 const CONFUSABLE_PAIRS = [
   ['暧','暖'],['爱','受'],['爱','爰'],['哀','丧'],['哀','衰'],['哀','衷'],
   ['卬','卯'],['卬','卵'],['昂','昴'],['卬','印'],['奥','粤'],
@@ -118,6 +120,47 @@ const CONFUSABLE_PAIRS = [
   ['错','借'],['热','熟'],['哪','那'],['还','坏'],['块','快'],['牛','生'],
   ['睡','谁'],['谁','准'],['真','直'],['两','雨'],['唱','喝'],['喝','渴'],
   ['坐','座'],['面','而'],
+  // ── More HSK 1–3 near-twins (both halves are on the char-frequency map, so the
+  // Characters detail sheet can surface them). Rule of thumb applied here: the two
+  // glyphs must share the *body* (phonetic) with only a thin radical swap, or be
+  // silhouette twins. Sharing only a radical is not enough.
+  // 戋 body: money/line/shallow family
+  ['钱','线'],
+  // 青 body
+  ['请','清'],['请','情'],['请','晴'],['清','情'],['清','晴'],['情','晴'],['睛','精'],
+  // same enclosure, only the inside changes
+  ['问','间'],['问','闻'],['间','闻'],['阴','阳'],['团','困'],['因','园'],
+  // 辶 with near-identical insides (井/斤, 元/云)
+  ['进','近'],['远','运'],
+  // identical body, thin left radical swapped (讠/纟/钅/氵/车)
+  ['记','纪'],['计','订'],['计','讨'],['订','讨'],['计','汁'],
+  ['经','轻'],['续','读'],['钟','种'],
+  // 弋 body
+  ['试','式'],['式','武'],
+  // 寺 body
+  ['特','持'],['待','持'],['待','特'],
+  // 也 / 巴 body
+  ['他','她'],['他','地'],['她','地'],['吧','把'],
+  // 艮 body
+  ['根','很'],['根','跟'],
+  // 夬 body
+  ['决','快'],['决','块'],
+  // 佥 body
+  ['脸','检'],['脸','验'],['检','险'],
+  // near-identical bodies on the same frame (反/及, 反/及 on 木, 寸/才 on 木)
+  ['反','及'],['板','极'],['村','材'],
+  // 心 as component, rearranged or one stroke apart
+  ['忙','忘'],['息','思'],['心','必'],
+  // one glyph is the other plus a radical or a stroke
+  ['内','肉'],['第','弟'],['城','成'],['响','向'],['哥','歌'],['到','倒'],
+  ['象','像'],['分','份'],['值','直'],['想','相'],['你','您'],['价','介'],
+  ['主','住'],['主','注'],['早','草'],['药','约'],['先','洗'],['支','技'],
+  ['争','净'],['亿','化'],['仅','仍'],['力','办'],['平','苹'],['菜','采'],['各','客'],
+  // silhouette twins
+  ['考','老'],['并','开'],['关','兴'],['觉','学'],['学','字'],['处','外'],
+  ['客','容'],['半','羊'],['米','来'],['手','毛'],['看','着'],['校','较'],
+  ['累','果'],['汤','场'],['顺','须'],['明','朋'],['昨','作'],['堂','常'],
+  ['位','住'],['马','妈'],['马','吗'],
 ];
 
 // ── Build bidirectional map: char → Set<confusable chars> ──
@@ -185,6 +228,15 @@ const CHAR_PINYIN = {
   '尤':'yóu','朱':'zhū','我':'wǒ','找':'zhǎo','乂':'yì','㐅':'wǔ','咸':'xián',
   '幺':'yāo','昜':'yáng','易':'yì','冶':'yě','治':'zhì','義':'yì','羲':'xī','暂':'zàn','哲':'zhé',
   '晶':'jīng','昆':'kūn',
+  // ── HSK 1–3 near-twin foils that have no single-character vocab entry ──
+  '清':'qīng','情':'qíng','精':'jīng','阳':'yáng','园':'yuán','运':'yùn','纪':'jì',
+  '计':'jì','讨':'tǎo','汁':'zhī','经':'jīng','续':'xù','式':'shì','武':'wǔ',
+  '特':'tè','持':'chí','决':'jué','检':'jiǎn','验':'yàn','险':'xiǎn','反':'fǎn',
+  '及':'jí','极':'jí','材':'cái','息':'xī','必':'bì','弟':'dì','哥':'gē',
+  '象':'xiàng','相':'xiāng','价':'jià','介':'jiè','主':'zhǔ','注':'zhù','技':'jì',
+  '净':'jìng','苹':'píng','客':'kè','兴':'xìng','觉':'jué','处':'chù','容':'róng',
+  '校':'xiào','顺':'shùn','须':'xū','明':'míng','朋':'péng','昨':'zuó','作':'zuò',
+  '堂':'táng',
   // ── Fallback readings for map chars that had no reading from vocab or above ──
   // (pronunciation-only entries so look-alike tooltips don't render bare glyphs)
   '暧':'ài','暖':'nuǎn','哀':'āi','丧':'sàng','昂':'áng','奥':'ào','拔':'bá','拨':'bō',
@@ -200,6 +252,27 @@ const CHAR_PINYIN = {
   '沿':'yán','奈':'nài','庆':'qìng','入':'rù','石':'shí','师':'shī','師':'shī','帥':'shuài',
   '无':'wú','乡':'xiāng','庄':'zhuāng','木':'mù','术':'shù','工':'gōng',
 };
+
+// True when a single character sits in the confusable map (has at least one look-alike).
+// Same bar the Look-alikes / Match-twins render gates need before they can build a card.
+export function hasConfusableLookAlike(hanzi) {
+  if (!hanzi || [...hanzi].length !== 1) return false;
+  const confSet = CONFUSABLE_MAP.get(hanzi);
+  return !!(confSet && confSet.size > 0);
+}
+
+// Picker readiness for Look-alikes / Match twins: at least one studied word is a
+// single character with a curated look-alike. Uses the live vocab bank (HSK levels
+// already loaded into VOCAB_BY_ID). Shared by drills.js `requiresReady` so the
+// picker never launches into an empty session.
+export function lookAlikesReady(studiedSet) {
+  if (!studiedSet || studiedSet.size === 0) return false;
+  for (const id of studiedSet) {
+    const w = VOCAB_BY_ID[id];
+    if (w && hasConfusableLookAlike(w.hanzi)) return true;
+  }
+  return false;
+}
 
 // For a vocab word, get confusable info per character (enriched with pinyin/english from vocab)
 export function getConfusablesForWord(hanzi, vocabById) {

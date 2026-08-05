@@ -72,6 +72,8 @@ import {
   seedNotificationLogIfEmpty, collectWelcome,
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
+import { getDrill } from './drills.js';
+import { isDrillContentReady } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
@@ -789,7 +791,11 @@ export default function MinimalApp() {
     // study-streak milestones — both log themselves into the notification feed.
     // The studied-word Set holds back data-gated drills (e.g. Numbers & time
     // before its digit words are studied) so they announce only once truly ready.
-    collectNewlyUnlockedDrills(snap.itemsStudied, { studiedSet: buildStudiedIdSet(snap.srsMap) });
+    collectNewlyUnlockedDrills(snap.itemsStudied, {
+      studiedSet: buildStudiedIdSet(snap.srsMap),
+      srsMap: snap.srsMap,
+      hskLevels: snap.hsk || [1, 2, 3],
+    });
     // Major developments also get an in-person ping from Yun (queued for the next
     // Tea House visit), not just a Today card: streak milestones and HSK mastery.
     const streakHit = collectStreakMilestone(snap.streak?.count || 0);
@@ -853,12 +859,13 @@ export default function MinimalApp() {
     seedUnlockedBaseline(snap.srsMap);
     seedTaleReadBaseline();   // stamp already-read tales so they age into re-read nudges, not all at once
     const studiedSet = buildStudiedIdSet(snap.srsMap);
-    seedDrillBaseline(snap.itemsStudied, studiedSet);
+    const hskLevels = snap.hsk || [1, 2, 3];
+    seedDrillBaseline(snap.itemsStudied, studiedSet, snap.srsMap, hskLevels);
     seedStreakBaseline(snap.streak?.count || 0);
     seedHskBaseline(snap.hskBeaten);
     // Backfill already-earned drills as read entries so the Today notifications
     // box is never empty, then surface them.
-    seedNotificationLogIfEmpty(snap.itemsStudied, studiedSet);
+    seedNotificationLogIfEmpty(snap.itemsStudied, studiedSet, snap.srsMap, hskLevels);
     // Surface a re-read nudge on open too — a learner returning after a long
     // break is exactly who should see "this tale has gone rusty".
     collectRustyReads();
@@ -1001,10 +1008,21 @@ export default function MinimalApp() {
   }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
+    const drillId = opts.drill || opts.focusDrill || null;
+    if (drillId) {
+      const drill = getDrill(drillId);
+      if (drill?.launch === 'study' && drill.mode) {
+        const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
+        if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
+          // Picker should have locked this; refuse deep-links into an empty session.
+          return;
+        }
+      }
+    }
     setToneGym(false);
     beginSessionRankWatch();
     setFocusSkill(skill);
-    setFocusDrill(opts.drill || opts.focusDrill || null);
+    setFocusDrill(drillId);
     setWeakOnly(!!opts.weakOnly);
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);

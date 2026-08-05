@@ -165,7 +165,7 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
     expect(drillReady(nt, allDigits)).toBe(true);
   });
 
-  it('a drill with no readiness gate is always ready (studiedSet ignored)', () => {
+  it('a drill with no readiness predicate is ready under the legacy gate', () => {
     expect(drillReady(getDrill('recall'), null)).toBe(true);
     expect(drillReady(getDrill('recall'), new Set())).toBe(true);
   });
@@ -186,6 +186,16 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
   it('leaves ungated drills exactly as drillState would', () => {
     expect(drillPickerState(getDrill('recall'), 0, new Set())).toBe('unlocked');
     expect(drillPickerState(getDrill('opposites'), 0, new Set())).toBe('locked');
+  });
+
+  it('look-alikes / match twins stay locked until a confusable single is studied', () => {
+    const la = getDrill('look-alikes');
+    const mt = getDrill('lookalike-match');
+    expect(typeof la.requiresReady).toBe('function');
+    expect(typeof mt.requiresReady).toBe('function');
+    expect(drillReady(la, new Set())).toBe(false);
+    expect(drillPickerState(la, drillUnlockAt(la), new Set())).toBe('locked');
+    expect(drillPickerState(mt, drillUnlockAt(mt), new Set())).toBe('locked');
   });
 });
 

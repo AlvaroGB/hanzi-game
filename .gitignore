@@ -43,3 +43,7 @@ dist-ssr
 /blob-report/
 /playwright/.cache/
 .recovery/
+
+# Graphify (knowledge graph — commit graph.json / GRAPH_REPORT.md / graph.html)
+graphify-out/cost.json
+# graphify-out/cache/  # optional: commit for faster rebuilds, skip to keep repo small

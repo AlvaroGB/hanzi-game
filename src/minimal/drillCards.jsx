@@ -25,6 +25,7 @@ import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
+  lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS,
   measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
   dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
@@ -1296,6 +1297,214 @@ export function LookAlikesCard({ word, onDone }) {
         ) : null
       )}
       {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Match-twins drill — a whole cluster of look-alike characters at once (2–4),
+// each waiting for its own label. The rack holds either every READING or every
+// MEANING in the cluster (one variant per card, chosen once per word); tap a
+// label then tap the slot under the character it belongs to. Where Look-alikes
+// asks one binary question, this forces the learner to separate the whole family
+// — you can't get there by elimination when three near-identical glyphs are on
+// screen. Graded all-or-nothing on reading; a wrong grid reveals the full
+// mapping so the mix-up is corrected on the spot.
+export function LookAlikeMatchCard({ word, onDone }) {
+  const built = useMemo(() => {
+    // Both the variant choice and the two shuffles happen ONCE per word, here —
+    // never during render (purity), so the grid doesn't reshuffle under a tap.
+    const viable = LOOKALIKE_MATCH_VARIANTS
+      .map(v => lookAlikeMatchSet(word, v))
+      .filter(Boolean);
+    if (!viable.length) return null;
+    const set = viable[Math.floor(Math.random() * viable.length)];
+    const tabs = [...set.chars].sort(() => Math.random() - 0.5);
+    // Each rack label remembers the tab it belongs to, so grading is a lookup.
+    const rack = tabs.map((c, slot) => ({ label: c.label, slot })).sort(() => Math.random() - 0.5);
+    return { variant: set.variant, tabs, rack };
+  }, [word.id]);
+
+  const [assigned, setAssigned] = useState({});   // slot index → rack index
+  const [order, setOrder] = useState([]);         // slots in fill order (Backspace)
+  const [selLabel, setSelLabel] = useState(null); // rack index waiting for a slot
+  const [activeSlot, setActiveSlot] = useState(null); // slot waiting for a label
+  const [result, setResult] = useState(null);     // null | true | false
+  // Enter/Space must report exactly what Continue reports (including the
+  // confused-with id), but that reporter is only definable past the early
+  // return — so the key handler calls through a ref the render fills.
+  const doneRef = useRef(null);
+  useAdvanceOnKey(result != null, () => doneRef.current?.());
+  const tileKeys = useTileKeys();
+
+  if (!built) return <RecallCard word={word} revealed />;
+  const { tabs, rack, variant } = built;
+  const usedRack = new Set(Object.values(assigned));
+  const solved = result != null;
+
+  const place = (rackIdx, slot) => {
+    if (solved || rackIdx == null || slot == null) return;
+    if (usedRack.has(rackIdx) || assigned[slot] != null) return;
+    const next = { ...assigned, [slot]: rackIdx };
+    setAssigned(next);
+    setOrder([...order, slot]);
+    setSelLabel(null);
+    setActiveSlot(null);
+    // All-or-nothing: the grid grades the moment the last slot is filled.
+    if (Object.keys(next).length === tabs.length) {
+      setResult(tabs.every((_, s) => rack[next[s]].slot === s));
+    }
+  };
+  const pop = (slot) => {
+    if (solved || assigned[slot] == null) return;
+    const next = { ...assigned };
+    delete next[slot];
+    setAssigned(next);
+    setOrder(order.filter(s => s !== slot));
+    setSelLabel(null);
+    setActiveSlot(null);
+  };
+  // Tap-to-slot in either order: label-then-slot, or slot-then-label.
+  const tapLabel = (i) => {
+    if (solved || usedRack.has(i)) return;
+    if (activeSlot != null) { place(i, activeSlot); return; }
+    setSelLabel(prev => (prev === i ? null : i));
+  };
+  const tapSlot = (s) => {
+    if (solved) return;
+    if (assigned[s] != null) { pop(s); return; }
+    if (selLabel != null) { place(selLabel, s); return; }
+    setActiveSlot(prev => (prev === s ? null : s));
+  };
+
+  tileKeys.current = {
+    active: !solved,
+    tileCount: rack.length,
+    place: (n) => {
+      if (usedRack.has(n)) return;
+      const slot = activeSlot != null && assigned[activeSlot] == null
+        ? activeSlot
+        : tabs.findIndex((_, s) => assigned[s] == null);
+      if (slot >= 0) place(n, slot);
+    },
+    popLast: () => { if (order.length) pop(order[order.length - 1]); },
+  };
+
+  // On a miss, report WHICH character the learner handed the headword's label to
+  // — that's a real mix-up, and rateWord grows the confusion map from it (the
+  // same signal Look-alikes records). Sub-character foils carry no vocab id, so
+  // there's simply nothing to record for those.
+  const done = () => {
+    if (result) { onDone(true); return; }
+    const targetSlot = tabs.findIndex(t => t.id === word.id);
+    const gaveTo = targetSlot >= 0 && assigned[targetSlot] != null
+      ? tabs[rack[assigned[targetSlot]].slot] : null;
+    const confusedWithId = gaveTo && gaveTo.id && gaveTo.id !== word.id ? gaveTo.id : null;
+    onDone(false, confusedWithId ? { confusedWithId } : undefined);
+  };
+  doneRef.current = done;
+
+  const tint = 'var(--mn-skill-reading)';
+  const labelClass = variant === 'pinyin' ? 'mn-mono' : 'mn-body';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Match twins" color={tint}
+        note={variant === 'pinyin'
+          ? 'Give each look-alike its own pinyin'
+          : 'Give each look-alike its own meaning'} />
+
+      {/* Character tabs, each over its label slot. */}
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', width: '100%' }}>
+        {tabs.map((c, s) => {
+          const rackIdx = assigned[s];
+          const filled = rackIdx != null;
+          const slotRight = solved && filled && rack[rackIdx].slot === s;
+          const slotWrong = solved && filled && rack[rackIdx].slot !== s;
+          const border = slotRight ? 'var(--mn-success)'
+            : slotWrong ? 'var(--mn-danger)'
+            : activeSlot === s ? tint
+            : 'var(--mn-text-3)';
+          return (
+            <div key={c.char + s} style={{ flex: '1 1 0', maxWidth: 108, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+              {/* Glyph tab — the Characters-grid tile, hanzi only. Silent while
+                  unsolved (in the pinyin variant its reading IS the answer);
+                  tap-to-hear comes back once the grid is graded. */}
+              <button
+                onClick={() => (solved ? speak(c.char) : tapSlot(s))}
+                style={{
+                  aspectRatio: '1', width: '100%', boxSizing: 'border-box',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  borderRadius: 'var(--mn-r-md, 12px)',
+                  background: 'var(--mn-surface-2)',
+                  border: `0.5px solid color-mix(in oklab, ${tint} 28%, transparent)`,
+                  color: 'var(--mn-text)', cursor: 'pointer', minWidth: 0,
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400, lineHeight: 1 }}>{c.char}</span>
+              </button>
+
+              {/* Label slot — tap to drop the selected label, tap again to pop it. */}
+              <button
+                onClick={() => tapSlot(s)}
+                disabled={solved && !filled}
+                aria-label={`Label slot for ${c.char}`}
+                style={{
+                  width: '100%', minHeight: 38, boxSizing: 'border-box', padding: '6px 4px',
+                  borderRadius: 10,
+                  border: `${filled || activeSlot === s ? 2 : 1}px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${border} ${filled || activeSlot === s ? 70 : 34}%, transparent)`,
+                  background: slotRight ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                    : slotWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                    : filled ? 'var(--mn-surface-2)' : 'transparent',
+                  color: 'var(--mn-text)', cursor: solved ? 'default' : 'pointer',
+                  transition: 'border-color 200ms ease, background 200ms ease',
+                }}
+              >
+                <span className={labelClass} style={{ fontSize: 13, lineHeight: 1.2, wordBreak: 'break-word' }}>
+                  {filled ? rack[rackIdx].label : '\u00a0'}
+                </span>
+              </button>
+
+              {/* Wrong grid → show every character's real label, so the learner
+                  leaves with the whole mapping rather than a red box. */}
+              {result === false && (
+                <span className={`${labelClass} mn-enter`} style={{
+                  fontSize: 12, lineHeight: 1.25, textAlign: 'center',
+                  color: 'var(--mn-success)', wordBreak: 'break-word',
+                }}>
+                  {c.label}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Label rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {rack.map((r, i) => {
+          const spent = usedRack.has(i);
+          const chosen = selLabel === i;
+          return (
+            <button
+              key={r.label + i}
+              onClick={() => tapLabel(i)}
+              disabled={spent || solved}
+              style={{
+                padding: '10px 14px', borderRadius: 12,
+                background: chosen ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))` : 'var(--mn-surface-2)',
+                border: `2px solid ${chosen ? tint : 'transparent'}`,
+                color: 'var(--mn-text)', opacity: spent ? 0.28 : 1,
+                cursor: spent || solved ? 'default' : 'pointer',
+                transition: 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
+              }}
+            >
+              <span className={labelClass} style={{ fontSize: 15 }}>{r.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {solved && <ContinueButton onClick={done} />}
     </div>
   );
 }
