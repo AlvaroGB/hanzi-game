@@ -10,9 +10,10 @@ test.describe('Meanings & Tales', () => {
 
   test('Meanings lists HSK vocabulary structure', async ({ page }) => {
     await goTab(page, 'Meanings');
-    // Search or HSK chips / shelf headers
+    // Prefer the search field — "Meanings" also matches the nav tab, which made
+    // a loose .or(getByText(/Meanings/)) locator fail Playwright strict mode.
     await expect(
-      page.getByPlaceholder(/Search|Find/i).or(page.getByText(/HSK 1|Words|Meanings/i).first()),
+      page.getByRole('textbox', { name: /Search meanings|Search|Find/i }),
     ).toBeVisible({ timeout: 10_000 });
   });
 
