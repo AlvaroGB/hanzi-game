@@ -144,15 +144,37 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Firebase only matters after sign-in; React + vocab data are needed at boot
-          // but splitting them lets the browser cache each independently across deploys.
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          // Boot bank is HSK ≤1 only (see vocabData ensureHskLevels). Sentences
-          // load with Study / Library, not Today.
-          'vocab-hsk1': ['./src/data/vocab-hsk1.json'],
-
+        manualChunks(id) {
+          // Normalize for Windows/Unix absolute paths from Rollup.
+          const p = id.replace(/\\/g, '/');
+          if (p.includes('/node_modules/react-dom') || p.includes('/node_modules/react/')) {
+            return 'vendor-react';
+          }
+          if (p.includes('/node_modules/firebase/')) {
+            return 'vendor-firebase';
+          }
+          if (p.endsWith('/src/data/vocab-hsk1.json')) {
+            return 'vocab-hsk1';
+          }
+          // Keep Sounds/Tone Gym off the Study graph. Shared ear + audio modules
+          // used to land inside drillContentReady (Study.jsx); opening Sounds then
+          // evaluated Study → learnerTruth and white-screened production clients.
+          if (
+            p.endsWith('/src/minimal/phoneticsLedger.js')
+            || p.endsWith('/src/minimal/pinyinTone.js')
+            || p.endsWith('/src/minimal/inventoryStatus.js')
+            || p.endsWith('/src/constants/toneDrills.js')
+            || p.endsWith('/src/constants/pinyinSyllables.js')
+          ) {
+            return 'ear-core';
+          }
+          if (p.endsWith('/src/minimal/audio.js')) {
+            return 'audio-core';
+          }
+          if (p.endsWith('/src/minimal/HelpTip.jsx')) {
+            return 'help-tip';
+          }
+          return undefined;
         },
       },
     },

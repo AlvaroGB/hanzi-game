@@ -6,9 +6,7 @@ import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
-import {
-  rateGrammarEvidence, isGrammarWordDue, recordStudyEarElements, creditSecondarySkills,
-} from './learnerTruth.js';
+import { isGrammarWordDue } from './grammarTruth.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
 import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, nextLockedDrill } from './drills.js';
@@ -3582,20 +3580,22 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     if (chromeHidden) return;
     const skill = modeToSkill(mode);
     try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
-    // Multi-skill drills: soft-credit skills[1..] so picker labels match truth.
-    try { creditSecondarySkills(word.id, mode, ratingKey); } catch { /* */ }
-    // GrammarCard also writes pattern-level GrammarSrs (particle_/prep_/linked hsk_).
-    if (mode === 'grammar') {
-      try { rateGrammarEvidence(word, ratingKey); } catch { /* grammar store unavailable */ }
-    }
+    // Multi-skill + grammar + ear bridges — dynamic so Study's module graph does
+    // not pull learnerTruth into Sounds (shared toneDrills/phonetics chunks).
+    try {
+      import('./learnerTruth.js').then((m) => {
+        try { m.creditSecondarySkills?.(word.id, mode, ratingKey); } catch { /* */ }
+        if (mode === 'grammar') {
+          try { m.rateGrammarEvidence?.(word, ratingKey); } catch { /* */ }
+        }
+        if (mode === 'phonetics' || skill === 'phonetics') {
+          try {
+            m.recordStudyEarElements?.(word, ratingKey === 'good' || ratingKey === 'easy');
+          } catch { /* */ }
+        }
+      }).catch(() => {});
+    } catch { /* */ }
     maybeCelebrateRank();
-    // Ear bridge: Study phonetics success/fail updates Tone Gym tone elements so
-    // the ledger and srsMap.phonetics stay interconnected.
-    if (mode === 'phonetics' || skill === 'phonetics') {
-      try {
-        recordStudyEarElements(word, ratingKey === 'good' || ratingKey === 'easy');
-      } catch { /* ledger unavailable */ }
-    }
     // Phonetics diagnosis: a missed listening/phonetics word may point at a weak
     // phonetic element — record a Tone Gym reinforce suggestion (surfaced on Home).
     // Pure ledger write; no SRS or UI effect here. See diagnoseWordComponents.

@@ -12,7 +12,7 @@ import { loadBlooms } from '../utils/blooms.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { dueCount, forgottenIdsInLevels } from './data.js';
 import { allowedHskLevels } from './plan.js';
-import { countDueGrammarPatterns } from './learnerTruth.js';
+import { countDueGrammarPatterns } from './grammarTruth.js';
 import { isDrillUnlocked, getDrill } from './drills.js';
 
 function reinforceLabel(key) {

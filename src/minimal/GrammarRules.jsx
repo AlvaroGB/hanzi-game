@@ -13,7 +13,7 @@ import {
   localizeGrammarRule,
   UI_LANGUAGE_STORAGE_KEY,
 } from '../utils/grammarLocale.js';
-import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './learnerTruth.js';
+import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './grammarTruth.js';
 
 export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar }) {
   const studied = useMemo(

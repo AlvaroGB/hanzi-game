@@ -1,0 +1,123 @@
+// Grammar pattern truth (GrammarSrs). Kept separate from learnerTruth so Study
+// pickPool / Today / GrammarRules can read due state without pulling soft-rate
+// helpers — and so Sounds never depends on Study↔learnerTruth init order.
+
+import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
+import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
+import HSK_GRAMMAR from '../constants/hskGrammar.js';
+import {
+  updateGrammarCard,
+  isGrammarDue,
+  getGrammarCard,
+  buildGrammarIndex,
+} from '../systems/GrammarSrs.js';
+import { RATING_QUALITY } from './data.js';
+
+/** Stable GrammarSrs id for a particle/prep headword, or null. */
+export function grammarIdForWord(word) {
+  if (!word?.hanzi) return null;
+  if (PARTICLE_GRAMMAR[word.hanzi]) return `particle_${word.hanzi}`;
+  if (PREPOSITION_GRAMMAR[word.hanzi]) return `prep_${word.hanzi}`;
+  return null;
+}
+
+/** HSK topic rule ids whose title/pattern feature this particle/prep hanzi. */
+export function linkedHskGrammarIds(hanzi) {
+  if (!hanzi) return [];
+  const out = [];
+  for (const rule of HSK_GRAMMAR) {
+    const text = `${rule.title || ''} ${rule.pattern || ''}`;
+    if (text.includes(hanzi)) out.push(`hsk_${rule.id}`);
+  }
+  return out;
+}
+
+/**
+ * Grade a GrammarCard into the grammar pattern SRS (and linked HSK topics).
+ * Vocab reading is still graded separately via rateWord — both are real evidence.
+ */
+export function rateGrammarEvidence(word, ratingKey) {
+  const quality = RATING_QUALITY[ratingKey];
+  if (!Number.isFinite(quality)) return null;
+  const gid = grammarIdForWord(word);
+  if (!gid) return null;
+  const card = updateGrammarCard(gid, quality);
+  for (const hid of linkedHskGrammarIds(word.hanzi)) {
+    try { updateGrammarCard(hid, quality); } catch { /* */ }
+  }
+  return card;
+}
+
+export function isGrammarWordDue(word) {
+  const gid = grammarIdForWord(word);
+  if (!gid) return false;
+  const card = getGrammarCard(gid);
+  // First touch uses the random Smart Mix inject — "due" means practiced + overdue.
+  if (!card?.lastSeen) return false;
+  return isGrammarDue(gid);
+}
+
+/** Count practiced, overdue particle/prep (+ linked HSK) patterns within unlock gate. */
+export function countDueGrammarPatterns(studiedWordCount = 0) {
+  const index = buildGrammarIndex(PARTICLE_GRAMMAR, HSK_GRAMMAR, PREPOSITION_GRAMMAR);
+  let n = 0;
+  for (const g of index) {
+    if (g.grammarType === 'hsk') {
+      if (!g.raw || !isGrammarRuleUnlocked(g.raw, studiedWordCount)) continue;
+    } else if ((g.wordsRequired || 0) > studiedWordCount) {
+      continue;
+    }
+    const card = getGrammarCard(g.id);
+    if (!card?.lastSeen) continue;
+    if (isGrammarDue(g.id)) n += 1;
+  }
+  return n;
+}
+
+/** Strength label for GrammarRules chips — based on pattern SRS when linked. */
+export function grammarRuleStrength(hskRuleId) {
+  const card = getGrammarCard(`hsk_${hskRuleId}`);
+  if (!card?.lastSeen) return null;
+  const reps = card.repetitions || 0;
+  if (reps <= 0) return 'seen';
+  if (isGrammarDue(`hsk_${hskRuleId}`)) return 'due';
+  if (reps >= 5) return 'strong';
+  return 'learning';
+}
+
+/** Particle/prep GrammarSrs ids featured in an HSK rule's title or pattern. */
+export function featuredPatternIdsForRule(rule) {
+  if (!rule) return [];
+  const text = `${rule.title || ''} ${rule.pattern || ''}`;
+  const ids = [];
+  for (const ch of Object.keys(PARTICLE_GRAMMAR)) {
+    if (text.includes(ch)) ids.push(`particle_${ch}`);
+  }
+  for (const ch of Object.keys(PREPOSITION_GRAMMAR)) {
+    if (text.includes(ch)) ids.push(`prep_${ch}`);
+  }
+  return ids;
+}
+
+// Mastery can open a rule a little early, but not jump HSK3 gates from one particle.
+export const GRAMMAR_MASTERY_EARLY_SLACK = 50;
+export const GRAMMAR_MASTERY_REPS = 2;
+
+/**
+ * Unlock GrammarRules by studied-word count OR by demonstrated pattern mastery
+ * (linked particle/prep / the rule's own hsk_* card), within early-slack.
+ */
+export function isGrammarRuleUnlocked(rule, studiedWordCount = 0) {
+  if (!rule) return false;
+  const need = rule.wordsRequired || 0;
+  const studied = studiedWordCount || 0;
+  if (studied >= need) return true;
+  if (studied + GRAMMAR_MASTERY_EARLY_SLACK < need) return false;
+
+  const own = getGrammarCard(`hsk_${rule.id}`);
+  if ((own.repetitions || 0) >= GRAMMAR_MASTERY_REPS) return true;
+
+  const featured = featuredPatternIdsForRule(rule);
+  if (featured.length === 0) return false;
+  return featured.every((id) => (getGrammarCard(id).repetitions || 0) >= GRAMMAR_MASTERY_REPS);
+}

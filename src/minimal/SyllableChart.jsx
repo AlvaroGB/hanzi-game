@@ -9,9 +9,18 @@ import {
   foldSyllableKey,
   syllableAudioId,
 } from '../constants/pinyinSyllables.js';
-import { speakSyllable } from './audio.js';
 import { syllableStatus } from './phoneticsLedger.js';
 import { INVENTORY_ACCENT, soundToInventory } from './inventoryStatus.js';
+
+async function playSyllable(id) {
+  if (!id) return false;
+  try {
+    const { speakSyllable } = await import('./audio.js');
+    return !!(await speakSyllable(id));
+  } catch {
+    return false;
+  }
+}
 
 // Same contour marks as the tone-pair grid on Sound Map.
 const TONE_ARROW = {
@@ -46,10 +55,10 @@ export default function SyllableChart({ isDesktop, compact = true }) {
   const play = async (base) => {
     setActive(base);
     const id = syllableAudioId(base, tone);
-    let ok = id ? await speakSyllable(id) : false;
+    let ok = id ? await playSyllable(id) : false;
     if (!ok && tone !== 1) {
       const fallback = syllableAudioId(base, 1);
-      if (fallback) await speakSyllable(fallback);
+      if (fallback) await playSyllable(fallback);
     }
     // Preview only — no ledger write. Mastery comes from Tone Gym trials.
   };

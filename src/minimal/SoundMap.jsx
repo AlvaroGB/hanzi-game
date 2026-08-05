@@ -2,10 +2,15 @@
 // Tones, initials, finals, tone-pairs — compact tiles for the Sounds inventory.
 
 import { soundMapModel } from './phoneticsLedger.js';
-import { speakSyllable } from './audio.js';
 import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { parseSyllable } from './pinyinTone.js';
 import { INVENTORY_ACCENT, soundToInventory } from './inventoryStatus.js';
+
+// Dynamic so SoundMap never pulls audio.js → Study's shared chunk on Sounds open.
+function playSyllable(id) {
+  if (!id) return;
+  import('./audio.js').then((m) => m.speakSyllable?.(id)).catch(() => {});
+}
 
 function accentForSoundStatus(status) {
   return INVENTORY_ACCENT[soundToInventory(status)] || INVENTORY_ACCENT.unseen;
@@ -167,7 +172,7 @@ function FinalContrastChip({
 
   const onActivate = () => {
     if (canTrain) onTrain(trainKey);
-    else if (canPlay) speakSyllable(sampleId);
+    else if (canPlay) playSyllable(sampleId);
   };
 
   return (
@@ -244,7 +249,7 @@ function Tile({
       onTrain(trainKey);
       return;
     }
-    if (canPlay) speakSyllable(sampleId);
+    if (canPlay) playSyllable(sampleId);
   };
 
   return (
