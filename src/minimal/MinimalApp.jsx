@@ -52,6 +52,7 @@ import {
   isCloudSyncRisky,
 } from '../utils/saveLoad.js';
 import { clearOnSignOut, clearAllProgress } from '../utils/progressReset.js';
+import { takeProgressSnapshot } from '../utils/saveSnapshots.js';
 import {
   getCachedProgressEpoch, setCachedProgressEpoch, resetCachedProgressEpoch,
 } from '../utils/progressEpoch.js';
@@ -431,6 +432,13 @@ export default function MinimalApp() {
           const fresh = readLocalSaveData({ key: userSaveKey });
           const finalMerged = fresh ? mergeSaves(fresh, merged) : merged;
           writeLocalSaveData({ ...finalMerged, ownerUid: user.uid }, { key: userSaveKey });
+          // A freshly-unioned blob is the richest state this device ever holds —
+          // snapshot it (throttled to one per 6h) so it stays recoverable even if
+          // a later write or wipe collapses the live copy. Fire-and-forget: the
+          // reload below must not wait on IndexedDB.
+          takeProgressSnapshot({
+            save: finalMerged, scope: userSaveKey, ownerUid: user.uid, reason: 'post-merge',
+          }).catch(() => {});
           // Hydrate before reload so the next pass already has glyph marks if
           // loadGame's hydrate runs after; writeLocalSaveData alone is enough for
           // loadGame → normalizeLoadedSaveData → hydrateCharLedgerFromSave.
@@ -452,6 +460,9 @@ export default function MinimalApp() {
         // converged union up to the cloud (reconciled ids, extra local words,
         // Yun's facts + goal history from the other device).
         setCloudLoadInProgress(false);
+        takeProgressSnapshot({
+          save: merged, scope: userSaveKey, ownerUid: user.uid, reason: 'post-merge',
+        }).catch(() => {});
         saveGame(merged.srsMap, merged.stats, merged.hskLevels, {
           ownerUid: user.uid,
           chatStats: merged.chatStats,
@@ -640,6 +651,21 @@ export default function MinimalApp() {
     // user, but clearOnSignOut wipes the levels/progress that computeNeedsOnboarding
     // reads, so pin the flag explicitly before the wipe.
     try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+    // Sign-out wipes this device's local progress, so capture a snapshot first
+    // (forced — this is one of the moments the live copy disappears). Awaited so
+    // it lands before clearOnSignOut; IndexedDB is untouched by that wipe.
+    if (user?.uid) {
+      const saveKey = getUserSaveKey(user.uid);
+      try {
+        await takeProgressSnapshot({
+          save: readLocalSaveData({ key: saveKey }),
+          scope: saveKey,
+          ownerUid: user.uid,
+          reason: 'pre-sign-out',
+          force: true,
+        });
+      } catch { /* never block sign-out */ }
+    }
     try {
       sessionStorage.setItem(
         TOAST_PENDING_KEY,

@@ -1,14 +1,27 @@
 /* eslint-env node */
 // Consolidated account endpoint. Vercel's Hobby plan caps a deployment at 12
-// Serverless Functions, so bootstrap, delete-data and clear-progress share one
-// dispatcher. vercel.json rewrites preserve the original public paths:
-//   /api/account/bootstrap        -> /api/account?op=bootstrap
-//   /api/account/delete-data      -> /api/account?op=delete-data
-//   /api/account/clear-progress   -> /api/account?op=clear-progress
+// Serverless Functions, so bootstrap, delete-data, clear-progress and the
+// progress-backup ops all share one dispatcher. vercel.json rewrites preserve
+// the original public paths:
+//   /api/account/bootstrap         -> /api/account?op=bootstrap
+//   /api/account/delete-data       -> /api/account?op=delete-data
+//   /api/account/clear-progress    -> /api/account?op=clear-progress
+//   /api/account/restore-progress  -> /api/account?op=restore-progress
+//   /api/account/progress-backups  -> /api/account?op=list-progress-backups
 import { requireUser } from './_lib/auth.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { buildBrevoAttributes, ensureUserProfileServer } from './_lib/access.js';
-import { sendJson, assertMethod } from './_lib/http.js';
+import { sendJson, assertMethod, readJson } from './_lib/http.js';
+import {
+  SAVE_BACKUPS_COLLECTION,
+  backupDocId,
+  buildBackupDoc,
+  countStudiedMeanings,
+  pickBackup,
+  saveHasStudiedProgress,
+  stampRestoredSave,
+  summarizeBackup,
+} from './_lib/saveBackups.js';
 import { syncBrevoProfile, sendLifecycleEmail } from './_lib/lifecycle.js';
 import { upsertBrevoContact } from './_lib/brevo.js';
 import { ACCESS_STATUSES, MARKETING_CONSENT_STATUSES } from '../src/utils/access.js';
@@ -71,9 +84,44 @@ async function handleBootstrap(req, res) {
   }
 }
 
+// Every doc in saveBackups that belongs to `uid`. Kept small (one per clear)
+// and read without an orderBy so no composite index is required — callers sort
+// in memory via sortBackupsNewestFirst / pickBackup.
+async function fetchBackupsForUid(uid, { includeSave = false } = {}) {
+  const snap = await adminDb
+    .collection(SAVE_BACKUPS_COLLECTION)
+    .where('uid', '==', uid)
+    .limit(50)
+    .get();
+  return snap.docs.map((doc) => {
+    const data = doc.data() || {};
+    // Defence in depth: the docId prefix AND the stored uid must both match, so
+    // a mis-keyed doc can never be handed to the wrong account.
+    if (data.uid !== uid) return null;
+    return includeSave ? { id: doc.id, ...data } : summarizeBackup(doc.id, data);
+  }).filter(Boolean);
+}
+
 async function handleDeleteData(req, res) {
   try {
     const { userRecord, userRef, userProfile } = await requireUser(req);
+
+    // Cloud progress deletion is SERVER-side (Admin SDK): firestore.rules now
+    // denies client deletes of saves/{uid} so no browser-side bug or automated
+    // session can wipe an account's progress. Permanent erasure therefore has
+    // to happen here — including the pre-clear backups, which would otherwise
+    // outlive the account they belong to.
+    await adminDb.collection('saves').doc(userRecord.uid).delete().catch((err) => {
+      console.warn('Cloud save delete failed:', err.message);
+    });
+    try {
+      const backups = await fetchBackupsForUid(userRecord.uid);
+      await Promise.all(backups.map((b) => (
+        adminDb.collection(SAVE_BACKUPS_COLLECTION).doc(b.id).delete().catch(() => {})
+      )));
+    } catch (err) {
+      console.warn('Save-backup purge failed:', err.message);
+    }
 
     if (userProfile?.email || userRecord.email) {
       await upsertBrevoContact({
@@ -138,19 +186,116 @@ async function handleClearProgress(req, res) {
     const saveRef = adminDb.collection('saves').doc(userRecord.uid);
     const clearedAt = Date.now();
     // Transaction: read the CURRENT epoch inside it so two devices clearing at
-    // once still produce two distinct, strictly-increasing epochs.
-    const nextEpoch = await adminDb.runTransaction(async (tx) => {
+    // once still produce two distinct, strictly-increasing epochs. The doomed
+    // save is copied to saveBackups/{uid}_{nextEpoch} in the SAME transaction,
+    // so a clear can never destroy study history without first preserving it
+    // (see api/_lib/saveBackups.js + op=restore-progress).
+    const { nextEpoch, backedUp } = await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(userRef);
       const current = Number(snap.data()?.progressEpoch) || 0;
       const next = current + 1;
+      const saveSnap = await tx.get(saveRef);
+      const existingSave = saveSnap.exists ? saveSnap.data() : null;
+      let wroteBackup = false;
+      if (saveHasStudiedProgress(existingSave)) {
+        tx.set(
+          adminDb.collection(SAVE_BACKUPS_COLLECTION).doc(backupDocId(userRecord.uid, next)),
+          buildBackupDoc({
+            uid: userRecord.uid,
+            epoch: next,
+            clearedAt,
+            reason: 'clear-progress',
+            save: existingSave,
+          }),
+        );
+        wroteBackup = true;
+      }
       tx.set(userRef, { progressEpoch: next, progressClearedAt: clearedAt }, { merge: true });
       tx.set(saveRef, tombstonePayload(next, clearedAt)); // full replace, not merge
-      return next;
+      return { nextEpoch: next, backedUp: wroteBackup };
     });
-    sendJson(res, 200, { ok: true, progressEpoch: nextEpoch, clearedAt });
+    sendJson(res, 200, { ok: true, progressEpoch: nextEpoch, clearedAt, backedUp });
   } catch (error) {
     console.error('/api/account/clear-progress failed:', error);
     sendJson(res, error.statusCode || 500, { error: error.message || 'Clear progress failed' });
+  }
+}
+
+// ── Restore a pre-clear backup ───────────────────────────────────────────────
+// Owner-only undo for "clear all progress". Body: { epoch? } — omit it to
+// restore the most recent backup. The blob is re-stamped with the account's
+// CURRENT progressEpoch (never lowered) so it lands ABOVE the tombstone's fence
+// instead of being dropped as pre-clear residue by the very gates that made the
+// clear stick. The Admin SDK bypasses firestore.rules, which is why this write
+// is allowed to replace a tombstone at all.
+async function handleRestoreProgress(req, res) {
+  try {
+    const { userRecord, userRef } = await requireUser(req);
+    const body = await readJson(req).catch(() => ({}));
+    const backups = await fetchBackupsForUid(userRecord.uid, { includeSave: true });
+    const backup = pickBackup(backups, body?.epoch);
+    if (!backup) {
+      return sendJson(res, 404, { error: 'No progress backup found for this account' });
+    }
+    if (!saveHasStudiedProgress(backup.save)) {
+      return sendJson(res, 409, { error: 'That backup holds no study progress' });
+    }
+    const profileSnap = await userRef.get();
+    const currentEpoch = Number(profileSnap.data()?.progressEpoch) || 0;
+    const restored = stampRestoredSave(backup.save, currentEpoch);
+
+    // Union with whatever is live when it isn't a tombstone — clear → study a
+    // few words → undo must not discard the post-clear study. A tombstone
+    // contributes nothing, so a plain set is fine there.
+    const saveRef = adminDb.collection('saves').doc(userRecord.uid);
+    const liveSnap = await saveRef.get();
+    const live = liveSnap.exists ? liveSnap.data() : null;
+    let toWrite = restored;
+    if (live && !live._tombstone && saveHasStudiedProgress(live)) {
+      // Lightweight server-side union: prefer richer cards (higher lastSeen /
+      // nested lastSeen). Avoid importing client saveLoad.js into the function.
+      const union = { ...restored, srsMap: { ...(restored.srsMap || {}) } };
+      for (const [id, card] of Object.entries(live.srsMap || {})) {
+        if (!union.srsMap[id]) {
+          union.srsMap[id] = card;
+          continue;
+        }
+        const a = union.srsMap[id];
+        const aSeen = Number(a?.lastSeen) || 0;
+        const bSeen = Number(card?.lastSeen) || 0;
+        if (bSeen > aSeen) union.srsMap[id] = card;
+      }
+      union.studiedHighWater = Math.max(
+        Number(union.studiedHighWater) || 0,
+        countStudiedMeanings(union.srsMap),
+        countStudiedMeanings(live.srsMap),
+      );
+      toWrite = union;
+    }
+
+    await saveRef.set(toWrite);
+    sendJson(res, 200, {
+      ok: true,
+      restoredFromEpoch: backup.epoch,
+      progressEpoch: toWrite.progressEpoch,
+      studied: countStudiedMeanings(toWrite.srsMap),
+    });
+  } catch (error) {
+    console.error('/api/account/restore-progress failed:', error);
+    sendJson(res, error.statusCode || 500, { error: error.message || 'Restore progress failed' });
+  }
+}
+
+// Summaries only (never the blobs) so the owner can see what is recoverable and
+// pick an epoch to restore.
+async function handleListProgressBackups(req, res) {
+  try {
+    const { userRecord } = await requireUser(req);
+    const backups = await fetchBackupsForUid(userRecord.uid);
+    sendJson(res, 200, { ok: true, backups: backups.sort((a, b) => b.epoch - a.epoch) });
+  } catch (error) {
+    console.error('/api/account/progress-backups failed:', error);
+    sendJson(res, error.statusCode || 500, { error: error.message || 'List backups failed' });
   }
 }
 
@@ -160,6 +305,8 @@ export default async function handler(req, res) {
   const op = (req.query?.op || 'bootstrap').toString();
   if (op === 'delete-data') return handleDeleteData(req, res);
   if (op === 'clear-progress') return handleClearProgress(req, res);
+  if (op === 'restore-progress') return handleRestoreProgress(req, res);
+  if (op === 'list-progress-backups') return handleListProgressBackups(req, res);
   if (op === 'bootstrap') return handleBootstrap(req, res);
   return sendJson(res, 404, { error: 'Unknown account operation' });
 }

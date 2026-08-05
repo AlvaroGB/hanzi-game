@@ -16,6 +16,7 @@ import {
   mergeSideProgress,
   sideProgressHasData,
 } from './progressSideStores.js';
+import { guardCloudPush, readProgressMark } from './progressGuard.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 // Re-exported from its own dependency-free module so the serverless
@@ -93,10 +94,17 @@ const cloneSaveData = (data) => {
   }
 };
 
+// Studied = top-level lastSeen>0 (legacy flat + modern skill rollup) OR any
+// nested skill track lastSeen>0. Keep in sync with api/_lib/saveBackups.js.
 const countStudiedMeanings = (srsMap = {}) => (
-  Object.values(srsMap).reduce((count, entry) => (
-    entry && typeof entry === 'object' && Number(entry.lastSeen) > 0 ? count + 1 : count
-  ), 0)
+  Object.values(srsMap).reduce((count, entry) => {
+    if (!entry || typeof entry !== 'object') return count;
+    if (Number(entry.lastSeen) > 0) return count + 1;
+    const nested = Object.values(entry).some(
+      (sk) => sk && typeof sk === 'object' && Number(sk.lastSeen) > 0,
+    );
+    return nested ? count + 1 : count;
+  }, 0)
 );
 
 export const countStudiedSaveMeanings = (data) => (
@@ -347,6 +355,14 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   applyDerivedProgressFlags(data);
   const { history: nextHskGoalHistory } = upsertHskGoalHistory(data.hskGoalHistory, data.srsMap);
   data.hskGoalHistory = nextHskGoalHistory;
+  // Embed the studied high-water mark alongside the blob. The authoritative copy
+  // lives in localStorage (per save scope), but carrying it on the save means a
+  // restored/backed-up blob still describes how much progress it should hold —
+  // useful for diagnosing a shrink after the fact.
+  const saveKey = getActiveSaveKey();
+  const outgoingStudied = countStudiedMeanings(data.srsMap);
+  data.studiedHighWater = Math.max(readProgressMark(saveKey).studied, outgoingStudied);
+  data.studiedHighWaterEpoch = getSaveEpoch(data);
   // Local cache (instant)
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid
@@ -354,15 +370,22 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   // epoch (pre-clear residue; the Firestore rules would reject it anyway,
   // this just avoids the doomed write + its error toast).
   if (auth.currentUser && !_cloudLoadInProgress && !isSaveStaleForEpoch(data, getCachedProgressEpoch())) {
-    _cloudSyncState.inFlight += 1;
-    saveToCloud(auth.currentUser.uid, data)
-      .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
-      .catch(e => {
-        _cloudSyncState.lastPushOk = false;
-        console.warn('Cloud save failed:', e);
-        window.dispatchEvent(new CustomEvent('cloud-save-error'));
-      })
-      .finally(() => { _cloudSyncState.inFlight = Math.max(0, _cloudSyncState.inFlight - 1); });
+    // Shrink guard: refuse to REPLACE a rich cloud save with a collapsed/empty
+    // one unless the epoch advanced (i.e. the user just cleared on purpose).
+    // Local storage above already has the blob, so a blocked push costs nothing
+    // but the sync. See src/utils/progressGuard.js.
+    const verdict = guardCloudPush({ saveKey, studied: outgoingStudied, epoch: getSaveEpoch(data) });
+    if (verdict.allowed) {
+      _cloudSyncState.inFlight += 1;
+      saveToCloud(auth.currentUser.uid, data)
+        .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
+        .catch(e => {
+          _cloudSyncState.lastPushOk = false;
+          console.warn('Cloud save failed:', e);
+          window.dispatchEvent(new CustomEvent('cloud-save-error'));
+        })
+        .finally(() => { _cloudSyncState.inFlight = Math.max(0, _cloudSyncState.inFlight - 1); });
+    }
   }
   return data;
 };
@@ -565,7 +588,15 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
   return normalizeLoadedSaveData(data, { key, persistRecoveredFlag: true });
 };
 
-export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = true } = {}) => {
+// Drop ONE local save blob. `deleteCloud` defaults to FALSE: this used to
+// default to true, so any caller that wrote `clearSave()` for a purely local
+// purpose (dev-data reset, adopting a guest slate, dropping a foreign save) also
+// silently destroyed the signed-in user's cloud progress. Cloud-side removal is
+// now server-owned — clear-progress writes an epoch-stamped tombstone and
+// account deletion purges the doc via the Admin SDK (api/account.js
+// op=delete-data) — and firestore.rules denies client deletes of saves/{uid}
+// outright, so the flag exists only for legacy call sites.
+export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = false } = {}) => {
   localStorage.removeItem(key);
   if (typeof window !== 'undefined' && window.dispatchEvent) {
     window.dispatchEvent(new CustomEvent(LOCAL_SAVE_UPDATED_EVENT, { detail: { key, cleared: true } }));

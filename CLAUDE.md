@@ -36,6 +36,26 @@ For very small changes the orchestrator may just do the work inline rather than
 delegating — use judgment; the team exists to keep larger work organized and
 high-quality, not to add ceremony to one-line fixes.
 
+## Learner data is sacred — HARD RULES (all agents, no exceptions)
+
+A real account's study history was once destroyed by an agent driving a
+signed-in production session. Full text in [AGENTS.md](AGENTS.md); the rules:
+
+- **Never sign into the owner's Google account** — for any reason. Ask the owner.
+- **Never drive a browser against `chinese.alvaroga.com` or a production
+  `*.vercel.app` with a real signed-in session for destructive operations.**
+- **Never call clear-progress / `deleteCloudSave` / `clearAllProgress` /
+  `deleteUserData` / `/api/account/{clear-progress,delete-data}` against
+  production data** — not via UI, console `fetch`, or script.
+- **Playwright/QA automation: `localhost` / `127.0.0.1` and isolated contexts
+  only.** A harness pointed anywhere else must hard-fail.
+- **Progress-persistence files are sacred** (`src/utils/saveLoad.js`,
+  `progressEpoch.js`, `progressGuard.js`, `progressReset.js`,
+  `saveSnapshots.js`, `clearProgressFlow.js`, `src/firebase.js`,
+  `api/account.js`, `api/_lib/saveBackups.js`, `firestore.rules`): prefer
+  additive merges, and **never ship code that uploads an empty or collapsed
+  `srsMap` over richer cloud data** — `saveToCloud` replaces the whole document.
+
 ## Project guardrails (all agents respect these)
 
 - **Scope is HSK 1–3 only.** Don't add HSK 4+ content.

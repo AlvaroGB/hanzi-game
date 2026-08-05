@@ -58,17 +58,53 @@ service cloud.firestore {
     // keep PRE-epoch clients (cached bundles) writable rather than hard-broken —
     // for them the updated clients' merge gates are the backstop.
     match /saves/{userId} {
+      // Type-checked accessors: a rule that throws is a rule that DENIES, and a
+      // legacy/odd-shaped save must stay writable, so anything unexpected reads
+      // as the permissive default (0) rather than erroring the evaluation.
+      function srsSize(data) {
+        return ('srsMap' in data && data.srsMap is map) ? data.srsMap.keys().size() : 0;
+      }
+      function epochOf(data) {
+        return ('progressEpoch' in data && data.progressEpoch is number) ? data.progressEpoch : 0;
+      }
+      // Anti-shrink backstop: a client may never replace a save holding real
+      // study history (>= 25 words) with an EMPTY one. That is the shape of
+      // every progress-loss incident — a browser that booted with a blank slate
+      // (failed cloud load, a wiped device, an automated session) pushing its
+      // empty srsMap over the account's rich save, which setDoc replaces
+      // wholesale. Legitimate emptying happens exactly once: right after a
+      // clear-progress, and that write carries a STRICTLY HIGHER progressEpoch
+      // (the server-owned counter clients can't forge), which is the escape
+      // hatch below. Client-side guards exist too (src/utils/progressGuard.js);
+      // this is the layer no client bug can talk its way past.
+      function notAProgressWipe() {
+        return srsSize(resource.data) < 25
+               || srsSize(request.resource.data) > 0
+               || epochOf(request.resource.data) > epochOf(resource.data);
+      }
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == userId;
-      // delete stays owner-callable for full account-data deletion flows; the
-      // clear-progress flow deliberately REPLACES with a tombstone instead.
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      // Client deletes are CLOSED. A deleted doc is unrecoverable and can't
+      // fence stale re-uploads; both flows that used to need it now go through
+      // the server (Admin SDK): clear-progress replaces the doc with an
+      // epoch-stamped tombstone, and account deletion purges it in
+      // api/account.js op=delete-data.
+      allow delete: if false;
       allow update: if request.auth != null && request.auth.uid == userId
                     && (
                       !('progressEpoch' in resource.data)
                       || !('progressEpoch' in request.resource.data)
                       || request.resource.data.progressEpoch >= resource.data.progressEpoch
-                    );
+                    )
+                    && notAProgressWipe();
+    }
+    // Pre-clear save backups (api/_lib/saveBackups.js). Written by the server
+    // inside the clear-progress transaction and read back only through
+    // /api/account/restore-progress, both owner-gated by the ID token there.
+    // Fully closed to clients: this is the last copy of a wiped account's study
+    // history, so nothing in a browser should be able to read or destroy it.
+    match /saveBackups/{docId} {
+      allow read, write: if false;
     }
     // Per-user, per-day free-tier usage counter. The docId encodes ownership as
     // `<uid>_<YYYYMMDD>` (see getDailyUsageDocId in src/utils/access.js), and

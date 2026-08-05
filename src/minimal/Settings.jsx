@@ -1,10 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
 import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
+import {
+  purgeProgressSnapshots,
+  takeProgressSnapshot,
+  listProgressSnapshots,
+  restoreProgressSnapshot,
+} from '../utils/saveSnapshots.js';
+import { loadGame, readLocalSaveData, getActiveSaveKey, writeLocalSaveData } from '../utils/saveLoad.js';
+import { getCachedProgressEpoch } from '../utils/progressEpoch.js';
+import {
+  countStudiedWords,
+  downloadProgressBackup,
+  parseProgressBackup,
+  importProgressBackup,
+  readResetHint,
+  writeResetHint,
+  clearResetHint,
+} from '../utils/progressExport.js';
+import { hydrateSideProgress } from '../utils/progressSideStores.js';
+import { hydrateCharLedgerFromSave } from './charLedger.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
-import { deleteUserData, firebaseConfigured } from '../firebase';
+import { deleteUserData, firebaseConfigured, restoreProgressServer } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -53,6 +72,41 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [deleteAccountError, setDeleteAccountError] = useState(null);
   const { isDesktop } = useViewport();
 
+  // Backup / restore. `studiedWords` is the stake the danger zone quotes, read
+  // once from the live save so the number can't drift while the sheet is open.
+  const [studiedWords] = useState(() => {
+    try { return countStudiedWords(loadGame()?.srsMap); } catch { return 0; }
+  });
+  const [backupFile, setBackupFile] = useState(null);
+  const [backupError, setBackupError] = useState(null);
+  const [skipBackup, setSkipBackup] = useState(false);
+  const [restoreState, setRestoreState] = useState('idle'); // idle | working | done | error
+  const [restoreMessage, setRestoreMessage] = useState(null);
+  const [resetHint, setResetHint] = useState(() => readResetHint());
+  const [undoing, setUndoing] = useState(false);
+  const [undoError, setUndoError] = useState(null);
+  const [deviceSnaps, setDeviceSnaps] = useState([]);
+  const [deviceSnapMsg, setDeviceSnapMsg] = useState(null);
+  const restoreInputRef = useRef(null);
+
+  // Device-local IndexedDB snapshots (written automatically). Listed so a wipe
+  // is recoverable even without a downloaded file or cloud backup.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const rows = await listProgressSnapshots({
+          scope: getActiveSaveKey(),
+          ownerUid: user?.uid || null,
+        });
+        if (!cancelled) setDeviceSnaps(rows);
+      } catch {
+        if (!cancelled) setDeviceSnaps([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.uid]);
+
   // Trial state for the Plan card. trialDaysLeft() floors at 1 while the trial
   // is live, so the ONLY singular case (1 day) is rendered as "Last day" and
   // every numeric day count shown is >= 2 — sidesteps any awkward "1 days".
@@ -60,8 +114,11 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const trialDays = trialing ? trialDaysLeft() : 0;
   const trialLastDay = trialing && trialDays <= 1;
 
-  // Case-insensitive, trimmed match — the ONLY thing that arms the wipe.
-  const confirmArmed = confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
+  // The wipe needs BOTH gates: the learner has taken a backup (or said out loud
+  // they don't want one), and the confirm word is typed exactly. Backup first —
+  // a file downloaded after the wipe would be a file of nothing.
+  const backupSettled = !!backupFile || skipBackup;
+  const confirmArmed = backupSettled && confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
   const deleteAccountArmed = deleteConfirmText.trim().toLowerCase() === DELETE_ACCOUNT_CONFIRM_WORD;
 
   const setSessionAndSave = (n) => {
@@ -74,6 +131,82 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     setGoal(n);
     writeGoal(n);
     onChanged?.();
+  };
+
+  const doBackup = () => {
+    setBackupError(null);
+    try {
+      const { fileName } = downloadProgressBackup({ uid: user?.uid || null });
+      setBackupFile(fileName);
+    } catch {
+      setBackupError("Couldn't save the backup file. Check your browser's download settings.");
+    }
+  };
+
+  const doRestore = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // let the same file be picked again after an error
+    if (!file) return;
+    setRestoreState('working');
+    setRestoreMessage(null);
+    try {
+      const backup = parseProgressBackup(await file.text());
+      const { total, added } = importProgressBackup(backup, { uid: user?.uid || null });
+      setRestoreState('done');
+      setRestoreMessage(added > 0
+        ? `Restored — ${added} word${added === 1 ? '' : 's'} merged back in (${total} total). Reloading…`
+        : `Nothing new to restore — your progress already covers this backup (${total} words).`);
+      clearResetHint();
+      setResetHint(null);
+      if (added > 0) setTimeout(() => window.location.reload(), 1200);
+    } catch (e) {
+      setRestoreState('error');
+      setRestoreMessage(e?.message || "Couldn't read that backup file.");
+    }
+  };
+
+  // Undo a clear from the server's pre-clear backup (saveBackups/{uid}_{epoch},
+  // written inside the clear transaction). It re-uploads the blob above the
+  // tombstone's epoch fence; the reload's cloud merge brings it back down.
+  const doUndoReset = async () => {
+    if (undoing) return;
+    setUndoing(true);
+    setUndoError(null);
+    try {
+      await restoreProgressServer();
+      clearResetHint();
+      window.location.reload();
+    } catch (e) {
+      setUndoing(false);
+      setUndoError(/No progress backup/i.test(e?.message || '')
+        ? 'Your account has no cloud backup to restore. Use a backup file instead.'
+        : "Couldn't restore your progress. Check your connection and try again.");
+    }
+  };
+
+  const doRestoreDeviceSnap = async (id) => {
+    setDeviceSnapMsg(null);
+    try {
+      const current = readLocalSaveData({ key: getActiveSaveKey() }) || loadGame() || {};
+      const restored = await restoreProgressSnapshot(id, {
+        ownerUid: user?.uid || null,
+        epoch: getCachedProgressEpoch(),
+        currentSave: current,
+      });
+      if (!restored) {
+        setDeviceSnapMsg("That snapshot isn't available on this device.");
+        return;
+      }
+      writeLocalSaveData(restored);
+      try { hydrateSideProgress(restored.sideProgress || {}); } catch { /* optional */ }
+      try { hydrateCharLedgerFromSave(restored); } catch { /* optional */ }
+      clearResetHint();
+      setResetHint(null);
+      setDeviceSnapMsg('Restored from this device. Reloading…');
+      setTimeout(() => window.location.reload(), 900);
+    } catch (e) {
+      setDeviceSnapMsg(e?.message || "Couldn't restore that snapshot.");
+    }
   };
 
   const doClear = async () => {
@@ -104,14 +237,29 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
       }
       // Success: the cloud-push guard stays set — we're about to reload, which
       // resets all module state, so no lingering effect.
+      writeResetHint({ file: backupFile, words: studiedWords });
       window.location.reload();
       return;
     }
 
     // Guest: no cloud account to coordinate — a plain local wipe is complete.
+    // The signed-in flow forces its own pre-clear snapshot (clearProgressFlow);
+    // a guest's only copy is the IndexedDB one, so take it here before the wipe.
+    setClearing(true);
+    try {
+      const key = getActiveSaveKey();
+      await takeProgressSnapshot({
+        save: readLocalSaveData({ key }),
+        scope: key,
+        ownerUid: null,
+        reason: 'pre-clear',
+        force: true,
+      });
+    } catch { /* a snapshot must never block the user's own clear */ }
     try {
       clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House (local)
     } catch {}
+    writeResetHint({ file: backupFile, words: studiedWords });
     window.location.reload();
   };
 
@@ -124,6 +272,11 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     try {
       await deleteUserData();
       try { clearAllProgress(); } catch { /* best-effort */ }
+      // Permanent erasure is the ONE flow that must also destroy the local
+      // rolling snapshots — they deliberately survive every other wipe (see
+      // saveSnapshots.js), and leaving them would keep this account's study
+      // history on the device after the account itself is gone.
+      try { await purgeProgressSnapshots({ ownerUid: user.uid }); } catch { /* best-effort */ }
       window.location.reload();
     } catch {
       setDeletingAccount(false);
@@ -473,9 +626,163 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </div>
 
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Backup
+          <HelpTip title="Backups">
+            A backup is a file on this device holding your words, streak, characters and everything else you've earned. Restoring it MERGES the file into what you have now — it only ever adds progress back, never erases. Works signed out too.
+          </HelpTip>
+        </div>
+
+        {/* Post-clear breadcrumb: survives the wipe it describes, so the reset
+            has an undo path as long as a backup file was taken. */}
+        {resetHint && (
+          <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Undo the reset</div>
+            <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
+              {resetHint.words > 0
+                ? `You cleared ${resetHint.words} word${resetHint.words === 1 ? '' : 's'}. `
+                : 'You cleared your progress. '}
+              {user?.uid
+                ? 'Your account kept a copy from just before the wipe — bring it back below.'
+                : (resetHint.file
+                  ? `Restore ${resetHint.file} below to bring it all back.`
+                  : 'No backup file was saved, so this one can\u2019t be undone.')}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
+              {user?.uid && (
+                <button
+                  onClick={doUndoReset}
+                  disabled={undoing}
+                  className="mn-pill mn-pressable"
+                  style={{
+                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                    color: 'var(--mn-tint)', fontWeight: 600,
+                    cursor: undoing ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {undoing ? 'Restoring…' : 'Undo reset'}
+                </button>
+              )}
+              <button
+                onClick={() => { clearResetHint(); setResetHint(null); }}
+                className="mn-pill mn-pressable"
+                style={{ background: 'var(--mn-surface-2)' }}
+              >
+                Dismiss
+              </button>
+            </div>
+            <div aria-live="polite">
+              {undoError && (
+                <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-danger)', lineHeight: 1.45 }}>
+                  {undoError}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="mn-list">
+          <button
+            onClick={doBackup}
+            className="mn-row mn-row-tap mn-pressable"
+            style={{ width: '100%' }}
+          >
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Back up progress</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>
+                {studiedWords > 0
+                  ? `Download ${studiedWords} word${studiedWords === 1 ? '' : 's'} and your streak as a file`
+                  : 'Download your progress as a file'}
+              </div>
+            </div>
+            <span className="mn-caption" aria-hidden="true">↓</span>
+          </button>
+          <button
+            onClick={() => restoreInputRef.current?.click()}
+            disabled={restoreState === 'working'}
+            className="mn-row mn-row-tap mn-pressable"
+            style={{ width: '100%' }}
+          >
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Restore from a backup</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>
+                {restoreState === 'working' ? 'Reading your file…' : 'Merges the file in — nothing is erased'}
+              </div>
+            </div>
+            <span className="mn-caption" aria-hidden="true">↑</span>
+          </button>
+        </div>
+        {deviceSnaps.length > 0 && (
+          <div className="mn-card" style={{ padding: 14, marginTop: 10 }}>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Restore from this device</div>
+            <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
+              Automatic snapshots kept on this browser. Merges into what you have now.
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+              {deviceSnaps.slice(0, 5).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => doRestoreDeviceSnap(s.id)}
+                  className="mn-pill mn-pressable"
+                  style={{
+                    justifyContent: 'space-between',
+                    background: 'var(--mn-surface-2)',
+                    width: '100%',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span>
+                    {s.studied || 0} word{(s.studied || 0) === 1 ? '' : 's'}
+                    {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
+                  </span>
+                  <span className="mn-caption">Restore</span>
+                </button>
+              ))}
+            </div>
+            {deviceSnapMsg && (
+              <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.45 }} aria-live="polite">
+                {deviceSnapMsg}
+              </div>
+            )}
+          </div>
+        )}
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={doRestore}
+          style={{ display: 'none' }}
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+        <div aria-live="polite">
+          {backupFile && !backupError && (
+            <div className="mn-caption" style={{ marginTop: 8, padding: '0 4px', color: 'var(--mn-success)' }}>
+              Saved {backupFile} to your downloads.
+            </div>
+          )}
+          {backupError && (
+            <div className="mn-caption" style={{ marginTop: 8, padding: '0 4px', color: 'var(--mn-danger)' }}>
+              {backupError}
+            </div>
+          )}
+          {restoreMessage && (
+            <div
+              className="mn-caption"
+              style={{
+                marginTop: 8, padding: '0 4px', lineHeight: 1.45,
+                color: restoreState === 'error' ? 'var(--mn-danger)' : 'var(--mn-success)',
+              }}
+            >
+              {restoreMessage}
+            </div>
+          )}
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Danger zone
           <HelpTip title="Clear all progress">
-            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. There's no undo. If you're signed in, this clears your whole account: every device wipes itself the next time it connects, and none of them can restore the old progress.
+            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud backup is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
           </HelpTip>
         </div>
         {/* Type-to-confirm: the destructive action stays inert until the user
@@ -484,16 +791,59 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--mn-danger)' }}>
             Clear all progress
           </div>
-          <div className="mn-caption" style={{ marginTop: 2 }}>
-            Wipes SRS, streak, and daily progress{user ? ', including your cloud save' : ''}. There's no undo.
+          <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
+            {studiedWords > 0
+              ? `This will clear ${studiedWords} studied word${studiedWords === 1 ? '' : 's'}, plus your streak, characters and daily progress`
+              : 'Wipes SRS, streak, and daily progress'}
+            {user ? ', including your cloud save' : ''}. Download a backup first — or use Undo after if you're signed in.
           </div>
+
+          {/* Backup gate — the confirm field stays inert until the learner has a
+              file in hand or has explicitly waived one. */}
+          <button
+            onClick={doBackup}
+            className="mn-callout mn-pressable"
+            style={{
+              display: 'block', width: '100%', textAlign: 'center',
+              padding: 12, marginTop: 14, borderRadius: 12,
+              color: backupFile ? 'var(--mn-success)' : 'var(--mn-text-2)',
+              background: backupFile
+                ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
+                : 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
+              border: `1px solid ${backupFile
+                ? 'color-mix(in oklab, var(--mn-success) 45%, transparent)'
+                : 'transparent'}`,
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}
+          >
+            {backupFile ? `Backup saved — ${backupFile}` : 'Download a backup first'}
+          </button>
+          <label
+            style={{
+              display: 'flex', alignItems: 'center', gap: 9,
+              marginTop: 10, cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={skipBackup}
+              onChange={e => setSkipBackup(e.target.checked)}
+              disabled={clearing}
+              style={{ width: 17, height: 17, flexShrink: 0, accentColor: 'var(--mn-danger)' }}
+            />
+            <span className="mn-caption">Skip backup — I don't want this progress back</span>
+          </label>
 
           <label
             htmlFor="mn-clear-confirm"
             className="mn-caption"
             style={{ display: 'block', marginTop: 14, marginBottom: 6 }}
           >
-            Type <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>{CLEAR_CONFIRM_WORD}</span> to confirm
+            {backupSettled ? (
+              <>Type <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>{CLEAR_CONFIRM_WORD}</span> to confirm</>
+            ) : (
+              'Download a backup, or tick “Skip backup”, to continue'
+            )}
           </label>
           <input
             id="mn-clear-confirm"
@@ -507,12 +857,15 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            disabled={clearing}
+            disabled={clearing || !backupSettled}
             className="mn-mono"
             style={{
               width: '100%', height: 44, padding: '0 14px', fontSize: 16,
               borderRadius: 10,
               background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
+              opacity: backupSettled ? 1 : 0.5,
+              cursor: backupSettled ? 'text' : 'not-allowed',
+              transition: 'opacity 160ms ease',
             }}
           />
 

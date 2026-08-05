@@ -165,6 +165,14 @@ export const clearKeysWithScopedVariants = (bases) => {
   }
 };
 
+// DELIBERATELY OUT OF SCOPE: the IndexedDB rolling snapshots
+// (src/utils/saveSnapshots.js) and the studied high-water mark
+// (`hanzi_progress_hwm__…`, src/utils/progressGuard.js). Both exist precisely to
+// survive the wipes performed here — the snapshots so a mis-aimed clear can be
+// undone on this device, the high-water mark so the emptied slate can't be
+// pushed over a rich cloud save. Only permanent ACCOUNT deletion purges
+// snapshots (see purgeProgressSnapshots). Do not add them to the lists above.
+
 // Remove every progress key (and its per-account scoped variants).
 export const clearAllProgress = () => {
   clearKeysWithScopedVariants(PROGRESS_KEYS);

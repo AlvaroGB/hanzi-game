@@ -749,7 +749,9 @@ export default function MainMenu({
       devTimerRef.current = null;
       const isDevLoaded = localStorage.getItem('hanziSamurai_devMode') === '1';
       if (isDevLoaded) {
-        clearSave();
+        // Local-only: this drops the seeded DEV blob, never the account's cloud
+        // save (the owner runs this on a real signed-in account).
+        clearSave({ deleteCloud: false });
         localStorage.removeItem('hanziSamurai_devMode');
         setDevToast('Dev data cleared — reloading…');
         setTimeout(() => window.location.reload(), 1200);
@@ -1960,7 +1962,7 @@ export default function MainMenu({
                               return;
                             }
                             // Guest: device-local wipe only (no cloud account).
-                            clearSave();
+                            clearSave({ deleteCloud: false });
                             setSrsMap({});
                             setHskLevels(null);
                             setGameState('hskSelect');

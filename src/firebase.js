@@ -29,6 +29,9 @@ import {
   normalizeAccessProfile,
 } from './utils/access.js';
 import { isStandaloneShell } from './utils/screenFade.js';
+// Static import is safe: progressGuard only reaches back into this module via a
+// lazy dynamic import (for logEvent), so there is no import cycle at load time.
+import { assertDestructiveAllowed } from './utils/progressGuard.js';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -160,7 +163,14 @@ export const deleteCloudSave = (uid) =>
 // api/account.js op=clear-progress). Returns { ok, progressEpoch, clearedAt }.
 // This replaced deleteCloudSave in the clear flow — a deleted doc can't fence
 // out stale re-uploads; a tombstone with a monotonic epoch can.
+// The server also copies the doomed blob into saveBackups/{uid}_{epoch} inside
+// the same transaction, so a clear is recoverable via restoreProgressServer.
 export const clearProgressServer = async () => {
+  // Refuse to wipe a live account from an automated browser session on a
+  // non-localhost origin. An agent driving a signed-in production session is
+  // exactly how an account's history was destroyed once; QA belongs on
+  // localhost. Best-effort (navigator.webdriver is spoofable) but free.
+  assertDestructiveAllowed('clear all progress');
   const token = await getIdToken();
   if (!token) throw new Error('Not signed in');
   const res = await fetch('/api/account/clear-progress', {
@@ -169,6 +179,37 @@ export const clearProgressServer = async () => {
   });
   if (!res.ok) throw new Error('Clear failed');
   return res.json();
+};
+
+// Undo a clear: re-upload the pre-clear backup, re-stamped with the account's
+// CURRENT progressEpoch so it lands above the tombstone's fence instead of being
+// dropped as residue. `epoch` selects a specific backup; omit it for the latest.
+export const restoreProgressServer = async ({ epoch } = {}) => {
+  const token = await getIdToken();
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch('/api/account/restore-progress', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(epoch ? { epoch } : {}),
+  });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new Error(detail?.error || 'Restore failed');
+  }
+  return res.json();
+};
+
+// Summaries of what is recoverable ({ id, epoch, clearedAt, reason, studied }).
+export const listProgressBackups = async () => {
+  const token = await getIdToken();
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch('/api/account/progress-backups', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error('Could not list progress backups');
+  const data = await res.json();
+  return Array.isArray(data?.backups) ? data.backups : [];
 };
 
 // Admin audio-flagging — record a word/sentence whose pronunciation audio is
@@ -313,20 +354,33 @@ export const installCrashReporting = () => {
   });
 };
 
-// GDPR: delete all user data (cloud save + auth account)
+// GDPR: delete all user data (cloud save + auth account).
+//
+// The cloud save (and its pre-clear backups) are now deleted SERVER-side, by
+// /api/account/delete-data using the Admin SDK — firestore.rules denies client
+// deletes of saves/{uid} so that no browser-side bug or automated session can
+// destroy an account's progress. That means the server call is no longer
+// best-effort decoration: if it fails we must NOT go on to delete the auth
+// account, or the user would lose their login while their data lingered.
 export const deleteUserData = async () => {
   const user = authInstance?.currentUser;
   if (!user) throw new Error('Not signed in');
+  assertDestructiveAllowed('account deletion');
   const token = await user.getIdToken().catch(() => null);
-  if (token) {
-    await fetch('/api/account/delete-data', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }).catch(() => {});
-  }
-  await deleteCloudSave(user.uid).catch(() => {});
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch('/api/account/delete-data', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error('Account data deletion failed');
+  // Purge IndexedDB snapshots for THIS owner so study history doesn't linger
+  // on the device after the account is gone (Settings and MainMenu both use
+  // this path). Failures here must not block auth deletion — the cloud wipe
+  // already succeeded.
+  try {
+    const { purgeProgressSnapshots } = await import('./utils/saveSnapshots.js');
+    await purgeProgressSnapshots({ ownerUid: user.uid });
+  } catch { /* best-effort */ }
   if (dbInstance) {
     await deleteDoc(doc(dbInstance, 'users', user.uid)).catch(() => {});
   }

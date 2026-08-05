@@ -27,13 +27,36 @@
 //
 // Guests have no cloud account to coordinate — their path stays plain
 // clearAllProgress() at the call site.
-import { clearProgressServer } from '../firebase';
+// Two extra safety steps wrap the sequence now, after a wipe destroyed a real
+// account's history: a FORCED local snapshot before the server call (IndexedDB,
+// untouched by every localStorage wipe below — see saveSnapshots.js), and a
+// `progress_cleared` telemetry event recording where the clear came from. The
+// server takes its own copy inside the clear transaction
+// (saveBackups/{uid}_{epoch}, restorable via /api/account/restore-progress), so
+// after this change a clear is recoverable both locally and server-side.
+import { auth, clearProgressServer, logEvent } from '../firebase';
 import { setCachedProgressEpoch } from './progressEpoch.js';
+import { destructiveContext } from './progressGuard.js';
 import { clearAllProgress } from './progressReset.js';
-import { setCloudLoadInProgress } from './saveLoad.js';
+import { getActiveSaveKey, readLocalSaveData, setCloudLoadInProgress } from './saveLoad.js';
+import { takeProgressSnapshot } from './saveSnapshots.js';
 
 export async function clearAllProgressSignedIn() {
   setCloudLoadInProgress(true); // block saveGame's cloud writes until reload
+  const uid = auth?.currentUser?.uid ?? null;
+  const saveKey = getActiveSaveKey();
+  // Best-effort, and awaited on purpose: the whole point is that it lands BEFORE
+  // anything is destroyed. Zero-studied saves are skipped by policy.
+  try {
+    await takeProgressSnapshot({
+      save: readLocalSaveData({ key: saveKey }),
+      scope: saveKey,
+      ownerUid: uid,
+      reason: 'pre-clear',
+      force: true,
+    });
+  } catch { /* snapshotting must never block the user's own clear */ }
+  try { logEvent?.('progress_cleared', { ...destructiveContext(), uid: uid || null }); } catch { /* */ }
   let result;
   try {
     result = await clearProgressServer();

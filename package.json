@@ -21,7 +21,7 @@
     "audio:reprocess": "node scripts/normalize-sentence-audio.mjs --kind all",
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
     "audit:translations": "node scripts/audit-translation-compliance.mjs",
-    "test": "vitest run src",
+    "test": "vitest run src api",
     "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
