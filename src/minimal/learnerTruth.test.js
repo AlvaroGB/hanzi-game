@@ -8,7 +8,6 @@ import {
   softRateSkill,
   creditGymPhonetics,
   recordStudyEarElements,
-  creditMockExamEvidence,
   creditManualCharWriting,
   grammarRuleStrength,
   creditSecondarySkills,
@@ -17,6 +16,7 @@ import {
   GRAMMAR_MASTERY_EARLY_SLACK,
   GRAMMAR_MASTERY_REPS,
 } from './learnerTruth.js';
+import { creditMockExamEvidence } from './examTruth.js';
 import { loadGrammarSrs, updateGrammarCard } from '../systems/GrammarSrs.js';
 import { elementStatus } from './phoneticsLedger.js';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';

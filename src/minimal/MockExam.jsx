@@ -31,7 +31,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { speak } from './audio.js';
 import { isHskLevelLocked } from './plan.js';
 import { saveMockExamResult } from '../utils/saveLoad.js';
-import { creditMockExamEvidence } from './learnerTruth.js';
+import { creditMockExamEvidence } from './examTruth.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
 // English labels for the engine's Chinese section keys/labels.

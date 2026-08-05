@@ -141,6 +141,7 @@ export function drillUnlockAt(drill) {
 // Called with no count, only the `unlockAt: 0` baselines read as unlocked — the
 // safe default for any caller that hasn't computed progress yet.
 export function drillState(drill, itemsStudied = 0) {
+  if (!drill) return 'soon';
   if (drill.status !== 'live') return 'soon';
   return (itemsStudied || 0) >= drillUnlockAt(drill) ? 'unlocked' : 'locked';
 }

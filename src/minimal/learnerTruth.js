@@ -1,8 +1,11 @@
 // ── Learner truth bridges ────────────────────────────────────────────────────
-// Surfaces that produce evidence (GrammarCard, Tone Gym, Mock Exam, Characters)
+// Surfaces that produce evidence (GrammarCard, Tone Gym, Characters, Study)
 // should update the same knowledge sinks Study uses — without inventing parallel
 // "display-only" truth. Soft writers here intentionally skip daily goal / heatmap
 // / unlock-ladder inflation (mirrors creditChatProduction).
+//
+// Mock-exam credit lives in examTruth.js so this module never pulls mockExam's
+// measureWords corpus into Home / Today / Tone Gym.
 
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -21,7 +24,6 @@ import {
   buildGrammarIndex,
 } from '../systems/GrammarSrs.js';
 import { recordTrialResult } from './phoneticsLedger.js';
-import { gradeItem, allItems } from './mockExam.js';
 import { splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { getDrillByMode } from './drills.js';
 import { RATING_QUALITY, isStudied } from './data.js';
@@ -209,49 +211,6 @@ export function recordStudyEarElements(word, correct) {
     }
   } catch { /* parse/ledger unavailable */ }
   return keys;
-}
-
-// ── Mock exam → skill + confusion evidence ───────────────────────────────────
-
-const EXAM_SECTION_SKILL = {
-  listening: 'listening',
-  reading: 'reading',
-  writing: 'writing',
-};
-
-const EXAM_CREDIT_CAP = 24;
-
-/**
- * After a finished mock exam, soft-rate each answered item's anchor word.
- * Wrong MC with a foil wordId grows confusedWith. No daily-goal inflation.
- */
-export function creditMockExamEvidence(exam, responses = {}) {
-  if (!exam?.sections) return { credited: 0 };
-  let credited = 0;
-  for (const item of allItems(exam)) {
-    if (credited >= EXAM_CREDIT_CAP) break;
-    const response = responses[item.id];
-    if (response == null) continue; // unanswered — no evidence either way
-    const ok = gradeItem(item, response);
-    const skill = EXAM_SECTION_SKILL[item.section] || 'reading';
-    const wordId = item.wordId;
-    if (!wordId || !VOCAB_BY_ID[wordId]) continue;
-
-    const options = {};
-    if (!ok && Array.isArray(item.options)) {
-      const opts = item.options;
-      const idx = (response && typeof response === 'object')
-        ? opts.indexOf(response)
-        : response;
-      const picked = opts[idx];
-      const foilId = picked?.wordId;
-      if (foilId && foilId !== wordId) options.confusedWithId = foilId;
-    }
-
-    softRateSkill(wordId, skill, ok ? 'good' : 'again', options);
-    credited += 1;
-  }
-  return { credited };
 }
 
 // ── Characters map → writing exposure ────────────────────────────────────────
