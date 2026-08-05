@@ -18,9 +18,13 @@ test.describe('Smart Mix study', () => {
   test('starts a session from path CTA and shows card counter', async ({ page }) => {
     await startSmartMix(page);
 
-    // In session: counter like 1/8 and exit control
+    // In session: counter like 1/8 and exit control.
+    // Desktop uses `.mn-pill.mn-mono` with thin spaces around `/`; mobile keeps
+    // `.mn-mono.mn-caption` with a plain `n/total`. Match either.
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.mn-mono.mn-caption').filter({ hasText: /\d+\/\d+/ }).first()).toBeVisible();
+    await expect(
+      page.locator('.mn-mono').filter({ hasText: /\d+\s*\/\s*\d+/ }).first(),
+    ).toBeVisible();
   });
 
   test('can exit mid-session without crash', async ({ page }) => {
