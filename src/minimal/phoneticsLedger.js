@@ -206,13 +206,30 @@ function nextUnitsFrom(led) {
   return null;
 }
 
+/** Sound Map elements only (tones / initials / finals / pairs) — not legal syllables. */
+function elementProgressFrom(led) {
+  let passed = 0;
+  let total = 0;
+  for (const u of TONE_GYM_UNITS) {
+    for (const k of u.elements) {
+      total += 1;
+      if (elementPassed(led.elements[k])) passed += 1;
+    }
+  }
+  return { passed, total: total || 1 };
+}
+
 export function masterySummary() {
   const led = readLedger();
   const passed = TONE_GYM_UNITS.filter(u => unitPassed(led, u.id)).length;
   const syl = syllableProgressFrom(led);
+  const els = elementProgressFrom(led);
   return {
     passed,
     total: TONE_GYM_UNITS.length,
+    // Fine-grained Sound Map progress (excludes the full legal-syllable chart).
+    elementsPassed: els.passed,
+    elementsTotal: els.total,
     nextUnits: nextUnitsFrom(led),
     mastered: allMasteredFrom(led),
     // Drill-earned syllable bases (Tone Gym), not chart taps.

@@ -88,11 +88,17 @@ function TerritoryStrip({
     {
       key: 'sounds',
       label: 'Sounds',
-      value: gym.mastered
-        ? 'Mastered'
-        : (gym.passed > 0
-          ? `${gym.passed}/${gym.total}`
-          : 'Train'),
+      // Percent of Sound Map items (tones / initials / finals / pairs) — not
+      // the legal-syllable chart, and not the coarse 0–4 unit count.
+      value: (() => {
+        if (gym.mastered) return 'Mastered';
+        const elTotal = gym.elementsTotal || 0;
+        const elPassed = gym.elementsPassed || 0;
+        if (elTotal > 0 && elPassed > 0) {
+          return `${Math.round((elPassed / elTotal) * 100)}%`;
+        }
+        return 'Train';
+      })(),
       accent: 'var(--mn-skill-phonetics)',
       onClick: () => onOpenSounds?.(),
       disabled: !onOpenSounds,
@@ -329,7 +335,7 @@ function groupNotifications(list) {
   return groups;
 }
 
-export default function Home({ snapshot, onStudy, onDailySession, onBloom, onToneGym, onOpenSettings, isDesktop,
+export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
                                onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds }) {
   const { streak, studiedCount, srsMap } = snapshot;
@@ -492,6 +498,7 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
     if (!drill) return;
     if (drill.launch === 'bloom') { onBloom?.(); return; }
     if (drill.launch === 'tones') { onToneGym?.(); return; }
+    if (drill.launch === 'notebook') { onNotebookCopy?.(); return; }
     if (drill.launch === 'study') { onStudy?.(null, { drill: drill.id }); }
   };
 
@@ -628,21 +635,23 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
   // emblem: the level on top, meanings-left as the caption beneath.
   const hskRing = (
     <ProgressRing
-      value={hsk.value}
-      contextValue={hsk.contextValue}
+      value={progressReady ? hsk.value : 0}
+      contextValue={progressReady ? hsk.contextValue : 0}
       size={ringSize}
       color="var(--mn-tint)"
-      complete={hsk.complete}
+      complete={progressReady && hsk.complete}
       swept={ringSwept}
       label={`HSK ${hsk.level}`}
       labelSize={isDesktop ? 28 : 24}
       // The caption names whichever number is the current bottleneck, so it only
       // ever carries ONE idea: meet the words, then learn them, then you're done.
-      sub={hsk.complete
-        ? 'Beaten'
-        : hsk.allMet
-          ? `${hsk.learned} of ${hsk.total} learned`
-          : `${hsk.left} to discover`}
+      sub={!progressReady
+        ? '…'
+        : hsk.complete
+          ? 'Beaten'
+          : hsk.allMet
+            ? `${hsk.learned} of ${hsk.total} learned`
+            : `${hsk.left} to discover`}
       subColor="var(--mn-text-3)"
     />
   );
@@ -820,7 +829,7 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
             <Stat label="Due" value={due}
               accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
               help="Meanings spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks one in for longest." />
-            <Stat label="Discovered" value={snapshot.discoveredCount ?? studiedEverCount}
+            <Stat label="Discovered" value={progressReady ? (snapshot.discoveredCount ?? studiedEverCount) : '—'}
               help="Meanings you've met in a drill across HSK 1–3. Each sense counts on its own. The shelf only ever grows — if one slips, it stays discovered and just needs a refresh." />
           </div>
           {/* Primary launch — same nextStep as Today's path (never competes). */}
@@ -914,6 +923,7 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
                 onToneGym?.(launch.opts || {});
               };
             } else if (launch.kind === 'characters') onClick = () => onOpenCharacters?.(launch.opts || {});
+            else if (launch.kind === 'notebook') onClick = () => onNotebookCopy?.();
             else if (launch.kind === 'bloom') onClick = () => onBloom?.();
             return { ...s, onClick };
           });
@@ -1047,6 +1057,7 @@ export default function Home({ snapshot, onStudy, onDailySession, onBloom, onTon
             else if (kind === 'weak') onStudy(null, { weakOnly: true });
             else if (kind === 'bloom') onBloom?.();
             else if (kind === 'tones') onToneGym?.();
+            else if (kind === 'notebook') onNotebookCopy?.();
           }}
         />
       )}

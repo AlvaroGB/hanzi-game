@@ -8,7 +8,11 @@ import {
 } from '../utils/streak.js';
 import { updateSrsSkill, updateSrsSkillWithSiblings, applyExposureCredit, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
-import { VOCAB_BY_ID, ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
+import { VOCAB_BY_ID, ALL_VOCAB, HANZI_TO_IDS, HSK_TOTALS } from '../constants/vocabData.js';
+
+// Re-export the live totals object (mutated when HSK 2/3 packs merge) so Home /
+// Stats / beatenHskLevels always read the same denominators as VOCAB_BY_ID.
+export { HSK_TOTALS };
 import { detectProducedWords } from '../utils/teaHouseContext.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { creditCharsFromVocabId } from './charLedger.js';
@@ -463,18 +467,53 @@ export function masteredWordCount(srsMap) {
 
 // ── Vocabulary-progress funnel (NESTED, monotonic headlines) ─────────────────
 // Four states, scoped to HSK 1–3 by callers via inScope:
-//   discovered  = ever seen (lastSeen>0 on any skill) — Library's isSeen. Monotonic.
+//   discovered  = ever seen (meaning-facing lastSeen, or a graded writing rep) —
+//                 Library's isSeen. Monotonic. Writing.lastSeen alone does NOT
+//                 discover (Characters map taps used to leak HSK 2/3 meanings).
 //   studied     = everCorrect (ever had a successful rep) — monotonic, ⊆ discovered.
 //   mastered    = isWordMastered — ⊆ studied.
 //   forgotten   = was studied, currently every track lapsed to reps 0, not mastered.
 // studied DELIBERATELY counts forgotten + mastered words too; that nesting is what
 // keeps "studied" from ever decreasing. Do NOT subtract forgotten from studied.
 
-// Discovered = ever seen. Mirrors Library.jsx isSeen (any skill lastSeen>0) rather
-// than the phonetics-excluding top-level rollup, so the count matches the Library.
-function isWordSeen(card) {
-  return !!card && typeof card === 'object' &&
-    SKILLS.some(s => (card[s.key]?.lastSeen || 0) > 0);
+// Skills that put a meaning on the Meanings shelf. Writing is excluded: a glyph
+// mark on Characters stamps writing.lastSeen on matching 1-char vocab, which must
+// not invent "discovered" meanings the learner never met as words.
+export const MEANING_DISCOVERY_SKILLS = [
+  'recall', 'reading', 'listening', 'production', 'phonetics',
+];
+
+// Discovered = ever met as a meaning. Mirrors Library.jsx isSeen.
+export function isWordSeen(card) {
+  if (!card || typeof card !== 'object') return false;
+  if (MEANING_DISCOVERY_SKILLS.some((s) => (card[s]?.lastSeen || 0) > 0)) return true;
+  // A graded writing rep (Study writing drills) still counts as having met it.
+  if ((card.writing?.repetitions || 0) > 0) return true;
+  if (card.everCorrect === true) return true;
+  return false;
+}
+
+/** True when the only exposure is Characters-map writing.lastSeen — not a meaning. */
+export function isCharMapOnlyDiscovery(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  if (entry.everCorrect === true || entry.introduced === true) return false;
+  const tracks = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+  if (tracks.some((s) => (entry[s]?.repetitions || 0) > 0)) return false;
+  if (MEANING_DISCOVERY_SKILLS.some((s) => (entry[s]?.lastSeen || 0) > 0)) return false;
+  return (entry.writing?.lastSeen || 0) > 0;
+}
+
+/** Drop Characters-only stubs from an srsMap. Returns { map, removed }. */
+export function scrubCharMapOnlyDiscoveries(srsMap) {
+  if (!srsMap || typeof srsMap !== 'object') return { map: {}, removed: 0 };
+  const map = { ...srsMap };
+  let removed = 0;
+  for (const [id, entry] of Object.entries(map)) {
+    if (!isCharMapOnlyDiscovery(entry)) continue;
+    delete map[id];
+    removed += 1;
+  }
+  return { map, removed };
 }
 
 // Monotonic "ever learned" marker (set by srs.js, never unset). In-scope checked
@@ -494,13 +533,9 @@ export function isWordForgotten(card) {
 // "Beating" an HSK level = mastering (not merely touching) at least BEAT_RATIO of
 // its words. This is the headline milestone behind the Tea House ping and a Today
 // card. Totals are computed from the same vocab source the Progress screen uses
-// so the denominator matches what the learner sees there.
+// so the denominator matches what the learner sees there. HSK_TOTALS lives on
+// vocabData and refreshes when HSK 2/3 packs merge (see rebuildIndexes).
 const HSK_BEAT_RATIO = 0.9;
-export const HSK_TOTALS = (() => {
-  const t = { 1: 0, 2: 0, 3: 0 };
-  for (const v of Object.values(VOCAB_BY_ID)) if (t[v.hsk] != null) t[v.hsk] += 1;
-  return t;
-})();
 
 // Mastered-word count per HSK level (1–3).
 export function masteredByHsk(srsMap) {

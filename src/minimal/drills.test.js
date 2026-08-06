@@ -72,6 +72,14 @@ describe('drills registry', () => {
     expect(g).toBeLessThan(drillUnlockAt(getDrill('measure-word')));
     expect(g).toBeLessThanOrEqual(200);
   });
+
+  it('L1→Chinese lane unlocks early (recall word, pick character, assemble word)', () => {
+    expect(drillUnlockAt(getDrill('recall-produce'))).toBe(8);
+    expect(drillUnlockAt(getDrill('pick-character'))).toBeLessThanOrEqual(40);
+    expect(drillUnlockAt(getDrill('assemble-word'))).toBeLessThanOrEqual(130);
+    expect(drillUnlockAt(getDrill('assemble-word'))).toBeGreaterThan(drillUnlockAt(getDrill('dictation')));
+    expect(getDrill('assemble-word').skills[0]).toBe('production');
+  });
 });
 
 describe('drillState', () => {

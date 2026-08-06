@@ -44,7 +44,7 @@ describe('wordOnScreen', () => {
   it('conservatively hides for answer-is-the-word MCs with no isolated headword', () => {
     // number-time/sentence-builder/sentence-shadow are sentence-subject drills;
     // char-pick withholds the character (the learner assembles/picks it).
-    for (const mode of ['char-pick', 'number-time', 'sentence-builder', 'sentence-shadow']) {
+    for (const mode of ['char-pick', 'assemble-word', 'number-time', 'sentence-builder', 'sentence-shadow']) {
       expect(wordOnScreen(mode, false, false)).toBe(false);
       expect(wordOnScreen(mode, true, false)).toBe(false);
     }

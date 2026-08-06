@@ -21,7 +21,11 @@ vi.mock('./audio.js', () => ({ speak: (...a) => speak(...a), stopSpeaking: (...a
 // and the save file — irrelevant to the unmount race and noisy in a jsdom test).
 vi.mock('../utils/saveLoad.js', () => ({ loadGame: () => ({ srsMap: {} }) }));
 vi.mock('../utils/blooms.js', () => ({ saveBloom: vi.fn(), loadBlooms: () => ({}) }));
-vi.mock('./data.js', () => ({ creditBloomPractice: vi.fn(), isStudied: () => false }));
+vi.mock('./data.js', () => ({
+  creditBloomPractice: vi.fn(),
+  creditBloomExposure: vi.fn(() => []),
+  isStudied: () => false,
+}));
 vi.mock('../firebase', () => ({ authHeaders: async () => ({ 'Content-Type': 'application/json' }) }));
 
 import SentenceBloom from './SentenceBloom.jsx';

@@ -2,14 +2,14 @@
 // CSS durations in tokens.css (`.mn-card-leave` / `.mn-card-swap`) MUST match
 // CARD_LEAVE_MS / CARD_ENTER_MS so JS never cuts an animation mid-flight.
 
-/** Outgoing card fade-out. */
-export const CARD_LEAVE_MS = 360;
+/** Outgoing card slide-left + fade. */
+export const CARD_LEAVE_MS = 300;
 
 /** Empty beat between cards (breathe). */
-export const CARD_HOLD_MS = 140;
+export const CARD_HOLD_MS = 120;
 
-/** Incoming card fade-in. */
-export const CARD_ENTER_MS = 420;
+/** Incoming card slide-from-right + fade. */
+export const CARD_ENTER_MS = 400;
 
 /**
  * Auto-play delay once a card is on screen.

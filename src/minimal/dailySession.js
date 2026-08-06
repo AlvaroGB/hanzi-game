@@ -3,8 +3,8 @@
 //   1. Meanings (Smart Mix / due-first Study)
 //   2. Ear (focused Tone Gym if a reinforce suggestion exists, else free gym
 //      while the Sound Map is still unfinished)
-// Payoff (a real example sentence) lives on the Study Results screen — not a
-// separate phase — so it always fires after meanings without extra navigation.
+// Sentence Discovery (fresh sentences from the sitting) runs as a Smart Mix
+// finale inside Study — not a separate daily-run phase.
 //
 // Pure planner: no I/O. MinimalApp owns the run state machine.
 

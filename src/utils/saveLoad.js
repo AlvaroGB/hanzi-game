@@ -530,6 +530,25 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.version = 11;
       shouldPersistNormalized = true;
     }
+    // Migrate v11 → v12: drop Characters-map-only "discoveries". Manual glyph
+    // marks used to stamp writing.lastSeen on matching 1-char vocab, which made
+    // Meanings list HSK 2/3 senses the learner never met as words. Remove stubs
+    // that have writing.lastSeen only — no other skill exposure, no reps, no
+    // introduced/everCorrect. Real study/tale progress is untouched.
+    if (data.version < 12) {
+      const meaningSkills = ['recall', 'reading', 'listening', 'production', 'phonetics'];
+      const allTracks = [...meaningSkills, 'writing'];
+      for (const id of Object.keys(data.srsMap || {})) {
+        const entry = data.srsMap[id];
+        if (!entry || typeof entry !== 'object') continue;
+        if (entry.everCorrect === true || entry.introduced === true) continue;
+        if (allTracks.some((s) => (entry[s]?.repetitions || 0) > 0)) continue;
+        if (meaningSkills.some((s) => (entry[s]?.lastSeen || 0) > 0)) continue;
+        if ((entry.writing?.lastSeen || 0) > 0) delete data.srsMap[id];
+      }
+      data.version = 12;
+      shouldPersistNormalized = true;
+    }
     // Reconcile orphaned srsMap ids on EVERY load — not just cloud merges. Vocab
     // ids drift as words get meaning-split or re-glossed (报道 → 报道_report_v/_n),
     // which strands progress under a now-dead key. The Library looks words up by

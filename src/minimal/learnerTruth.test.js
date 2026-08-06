@@ -11,6 +11,8 @@ import {
   creditManualCharWriting,
   grammarRuleStrength,
   creditSecondarySkills,
+  creditNotebookRound,
+  creditSentenceDiscovery,
   isGrammarRuleUnlocked,
   featuredPatternIdsForRule,
   GRAMMAR_MASTERY_EARLY_SLACK,
@@ -133,22 +135,91 @@ describe('learnerTruth bridges', () => {
     expect(save.srsMap[id].confusedWith?.[foil]).toBeGreaterThanOrEqual(1);
   });
 
-  it('creditManualCharWriting nudges writing exposure on matching single-char vocab', () => {
+  it('creditManualCharWriting does not discover a never-seen 1-char meaning', () => {
     const id = Object.keys(VOCAB_BY_ID).find((k) => {
       const w = VOCAB_BY_ID[k];
       return w.hsk === 1 && w.hanzi?.length === 1;
     });
     expect(id).toBeTruthy();
     const char = VOCAB_BY_ID[id].hanzi;
-    saveGame({ [id]: newMultiSrsEntry() }, defaultStats(), null);
+    // Empty shelf — map tap must not invent a Meanings entry.
+    saveGame({}, defaultStats(), null);
+    const credited = creditManualCharWriting(char, { asLearned: false });
+    expect(credited).toEqual([]);
+    expect(loadGame()?.srsMap?.[id]).toBeFalsy();
+  });
+
+  it('creditManualCharWriting nudges writing on an already-discovered 1-char meaning', () => {
+    const id = Object.keys(VOCAB_BY_ID).find((k) => {
+      const w = VOCAB_BY_ID[k];
+      return w.hsk === 1 && w.hanzi?.length === 1;
+    });
+    expect(id).toBeTruthy();
+    const char = VOCAB_BY_ID[id].hanzi;
+    const prior = newMultiSrsEntry();
+    prior.recall.lastSeen = Date.now() - 1000;
+    saveGame({ [id]: prior }, defaultStats(), null);
     const credited = creditManualCharWriting(char, { asLearned: false });
     expect(credited).toContain(id);
     const save = loadGame();
     expect(save.srsMap[id].writing.lastSeen).toBeTruthy();
+    expect(save.srsMap[id].recall.lastSeen).toBe(prior.recall.lastSeen);
   });
 
   it('softRateSkill updates a skill without throwing on empty save', () => {
     expect(() => softRateSkill('nope', 'reading', 'good')).not.toThrow();
+  });
+
+  it('creditSentenceDiscovery soft-rates reading only', () => {
+    const ids = Object.keys(VOCAB_BY_ID).filter((k) => VOCAB_BY_ID[k].hsk === 1).slice(0, 2);
+    expect(ids.length).toBe(2);
+    const [a, b] = ids;
+    saveGame({ [a]: newMultiSrsEntry(), [b]: newMultiSrsEntry() }, defaultStats(), null);
+    const summary = creditSentenceDiscovery([
+      { wordId: a, correct: true },
+      { wordId: b, correct: false },
+    ]);
+    expect(summary.understood).toBe(1);
+    expect(summary.missed).toBe(1);
+    const save = loadGame();
+    expect(save.srsMap[a].reading.repetitions).toBeGreaterThan(0);
+    expect(save.srsMap[b].reading.lastSeen).toBeTruthy();
+  });
+
+  it('creditNotebookRound writes writing + soft reading on correct taps', () => {
+    const ids = Object.keys(VOCAB_BY_ID).filter((k) => {
+      const w = VOCAB_BY_ID[k];
+      return w.hsk === 1 && w.hanzi?.length === 1;
+    });
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    const [a, b] = ids;
+    saveGame({ [a]: newMultiSrsEntry(), [b]: newMultiSrsEntry() }, defaultStats(), null);
+    const summary = creditNotebookRound([
+      { item: { text: VOCAB_BY_ID[a].hanzi, wordId: a, level: 'char' }, correct: true },
+      { item: { text: VOCAB_BY_ID[b].hanzi, wordId: b, level: 'char' }, correct: false },
+    ]);
+    expect(summary).toEqual({ writing: 1, reading: 1, missed: 1 });
+    const save = loadGame();
+    expect(save.srsMap[a].writing.repetitions).toBeGreaterThan(0);
+    expect(save.srsMap[a].reading.repetitions).toBeGreaterThan(0);
+    // Miss schedules writing again without bumping reading.
+    expect(save.srsMap[b].writing.lastSeen).toBeTruthy();
+    expect(save.srsMap[b].reading.repetitions || 0).toBe(0);
+  });
+
+  it('creditNotebookRound grades by wordId when present', () => {
+    const id = Object.keys(VOCAB_BY_ID).find((k) => {
+      const w = VOCAB_BY_ID[k];
+      return w.hsk === 1 && (w.hanzi?.length || 0) >= 2;
+    });
+    expect(id).toBeTruthy();
+    saveGame({ [id]: newMultiSrsEntry() }, defaultStats(), null);
+    const summary = creditNotebookRound([
+      { item: { text: VOCAB_BY_ID[id].hanzi, wordId: id, level: 'word' }, correct: true },
+    ]);
+    expect(summary.writing).toBe(1);
+    expect(summary.reading).toBe(1);
+    expect(loadGame().srsMap[id].writing.lastSeen).toBeTruthy();
   });
 
   it('creditSecondarySkills soft-rates skills[1..] for multi-skill modes', () => {
@@ -186,6 +257,20 @@ describe('learnerTruth bridges', () => {
     }
     const early = Math.max(0, need - Math.min(GRAMMAR_MASTERY_EARLY_SLACK, need));
     expect(isGrammarRuleUnlocked(rule, early)).toBe(true);
+  });
+
+  it('isGrammarRuleUnlocked stays locked outside selected HSK levels', () => {
+    const hsk2 = HSK_GRAMMAR.find((r) => Number(r.hsk) === 2);
+    expect(hsk2).toBeTruthy();
+    const need = hsk2.wordsRequired || 0;
+    expect(isGrammarRuleUnlocked(hsk2, Math.max(need, 9999))).toBe(true);
+    expect(isGrammarRuleUnlocked(hsk2, Math.max(need, 9999), [1])).toBe(false);
+    expect(isGrammarRuleUnlocked(hsk2, Math.max(need, 9999), [1, 2])).toBe(true);
+
+    const hsk1 = HSK_GRAMMAR.find((r) => Number(r.hsk) === 1 && (r.wordsRequired || 0) === 0);
+    expect(hsk1).toBeTruthy();
+    expect(isGrammarRuleUnlocked(hsk1, 0, [1])).toBe(true);
+    expect(isGrammarRuleUnlocked(hsk1, 0, [2])).toBe(false);
   });
 });
 

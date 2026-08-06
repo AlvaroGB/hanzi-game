@@ -27,13 +27,12 @@ import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS,
   measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
-  dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
+  assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
   RecallCard, ListeningCard, ReadingCard,
-  trainEarFocusForWord, trainEarFocusForTonePair, trainEarFocusForConfusion,
 } from './Study.jsx';
-import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
+import { useViewport } from './useViewport.js';
 
 
 // Once a self-grading drill is answered, Enter/Space advances on desktop —
@@ -196,48 +195,6 @@ export function tipForPair(a, b) {
 //
 // Visual is byte-for-byte the LookAlikes curated-tip box, so a coach line and a
 // static tip read identically. Fires exactly once per mount (a fresh miss);
-// exam mode never renders these study cards, so it can't fire there.
-function focusTrainLabel(key) {
-  if (!key || typeof key !== 'string') return 'ear';
-  if (key.startsWith('c:')) {
-    const set = SOUND_SETS.find((s) => s.id === key.slice(2));
-    return set ? set.note : key.slice(2);
-  }
-  if (key.startsWith('tone:')) {
-    const n = key.slice(5);
-    return `${CONTOUR[n] || n} tone`;
-  }
-  if (key.startsWith('pair:')) return patternLabel(key.slice(5));
-  return key;
-}
-
-/**
- * Post-miss "Train ear" — opens focused Tone Gym when the shell provides onTrain.
- * Prefer an explicit `focus` (phonetics: the tones that differed). Else derive
- * from target vs wrong word (listen-choice). Never invent a random contrast the
- * headword merely contains.
- */
-function TrainEarButton({ word, wrong, focus: focusProp, onTrain }) {
-  const focus = useMemo(() => {
-    if (!onTrain) return null;
-    if (focusProp) return focusProp;
-    if (word && wrong) return trainEarFocusForConfusion(word, wrong);
-    if (word) return trainEarFocusForWord(word);
-    return null;
-  }, [word?.id, wrong?.id, focusProp, onTrain]);
-  if (!focus || !onTrain) return null;
-  return (
-    <button
-      type="button"
-      className="mn-cta mn-cta-tonal"
-      onClick={() => onTrain({ focus })}
-      style={{ width: '100%', marginTop: 2 }}
-    >
-      Train ear · {focusTrainLabel(focus)}
-    </button>
-  );
-}
-
 function MicroCoach({ target, wrong, mode, reason, tip }) {
   // Prefer a curated "how to tell them apart" tip when the pair has one — same
   // visual as Look-alikes, and we still pass it into the LLM path as context so
@@ -269,11 +226,11 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
         background: 'var(--mn-surface-2)', textAlign: 'left',
         display: 'flex', flexDirection: 'column', gap: 4,
       }}>
-        <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+        <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
           {curated.tip}
         </span>
         {curated.contrast && (
-          <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+          <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
             {curated.contrast}
           </span>
         )}
@@ -289,7 +246,7 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
       background: 'var(--mn-surface-2)', textAlign: 'left',
       display: 'flex', flexDirection: 'column', gap: 4,
     }}>
-      <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+      <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
         {line}
       </span>
     </div>
@@ -303,7 +260,7 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
 // Self-grading MC with an explicit Continue (the current MC
 // convention). Reveals each option's pinyin + meaning after answering so the
 // learner sees exactly how the sounds differed → graded on listening.
-export function ListenChoiceCard({ word, onDone, onTrain }) {
+export function ListenChoiceCard({ word, onDone }) {
   const built = useMemo(() => {
     const foils = soundAlikeFoils(word).slice(0, 2);
     if (foils.length < 2) return null;
@@ -391,10 +348,7 @@ export function ListenChoiceCard({ word, onDone, onTrain }) {
         })}
       </div>
       {picked != null && !built.options[picked].correct && (
-        <>
-          <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
-          <TrainEarButton word={word} wrong={built.options[picked].word} onTrain={onTrain} />
-        </>
+        <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
       )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
@@ -411,7 +365,7 @@ export function ListenChoiceCard({ word, onDone, onTrain }) {
 // it isn't baked yet, the card gracefully degrades to the older "pick the correct
 // tones" mode (play the real word, pick its pinyin from text) — never broken.
 // `onDone(correct)` advances; the parent maps correct→"good", wrong→"again".
-export function PhoneticsCard({ word, onDone, onTrain }) {
+export function PhoneticsCard({ word, onDone }) {
   // Deterministic foil (seeded by word id) so it always matches the baked file.
   const pair = useMemo(() => makeMultiTonePairSeeded(word.pinyin, word.id), [word.id]);
 
@@ -475,11 +429,6 @@ export function PhoneticsCard({ word, onDone, onTrain }) {
   const note = plan.mode === 'hearing'
     ? 'You heard one of these — tap the one you heard'
     : 'Listen, then pick the tones you heard';
-  // Train ear must target the tone contrast on this card (e.g. rising vs falling
-  // on nán/nàn) — not an unrelated initial the word also contains (边 → f vs b).
-  const toneTrainFocus = pair
-    ? trainEarFocusForTonePair(pair.correct, pair.wrong)
-    : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
@@ -547,16 +496,13 @@ export function PhoneticsCard({ word, onDone, onTrain }) {
           width: '100%', padding: '12px 14px', borderRadius: 12,
           background: 'var(--mn-surface-2)', textAlign: 'left',
         }}>
-          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
             Hear the contrast: <span className="mn-mono">{pair.correct}</span>
             {' · '}
             <span className="mn-mono">{pair.wrong}</span>
             {' — only the tones differ.'}
           </span>
         </div>
-      )}
-      {picked && plan && picked !== plan.targetKey && (
-        <TrainEarButton word={word} focus={toneTrainFocus} onTrain={onTrain} />
       )}
       {picked && <ContinueButton onClick={advance} />}
     </div>
@@ -1274,11 +1220,11 @@ export function LookAlikesCard({ word, onDone }) {
             background: 'var(--mn-surface-2)', textAlign: 'left',
             display: 'flex', flexDirection: 'column', gap: 4,
           }}>
-            <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+            <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
               {built.tip.tip}
             </span>
             {built.tip.contrast && (
-              <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+              <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
                 {built.tip.contrast}
               </span>
             )}
@@ -1310,6 +1256,7 @@ export function LookAlikesCard({ word, onDone }) {
 // screen. Graded all-or-nothing on reading; a wrong grid reveals the full
 // mapping so the mix-up is corrected on the spot.
 export function LookAlikeMatchCard({ word, onDone }) {
+  const { isDesktop } = useViewport();
   const built = useMemo(() => {
     // Both the variant choice and the two shuffles happen ONCE per word, here —
     // never during render (purity), so the grid doesn't reshuffle under a tap.
@@ -1329,6 +1276,12 @@ export function LookAlikeMatchCard({ word, onDone }) {
   const [selLabel, setSelLabel] = useState(null); // rack index waiting for a slot
   const [activeSlot, setActiveSlot] = useState(null); // slot waiting for a label
   const [result, setResult] = useState(null);     // null | true | false
+  // Pointer-drag ghost (not HTML5 DnD — that API is hostile to touch).
+  // null | { rackIdx, x, y, dragging, overSlot }
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const dropEls = useRef([]); // whole character columns — generous drop targets
+  const suppressLabelClick = useRef(false);
   // Enter/Space must report exactly what Continue reports (including the
   // confused-with id), but that reporter is only definable past the early
   // return — so the key handler calls through a ref the render fills.
@@ -1376,6 +1329,73 @@ export function LookAlikeMatchCard({ word, onDone }) {
     setActiveSlot(prev => (prev === s ? null : s));
   };
 
+  const hitSlotAt = (clientX, clientY) => {
+    for (let s = 0; s < tabs.length; s++) {
+      if (assigned[s] != null) continue;
+      const el = dropEls.current[s];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        return s;
+      }
+    }
+    return null;
+  };
+
+  const onLabelPointerDown = (e, i) => {
+    if (solved || usedRack.has(i) || e.button === 2) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
+    dragRef.current = {
+      rackIdx: i,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      dragging: false,
+      overSlot: null,
+    };
+    setDrag({ ...dragRef.current });
+  };
+
+  const onLabelPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.dragging && (dx * dx + dy * dy) >= 64) {
+      d.dragging = true;
+      suppressLabelClick.current = true;
+      setSelLabel(null);
+      setActiveSlot(null);
+    }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.overSlot = d.dragging ? hitSlotAt(e.clientX, e.clientY) : null;
+    setDrag({ ...d });
+  };
+
+  const onLabelPointerUp = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDrag(null);
+    if (d.dragging) {
+      const slot = d.overSlot ?? hitSlotAt(e.clientX, e.clientY);
+      if (slot != null) place(d.rackIdx, slot);
+      // Swallow the click that follows a successful/cancelled drag.
+      suppressLabelClick.current = true;
+    }
+  };
+
+  const onLabelClick = (i) => {
+    if (suppressLabelClick.current) {
+      suppressLabelClick.current = false;
+      return;
+    }
+    tapLabel(i);
+  };
+
   tileKeys.current = {
     active: !solved,
     tileCount: rack.length,
@@ -1405,61 +1425,89 @@ export function LookAlikeMatchCard({ word, onDone }) {
 
   const tint = 'var(--mn-skill-reading)';
   const labelClass = variant === 'pinyin' ? 'mn-mono' : 'mn-body';
+  // Desktop: fill the widened panel — glyphs were stuck at 26px in 108px caps.
+  const n = Math.max(2, tabs.length);
+  const colMax = isDesktop ? Math.min(168, Math.floor(640 / n)) : Math.min(104, Math.floor(360 / n));
+  const glyphPx = isDesktop ? Math.min(72, Math.round(colMax * 0.52)) : Math.min(44, Math.round(colMax * 0.48));
+  const slotMinH = isDesktop ? 52 : 38;
+  const slotLabelPx = isDesktop ? 16 : 14;
+  const rackLabelPx = isDesktop ? 17 : 15;
+  const colGap = isDesktop ? 14 : 10;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      gap: isDesktop ? 22 : 16, width: '100%',
+    }}>
       <DrillHeading label="Match twins" color={tint}
         note={variant === 'pinyin'
           ? 'Give each look-alike its own pinyin'
           : 'Give each look-alike its own meaning'} />
 
       {/* Character tabs, each over its label slot. */}
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', width: '100%' }}>
+      <div style={{
+        display: 'flex', gap: colGap, justifyContent: 'center',
+        width: '100%', maxWidth: isDesktop ? 680 : 420,
+      }}>
         {tabs.map((c, s) => {
           const rackIdx = assigned[s];
           const filled = rackIdx != null;
           const slotRight = solved && filled && rack[rackIdx].slot === s;
           const slotWrong = solved && filled && rack[rackIdx].slot !== s;
+          const dragOver = !filled && drag?.dragging && drag.overSlot === s;
           const border = slotRight ? 'var(--mn-success)'
             : slotWrong ? 'var(--mn-danger)'
-            : activeSlot === s ? tint
+            : dragOver || activeSlot === s ? tint
             : 'var(--mn-text-3)';
           return (
-            <div key={c.char + s} style={{ flex: '1 1 0', maxWidth: 108, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+            <div
+              key={c.char + s}
+              ref={(el) => { dropEls.current[s] = el; }}
+              style={{
+                flex: '1 1 0', maxWidth: colMax,
+                display: 'flex', flexDirection: 'column', gap: isDesktop ? 8 : 6, minWidth: 0,
+              }}
+            >
               {/* Glyph tab — the Characters-grid tile, hanzi only. Silent while
                   unsolved (in the pinyin variant its reading IS the answer);
                   tap-to-hear comes back once the grid is graded. */}
               <button
+                type="button"
                 onClick={() => (solved ? speak(c.char) : tapSlot(s))}
                 style={{
                   aspectRatio: '1', width: '100%', boxSizing: 'border-box',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  borderRadius: 'var(--mn-r-md, 12px)',
-                  background: 'var(--mn-surface-2)',
-                  border: `0.5px solid color-mix(in oklab, ${tint} 28%, transparent)`,
+                  borderRadius: isDesktop ? 16 : 'var(--mn-r-md, 12px)',
+                  background: dragOver
+                    ? `color-mix(in oklab, ${tint} 10%, var(--mn-surface-2))`
+                    : 'var(--mn-surface-2)',
+                  border: `0.5px solid color-mix(in oklab, ${tint} ${dragOver ? 55 : 28}%, transparent)`,
                   color: 'var(--mn-text)', cursor: 'pointer', minWidth: 0,
                 }}
               >
-                <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400, lineHeight: 1 }}>{c.char}</span>
+                <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1 }}>{c.char}</span>
               </button>
 
-              {/* Label slot — tap to drop the selected label, tap again to pop it. */}
+              {/* Label slot — drop target for dragged rack labels; tap still works. */}
               <button
+                type="button"
                 onClick={() => tapSlot(s)}
                 disabled={solved && !filled}
                 aria-label={`Label slot for ${c.char}`}
                 style={{
-                  width: '100%', minHeight: 38, boxSizing: 'border-box', padding: '6px 4px',
+                  width: '100%', minHeight: slotMinH, boxSizing: 'border-box',
+                  padding: isDesktop ? '10px 6px' : '6px 4px',
                   borderRadius: 10,
-                  border: `${filled || activeSlot === s ? 2 : 1}px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${border} ${filled || activeSlot === s ? 70 : 34}%, transparent)`,
+                  border: `${filled || activeSlot === s || dragOver ? 2 : 1}px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${border} ${filled || activeSlot === s || dragOver ? 70 : 34}%, transparent)`,
                   background: slotRight ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
                     : slotWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                    : dragOver ? `color-mix(in oklab, ${tint} 12%, var(--mn-surface-2))`
                     : filled ? 'var(--mn-surface-2)' : 'transparent',
                   color: 'var(--mn-text)', cursor: solved ? 'default' : 'pointer',
                   transition: 'border-color 200ms ease, background 200ms ease',
                 }}
               >
-                <span className={labelClass} style={{ fontSize: 13, lineHeight: 1.2, wordBreak: 'break-word' }}>
+                <span className={labelClass} style={{ fontSize: slotLabelPx, lineHeight: 1.2, wordBreak: 'break-word' }}>
                   {filled ? rack[rackIdx].label : '\u00a0'}
                 </span>
               </button>
@@ -1468,7 +1516,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
                   leaves with the whole mapping rather than a red box. */}
               {result === false && (
                 <span className={`${labelClass} mn-enter`} style={{
-                  fontSize: 12, lineHeight: 1.25, textAlign: 'center',
+                  fontSize: isDesktop ? 14 : 13, lineHeight: 1.25, textAlign: 'center',
                   color: 'var(--mn-success)', wordBreak: 'break-word',
                 }}>
                   {c.label}
@@ -1480,29 +1528,69 @@ export function LookAlikeMatchCard({ word, onDone }) {
       </div>
 
       {/* Label rack */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+      <div style={{
+        display: 'flex', flexWrap: 'wrap', gap: isDesktop ? 10 : 8,
+        justifyContent: 'center', width: '100%', maxWidth: isDesktop ? 680 : 420,
+      }}>
         {rack.map((r, i) => {
           const spent = usedRack.has(i);
           const chosen = selLabel === i;
+          const lifting = drag?.dragging && drag.rackIdx === i;
           return (
             <button
+              type="button"
               key={r.label + i}
-              onClick={() => tapLabel(i)}
+              onClick={() => onLabelClick(i)}
+              onPointerDown={(e) => onLabelPointerDown(e, i)}
+              onPointerMove={onLabelPointerMove}
+              onPointerUp={onLabelPointerUp}
+              onPointerCancel={onLabelPointerUp}
               disabled={spent || solved}
               style={{
-                padding: '10px 14px', borderRadius: 12,
-                background: chosen ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))` : 'var(--mn-surface-2)',
-                border: `2px solid ${chosen ? tint : 'transparent'}`,
-                color: 'var(--mn-text)', opacity: spent ? 0.28 : 1,
-                cursor: spent || solved ? 'default' : 'pointer',
-                transition: 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
+                padding: isDesktop ? '12px 18px' : '10px 14px', borderRadius: 12,
+                background: chosen || lifting
+                  ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))`
+                  : 'var(--mn-surface-2)',
+                border: `2px solid ${chosen || lifting ? tint : 'transparent'}`,
+                color: 'var(--mn-text)',
+                opacity: spent ? 0.28 : lifting ? 0.35 : 1,
+                cursor: spent || solved ? 'default' : drag?.dragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none',
+                transition: lifting
+                  ? 'none'
+                  : 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
               }}
             >
-              <span className={labelClass} style={{ fontSize: 15 }}>{r.label}</span>
+              <span className={labelClass} style={{ fontSize: rackLabelPx }}>{r.label}</span>
             </button>
           );
         })}
       </div>
+
+      {drag?.dragging && drag.rackIdx != null && rack[drag.rackIdx] && (
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            left: drag.x,
+            top: drag.y,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 80,
+            padding: isDesktop ? '12px 18px' : '10px 14px',
+            borderRadius: 12,
+            background: `color-mix(in oklab, ${tint} 18%, var(--mn-surface))`,
+            border: `2px solid ${tint}`,
+            boxShadow: '0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)',
+            color: 'var(--mn-text)',
+          }}
+        >
+          <span className={labelClass} style={{ fontSize: rackLabelPx }}>
+            {rack[drag.rackIdx].label}
+          </span>
+        </div>
+      )}
 
       {solved && <ContinueButton onClick={done} />}
     </div>
@@ -1565,12 +1653,8 @@ export function PickCharacterCard({ word, onDone }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Pick character" color="var(--mn-skill-writing)"
-        note="Choose the character for this word" />
+        note="Choose the Chinese for this meaning — no pinyin cue" />
       <div className="mn-title-2">{word.english}</div>
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16, marginTop: -6 }}>
-        {word.pinyin}
-      </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1604,6 +1688,249 @@ export function PickCharacterCard({ word, onDone }) {
         <MicroCoach target={word} wrong={built.options[picked].word} mode="char-pick" />
       )}
       {picked != null && <ContinueButton onClick={advance} />}
+    </div>
+  );
+}
+
+// Assemble word — English meaning → build the Chinese word from character tiles.
+// No pinyin cue (that's the point of the L1→Chinese lane). Multi-char only;
+// distractors are other single characters. Self-grading → production.
+export function AssembleWordCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const chars = assembleWordChars(word);
+    if (!chars) return null;
+    const target = word.hanzi;
+    const need = new Set(chars);
+    const pool = vocab
+      .filter(v => [...v.hanzi].length === 1 && !need.has(v.hanzi))
+      .map(v => v.hanzi);
+    const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, Math.min(3, chars.length + 1));
+    const tiles = [...chars, ...distractors].sort(() => Math.random() - 0.5);
+    return { chars, tiles, target, slotCount: chars.length };
+  }, [word.id]);
+
+  // Sparse answer row (tile index | null) — same model as sentence-builder so a
+  // drag can land on any empty slot, not only "next".
+  const [slots, setSlots] = useState(() => Array(built?.slotCount || 0).fill(null));
+  const [result, setResult] = useState(null);
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const dropEls = useRef([]);
+  const suppressRackClick = useRef(false);
+  useAdvanceOnKey(result != null, () => onDone(result));
+  const tileKeys = useTileKeys();
+
+  if (!built) return <RecallCard word={word} revealed />;
+  const { tiles, target, slotCount } = built;
+  const tint = 'var(--mn-skill-production)';
+  const used = new Set(slots.filter((x) => x != null));
+  const solved = result != null;
+
+  const placeIn = (tileIdx, pos) => {
+    if (solved || tileIdx == null || pos == null) return;
+    if (used.has(tileIdx) || slots[pos] != null) return;
+    const next = slots.slice();
+    next[pos] = tileIdx;
+    setSlots(next);
+    if (next.every((x) => x != null)) {
+      setResult(next.map((i) => tiles[i]).join('') === target);
+    }
+  };
+  const placeNext = (tileIdx) => {
+    const pos = slots.findIndex((x) => x == null);
+    if (pos >= 0) placeIn(tileIdx, pos);
+  };
+  const popAt = (pos) => {
+    if (solved || slots[pos] == null) return;
+    const next = slots.slice();
+    next[pos] = null;
+    setSlots(next);
+  };
+
+  const hitSlotAt = (clientX, clientY) => {
+    for (let pos = 0; pos < slotCount; pos++) {
+      if (slots[pos] != null) continue;
+      const el = dropEls.current[pos];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        return pos;
+      }
+    }
+    return null;
+  };
+
+  const onRackPointerDown = (e, i) => {
+    if (solved || used.has(i) || e.button === 2) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
+    dragRef.current = {
+      rackIdx: i,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      dragging: false,
+      overSlot: null,
+    };
+    setDrag({ ...dragRef.current });
+  };
+
+  const onRackPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.dragging && (dx * dx + dy * dy) >= 64) {
+      d.dragging = true;
+      suppressRackClick.current = true;
+    }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.overSlot = d.dragging ? hitSlotAt(e.clientX, e.clientY) : null;
+    setDrag({ ...d });
+  };
+
+  const onRackPointerUp = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDrag(null);
+    if (d.dragging) {
+      const pos = d.overSlot ?? hitSlotAt(e.clientX, e.clientY);
+      if (pos != null) placeIn(d.rackIdx, pos);
+      suppressRackClick.current = true;
+    }
+  };
+
+  const onRackClick = (i) => {
+    if (suppressRackClick.current) {
+      suppressRackClick.current = false;
+      return;
+    }
+    placeNext(i);
+  };
+
+  tileKeys.current = {
+    active: !solved,
+    tileCount: tiles.length,
+    place: placeNext,
+    popLast: () => {
+      for (let i = slots.length - 1; i >= 0; i--) {
+        if (slots[i] != null) { popAt(i); return; }
+      }
+    },
+  };
+
+  const slotBorder = !solved ? 'var(--mn-text-3)'
+    : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Assemble" color="var(--mn-skill-production)"
+        note="Tap or drag the characters into order" />
+      <div className="mn-title-2" style={{ textAlign: 'center', maxWidth: 360 }}>{word.english}</div>
+
+      <div style={{ display: 'flex', gap: 8 }}>
+        {Array.from({ length: slotCount }).map((_, pos) => {
+          const tileIdx = slots[pos];
+          const filled = tileIdx != null;
+          const dragOver = !filled && drag?.dragging && drag.overSlot === pos;
+          return (
+            <button
+              key={pos}
+              type="button"
+              ref={(el) => { dropEls.current[pos] = el; }}
+              onClick={() => filled && popAt(pos)}
+              disabled={!filled || solved}
+              aria-label={filled ? `Slot ${pos + 1}, remove` : `Slot ${pos + 1}`}
+              style={{
+                width: 56, height: 56, borderRadius: 12,
+                border: `2px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${dragOver ? tint : slotBorder} ${filled || dragOver ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)'
+                  : dragOver ? `color-mix(in oklab, ${tint} 12%, transparent)`
+                  : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && !solved ? 'pointer' : 'default',
+                transition: 'border-color 160ms ease, background 160ms ease',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 30, fontWeight: 400 }}>
+                {filled ? tiles[tileIdx] : ''}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {tiles.map((c, idx) => {
+          const spent = used.has(idx);
+          const lifting = drag?.dragging && drag.rackIdx === idx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onRackClick(idx)}
+              onPointerDown={(e) => onRackPointerDown(e, idx)}
+              onPointerMove={onRackPointerMove}
+              onPointerUp={onRackPointerUp}
+              onPointerCancel={onRackPointerUp}
+              disabled={spent || solved}
+              style={{
+                minWidth: 52, height: 52, padding: '0 12px', borderRadius: 12,
+                background: lifting
+                  ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))`
+                  : 'var(--mn-surface-2)',
+                border: `2px solid ${lifting ? tint : 'transparent'}`,
+                color: 'var(--mn-text)',
+                opacity: spent ? 0.28 : lifting ? 0.35 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: spent || solved ? 'default' : drag?.dragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none',
+                transition: lifting
+                  ? 'none'
+                  : 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 28, fontWeight: 400 }}>{c}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {drag?.dragging && drag.rackIdx != null && tiles[drag.rackIdx] != null && (
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            left: drag.x,
+            top: drag.y,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 80,
+            minWidth: 52, height: 52, padding: '0 12px', borderRadius: 12,
+            background: `color-mix(in oklab, ${tint} 18%, var(--mn-surface))`,
+            border: `2px solid ${tint}`,
+            boxShadow: '0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: 'var(--mn-text)',
+          }}
+        >
+          <span className="mn-hanzi" style={{ fontSize: 28, fontWeight: 400 }}>
+            {tiles[drag.rackIdx]}
+          </span>
+        </div>
+      )}
+
+      {result != null && (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <div className="mn-hanzi" style={{ fontSize: 28 }}>{word.hanzi}</div>
+          <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{word.pinyin}</div>
+        </div>
+      )}
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
     </div>
   );
 }
@@ -1995,11 +2322,11 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
   );
 }
 
-// Sentence builder — arrange shuffled word tiles into a correct sentence. Tapping
-// a rack tile drops it in the next slot (and speaks that single word); tapping a
-// placed tile pops it back. Grades the exact order on full placement → graded on
-// reading. The sentence audio is NOT offered before solving (it would leak the
-// order); a replay button appears only in the reveal.
+// Sentence builder — arrange shuffled word tiles into a correct sentence.
+// Tap-to-slot (next empty) stays primary; pointer-drag onto a chosen empty slot
+// is additive (same ghost pattern as lookalike-match — not HTML5 DnD). Tap a
+// filled slot to pop it back. Grades exact order on full placement → reading.
+// Sentence audio is withheld until the reveal (it would leak the order).
 export function SentenceBuilderCard({ word, studiedIds, onDone }) {
   const built = useMemo(() => {
     const s = sentenceBuilderSample(word, studiedIds);
@@ -2009,89 +2336,230 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.id]);
 
-  const [placed, setPlaced] = useState([]); // rack indices, in tap order
+  // Sparse answer row (rack index | null). Parent remounts on word.id, so length
+  // from the first built sample is stable for this mount.
+  const [slots, setSlots] = useState(() => Array(built?.tiles.length || 0).fill(null));
   const [graded, setGraded] = useState(null); // null | { correct, misplaced }
+  // Pointer-drag ghost — null | { rackIdx, x, y, dragging, overSlot }
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const dropEls = useRef([]);
+  const suppressRackClick = useRef(false);
   useAdvanceOnKey(graded != null, () => onDone(graded.correct));
   const tileKeys = useTileKeys();
 
   if (!built) return <ReadingCard word={word} revealed studiedIds={studiedIds} />;
   const { rack, tiles: correctTiles, trailing, sample } = built;
-  const used = new Set(placed);
+  const tint = 'var(--mn-skill-reading)';
+  const used = new Set(slots.filter((x) => x != null));
+  const solved = graded != null;
 
-  const place = (idx) => {
-    if (graded != null || used.has(idx) || placed.length >= correctTiles.length) return;
-    speak(rack[idx].tile); // speaking the single tile is a helpful, non-leaking aid
-    const next = [...placed, idx];
-    setPlaced(next);
-    if (next.length === correctTiles.length) {
-      setGraded(gradeSentenceBuilder(next.map(i => rack[i].tile), correctTiles));
+  const placeIn = (rackIdx, pos) => {
+    if (solved || rackIdx == null || pos == null) return;
+    if (used.has(rackIdx) || slots[pos] != null) return;
+    speak(rack[rackIdx].tile); // single-tile audio — helpful, non-leaking
+    const next = slots.slice();
+    next[pos] = rackIdx;
+    setSlots(next);
+    if (next.every((x) => x != null)) {
+      setGraded(gradeSentenceBuilder(next.map((i) => rack[i].tile), correctTiles));
     }
   };
-  const popPlaced = (pos) => { if (graded == null) setPlaced(placed.filter((_, i) => i !== pos)); };
-  tileKeys.current = {
-    active: graded == null, tileCount: rack.length,
-    place, popLast: () => popPlaced(placed.length - 1),
+  const placeNext = (rackIdx) => {
+    const pos = slots.findIndex((x) => x == null);
+    if (pos >= 0) placeIn(rackIdx, pos);
+  };
+  const popAt = (pos) => {
+    if (solved || slots[pos] == null) return;
+    const next = slots.slice();
+    next[pos] = null;
+    setSlots(next);
   };
 
-  const slotBorder = graded == null ? 'var(--mn-text-3)' : graded.correct ? 'var(--mn-success)' : 'var(--mn-danger)';
+  const hitSlotAt = (clientX, clientY) => {
+    for (let pos = 0; pos < correctTiles.length; pos++) {
+      if (slots[pos] != null) continue;
+      const el = dropEls.current[pos];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        return pos;
+      }
+    }
+    return null;
+  };
+
+  const onRackPointerDown = (e, i) => {
+    if (solved || used.has(i) || e.button === 2) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
+    dragRef.current = {
+      rackIdx: i,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      dragging: false,
+      overSlot: null,
+    };
+    setDrag({ ...dragRef.current });
+  };
+
+  const onRackPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.dragging && (dx * dx + dy * dy) >= 64) {
+      d.dragging = true;
+      suppressRackClick.current = true;
+    }
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.overSlot = d.dragging ? hitSlotAt(e.clientX, e.clientY) : null;
+    setDrag({ ...d });
+  };
+
+  const onRackPointerUp = (e) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDrag(null);
+    if (d.dragging) {
+      const pos = d.overSlot ?? hitSlotAt(e.clientX, e.clientY);
+      if (pos != null) placeIn(d.rackIdx, pos);
+      suppressRackClick.current = true;
+    }
+  };
+
+  const onRackClick = (i) => {
+    if (suppressRackClick.current) {
+      suppressRackClick.current = false;
+      return;
+    }
+    placeNext(i);
+  };
+
+  tileKeys.current = {
+    active: !solved,
+    tileCount: rack.length,
+    place: placeNext,
+    popLast: () => {
+      for (let i = slots.length - 1; i >= 0; i--) {
+        if (slots[i] != null) { popAt(i); return; }
+      }
+    },
+  };
+
+  const slotBorder = !solved ? 'var(--mn-text-3)' : graded.correct ? 'var(--mn-success)' : 'var(--mn-danger)';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Sentence builder" color="var(--mn-skill-reading)"
-        note="Tap the words in order to build the sentence" />
+        note="Tap or drag the words into order" />
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
 
-      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      {/* Answer slots — drop targets + tap-to-pop while unsolved. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-        {Array.from({ length: correctTiles.length }).map((_, pos) => {
-          const tileIdx = placed[pos];
+        {correctTiles.map((_, pos) => {
+          const tileIdx = slots[pos];
           const filled = tileIdx != null;
+          const dragOver = !filled && drag?.dragging && drag.overSlot === pos;
           return (
             <button
               key={pos}
-              onClick={() => filled && popPlaced(pos)}
-              disabled={!filled || graded != null}
+              type="button"
+              ref={(el) => { dropEls.current[pos] = el; }}
+              onClick={() => filled && popAt(pos)}
+              disabled={!filled || solved}
+              aria-label={filled ? `Slot ${pos + 1}, remove` : `Slot ${pos + 1}`}
               style={{
                 minWidth: 48, height: 48, padding: '0 8px', borderRadius: 10,
-                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
-                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                border: `2px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${dragOver ? tint : slotBorder} ${filled || dragOver ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)'
+                  : dragOver ? `color-mix(in oklab, ${tint} 12%, transparent)`
+                  : 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: filled && graded == null ? 'pointer' : 'default',
+                cursor: filled && !solved ? 'pointer' : 'default',
+                transition: 'border-color 160ms ease, background 160ms ease',
               }}
             >
-              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{filled ? rack[tileIdx].tile : ''}</span>
+              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>
+                {filled ? rack[tileIdx].tile : ''}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Tile rack */}
+      {/* Tile rack — tap places next empty; drag onto a chosen empty slot. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-        {rack.map((t, idx) => (
-          <button
-            key={idx}
-            onClick={() => place(idx)}
-            disabled={used.has(idx) || graded != null}
-            style={{
-              minWidth: 48, height: 48, padding: '0 12px', borderRadius: 10,
-              background: 'var(--mn-surface-2)', border: '2px solid transparent',
-              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: used.has(idx) || graded != null ? 'default' : 'pointer',
-              transition: 'opacity 160ms ease',
-            }}
-          >
-            <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{t.tile}</span>
-          </button>
-        ))}
+        {rack.map((t, idx) => {
+          const spent = used.has(idx);
+          const lifting = drag?.dragging && drag.rackIdx === idx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onRackClick(idx)}
+              onPointerDown={(e) => onRackPointerDown(e, idx)}
+              onPointerMove={onRackPointerMove}
+              onPointerUp={onRackPointerUp}
+              onPointerCancel={onRackPointerUp}
+              disabled={spent || solved}
+              style={{
+                minWidth: 48, height: 48, padding: '0 12px', borderRadius: 10,
+                background: lifting
+                  ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))`
+                  : 'var(--mn-surface-2)',
+                border: `2px solid ${lifting ? tint : 'transparent'}`,
+                color: 'var(--mn-text)',
+                opacity: spent ? 0.28 : lifting ? 0.35 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: spent || solved ? 'default' : drag?.dragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none',
+                transition: lifting
+                  ? 'none'
+                  : 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>{t.tile}</span>
+            </button>
+          );
+        })}
       </div>
+
+      {drag?.dragging && drag.rackIdx != null && rack[drag.rackIdx] && (
+        <div
+          aria-hidden
+          style={{
+            position: 'fixed',
+            left: drag.x,
+            top: drag.y,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 80,
+            minWidth: 48, height: 48, padding: '0 12px', borderRadius: 10,
+            background: `color-mix(in oklab, ${tint} 18%, var(--mn-surface))`,
+            border: `2px solid ${tint}`,
+            boxShadow: '0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: 'var(--mn-text)',
+          }}
+        >
+          <span className="mn-hanzi" style={{ fontSize: 24, fontWeight: 400 }}>
+            {rack[drag.rackIdx].tile}
+          </span>
+        </div>
+      )}
 
       {graded != null && (
         <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
           <div className="mn-caption" style={{ color: graded.correct ? 'var(--mn-success)' : 'var(--mn-text-2)', marginBottom: 6 }}>
             {graded.correct ? 'Correct order' : 'One correct order:'}
           </div>
-          <button onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
+          <button type="button" onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
             className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
               gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {correctTiles.map((t, i) => (

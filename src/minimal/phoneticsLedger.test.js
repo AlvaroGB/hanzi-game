@@ -82,6 +82,22 @@ describe('unit passing requires every element', () => {
   });
 });
 
+describe('masterySummary element progress', () => {
+  it('tracks Sound Map elements (not units, not legal syllables)', () => {
+    const before = masterySummary();
+    expect(before.elementsPassed).toBe(0);
+    expect(before.elementsTotal).toBeGreaterThan(4); // finer than unit count
+    expect(before.elementsTotal).toBe(
+      TONE_GYM_UNITS.reduce((n, u) => n + u.elements.length, 0),
+    );
+
+    passElement('tone:1');
+    const after = masterySummary();
+    expect(after.elementsPassed).toBe(1);
+    expect(after.passed).toBe(0); // unit not complete
+  });
+});
+
 describe('masterySummary.nextUnits progression', () => {
   it('biases [tones, initials] first, then [finals], then [pairs], then null', () => {
     expect(masterySummary().nextUnits).toEqual(['tones', 'initials']);

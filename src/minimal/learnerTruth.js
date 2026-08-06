@@ -15,7 +15,9 @@ import {
 } from '../utils/srs.js';
 import { splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { getDrillByMode } from './drills.js';
-import { RATING_QUALITY, isStudied } from './data.js';
+import { RATING_QUALITY, isStudied, isWordSeen, rateWord } from './data.js';
+import { creditCharsFromGrade } from './charLedger.js';
+import { resolveNotebookVocabId } from './notebookCopy.js';
 
 /** Soft-rate registry secondary skills (skills[1..]) — primary still uses rateWord. */
 export function creditSecondarySkills(vocabId, mode, ratingKey) {
@@ -66,6 +68,85 @@ export function creditGymPhonetics(wordId, correct) {
 }
 
 /**
+ * Smart Mix sentence-discovery finale — soft reading only (no daily-goal bump).
+ * @param {Array<{ wordId: string, correct: boolean }>} grades
+ * @returns {{ understood: number, missed: number }}
+ */
+export function creditSentenceDiscovery(grades) {
+  const out = { understood: 0, missed: 0 };
+  if (!Array.isArray(grades)) return out;
+  for (const g of grades) {
+    const id = g?.wordId;
+    if (!id || !VOCAB_BY_ID[id]) continue;
+    if (g.correct) {
+      try {
+        softRateSkill(id, 'reading', 'good', { mode: 'sentence-discovery' });
+        out.understood += 1;
+      } catch { /* */ }
+    } else {
+      try {
+        softRateSkill(id, 'reading', 'again', { mode: 'sentence-discovery' });
+        out.missed += 1;
+      } catch { /* */ }
+    }
+  }
+  return out;
+}
+
+/**
+ * Notebook Copy end-of-round self-check.
+ * Learner taps what they wrote correctly on paper.
+ *
+ * - Correct → writing via rateWord (daily goal + map) + soft reading credit
+ * - Missed  → writing `again` (no daily bump)
+ * Glyph-only items (no vocab id) still update the Characters map when possible.
+ *
+ * @param {Array<{ item: object, correct: boolean }>} grades
+ * @returns {{ writing: number, reading: number, missed: number }}
+ */
+export function creditNotebookRound(grades) {
+  const out = { writing: 0, reading: 0, missed: 0 };
+  if (!Array.isArray(grades) || grades.length === 0) return out;
+
+  for (const g of grades) {
+    const item = g?.item;
+    if (!item) continue;
+    const correct = !!g.correct;
+    const vocabId = resolveNotebookVocabId(item);
+    const hanzi = item.text || VOCAB_BY_ID[vocabId]?.hanzi;
+
+    if (vocabId) {
+      if (correct) {
+        try {
+          rateWord(vocabId, 'writing', 'good', { mode: 'notebook-copy' });
+          out.writing += 1;
+        } catch { /* */ }
+        try {
+          softRateSkill(vocabId, 'reading', 'good', { mode: 'notebook-copy' });
+          out.reading += 1;
+        } catch { /* */ }
+      } else {
+        try {
+          rateWord(vocabId, 'writing', 'again', { mode: 'notebook-copy' });
+          out.missed += 1;
+        } catch { /* */ }
+      }
+    } else if (hanzi) {
+      // No shelf entry — still reinforce the Characters map for single glyphs.
+      try {
+        creditCharsFromGrade(hanzi, correct ? 4 : 1, {
+          skill: 'writing',
+          mode: 'notebook-copy',
+        });
+        if (correct) out.writing += 1;
+        else out.missed += 1;
+      } catch { /* */ }
+    }
+  }
+  return out;
+}
+
+/**
  * Study phonetics grade → Tone Gym tone elements only. Dynamic ledger import
  * keeps phoneticsLedger out of this module's static graph.
  */
@@ -97,14 +178,18 @@ export function recordStudyEarElements(word, correct) {
 
 /**
  * Manual "learned" / "learning" on the Characters map is a claim about writing
- * familiarity. Stamp writing.lastSeen on matching single-character vocab so the
- * writing skill isn't a cold parallel truth. Full writing reps only when marking
- * learned AND the word is already studied elsewhere (never invent ladder progress
- * from a map tap alone).
+ * familiarity — not meaning discovery.
+ *
+ * Only standalone 1-character HSK bank entries are eligible (never compounds).
+ * Map taps never invent a Meanings-shelf entry: we only deepen writing on words
+ * already discovered via study / tales / etc. (see isWordSeen).
  */
 export function creditManualCharWriting(char, { asLearned = false } = {}) {
   if (!char) return [];
-  const ids = (HANZI_TO_IDS[char] || []).filter((id) => VOCAB_BY_ID[id]?.hanzi === char);
+  const ids = (HANZI_TO_IDS[char] || []).filter((id) => {
+    const w = VOCAB_BY_ID[id];
+    return !!w && w.hanzi === char && w.hsk >= 1 && w.hsk <= 3;
+  });
   if (ids.length === 0) return [];
   const save = loadGame();
   if (!save?.srsMap) {
@@ -115,12 +200,14 @@ export function creditManualCharWriting(char, { asLearned = false } = {}) {
   const credited = [];
   const now = Date.now();
   for (const id of ids.slice(0, 4)) {
-    if (asLearned && isStudied(srsMap[id])) {
+    const existing = srsMap[id];
+    // Do not discover meanings from a glyph tap.
+    if (!isWordSeen(existing) && !isStudied(existing)) continue;
+    if (asLearned && isStudied(existing)) {
       srsMap = updateSrsSkillWithSiblings(
         srsMap, id, 'writing', RATING_QUALITY.hard, {}, ALL_VOCAB, HANZI_TO_IDS,
       );
     } else {
-      const existing = srsMap[id];
       const entry = isMultiEntry(existing) ? existing : newMultiSrsEntry();
       srsMap = {
         ...srsMap,

@@ -96,6 +96,35 @@ const SFX = {
     filename: 'heal.mp3', duration: 1.0,
     prompt: `Healing restoration sound effect. Warm gentle magical shimmer with ascending soft tones. Soothing sparkle like health being restored. Positive and comforting glow. Short. Fantasy video game.`,
   },
+  // Soft study UI (minimal Study stage) — paper/air/wood/guzheng, NOT combat.
+  card_leave: {
+    filename: 'card_leave.mp3', duration: 0.35,
+    prompt: `Very short soft paper whoosh sound effect sliding left. Light airy page turn, quiet and clean. Subtle. No metal, no drums, no voice. UI transition for a language study app.`,
+  },
+  card_enter: {
+    filename: 'card_enter.mp3', duration: 0.35,
+    prompt: `Very short soft paper whoosh settling from the right. Gentle airy settle, quieter than a page turn. Clean. No metal, no drums, no voice. UI transition for a language study app.`,
+  },
+  reveal: {
+    filename: 'reveal.mp3', duration: 0.3,
+    prompt: `Very short soft unfold reveal sound. Gentle paper slip with a tiny high soft chime. Quiet and pleasant. No metal clang, no drums, no voice. Flashcard reveal UI.`,
+  },
+  grade_good: {
+    filename: 'grade_good.mp3', duration: 0.45,
+    prompt: `Very short quiet ascending soft chime. Three gentle crystalline tones rising, like a soft guzheng pluck arpeggio. Warm and satisfying, low volume. No drums, no voice, no harsh bells. Correct answer UI feedback.`,
+  },
+  grade_miss: {
+    filename: 'grade_miss.mp3', duration: 0.3,
+    prompt: `Very short soft low wood tap. Muted wooden knock, gentle and dry. Not painful, not a damage hit. Quiet. No metal, no distortion, no voice. Missed answer UI feedback.`,
+  },
+  curtain: {
+    filename: 'curtain.mp3', duration: 0.4,
+    prompt: `Very short soft shimmer pulse. Two gentle warm tones like a soft guzheng confirmation. Quiet magical settle. No drums, no voice, no harsh bells. Study session start UI.`,
+  },
+  finale: {
+    filename: 'finale.mp3', duration: 1.4,
+    prompt: `Ominous short dark UI sting. Low drone swelling then fading with a descending minor phrase on soft muted strings or guqin. Tense, cinematic, quiet. Like a final trial beginning. No drums, no voice, no sword, no cheerful chimes. Language study app bonus round.`,
+  },
 };
 
 // ── CLI Args ─────────────────────────────────────────────────

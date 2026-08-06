@@ -15,12 +15,16 @@ export const MAX_MODES_PER_SESSION = 5;
 // Modes that are "specialty" — low weight even when unlocked (picker is primary).
 const SPECIALTY_MODES = new Set([
   'register', 'word-family', 'radical-quiz', 'radical-spot',
-  'component-build', 'grammar', 'char-disc', 'lookalike-match', 'char-pick',
+  'component-build', 'grammar', 'char-disc', 'lookalike-match',
   'collocation', 'context',
   // char-discover is launched from Characters / drill picker — not random Smart Mix
   // (it injects brand-new meanings and would fight the newcomer new-word cap).
   'char-discover',
 ]);
+
+// L1 → Chinese production lane — boosted in Smart Mix so recognition doesn't
+// dominate once these unlock. (char-pick / assemble-word / recall-produce)
+const L1_PRODUCE_MODES = new Set(['recall-produce', 'char-pick', 'assemble-word']);
 
 // Baseline skill → default mode (always allowed when skill is due).
 const SKILL_BASELINE = {
@@ -155,15 +159,18 @@ export function modeWeight(mode, { sessionModes = [], skillModeCount = 1, now = 
   let w = 1;
   if (isGuestStar(mode, now)) w = 4.5;
   else if (SPECIALTY_MODES.has(mode)) w = 0.25;
-  else if (mode === SKILL_BASELINE[Object.keys(SKILL_BASELINE).find(s => SKILL_BASELINE[s] === mode)]) {
+  else if (Object.values(SKILL_BASELINE).includes(mode)) {
     w = 1.2; // baseline of its skill — stable core
+  } else if (L1_PRODUCE_MODES.has(mode)) {
+    // Meaning → Chinese should show up often once unlocked (not a rare specialty).
+    w = 2.4;
   } else {
     w = 1;
   }
 
   // When a skill has many modes, slightly prefer baselines over stack of variants
-  // unless guest-starring.
-  if (skillModeCount >= 4 && !isGuestStar(mode, now) && !SPECIALTY_MODES.has(mode)) {
+  // unless guest-starring. L1-produce modes keep their boost.
+  if (skillModeCount >= 4 && !isGuestStar(mode, now) && !SPECIALTY_MODES.has(mode) && !L1_PRODUCE_MODES.has(mode)) {
     const baseline = Object.values(SKILL_BASELINE).includes(mode);
     if (baseline) w *= 1.15;
   }

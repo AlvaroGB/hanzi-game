@@ -15,6 +15,10 @@ import { allowedHskLevels } from './plan.js';
 import { countDueGrammarPatterns } from './grammarTruth.js';
 import { isDrillUnlocked, getDrill } from './drills.js';
 
+/** Stable path keys for the daily hand / ear pillars (variants change; keys don't). */
+export const PATH_CHARACTERS_TODAY = 'characters-today';
+export const PATH_SOUNDS_TODAY = 'sounds-today';
+
 function reinforceLabel(key) {
   if (!key) return 'sounds';
   if (key.startsWith('c:')) {
@@ -29,9 +33,14 @@ function reinforceLabel(key) {
   return key;
 }
 
+function daySeedDefault() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
 /**
- * At most one hanzi/sounds path step (same priority as Home).
- * Returns a plain step descriptor or null.
+ * @deprecated Kept for tests / older callers. Prefer pickCharacterPathStep + pickSoundPathStep.
+ * At most one hanzi/sounds path step (legacy).
  */
 export function pickMapEarStepMeta({
   studiedEverCount,
@@ -105,8 +114,178 @@ export function pickMapEarStepMeta({
 }
 
 /**
+ * Daily character pillar — always present. Variant rotates by backlog + day seed.
+ */
+export function pickCharacterPathStep({
+  charProg,
+  itemsStudied,
+  studiedEverCount,
+  daySeed = 0,
+}) {
+  const notebook = getDrill('notebook-copy');
+  const discover = getDrill('char-discover');
+  const notebookReady = notebook && isDrillUnlocked(notebook, itemsStudied)
+    && (charProg.tracked || 0) >= 8;
+  const discoverReady = discover && isDrillUnlocked(discover, itemsStudied);
+  const exposedReady = (charProg.exposed || 0) >= 6 && (studiedEverCount || 0) >= 3;
+  const mapPlaceReady = (charProg.tracked || 0) < 40;
+
+  const candidates = [];
+  if (notebookReady) {
+    candidates.push({
+      key: PATH_CHARACTERS_TODAY,
+      glyph: '本',
+      color: 'var(--mn-skill-writing)',
+      title: 'Notebook',
+      blurb: 'Copy known characters before they fade',
+      launch: { kind: 'notebook' },
+      weight: (charProg.exposed || 0) >= 4 ? 3 : 2,
+    });
+  }
+  if (discoverReady) {
+    candidates.push({
+      key: PATH_CHARACTERS_TODAY,
+      glyph: '新',
+      color: 'var(--mn-skill-writing)',
+      title: 'Next characters',
+      blurb: 'Meet new high-frequency characters, one by one',
+      launch: { kind: 'study', opts: { focusDrill: 'char-discover' } },
+      weight: mapPlaceReady ? 3 : 1,
+    });
+  }
+  if (exposedReady) {
+    candidates.push({
+      key: PATH_CHARACTERS_TODAY,
+      glyph: '字',
+      color: 'var(--mn-skill-writing)',
+      title: 'Train exposed hanzi',
+      blurb: `${charProg.exposed} orange · mark learning/learned or study`,
+      launch: { kind: 'characters', opts: { focus: 'exposed' } },
+      weight: 2,
+    });
+  }
+  if (mapPlaceReady || candidates.length === 0) {
+    candidates.push({
+      key: PATH_CHARACTERS_TODAY,
+      glyph: '字',
+      color: 'var(--mn-skill-writing)',
+      title: 'Mark known hanzi',
+      blurb: 'Top 100 · tap once learning, twice learned',
+      launch: { kind: 'characters', opts: { focus: 'place' } },
+      weight: mapPlaceReady ? 2 : 1,
+    });
+  }
+
+  // Weighted pick by day seed (stable for the calendar day).
+  const totalW = candidates.reduce((a, c) => a + (c.weight || 1), 0);
+  let slot = Math.abs(daySeed * 17 + 3) % Math.max(1, totalW);
+  for (const c of candidates) {
+    slot -= (c.weight || 1);
+    if (slot < 0) {
+      const { weight: _w, ...step } = c;
+      return step;
+    }
+  }
+  const { weight: _w, ...step } = candidates[0];
+  return step;
+}
+
+/**
+ * Daily sound pillar — always present. Variant rotates by suggestion / gym / drills.
+ */
+export function pickSoundPathStep({
+  gym,
+  suggestion,
+  itemsStudied,
+  studiedSet,
+  srsMap,
+  hskLevels,
+  daySeed = 0,
+  showToneHero = false,
+}) {
+  const listenSentence = getDrill('listen-sentence');
+  const listenChoice = getDrill('listen-choice');
+  const listenSentenceReady = listenSentence
+    && isDrillUnlocked(listenSentence, itemsStudied)
+    && isDrillContentReady(listenSentence, studiedSet, srsMap, hskLevels);
+  const listenChoiceReady = listenChoice
+    && isDrillUnlocked(listenChoice, itemsStudied)
+    && isDrillContentReady(listenChoice, studiedSet, srsMap, hskLevels);
+
+  const candidates = [];
+
+  if (suggestion?.key) {
+    const from = suggestion.wordId && VOCAB_BY_ID[suggestion.wordId]
+      ? `from ${VOCAB_BY_ID[suggestion.wordId].hanzi}`
+      : 'from a missed meaning';
+    candidates.push({
+      key: PATH_SOUNDS_TODAY,
+      glyph: '耳',
+      color: 'var(--mn-skill-phonetics)',
+      title: `Reinforce: ${reinforceLabel(suggestion.key)}`,
+      blurb: from,
+      launch: { kind: 'tones', opts: { focus: suggestion.key } },
+      weight: 5,
+    });
+  }
+
+  if (listenSentenceReady) {
+    candidates.push({
+      key: PATH_SOUNDS_TODAY,
+      glyph: '句',
+      color: 'var(--mn-skill-listening)',
+      title: 'Spoken sentences',
+      blurb: 'Hear a full sentence — check you understood',
+      launch: { kind: 'study', opts: { focusDrill: 'listen-sentence' } },
+      weight: 3,
+    });
+  }
+
+  if (listenChoiceReady) {
+    candidates.push({
+      key: PATH_SOUNDS_TODAY,
+      glyph: '聆',
+      color: 'var(--mn-skill-listening)',
+      title: 'Which word',
+      blurb: 'Hear it, pick the word from sound-alikes',
+      launch: { kind: 'study', opts: { focusDrill: 'listen-choice' } },
+      weight: 2,
+    });
+  }
+
+  // Tone Gym is always a valid daily ear ritual.
+  candidates.push({
+    key: PATH_SOUNDS_TODAY,
+    glyph: '耳',
+    color: 'var(--mn-skill-phonetics)',
+    title: 'Tone Gym',
+    blurb: showToneHero
+      ? 'Hear the four tones apart, so meanings stop blurring'
+      : gym?.mastered
+        ? 'Tones and contrasts · keep the ear sharp'
+        : 'Tones and contrasts · pure ear training',
+    launch: { kind: 'tones', opts: {} },
+    weight: gym?.mastered ? 1 : 3,
+  });
+
+  const totalW = candidates.reduce((a, c) => a + (c.weight || 1), 0);
+  let slot = Math.abs(daySeed * 31 + 11) % Math.max(1, totalW);
+  for (const c of candidates) {
+    slot -= (c.weight || 1);
+    if (slot < 0) {
+      const { weight: _w, ...step } = c;
+      return step;
+    }
+  }
+  const { weight: _w, ...step } = candidates[0];
+  return step;
+}
+
+/**
  * Ordered path steps for Today (same shape Home uses for the checklist).
  * Each step has `launch: { kind, opts }` for shell routing.
+ *
+ * Skeleton: Smart Mix → refresh? → grammar? → Characters today → Sounds today → craft
  *
  * @param {{ snapshot: object, daySeed?: number }} input
  */
@@ -137,8 +316,8 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     color: 'var(--mn-tint)',
     title: 'Smart Mix',
     blurb: due > 0
-      ? 'Catch them right before you’d forget'
-      : 'New meanings, plus the ones about to slip away',
+      ? 'Catch them right before you’d forget — then the Final trial'
+      : 'New meanings, plus the ones about to slip away — then the Final trial',
     launch: { kind: 'daily' },
   });
 
@@ -155,7 +334,9 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
 
   // Grammar patterns due in GrammarSrs (particle/prep + linked HSK topics).
   let grammarDue = 0;
-  try { grammarDue = countDueGrammarPatterns(itemsStudied); } catch { /* */ }
+  try {
+    grammarDue = countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk));
+  } catch { /* */ }
   const grammarDrill = getDrill('grammar');
   if (grammarDue > 0 && grammarDrill && isDrillUnlocked(grammarDrill, itemsStudied)) {
     steps.push({
@@ -168,28 +349,38 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     });
   }
 
-  const mapEar = pickMapEarStepMeta({
-    studiedEverCount,
-    charProg,
-    gym,
-    suggestion,
-    earStillLearning,
-    showToneHero,
-  });
-  if (mapEar) steps.push(mapEar);
-
-  const seed = daySeed != null
-    ? daySeed
-    : (() => {
-      const d = new Date();
-      return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    })();
-
+  const seed = daySeed != null ? daySeed : daySeedDefault();
   const studiedSet = buildStudiedIdSet(srsMap);
   const hskLevels = snapshot?.hsk || [1, 2, 3];
+
+  steps.push(pickCharacterPathStep({
+    charProg,
+    itemsStudied,
+    studiedEverCount,
+    daySeed: seed,
+  }));
+
+  steps.push(pickSoundPathStep({
+    gym,
+    suggestion,
+    itemsStudied,
+    studiedSet,
+    srsMap,
+    hskLevels,
+    daySeed: seed,
+    showToneHero,
+  }));
+
+  // One craft drill — pillars already cover hand + ear.
   const featured = pickFeaturedDrills(itemsStudied, studiedSet, {
-    count: 2,
-    excludeIds: ['tone-gym'],
+    count: 1,
+    excludeIds: [
+      'tone-gym',
+      'notebook-copy',
+      'char-discover',
+      'listen-sentence',
+      'listen-choice',
+    ],
     seed,
     isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, hskLevels),
   });
@@ -211,6 +402,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     let launch;
     if (d.launch === 'bloom') launch = { kind: 'bloom' };
     else if (d.launch === 'tones') launch = { kind: 'tones', opts: {} };
+    else if (d.launch === 'notebook') launch = { kind: 'notebook' };
     else launch = { kind: 'study', opts: { drill: d.id } };
 
     steps.push({
@@ -245,8 +437,90 @@ export function pathKeyForStudySession({
   wordId = null,
   focusSkill = null,
 } = {}) {
+  if (focusDrill === 'char-discover') return PATH_CHARACTERS_TODAY;
+  if (focusDrill === 'listen-sentence' || focusDrill === 'listen-choice') return PATH_SOUNDS_TODAY;
+  if (focusDrill === 'grammar') return 'grammar-due';
   if (focusDrill) return `drill-${focusDrill}`;
   if (refreshOnly) return 'refresh';
   if (weakOnly || wordId || focusSkill) return null;
   return 'smart-mix';
+}
+
+/** Extra path keys to tick alongside the primary study path key. */
+export function extraPathKeysForStudySession({ focusDrill = null } = {}) {
+  // Featured drills that reuse pillar modes still tick their drill-* row when present.
+  if (focusDrill === 'char-discover') return [`drill-${focusDrill}`];
+  if (focusDrill === 'listen-sentence' || focusDrill === 'listen-choice') return [`drill-${focusDrill}`];
+  return [];
+}
+
+/**
+ * Freeze the Results “Continue · …” target so the label and the click launch
+ * cannot drift (e.g. CTA says Look-alikes while daily-run advance opens Tone Gym).
+ *
+ * @returns {null | {
+ *   eyebrow: string,
+ *   title: string,
+ *   cta: string,
+ *   action: { type: 'daily-next', phase: object } | { type: 'path-step', step: object },
+ * }}
+ */
+export function resolveStudyPathContinue({
+  pathEarned,
+  dailyRun = null,
+  refreshOnly = false,
+  focusDrill = null,
+  weakOnly = false,
+  wordId = null,
+  focusSkill = null,
+  snapshot,
+  pathDone,
+} = {}) {
+  // Active daily multi-phase run: only offer the next daily phase — never mix in
+  // the Today checklist (that was the Look-alikes label / Tone Gym launch bug).
+  if (dailyRun?.phases?.length && pathEarned) {
+    const nextPhase = dailyRun.phases[(dailyRun.index || 0) + 1];
+    if (nextPhase) {
+      return {
+        eyebrow: "Today's path",
+        title: nextPhase.label,
+        cta: `Continue · ${nextPhase.label}`,
+        action: { type: 'daily-next', phase: nextPhase },
+      };
+    }
+    return null;
+  }
+  if (dailyRun?.phases?.length) {
+    // Daily sitting that didn't earn its bar — no path-continue CTA.
+    return null;
+  }
+
+  const completing = pathEarned
+    ? pathKeyForStudySession({
+      refreshOnly, focusDrill, weakOnly, wordId, focusSkill,
+    })
+    : null;
+  const assumeDone = [
+    completing,
+    ...(pathEarned ? extraPathKeysForStudySession({ focusDrill }) : []),
+  ].filter(Boolean);
+  const next = nextOpenPathStep(
+    buildTodayPathSteps({ snapshot }),
+    pathDone,
+    assumeDone,
+  );
+  if (!next) return null;
+
+  const currentKey = pathKeyForStudySession({
+    refreshOnly, focusDrill, weakOnly, wordId, focusSkill,
+  });
+  // Don't advertise continuing the same unfinished row — offer Study again instead.
+  if (!pathEarned && currentKey && next.key === currentKey) return null;
+
+  return {
+    eyebrow: "Today's path",
+    title: next.title,
+    cta: `Continue · ${next.title}`,
+    action: { type: 'path-step', step: next },
+  };
 }

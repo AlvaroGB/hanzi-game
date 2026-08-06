@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
-import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied } from './data.js';
+import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied, isWordSeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
 import {
@@ -107,15 +107,11 @@ const STATUS_GROUPS = [
 const titleCase = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // The Library lists every word you've actually drilled — "seen", not "passed".
-// A word counts the moment it's the focus of a graded drill card (ANY grade,
-// including Again/Hard), which stamps lastSeen on that skill track. We gate on
-// lastSeen rather than repetitions on purpose: repetitions only climbs on a
-// correct Good/Easy answer, so gating on it would hide hard words you've drilled
-// repeatedly but not yet got right — exactly the ones worth seeing on the shelf.
-// (repetitions still drives the Weak/Strong split below, and the global studied
-// count / drill-unlock ladder elsewhere keep their stricter "passed" meaning.)
+// A word counts once a meaning-facing skill was touched (or a writing drill was
+// graded). Writing.lastSeen alone does not count — Characters map taps must not
+// invent Meanings-shelf entries. See data.js isWordSeen.
 function isSeen(card) {
-  return !!card && SKILLS.some(s => (card[s.key]?.lastSeen || 0) > 0);
+  return isWordSeen(card);
 }
 
 // Most-recent time any skill of this word was reviewed (0 if never).
@@ -2170,6 +2166,49 @@ function WordCombinations({ word, onSelectWord, compact = false }) {
 }
 
 // Collocation pairs — one card at a time (same cycler pattern as Examples).
+// Library shows the filled sentence (bold target); drills keep ＿＿ blanks.
+function renderFilledBlank(text, blankToken, fill, accent) {
+  if (!text || fill == null) return text;
+  const parts = String(text).split(blankToken);
+  if (parts.length < 2) return text;
+  return parts.map((part, i) => (
+    // eslint-disable-next-line react/no-array-index-key -- static blank split
+    <span key={i}>
+      {part}
+      {i < parts.length - 1 && (
+        <span style={{ fontWeight: 700, color: accent }}>{fill}</span>
+      )}
+    </span>
+  ));
+}
+
+/** Bold the first vocab-gloss token that appears as a whole word in `english`. */
+function renderEnglishWithGloss(english, gloss, accent) {
+  if (!english) return null;
+  if (!gloss) return english;
+  const candidates = String(gloss)
+    .split(/[,;/()]/)
+    .map((s) => s.trim().replace(/^(to|a|an|the)\s+/i, '').trim())
+    .filter((s) => s.length >= 2)
+    .sort((a, b) => b.length - a.length);
+  for (const c of candidates) {
+    const escaped = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b(${escaped})\\b`, 'i');
+    const m = english.match(re);
+    if (!m) continue;
+    const idx = m.index;
+    const len = m[0].length;
+    return (
+      <>
+        {english.slice(0, idx)}
+        <span style={{ fontWeight: 700, color: accent }}>{english.slice(idx, idx + len)}</span>
+        {english.slice(idx + len)}
+      </>
+    );
+  }
+  return english;
+}
+
 function CollocationNotes({ word, onSelectWord, compact = false }) {
   const pairs = useMemo(() => {
     const h = word.hanzi;
@@ -2201,6 +2240,8 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
   const isCorrect = p.correctHanzi === word.hanzi;
   const otherHanzi = isCorrect ? p.foilHanzi : p.correctHanzi;
   const other = resolve(otherHanzi);
+  const correctVocab = resolve(p.correctHanzi);
+  const fillPy = correctVocab?.pinyin || p.correctHanzi;
 
   return (
     <>
@@ -2212,8 +2253,8 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Collocations
           <HelpTip title="Collocations" size={compact ? 13 : undefined}>
-            Near-synonyms that are not interchangeable. The blank sentence shows the
-            slot; the note is the rule of thumb.
+            Near-synonyms that are not interchangeable. The bold word is the one that
+            fits; the note is the rule of thumb.
           </HelpTip>
         </span>
         {n > 1 && (
@@ -2236,13 +2277,17 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
           border: `0.5px solid color-mix(in oklab, ${accent} 28%, transparent)`,
         }}>
           <div className="mn-hanzi" style={{ fontSize: compact ? 15 : 16, lineHeight: 1.4 }}>
-            {p.sentence}
+            {renderFilledBlank(p.sentence, '＿＿', p.correctHanzi, accent)}
           </div>
           {p.pinyin && (
-            <div className="mn-mono mn-caption" style={{ fontSize: compact ? 11 : 12 }}>{p.pinyin}</div>
+            <div className="mn-mono mn-caption" style={{ fontSize: compact ? 11 : 12 }}>
+              {renderFilledBlank(p.pinyin, '___', fillPy, accent)}
+            </div>
           )}
           {p.english && (
-            <div className="mn-caption" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{p.english}</div>
+            <div className="mn-caption" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>
+              {renderEnglishWithGloss(p.english, correctVocab?.english, accent)}
+            </div>
           )}
           <div className="mn-body" style={{
             marginTop: 6, fontSize: compact ? 13 : 13.5, lineHeight: 1.45, color: 'var(--mn-text)',

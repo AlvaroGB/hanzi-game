@@ -14,7 +14,7 @@ export default function DrillHeading({ label, color, note }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       <div className="mn-title-1" style={{ color, textAlign: 'center' }}>{label}</div>
       {note && (
-        <div className="mn-body" style={{ fontSize: 15, color: 'var(--mn-text-2)', textAlign: 'center', maxWidth: 320 }}>
+        <div className="mn-body" style={{ fontSize: 16, color: 'var(--mn-text-2)', textAlign: 'center', maxWidth: 340, lineHeight: 1.4 }}>
           {note}
         </div>
       )}

@@ -1,0 +1,212 @@
+// Shared shiny “level load” curtain — Sentence Discovery finale + focused-drill
+// starts. Confirm mode (default) requires Tap/Space so the learner reads what
+// they’re about to train; hold mode auto-advances (Smart Mix finale).
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hapticTap } from './drillCards.jsx';
+import Kbd from './keyboard/Kbd.jsx';
+import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
+import { playUiSfx } from './uiSfx.js';
+
+/** Crossfade out — keep in sync with tokens.css `.mn-discover-curtain-out`. */
+export const CURTAIN_FADE_MS = 560;
+/** Default hold before auto-dismiss in `dismiss="hold"`. */
+export const CURTAIN_HOLD_MS = 2600;
+
+function prefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch { return false; }
+}
+
+/** Stable ink-splash droplets (no Math.random in render). */
+export function makeCurtainDrops(count = 12) {
+  const drops = [];
+  const reach = 78;
+  for (let i = 0; i < count; i++) {
+    const jitter = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const frac = (i + 0.5) / count;
+    const angle = frac * Math.PI * 2 + jitter * 0.55;
+    const dist = reach * (0.55 + Math.abs(jitter) * 0.55);
+    drops.push({
+      tx: `${Math.cos(angle) * dist}px`,
+      ty: `${Math.sin(angle) * dist}px`,
+      sz: 5 + Math.abs(jitter) * 7,
+      dly: Math.abs(jitter) * 70,
+    });
+  }
+  return drops;
+}
+
+/**
+ * Focused / named sessions get an onboard curtain. Smart Mix / daily meanings
+ * skip it (they already open as “today’s path”).
+ */
+export function sessionWantsDrillIntro({
+  focusDrill = null,
+  focusSkill = null,
+  weakOnly = false,
+  refreshOnly = false,
+  wordId = null,
+} = {}) {
+  return !!(focusDrill || focusSkill || weakOnly || refreshOnly || wordId);
+}
+
+/**
+ * @param {{
+ *   title: string,
+ *   sub?: string,
+ *   tag?: string,
+ *   glyph?: string,
+ *   tint?: string,
+ *   floatGlyphs?: string[],
+ *   dismiss?: 'confirm' | 'hold',
+ *   holdMs?: number,
+ *   isDesktop?: boolean,
+ *   ariaLabel?: string,
+ *   onDone: () => void,
+ * }} props
+ */
+export default function DrillIntroCurtain({
+  title,
+  sub = '',
+  tag = 'Drill',
+  glyph = '练',
+  tint = 'var(--mn-tint)',
+  floatGlyphs = [],
+  dismiss = 'confirm',
+  holdMs = CURTAIN_HOLD_MS,
+  isDesktop = false,
+  ariaLabel,
+  onDone,
+}) {
+  const [phase, setPhase] = useState('intro'); // intro | outro
+  const drops = useMemo(() => makeCurtainDrops(12), []);
+  const { pressedKey, flashKey } = usePressedKeyFlash();
+  // Keep onDone out of the outro effect deps — an inline () => setX(true) from
+  // the parent would otherwise clear/restart the fade timer every render and
+  // leave the curtain stuck (or fire late / never).
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  const floats = useMemo(() => {
+    const glyphs = (floatGlyphs || []).filter(Boolean).slice(0, 5);
+    const n = Math.max(1, glyphs.length);
+    return glyphs.map((g, i) => {
+      const angle = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+      const dist = 118 + (i % 2) * 18;
+      return {
+        g,
+        x: `${Math.cos(angle) * dist}px`,
+        y: `${Math.sin(angle) * dist}px`,
+        dly: 220 + i * 70,
+      };
+    });
+  }, [floatGlyphs]);
+
+  const beginOutro = useCallback(() => {
+    setPhase((p) => (p === 'intro' ? 'outro' : p));
+  }, []);
+
+  const dismissCurtain = useCallback(() => {
+    if (phase !== 'intro') return;
+    try { hapticTap(); } catch { /* */ }
+    playUiSfx('curtain');
+    beginOutro();
+  }, [phase, beginOutro]);
+
+  // Hold mode: auto-advance (tap/Space only accelerates). Confirm: wait for user.
+  useEffect(() => {
+    if (phase !== 'intro' || dismiss !== 'hold') return undefined;
+    if (prefersReducedMotion()) {
+      beginOutro();
+      return undefined;
+    }
+    const t = setTimeout(beginOutro, holdMs);
+    return () => clearTimeout(t);
+  }, [phase, dismiss, holdMs, beginOutro]);
+
+  useEffect(() => {
+    if (phase !== 'outro') return undefined;
+    const t = setTimeout(() => onDoneRef.current?.(), CURTAIN_FADE_MS);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'intro' || !isDesktop) return undefined;
+    const onKey = (e) => {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        flashKey(e.key === 'Enter' ? 'enter' : 'space');
+        dismissCurtain();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, isDesktop, dismissCurtain, flashKey]);
+
+  const hint = isDesktop
+    ? (dismiss === 'hold' ? 'Space to continue' : 'Space to start')
+    : (dismiss === 'hold' ? 'Tap to continue' : 'Tap to start');
+
+  return (
+    <div
+      className={`mn-discover-curtain${phase === 'outro' ? ' is-leaving' : ''}`}
+      style={{ '--mn-curtain-tint': tint, color: tint }}
+      onClick={dismissCurtain}
+      role="dialog"
+      aria-label={ariaLabel || title}
+      aria-hidden={phase === 'outro'}
+    >
+      <div className="mn-discover-curtain-wash" aria-hidden="true" />
+      <div className="mn-discover-curtain-scan" aria-hidden="true" />
+
+      <div className="mn-discover-curtain-burst" aria-hidden="true">
+        <span className="mn-burst-ring" />
+        <span className="mn-burst-ring" style={{ '--dly': '180ms' }} />
+        {drops.map((d, i) => (
+          <span
+            key={i}
+            className="mn-burst-drop"
+            style={{
+              '--tx': d.tx,
+              '--ty': d.ty,
+              '--sz': `${d.sz}px`,
+              '--dur': '720ms',
+              '--dly': `${d.dly}ms`,
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="mn-discover-curtain-mark mn-hanzi-kai" aria-hidden="true">{glyph}</div>
+
+      {floats.map((f) => (
+        <span
+          key={f.g + f.dly}
+          className="mn-discover-float mn-hanzi"
+          style={{ '--fx': f.x, '--fy': f.y, '--dly': `${f.dly}ms` }}
+          aria-hidden="true"
+        >
+          {f.g}
+        </span>
+      ))}
+
+      <div className="mn-discover-curtain-copy">
+        {tag ? <div className="mn-discover-finale-tag">{tag}</div> : null}
+        <div className="mn-discover-slam mn-display">{title}</div>
+        {sub ? <div className="mn-discover-curtain-sub">{sub}</div> : null}
+        <div className="mn-discover-curtain-bar" aria-hidden="true">
+          <span />
+        </div>
+        <div className="mn-caption mn-discover-curtain-hint">
+          {isDesktop
+            ? <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> {dismiss === 'hold' ? 'continue' : 'start'}</span>
+            : hint}
+        </div>
+      </div>
+    </div>
+  );
+}

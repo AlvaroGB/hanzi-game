@@ -2,6 +2,7 @@
 // CSS `.mn-card-leave` / `.mn-card-swap` durations MUST match cardTiming.js.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_LEAVE_MS, CARD_HOLD_MS, CARD_ENTER_MS } from './cardTiming.js';
+import { playUiSfx } from './uiSfx.js';
 
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -9,9 +10,9 @@ function prefersReducedMotion() {
 }
 
 /**
- * Fade outgoing children out, breathe, then fade in the committed card.
- * Parent keeps painting `displayKey` content through leave; on commit, parent
- * advances displayKey to swapKey so enter fades the new body.
+ * Slide outgoing children left + fade, breathe, then slide in the committed card
+ * from the right. Parent keeps painting `displayKey` content through leave; on
+ * commit, parent advances displayKey to swapKey so enter animates the new body.
  */
 export default function CardSwap({
   swapKey, displayKey, onCommitDisplay, onPhaseChange,
@@ -63,6 +64,7 @@ export default function CardSwap({
     }
 
     setPhase('leave');
+    playUiSfx('card_leave');
     clearAll();
     leaveTimer.current = setTimeout(() => {
       setPhase('hold');
@@ -71,6 +73,7 @@ export default function CardSwap({
         raf1.current = requestAnimationFrame(() => {
           raf2.current = requestAnimationFrame(() => {
             setPhase('enter');
+            playUiSfx('card_enter');
             enterTimer.current = setTimeout(() => setPhase('idle'), CARD_ENTER_MS);
           });
         });

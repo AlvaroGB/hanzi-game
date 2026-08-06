@@ -287,7 +287,13 @@
    its quieter colour. */
 .mn-gloss   { font-size: 18px; font-weight: 400; line-height: 1.4; color: var(--mn-text-2); }
 .mn-caption { font-size: 12px; font-weight: 500; color: var(--mn-text-2); }
-.mn-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
+.mn-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
+/* Study / finale / gym: secondary copy sits a hair above the global 12px floor
+   so option glosses, pinyin under tiles, and notes stay easy at arm’s length. */
+.mn-stage .mn-caption,
+.mn-discover-shell .mn-caption {
+  font-size: 13px;
+}
 /* Headline-stat label (Progress's 2×2 grid). Desktop has room for every label on
    one line, so the help tip centres against it. On a phone each cell is only
    ~148px wide, so "Meanings discovered" wraps to two lines while "Today" stays
@@ -737,7 +743,9 @@
 }
 
 /* Hanzi tile in study card.  Size shrinks via .mn-hanzi-hero-N
- * for longer words so they fit on a single line within a 480px card.  */
+ * for longer words so they fit on a single line within a 480px card.
+ * Padding + a transparent ring are ALWAYS reserved so autoplay's
+ * `.mn-speaking` wash doesn't change the box and make the glyph flicker. */
 .mn-hanzi-hero {
   /* Kai/brush face — the single most prominent hanzi in the app. Weight 400
      (kai carries its own brush weight; the old 300 was for the thin sans).
@@ -749,11 +757,27 @@
   color: var(--mn-text);
   letter-spacing: 0;
   white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px transparent;
+  background: transparent;
+  /* Lock the used size so a late system-font metric settle can't reflow. */
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
 }
+.mn-hanzi-hero-1 { font-size: 144px; }
 .mn-hanzi-hero-2 { font-size: 120px; }
 .mn-hanzi-hero-3 { font-size: 88px; }
 .mn-hanzi-hero-4 { font-size: 68px; }
 .mn-hanzi-hero-5 { font-size: 56px; }
+/* Hero speaking cue — colour only; geometry already reserved above. */
+.mn-hanzi-hero.mn-speaking {
+  border-radius: 12px;
+  padding: 6px 10px;
+  background: color-mix(in oklab, var(--mn-tint) 13%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  animation: mn-speaking-breathe 1.5s ease-in-out infinite;
+}
 
 /* Fade up — content arriving. Slightly softer rise (6px) + longer ease so
    screens feel like they settle into place rather than popping. */
@@ -838,38 +862,47 @@
   to   { opacity: 1; transform: none; }
 }
 
-/* Card-swap cue — plays on the study card box each time the learner advances to
-   a NEW card (keyed by card index, so a reveal within the same card doesn't
-   replay it). The outgoing card unmounts instantly, so the swap has to read as a
-   quick, deliberate hand-off: keep it SHORT so there's no long "empty" beat where
-   the old card is gone and the new one is still fading up from far away. A brief
-   fade + a whisper of upward settle lands the new content crisply in place —
-   matching the ~160ms front→back flip's timing language so the two motions feel
-   like one family. Reset under reduced-motion below. */
+/* Card-swap cue — deck handoff when the learner advances to a NEW card
+   (keyed by card index; reveal within the same card does not replay it).
+   Leave slides the answered card left + fades; enter slides the next front
+   in from the right + fades. Durations MUST match cardTiming.js
+   (CARD_LEAVE_MS / CARD_ENTER_MS). Hold beat (CARD_HOLD_MS) sits between so
+   the two motions don't read as one blink. Reset under reduced-motion below. */
 /* Card + footer unit (Study stage). Outer wrapper only; paper shell is .mn-card-lg inside. */
-.mn-card-swap-unit { width: 100%; }
+.mn-card-swap-unit {
+  width: 100%;
+  /* Clip horizontal travel so slides never widen the page. */
+  overflow: clip;
+}
 
-/* Enter half of the card swap (JS: Study.jsx CardSwap, CARD_ENTER_MS).
-   Pure in-place fade — no translate/scale. Duration MUST match CARD_ENTER_MS.
-   Applied to the whole unit so card and buttons fade in together. */
+/* Enter half — slide in from the right. Duration MUST match CARD_ENTER_MS. */
 @keyframes mn-card-swap {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+    transform: translateX(8%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .mn-card-swap {
-  animation: mn-card-swap 420ms cubic-bezier(.2, .7, .2, 1) both;
+  animation: mn-card-swap 400ms cubic-bezier(.2, .7, .2, 1) both;
 }
 
-/* Exit half — outgoing card fades out in place. Duration MUST match
-   CARD_LEAVE_MS (360ms). JS also holds ~140ms empty (CARD_HOLD_MS) between
-   leave and enter so the two fades don't read as one simultaneous blink.
-   Neutralised under reduced-motion (CardSwap skips the phase in JS too). */
+/* Exit half — slide out to the left. Duration MUST match CARD_LEAVE_MS. */
 @keyframes mn-card-leave {
-  from { opacity: 1; }
-  to   { opacity: 0; }
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-8%);
+  }
 }
 .mn-card-leave {
-  animation: mn-card-leave 360ms cubic-bezier(.4, 0, 1, 1) both;
+  animation: mn-card-leave 300ms cubic-bezier(.4, 0, 1, 1) both;
   pointer-events: none;
 }
 
@@ -1033,6 +1066,294 @@
   .mn-rank-watermark { opacity: 1 !important; transform: none !important; }
 }
 
+/* ── Sentence Discovery finale curtain ────────────────────────────────
+   Smart Mix's payoff opens with a one-shot “bonus round” slam — reading-
+   indigo wash, shockwave, giant 句 — then crossfades into the cards
+   (curtain out + stage in, ~560ms). Tap/Space skips the hold.
+   Skipped entirely under prefers-reduced-motion (JS starts in play). */
+.mn-discover-shell {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 80vh;
+}
+.mn-discover-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+  width: 100%;
+  padding: 32px 20px;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--mn-curtain-tint, var(--mn-skill-reading));
+  background: var(--mn-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+.mn-discover-curtain.is-leaving {
+  pointer-events: none;
+  animation: mn-discover-curtain-out 560ms var(--mn-ease-out) both;
+}
+@keyframes mn-discover-curtain-out {
+  from { opacity: 1; filter: blur(0); }
+  to   { opacity: 0; filter: blur(6px); }
+}
+.mn-discover-curtain-wash {
+  pointer-events: none;
+  position: absolute;
+  inset: -10%;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%,
+      color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 38%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 20% 20%,
+      color-mix(in oklab, var(--mn-skill-phonetics) 16%, transparent), transparent 65%),
+    radial-gradient(ellipse 40% 36% at 85% 70%,
+      color-mix(in oklab, var(--mn-skill-listening) 14%, transparent), transparent 65%);
+  animation: mn-discover-wash-in 900ms var(--mn-ease-out) both;
+  filter: saturate(1.2);
+}
+@keyframes mn-discover-wash-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+/* Horizontal energy scan — the “level load” beat. */
+.mn-discover-curtain-scan {
+  pointer-events: none;
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: 42%;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg,
+    transparent,
+    color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 80%, white),
+    var(--mn-curtain-tint, var(--mn-skill-reading)),
+    color-mix(in oklab, var(--mn-skill-listening) 70%, white),
+    transparent);
+  box-shadow: 0 0 24px color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 55%, transparent);
+  animation: mn-discover-scan 720ms cubic-bezier(.15,.8,.2,1) 80ms both;
+}
+@keyframes mn-discover-scan {
+  0%   { transform: scaleX(0.05) translateY(-40px); opacity: 0; }
+  35%  { opacity: 1; }
+  100% { transform: scaleX(1) translateY(0); opacity: 0.55; }
+}
+.mn-discover-curtain-burst {
+  pointer-events: none;
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  color: var(--mn-curtain-tint, var(--mn-skill-reading));
+}
+.mn-discover-curtain-mark {
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+  font-size: clamp(160px, 42vw, 280px);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mn-curtain-tint, var(--mn-skill-reading));
+  opacity: 0;
+  animation: mn-discover-mark-in 900ms var(--mn-ease-out) 60ms both;
+  user-select: none;
+}
+@keyframes mn-discover-mark-in {
+  from { opacity: 0; transform: scale(1.2); }
+  to   { opacity: 0.1; transform: scale(1); }
+}
+.mn-discover-float {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  font-size: 22px;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 70%, var(--mn-text));
+  opacity: 0;
+  animation: mn-discover-float-in 700ms var(--mn-ease-out) var(--dly, 220ms) both;
+}
+@keyframes mn-discover-float-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  to   {
+    opacity: 0.55;
+    transform: translate(calc(-50% + var(--fx, 0px)), calc(-50% + var(--fy, 0px))) scale(1);
+  }
+}
+.mn-discover-curtain-copy {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: 420px;
+}
+.mn-discover-finale-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mn-curtain-tint, var(--mn-skill-reading));
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 16%, var(--mn-surface));
+  border: 0.5px solid color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 42%, transparent);
+  animation: mn-discover-tag-in 420ms var(--mn-ease-out) 120ms both;
+}
+@keyframes mn-discover-tag-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.mn-discover-slam {
+  margin: 14px 0 8px;
+  font-size: clamp(34px, 9vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--mn-text);
+  text-shadow: 0 0 28px color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 40%, transparent);
+  animation: mn-discover-slam 560ms cubic-bezier(.18,1.1,.3,1) 200ms both;
+}
+@keyframes mn-discover-slam {
+  0%   { opacity: 0; transform: scale(1.45) translateY(12px); filter: blur(4px); }
+  55%  { opacity: 1; transform: scale(0.96) translateY(0); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+.mn-discover-curtain-sub {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  max-width: 28ch;
+  margin: 0 auto;
+  animation: mn-fade-up 420ms var(--mn-ease-out) 380ms both;
+}
+.mn-discover-curtain-bar {
+  width: min(220px, 60vw);
+  height: 4px;
+  margin: 22px auto 14px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  overflow: hidden;
+}
+.mn-discover-curtain-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg,
+    var(--mn-curtain-tint, var(--mn-skill-reading)),
+    color-mix(in oklab, var(--mn-skill-listening) 70%, var(--mn-curtain-tint, var(--mn-skill-reading))));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 50%, transparent);
+  /* Charge bar fills across most of the hold so the slam doesn't feel idle. */
+  animation: mn-discover-bar 2200ms var(--mn-ease-out) 280ms both;
+}
+@keyframes mn-discover-bar {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+.mn-discover-curtain-hint {
+  animation: mn-fade-up 360ms var(--mn-ease-out) 700ms both;
+  color: var(--mn-text-3);
+}
+
+/* After the curtain — the discovery cards keep a finale accent.
+   Stage enter is a soft settle (not a slam). Do NOT pair with
+   `:not(.is-entering) { animation: none }` — stripping the class at the
+   same moment the curtain timer ends cancels fill-mode and reads as a hard cut.
+   JS keeps `is-entering` until animationend (or a matching timeout). */
+.mn-discover-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+.mn-discover-stage.is-entering {
+  animation: mn-discover-stage-in 720ms cubic-bezier(.16, .84, .22, 1) both;
+}
+@keyframes mn-discover-stage-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+/* Reserve the desktop hint strip during outro→play so the bar never pops
+   the card upward when shortcuts mount. */
+.mn-discover-kbd-slot {
+  flex: 0 0 auto;
+  padding: 10px 20px 16px;
+  max-width: 560px;
+  width: 100%;
+  margin-inline: auto;
+  min-height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mn-discover-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mn-discover-finale-pill {
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mn-skill-reading);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-skill-reading) 14%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-skill-reading) 36%, transparent);
+}
+.mn-discover-progress-track {
+  height: 4px;
+  max-width: 480px;
+  width: 100%;
+  margin: 10px auto 0;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  overflow: hidden;
+}
+.mn-discover-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--mn-skill-reading), var(--mn-skill-listening));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--mn-skill-reading) 45%, transparent);
+  transition: width 280ms ease;
+}
+.mn-discover-card {
+  border: 0.5px solid color-mix(in oklab, var(--mn-skill-reading) 28%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--mn-skill-reading) 8%, transparent) inset,
+    0 12px 36px color-mix(in oklab, var(--mn-skill-reading) 12%, transparent),
+    var(--mn-shadow-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-discover-curtain-wash,
+  .mn-discover-curtain-scan,
+  .mn-discover-curtain-mark,
+  .mn-discover-float,
+  .mn-discover-finale-tag,
+  .mn-discover-slam,
+  .mn-discover-curtain-sub,
+  .mn-discover-curtain-bar > span,
+  .mn-discover-curtain-hint,
+  .mn-discover-curtain.is-leaving,
+  .mn-discover-stage.is-entering { animation: none !important; }
+  .mn-discover-curtain-mark { opacity: 0.1; }
+  .mn-discover-curtain-bar > span { width: 100%; }
+  .mn-discover-curtain.is-leaving { opacity: 0; }
+  .mn-discover-stage.is-entering { opacity: 1; transform: none; }
+}
+
 /* ── Session-complete ("earned") moment ──────────────────────────────
    The Results screen seals a ring around a checkmark, then lands the
    summary + by-skill numbers in a calm stagger. One confident beat, no
@@ -1069,11 +1390,284 @@
   animation-delay: var(--mn-stagger, 0ms);
 }
 
+/* ── Session Results — marquee post-round payoff ─────────────────────── */
+.mn-results {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 80vh;
+  padding: 28px 20px 36px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+}
+.mn-results-wash {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% -30% auto;
+  height: 70%;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 50% at 50% 18%,
+      color-mix(in oklab, var(--wash-accent, var(--mn-tint)) 34%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 42% at 18% 30%,
+      color-mix(in oklab, var(--wash-a, var(--mn-skill-recall)) 22%, transparent), transparent 68%),
+    radial-gradient(ellipse 38% 40% at 82% 28%,
+      color-mix(in oklab, var(--wash-b, var(--mn-skill-phonetics)) 20%, transparent), transparent 68%);
+  animation: mn-results-wash-breathe 4.2s ease-in-out 600ms both;
+  filter: saturate(1.15);
+}
+@keyframes mn-results-wash-breathe {
+  0%   { opacity: 0; transform: scale(0.92); }
+  35%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.85; transform: scale(1.03); }
+}
+.mn-results-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+.mn-results-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.mn-result-seal {
+  display: block;
+  margin: 0 auto 6px;
+  filter: drop-shadow(0 8px 28px color-mix(in oklab, var(--mn-text) 12%, transparent));
+}
+.mn-results-pct {
+  font-size: clamp(56px, 14vw, 72px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  margin: 2px 0 8px;
+  text-shadow:
+    0 0 28px color-mix(in oklab, currentColor 45%, transparent),
+    0 2px 0 color-mix(in oklab, var(--mn-bg) 40%, transparent);
+}
+.mn-results-pct-unit {
+  font-size: 0.42em;
+  font-weight: 700;
+  margin-left: 2px;
+  opacity: 0.85;
+  vertical-align: super;
+}
+.mn-results-title {
+  margin-bottom: 10px;
+  font-size: clamp(26px, 6.5vw, 32px);
+}
+.mn-results-score {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mn-text);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-surface) 78%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.mn-results-score .mn-mono { font-size: 17px; font-weight: 750; }
+.mn-results-score-of { color: var(--mn-text-2); font-weight: 600; }
+.mn-results-score-label { color: var(--mn-text-2); font-weight: 500; }
+
+.mn-results-skills {
+  text-align: left;
+  padding: 14px 14px 12px;
+  margin-bottom: 12px;
+  border-radius: 22px;
+  background:
+    linear-gradient(165deg,
+      color-mix(in oklab, var(--mn-surface) 92%, transparent),
+      color-mix(in oklab, var(--mn-surface-2) 88%, transparent));
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--mn-text) 4%, transparent) inset,
+    var(--mn-shadow-2);
+}
+.mn-results-skills-head { margin-bottom: 8px; }
+.mn-results-skills-sub { margin-top: 2px; color: var(--mn-text-2); }
+
+.mn-results-spectrum {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--mn-text) 6%, transparent),
+    0 0 24px color-mix(in oklab, var(--mn-text) 6%, transparent);
+}
+.mn-results-spectrum-seg {
+  min-width: 4px;
+  transform-origin: left center;
+  animation: mn-results-seg-grow 700ms var(--mn-ease-out) both;
+  animation-delay: var(--seg-delay, 480ms);
+  box-shadow: 0 0 12px color-mix(in oklab, currentColor 35%, transparent);
+}
+@keyframes mn-results-seg-grow {
+  from { transform: scaleX(0); opacity: 0.4; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+
+.mn-results-skill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mn-result-skill {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  text-align: left;
+  background:
+    linear-gradient(155deg,
+      color-mix(in oklab, var(--skill) 26%, var(--mn-surface)),
+      color-mix(in oklab, var(--skill) 9%, var(--mn-surface-2)));
+  border: 1px solid color-mix(in oklab, var(--skill) 48%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--skill) 12%, transparent) inset,
+    0 10px 28px color-mix(in oklab, var(--skill) 22%, transparent),
+    0 0 36px color-mix(in oklab, var(--skill) 16%, transparent);
+}
+.mn-result-skill::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 70%;
+  background: radial-gradient(circle at 30% 20%,
+    color-mix(in oklab, var(--skill) 55%, transparent), transparent 65%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.mn-result-skill-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.mn-result-skill-glyph {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--skill);
+  line-height: 1;
+}
+.mn-result-skill-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--mn-text);
+  letter-spacing: -0.01em;
+}
+.mn-result-skill-share {
+  font-size: 12px;
+  font-weight: 650;
+  color: color-mix(in oklab, var(--skill) 75%, var(--mn-text-2));
+}
+.mn-result-skill-n {
+  position: relative;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--skill);
+  text-shadow:
+    0 0 22px color-mix(in oklab, var(--skill) 55%, transparent),
+    0 0 4px color-mix(in oklab, var(--skill) 35%, transparent);
+  margin: 2px 0 10px;
+}
+.mn-result-skill-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  overflow: hidden;
+}
+.mn-result-skill-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--skill) 75%, white),
+    var(--skill));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--skill) 55%, transparent);
+  animation: mn-results-bar-fill 820ms var(--mn-ease-out) both;
+  animation-delay: var(--fill-delay, 620ms);
+}
+@keyframes mn-results-bar-fill {
+  from { width: 0; }
+  to   { width: var(--fill, 0%); }
+}
+
+.mn-results-meta-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (min-width: 420px) {
+  .mn-results-meta-row:has(.mn-results-unlock) {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+.mn-results-meta {
+  padding: 14px;
+  border-radius: 18px;
+  text-align: left;
+  background: color-mix(in oklab, var(--mn-surface) 90%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  box-shadow: var(--mn-shadow-1);
+}
+.mn-results-rank {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mn-results-ctas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mn-results-path-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mn-results-path-eyebrow {
+  text-align: center;
+  color: var(--mn-accent);
+}
+
+.mn-results.is-sharp .mn-results-wash { filter: saturate(1.28) brightness(1.04); }
+.mn-results.is-solid .mn-results-wash { filter: saturate(1.18); }
+
 @media (prefers-reduced-motion: reduce) {
   /* Belt-and-braces: guarantee the end state even if the global reset misses
      these (SVG dash animations can otherwise leave the ring/check hidden). */
   .mn-result-ring, .mn-result-check { stroke-dashoffset: 0 !important; }
   .mn-result-in { opacity: 1 !important; }
+  .mn-results-wash { animation: none; opacity: 0.75; transform: none; }
+  .mn-results-spectrum-seg,
+  .mn-result-skill-fill { animation: none !important; }
+  .mn-results-spectrum-seg { transform: none; opacity: 1; }
+  .mn-result-skill-fill { width: var(--fill, 0%) !important; }
 }
 
 /* ── Answer-feedback beat on graded MC option tiles ───────────────────
@@ -1172,21 +1766,22 @@
   50%      { box-shadow: 0 0 0 5px color-mix(in oklab, var(--mn-tint) 17%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-speaking {
+  .mn-speaking,
+  .mn-hanzi-hero.mn-speaking {
     animation: none;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
   }
 }
 
 /* ─── Study "stage" (roadmap #3) ───────────────────────────────────────────
-   Gives a Study session considered vertical rhythm and atmosphere instead of
-   a card floating dead-centre in a large empty canvas. Three parts:
+   Gives a Study session considered vertical rhythm and atmosphere.
+   Three parts:
      1. `.mn-stage`   — the session shell (flex column, full session height).
      2. `.mn-stage::before` — a FAINT skill-tinted radial wash behind the card,
         hue driven by `--mn-stage-tint` (set inline per current card), softly
         transitioned when the skill changes. Atmosphere, not decoration.
-     3. `.mn-stage-card` — the card region, weighted toward the upper third
-        (optical centre) with breathing room that scales 390px→1280px.
+     3. `.mn-stage-card` — card + actions unit, optically centred under the
+        fixed session crest (desktop). Mobile keeps thumb-zone packing.
    The wash sits BEHIND everything (z-index/pointer-events) so it never
    intercepts clicks and never causes scroll jank. */
 .mn-stage {
@@ -1197,7 +1792,7 @@
      leave a dead band. min-height keeps short sessions from collapsing. */
   min-height: 100dvh;
   isolation: isolate; /* own stacking context so ::before stays contained */
-  overflow: clip;     /* clip the soft wash bleed without spawning a scrollbar */
+  overflow: clip;     /* clip wash + horizontal card slides (no scrollbar) */
 }
 /* Mobile: the enclosing `.mn-scroll` adds vertical padding
    (env(safe-area-inset-top) + 8px top, 20px bottom). With the stage pinned to a
@@ -1208,11 +1803,7 @@
 .mn-app:not(.is-desktop) .mn-stage {
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
 }
-/* The ambient wash. A single faint radial, tinted by the current skill,
-   parked slightly above optical centre so the glow haloes the card. With the
-   paper stripe removed during sessions (.mn-app.is-session) this glow is the
-   drill backdrop, but it stays subtle — a soft halo, never a colour flood
-   that would dent the card's contrast. (18%/26% was tried and read garish.) */
+/* Ambient wash — haloes optical centre (~50%) where the card unit sits. */
 .mn-stage::before {
   content: "";
   position: absolute;
@@ -1221,34 +1812,25 @@
   pointer-events: none;      /* never intercept clicks */
   background:
     radial-gradient(
-      120% 70% at 50% 34%,
+      120% 70% at 50% 50%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 5%), transparent) 0%,
-      transparent 60%
+      transparent 62%
     );
   /* Soft hue crossfade when the skill changes between cards. The global
      reduced-motion reset collapses this to ~instant — a background swap has
      no mid-state to strand on, so that's safe. */
-  transition: background 480ms ease;
+  transition: background 480ms ease, opacity 280ms ease;
 }
-/* Desktop is landscape, but the shared ellipse above is tall+narrow (70% height
-   radius) and fades out at 60% — on a wide screen that boundary lands two-thirds
-   of the way down, reading as a cut-off PORTRAIT oval with a dark band below.
-   Give desktop a large, soft ellipse that spans well BEYOND the viewport on
-   every side (radii ~135%/120%), with a gentle two-stop falloff. Because the
-   transparent point sits far off-screen, the glow never ends at an edge — it
-   bathes the whole screen, brightest just above centre where the card sits, and
-   only keeps dimming toward the far corners. The mid stop keeps the core from
-   washing flat while the long tail carries the light out past every edge. */
+/* Deck handoff: brief wash brighten while the card is leaving / holding. */
+.mn-stage[data-card-phase="leave"]::before,
+.mn-stage[data-card-phase="hold"]::before {
+  --mn-stage-wash: 9%;
+}
+/* Desktop: screen-filling ellipse, brightest at optical centre behind the card. */
 .mn-app.is-desktop .mn-stage::before {
-  /* One screen-filling glow: brightest just above centre (behind the card),
-     fading toward EVERY edge. Radii track the viewport (100%/100% → naturally
-     landscape on a wide screen) and the fade completes just PAST the corners
-     (transparent at 92%), so the light dissipates in all directions but its
-     boundary never lands on screen as a visible ring. The mid stop keeps the
-     core from washing flat. */
   background:
     radial-gradient(
-      ellipse 100% 100% at 50% 46%,
+      ellipse 100% 100% at 50% 50%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 5%), transparent) 0%,
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) calc(var(--mn-stage-wash, 5%) * 0.42), transparent) 42%,
       transparent 92%
@@ -1257,28 +1839,29 @@
 /* Everything the learner reads/taps sits above the wash. */
 .mn-stage > * { position: relative; z-index: 1; }
 
-/* Card region: sizes to its content (does NOT grow) and carries the upper
-   band of breathing room above the card. The growth is delegated to
-   `.mn-stage-tail` (placed after the action footer) so the card + its rating
-   actions stay one coherent unit weighted toward the upper third, and the
-   leftover tall-viewport room falls below them — not dead-centre. Padding
-   scales sensibly between 390px and 1280px. */
+/* Card region (desktop): grows to fill leftover height under the crest and
+   optically centres the card + footer unit. Padding stays modest so tall
+   windows don't strand the unit in a void. */
 .mn-stage-card {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  padding: clamp(20px, 5vh, 64px) 20px clamp(16px, 3vh, 32px);
+  justify-content: center;
+  min-height: 0;
+  padding: clamp(12px, 2.5vh, 36px) 20px clamp(12px, 2vh, 28px);
+  /* Clip slide travel of the CardSwap unit. */
+  overflow: clip;
 }
-/* Mobile: tighten the breathing room around the card so its content clears the
-   viewport without scrolling. The desktop rhythm above is untouched. */
+/* Mobile: tighten padding; keep flex growth for thumb-zone packing (see below).
+   justify-content stays flex-start so short fronts don't float above a void
+   before the capped footer gap kicks in. */
 .mn-app:not(.is-desktop) .mn-stage-card {
+  justify-content: flex-start;
   padding: clamp(10px, 2vh, 24px) 16px clamp(8px, 1.5vh, 16px);
 }
-/* Flexible tail after the footer: claims leftover height so the card group
-   settles into the upper third instead of stretching to fill. */
-.mn-stage-tail { flex: 1 1 auto; min-height: clamp(0px, 2vh, 40px); }
+/* Tail spacer retired — optical centre is owned by .mn-stage-card flex. */
+.mn-stage-tail { display: none; }
 
 /* ── Drill card slot — the desktop "no jumping buttons" frame ──────────────
    PROBLEM: the action footer (Show answer / Continue / the 4-button rating
@@ -1311,9 +1894,13 @@
    content top-anchored inside it. The outer surface (shadow, hairline, top and
    bottom edges) never moves or resizes; the hanzi is pinned a constant 44px of
    padding from a constant card top; a reveal — or a shorter word — just fills
-   more or less of the SAME panel from the top down. What used to be a gap on
-   the page background is now padding at the bottom of a stable surface, which
-   reads as a dialog rather than as dead air.
+   more or less of the SAME panel from the top down.
+
+   Front CTAs ("Show answer") pack directly under the prompt with a modest gap.
+   Docking them to the panel foot with `margin-top: auto` looked “balanced” on
+   tall reveals but turned short fronts (recall-produce, plain recall) into a
+   cavern — prompt at the top, button at the bottom, empty mid-card. Leftover
+   panel height now sits below the CTA instead.
 
    The height is derived from the viewport rather than fixed, so short laptop
    windows compress gracefully instead of clipping or overflowing — the same
@@ -1332,21 +1919,36 @@
   align-items: center;
 }
 .mn-app.is-desktop .mn-stage {
-  /* The subtrahend is the rest of the stage at its TALLEST: session band +
-     upper breathing room (~90px) + a revealed rating footer (question line,
-     4-button grid, shortcut bar ≈ 200px) + the lower breathing room (~27px).
-     Reserving more than that would make a revealed reveal-then-rate card scroll
-     the page — the thing this frame exists to avoid. */
-  --mn-drill-slot-h: clamp(260px, calc(100dvh - 324px), 620px);
+  /* Panel height: enough for reveal→rate without shoving the page; tight enough
+     that short recall fronts aren’t a half-empty dialog. Prior caps (520 → 380)
+     still left a cavern under “Say … in Chinese”. */
+  --mn-drill-slot-h: clamp(220px, calc(100dvh - 420px), 300px);
 }
 .mn-app.is-desktop .mn-drill-slot {
   min-height: var(--mn-drill-slot-h);
   justify-content: flex-start;
 }
 /* The panel. Direct child only: cards nested INSIDE a drill body (result cards,
-   Reveal panels) must keep sizing to their content. */
+   Reveal panels) must keep sizing to their content. Flex column keeps the
+   prompt top-anchored; leftover height falls below the front CTA. */
 .mn-app.is-desktop .mn-drill-slot > .mn-card-lg {
   min-height: var(--mn-drill-slot-h);
+  display: flex;
+  flex-direction: column;
+}
+.mn-drill-panel-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.mn-drill-panel-foot {
+  flex: 0 0 auto;
+  width: 100%;
+  /* Pack under the prompt — do NOT margin-top:auto (that reopened the mid-card void). */
+  padding-top: 28px;
 }
 
 /* ── Session-band back control (desktop) ───────────────────────────────────
@@ -1364,22 +1966,155 @@
    The scale press mirrors `.mn-pressable`'s idiom (transform, so no layout
    shift). Focus keeps the global `:focus-visible` ring but rounds it to the
    button's own shape. */
+/* ── Session crest (Study band) ────────────────────────────────────────────
+   Curtain-family chrome: back orb, ink ribbon, counter crest. Rhymes with
+   DrillIntroCurtain without competing with the card. */
+.mn-session-crest {
+  flex: 0 0 auto;
+  width: 100%;
+}
+.mn-session-crest-row {
+  display: flex;
+  align-items: center;
+  max-width: 720px;
+  width: calc(100% - 40px);
+  margin: 0 auto;
+  min-height: 36px;
+  padding: 6px 0 8px;
+}
+.mn-app:not(.is-desktop) .mn-session-crest-row {
+  width: 100%;
+  max-width: none;
+  min-height: 28px;
+  padding: 2px 12px 4px;
+}
+.mn-session-crest-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.mn-session-crest-slot.is-start { justify-content: flex-start; }
+.mn-session-crest-slot.is-end { justify-content: flex-end; }
+
 .mn-session-back {
-  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-text-2);
+  background:
+    color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 14%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent),
+    0 0 18px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 18%, transparent);
   transition:
     background var(--mn-dur-fast) ease,
+    box-shadow var(--mn-dur-fast) ease,
+    color var(--mn-dur-fast) ease,
     transform var(--mn-dur-fast) var(--mn-ease-out);
 }
+.mn-app:not(.is-desktop) .mn-session-back {
+  width: 40px;
+  height: 40px;
+  /* Mobile: keep ≥40px hit; softer glow so the crest doesn't dominate. */
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
+}
 @media (hover: hover) and (pointer: fine) {
-  .mn-session-back:hover { background: color-mix(in oklab, var(--mn-text) 12%, transparent); }
+  .mn-session-back:hover {
+    color: var(--mn-text);
+    background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 40%, transparent),
+      0 0 22px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent);
+  }
 }
 .mn-session-back:active {
-  background: color-mix(in oklab, var(--mn-text) 16%, transparent);
+  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent);
   transform: scale(0.92);
 }
 .mn-session-back:focus-visible {
-  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 24%, transparent);
   border-radius: 999px;
+}
+
+.mn-session-crest-count {
+  height: 26px;
+  padding: 0 12px;
+  gap: 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
+  transition: transform 220ms cubic-bezier(.2, .7, .2, 1);
+}
+.mn-session-crest-count.is-tick {
+  animation: mn-session-count-tick 280ms cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes mn-session-count-tick {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.mn-app:not(.is-desktop) .mn-session-crest-count {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.mn-session-crest-ink {
+  height: 5px;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  margin: 0 auto;
+  max-width: 720px;
+  width: calc(100% - 40px);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.mn-app:not(.is-desktop) .mn-session-crest-ink {
+  width: calc(100% - 24px);
+  height: 4px;
+}
+.mn-session-crest-ink-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mn-stage-tint, var(--mn-tint));
+  transition: width 320ms cubic-bezier(.2, .7, .2, 1), background 320ms ease;
+  box-shadow: 0 0 12px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 45%, transparent);
+}
+.mn-session-crest-ink.is-pulse .mn-session-crest-ink-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, #fff 55%, transparent) 45%,
+    transparent 100%
+  );
+  animation: mn-session-ink-shimmer 480ms var(--mn-ease-out) both;
+  pointer-events: none;
+}
+@keyframes mn-session-ink-shimmer {
+  from { opacity: 0; transform: translateX(-40%); }
+  40%  { opacity: 0.85; }
+  to   { opacity: 0; transform: translateX(60%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-session-crest-count.is-tick,
+  .mn-session-crest-ink.is-pulse .mn-session-crest-ink-fill::after {
+    animation: none;
+  }
 }
 
 /* Mobile: keep the card under the header but drop its action footer into the
@@ -1399,25 +2134,27 @@
    exists only to force the top anchor, so it stands down here. */
 .mn-app:not(.is-desktop) .mn-stage-card { flex: 1 1 auto; }
 .mn-app:not(.is-desktop) .mn-stage-tail { display: none; }
-.mn-app:not(.is-desktop) .mn-card-swap-unit { flex: 1 1 auto; }
-/* `:not(:first-child)` matters: Study splits the unit into card + action footer,
-   but Tone Gym renders a single card whose options live INSIDE it. Without the
-   guard the lone card is its own last child and gets shoved to the bottom of the
-   stage, stranding the header above a void. Pin only a footer that is genuinely
-   a separate sibling. */
-.mn-app:not(.is-desktop) .mn-card-swap-unit > :last-child:not(:first-child) {
-  margin-top: auto;
+.mn-app:not(.is-desktop) .mn-card-swap-unit {
+  flex: 1 1 auto;
+  /* Keep the unit filling the stage for scroll, but don't force a cavern
+     between a short front and the CTA — gap is capped below. */
+  justify-content: flex-start;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
-/* Tone Gym packs its answer options INSIDE the single card, so the rule above
-   deliberately skips it — which left the card compact and its options (the only
-   thing to tap on the screen) floating mid-viewport above ~450px of nothing.
-   Stretch the card to the stage and centre its body instead: the whole screen
-   now reads as one deliberate surface, and the options settle low enough to sit
-   in comfortable thumb reach. Centring — rather than pushing the options to the
-   very bottom — keeps the play button and its answers visually grouped instead
-   of separating them with a large empty band of card. */
-.mn-app:not(.is-desktop) .mn-tonegym-card { flex: 1 1 auto; display: flex; flex-direction: column; }
-.mn-app:not(.is-desktop) .mn-tonegym-body { flex: 1 1 auto; justify-content: center; }
+/* `:not(:first-child)` matters: Study (and Tone Gym) put card + footer/kbd as
+   siblings; without the guard a lone card would be its own last child and get
+   shoved to the bottom of the stage, stranding the header above a void. Pin
+   only a footer that is genuinely a separate sibling.
+   Was `margin-top: auto` (full leftover height) — short fronts sat above a
+   tall empty band. Cap the gap so the CTA stays near the card, still
+   reachable in the lower half on typical phones. */
+.mn-app:not(.is-desktop) .mn-card-swap-unit > :last-child:not(:first-child) {
+  margin-top: clamp(16px, 6vh, 56px);
+  margin-bottom: 0;
+}
+/* Tone Gym uses the same `.mn-drill-slot` + top-anchored `.mn-card-lg` panel as
+   Study. Do not reintroduce mid-viewport centering of the card body — that read
+   as a floating canvas and fought the shared stage redesign. */
 
 /* Dark mode wants a touch more wash to register against near-black, but still
    faint enough to never fight the surface card's contrast. */
@@ -1767,9 +2504,21 @@
    screen. Drop the column cap and the scroller's padding for sessions so the
    glow reaches every edge and dissipates in all directions. The card keeps its
    own max-width + centring (.mn-stage-card), so only the glow widens, not the
-   content. */
-.mn-app.is-desktop.is-session .mn-scroll { padding: 0; }
-.mn-app.is-desktop.is-session .mn-scroll-inner { max-width: none; margin: 0; }
+   content.
+
+   Specificity must beat `.mn-scroll.is-inventory .mn-scroll-inner` (and the
+   tighter `.is-lib` Library cap): MinimalApp clears `is-inventory` during
+   sessions, but keep these rules resilient if a tab class leaks through. */
+.mn-app.is-desktop.is-session .mn-scroll,
+.mn-app.is-desktop.is-session .mn-scroll.is-inventory {
+  padding: 0;
+}
+.mn-app.is-desktop.is-session .mn-scroll-inner,
+.mn-app.is-desktop.is-session .mn-scroll.is-inventory .mn-scroll-inner,
+.mn-app.is-desktop.is-session .mn-scroll.is-inventory.is-lib .mn-scroll-inner {
+  max-width: none;
+  margin: 0;
+}
 
 /* Hover affordances for tappable rows + CTA buttons (desktop only) */
 .mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
@@ -1847,7 +2596,8 @@
    and behind :not(:active) so the press sink always wins. */
 @media (hover: hover) and (pointer: fine) {
   /* Rating buttons: lift + a soft cast in the button's own SRS colour, so
-     hovering "Good" previews green the way hovering the CTA previews blue. */
+     hovering "Got it" previews blue (learning) the way hovering Easy previews green
+     (trained) — same blue/green language as Characters / Sounds. */
   .mn-app.is-desktop .mn-stage .mn-cta.mn-cta-tonal.mn-rate-btn:hover:not(:active) {
     background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 24%, transparent);
     transform: translateY(-2px);
@@ -1914,8 +2664,8 @@
   margin: 14px auto 0;
   padding: 6px 13px;
   border-radius: 999px;
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 1.25;
   color: var(--mn-text-2);
   background: color-mix(in oklab, var(--mn-text) 4%, transparent);
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 7%, transparent);
@@ -2270,7 +3020,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-family: var(--mn-font-mono);
   background: color-mix(in oklab, var(--mn-tint) 12%, transparent);
@@ -2295,7 +3045,7 @@
 .mn-grammar-chip-sub {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--mn-text-3);
   overflow: hidden;
@@ -3319,6 +4069,224 @@
    the grid simply grows a row each time the ladder unlocks something. Each tile
    is keyed to its skill colour via --mn-tile (set inline per drill), so the wall
    of tiles reads as the six skills at a glance rather than as one flat block. */
+/* ── All-drills picker (desktop) ─────────────────────────────────────────────
+   Compact centered panel: skill rail + drill grid. Wider than the old 560px
+   accordion, but not a fullscreen takeover. Mobile keeps the bottom sheet. */
+.mn-drill-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(2px);
+  animation: mn-fade-up 180ms ease-out;
+}
+.mn-drill-picker-shell {
+  width: min(960px, calc(100vw - 48px));
+  /* Tall enough that a typical skill’s drill grid + rail fit without scrolling;
+     still capped so short laptop windows don’t spill the fold. */
+  height: min(720px, 88vh);
+  max-height: min(720px, 88vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--mn-surface);
+  box-shadow: var(--mn-shadow-3);
+  overflow: hidden;
+  animation: mn-fade-up 240ms cubic-bezier(.2, .7, .2, 1);
+}
+.mn-drill-picker-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-drill-picker-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-family: var(--mn-font-display, inherit);
+}
+.mn-drill-picker-sub {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.mn-drill-picker-dot { opacity: 0.45; }
+.mn-drill-picker-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.mn-drill-picker-esc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mn-text-3);
+}
+.mn-drill-picker-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+.mn-drill-picker-rail {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 8px 14px;
+  border-right: 1px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mn-drill-picker-rail-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+  padding: 8px 8px 2px;
+}
+.mn-drill-picker-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--mn-text);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+.mn-drill-picker-rail-item:hover {
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+}
+.mn-drill-picker-rail-item.is-active {
+  background: color-mix(in oklab, var(--rail-accent, var(--mn-tint)) 12%, transparent);
+}
+.mn-drill-picker-rail-item.is-action:hover {
+  background: color-mix(in oklab, var(--mn-tint) 8%, transparent);
+}
+.mn-drill-picker-rail-glyph {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--g, var(--mn-tint));
+  background: color-mix(in oklab, var(--g, var(--mn-tint)) 14%, transparent);
+}
+.mn-drill-picker-rail-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.mn-drill-picker-rail-name {
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mn-drill-picker-rail-copy .mn-caption {
+  font-size: 12px;
+}
+.mn-drill-picker-due {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.mn-drill-picker-timed {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.mn-drill-picker-main {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+.mn-drill-picker-main-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mn-drill-picker-skill-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--mn-picker-accent, var(--mn-tint));
+  background: color-mix(in oklab, var(--mn-picker-accent, var(--mn-tint)) 14%, transparent);
+}
+.mn-drill-picker-mix {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.mn-drill-picker-grid-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.mn-drill-picker-grid.mn-drill-grid {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+  grid-auto-rows: minmax(92px, auto);
+}
+.mn-drill-picker-grid .mn-drill-tile {
+  min-height: 92px;
+  padding: 12px 8px 10px;
+}
+.mn-drill-picker-grid .mn-drill-tile-label {
+  font-size: 12.5px;
+}
+
 /* Fixed column counts, not auto-fill. Home trims its list to whole rows, which
    it can only do if it knows how many columns there are — auto-fill made that
    a moving target and left a lone tile hanging under a full grid. */
@@ -3379,7 +4347,7 @@
   color: var(--mn-tile, var(--mn-tint));
 }
 .mn-drill-tile-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.25;
   color: var(--mn-text);
@@ -3421,7 +4389,7 @@
 .mn-drill-tile.is-locked .mn-drill-tile-label { color: var(--mn-text-3); }
 .mn-drill-tile-lock {
   margin-top: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mn-text-3);
   font-variant-numeric: tabular-nums;
@@ -3434,10 +4402,10 @@
 .mn-drill-tile-new {
   position: absolute;
   top: 5px; right: 5px;
-  font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
   color: #fff;
   background: var(--mn-tile, var(--mn-tint));
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 999px;
   line-height: 1.5;
 }

@@ -20,7 +20,7 @@ export default function HskPill({ level }) {
   const color = LEVEL_COLOR[level] || 'var(--mn-text-3)';
   return (
     <span className="mn-pill" style={{
-      height: 22, padding: '0 10px', fontSize: 11, fontWeight: 600,
+      height: 24, padding: '0 10px', fontSize: 12, fontWeight: 600,
       letterSpacing: '0.06em', textTransform: 'uppercase',
       color,
       background: `color-mix(in oklab, ${color} 14%, transparent)`,

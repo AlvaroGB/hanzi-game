@@ -1,0 +1,328 @@
+// ============================================================
+// SESSION RESULTS — the post-round payoff
+// ------------------------------------------------------------
+// After a study sitting this is the beat that has to land. Seal + accuracy
+// hero, then a compact skills contribution (spectrum + tiles), then rank /
+// unlock, then path CTAs (Today's path continue first).
+// ============================================================
+
+import { useEffect, useMemo, useState } from 'react';
+import { getDailyGoal } from './data.js';
+import { SKILLS } from './data.js';
+import { nextLockedDrill } from './drills.js';
+import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
+import TierEmblem from './TierEmblem.jsx';
+import { getDailyWordProgress } from '../utils/streak.js';
+
+function prefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch { return false; }
+}
+
+function useCountUp(target, duration = 700, delay = 0) {
+  const [val, setVal] = useState(() => (prefersReducedMotion() ? target : 0));
+  useEffect(() => {
+    if (prefersReducedMotion() || target === 0) { setVal(target); return; }
+    let raf;
+    let start;
+    let delayTimer;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const begin = () => {
+      const tick = (now) => {
+        if (start == null) start = now;
+        const p = Math.min(1, (now - start) / duration);
+        setVal(Math.round(ease(p) * target));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    if (delay > 0) delayTimer = setTimeout(begin, delay);
+    else begin();
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(delayTimer);
+    };
+  }, [target, duration, delay]);
+  return val;
+}
+
+function ResultSeal({ color }) {
+  const R = 40;
+  const CIRC = 2 * Math.PI * R;
+  const CHECK = 46;
+  return (
+    <svg
+      className="mn-result-seal"
+      width="108"
+      height="108"
+      viewBox="0 0 108 108"
+      role="img"
+      aria-label="Session complete"
+    >
+      <circle
+        cx="54"
+        cy="54"
+        r={R}
+        fill="none"
+        strokeWidth="4.5"
+        stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)"
+      />
+      <circle
+        className="mn-result-ring"
+        cx="54"
+        cy="54"
+        r={R}
+        fill="none"
+        stroke={color}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        transform="rotate(-90 54 54)"
+        style={{
+          strokeDasharray: CIRC,
+          '--mn-ring-len': CIRC,
+          filter: `drop-shadow(0 0 10px color-mix(in oklab, ${color} 55%, transparent))`,
+        }}
+      />
+      <path
+        className="mn-result-check"
+        d="M36 55 L48 67 L73 40"
+        fill="none"
+        stroke={color}
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ strokeDasharray: CHECK, '--mn-check-len': CHECK }}
+      />
+    </svg>
+  );
+}
+
+function SkillTile({ skill, n, maxN, index, totalCards }) {
+  const shown = useCountUp(n, 780, 520 + index * 90);
+  const share = totalCards > 0 ? Math.round((n / totalCards) * 100) : 0;
+  const fillPct = maxN > 0 ? Math.round((n / maxN) * 100) : 0;
+  return (
+    <div
+      className="mn-result-skill mn-result-in"
+      style={{
+        '--skill': skill.color,
+        '--mn-stagger': `${560 + index * 80}ms`,
+      }}
+    >
+      <div className="mn-result-skill-top">
+        <span className="mn-result-skill-glyph mn-hanzi" aria-hidden="true">{skill.glyph}</span>
+        <span className="mn-result-skill-label">{skill.label}</span>
+        <span className="mn-result-skill-share mn-mono">{share}%</span>
+      </div>
+      <div className="mn-result-skill-n mn-mono">{shown}</div>
+      <div className="mn-result-skill-track" aria-hidden="true">
+        <div
+          className="mn-result-skill-fill"
+          style={{ '--fill': `${fillPct}%`, '--fill-delay': `${620 + index * 90}ms` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * @param {{
+ *   stats: Record<string, number>,
+ *   onExit: () => void,
+ *   onAgain?: () => void,
+ *   itemsStudied?: number,
+ *   pathContinue?: { cta?: string, eyebrow?: string, action?: object } | null,
+ *   onContinuePath?: ((meta: object) => void) | null,
+ * }} props
+ */
+export default function SessionResults({
+  stats,
+  onExit,
+  onAgain,
+  itemsStudied = 0,
+  pathContinue = null,
+  onContinuePath = null,
+}) {
+  const total = stats.recall + stats.reading + stats.listening
+    + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
+  const correct = stats.correct;
+  const pct = Math.round((correct / Math.max(1, total)) * 100);
+  const pctShown = useCountUp(pct, 900, 280);
+  const correctShown = useCountUp(correct, 820, 320);
+
+  const storyTitle = pct >= 90 ? 'Sharp session'
+    : pct >= 70 ? 'Solid session'
+    : pct >= 45 ? 'Good work'
+    : total > 0 ? 'Keep going'
+    : 'Session complete';
+
+  const rank = useMemo(() => {
+    const daily = getDailyWordProgress();
+    const goal = getDailyGoal();
+    return getDailyTier(daily.count || 0, goal > 0 ? goal : 20);
+  }, []);
+
+  const nextUnlock = useMemo(() => nextLockedDrill(itemsStudied || 0), [itemsStudied]);
+  const meaningsToUnlock = nextUnlock
+    ? Math.max(0, (nextUnlock.unlockAt || 0) - (itemsStudied || 0))
+    : 0;
+
+  const bySkill = SKILLS
+    .map((s) => ({ ...s, n: stats[s.key] || 0 }))
+    .filter((b) => b.n > 0);
+  const maxSkillN = bySkill.reduce((m, b) => Math.max(m, b.n), 0);
+
+  const accent = rank.current ? rank.current.color : FIRST_TIER.color;
+  const washA = bySkill[0]?.color || accent;
+  const washB = bySkill[1]?.color || bySkill[0]?.color || accent;
+
+  const moodClass = pct >= 90 ? 'is-sharp'
+    : pct >= 70 ? 'is-solid'
+    : pct >= 45 ? 'is-good'
+    : 'is-push';
+
+  return (
+    <div className={`mn-results mn-enter ${moodClass}`}>
+      <div
+        className="mn-results-wash"
+        aria-hidden="true"
+        style={{ '--wash-a': washA, '--wash-b': washB, '--wash-accent': accent }}
+      />
+
+      <div className="mn-results-inner">
+        <div className="mn-results-hero">
+          <ResultSeal color={accent} />
+          <div
+            className="mn-results-pct mn-result-in"
+            style={{ '--mn-stagger': '300ms', color: accent }}
+          >
+            <span className="mn-mono">{pctShown}</span>
+            <span className="mn-results-pct-unit">%</span>
+          </div>
+          <div className="mn-display mn-results-title mn-result-in" style={{ '--mn-stagger': '360ms' }}>
+            {storyTitle}
+          </div>
+          <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '400ms' }}>
+            <span className="mn-mono">{correctShown}</span>
+            <span className="mn-results-score-of">/{total}</span>
+            <span className="mn-results-score-label"> right first try</span>
+          </div>
+        </div>
+
+        {bySkill.length > 0 && (
+          <section className="mn-results-skills mn-result-in" style={{ '--mn-stagger': '500ms' }}>
+            <div className="mn-results-skills-head">
+              <div className="mn-eyebrow" style={{ color: 'var(--mn-text)' }}>Skills fed</div>
+              <div className="mn-caption mn-results-skills-sub">
+                Each card grows a skill.
+              </div>
+            </div>
+
+            <div className="mn-results-spectrum" aria-hidden="true">
+              {bySkill.map((b, i) => (
+                <div
+                  key={b.key}
+                  className="mn-results-spectrum-seg"
+                  style={{
+                    flexGrow: b.n,
+                    background: b.color,
+                    '--seg-delay': `${480 + i * 70}ms`,
+                  }}
+                  title={`${b.label}: ${b.n}`}
+                />
+              ))}
+            </div>
+
+            <div className="mn-results-skill-grid">
+              {bySkill.map((b, i) => (
+                <SkillTile
+                  key={b.key}
+                  skill={b}
+                  n={b.n}
+                  maxN={maxSkillN}
+                  index={i}
+                  totalCards={total}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="mn-results-meta-row mn-result-in" style={{ '--mn-stagger': '700ms' }}>
+          <div className="mn-results-meta mn-results-rank">
+            <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={44} active />
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+              {rank.current ? (
+                <>
+                  <div className="mn-body" style={{ fontWeight: 700 }}>
+                    {rank.current.hanzi} {rank.current.en}
+                  </div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>
+                    {rank.atApex
+                      ? 'Apex — the dragon is yours today'
+                      : <>{rank.toNext} more {rank.toNext === 1 ? 'card' : 'cards'} to {rank.next.hanzi} {rank.next.en}</>}
+                  </div>
+                </>
+              ) : (
+                <div className="mn-caption">
+                  First rank today: {FIRST_TIER.hanzi} {FIRST_TIER.en}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {nextUnlock && (
+            <div className="mn-results-meta mn-results-unlock">
+              <div className="mn-eyebrow" style={{ marginBottom: 4 }}>Next unlock</div>
+              <div className="mn-body" style={{ fontWeight: 700 }}>
+                <span className="mn-hanzi" style={{ marginRight: 6 }}>{nextUnlock.glyph}</span>
+                {nextUnlock.label}
+              </div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>
+                {meaningsToUnlock === 0
+                  ? 'Ready — open All drills'
+                  : <>{meaningsToUnlock} more {meaningsToUnlock === 1 ? 'meaning' : 'meanings'}</>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mn-results-ctas mn-result-in" style={{ '--mn-stagger': '780ms' }}>
+          {onContinuePath && pathContinue?.cta ? (
+            <div className="mn-results-path-cta">
+              <div className="mn-eyebrow mn-results-path-eyebrow">
+                {pathContinue.eyebrow || "Today's path"}
+              </div>
+              <button
+                type="button"
+                className="mn-cta"
+                autoFocus
+                onClick={() => onContinuePath(pathContinue)}
+              >
+                {pathContinue.cta}
+              </button>
+            </div>
+          ) : null}
+          {onAgain ? (
+            <button
+              type="button"
+              className={onContinuePath ? 'mn-cta mn-cta-tonal' : 'mn-cta'}
+              autoFocus={!onContinuePath}
+              onClick={onAgain}
+            >
+              Study again
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={onContinuePath || onAgain ? 'mn-cta mn-cta-tonal' : 'mn-cta'}
+            autoFocus={!onContinuePath && !onAgain}
+            onClick={onExit}
+          >
+            {onContinuePath ? 'Back to Today' : 'Done'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

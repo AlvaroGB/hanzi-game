@@ -563,12 +563,34 @@ export const TONE_PAIRS = [
   { id: 'baba', hanzi: '爸爸', pinyin: 'bà ba', pattern: '4-0' },
 ];
 
-// Tone-contour names. 1–4 mirror the local table in ToneGym.jsx; 0 = the neutral
-// (light, unstressed) tone that only appears as the second half of a tone pair.
+// Tone-contour names (guides / long copy). Map + Gym tiles use TONE_ARROW instead.
 export const CONTOUR = { 0: 'neutral', 1: 'high', 2: 'rising', 3: 'dipping', 4: 'falling' };
 
-// 'dipping + falling' from '3-4'. Used to label pair-trial options (contour names,
-// not pinyin) and the reveal line. Unknown tones fall back to the raw digit.
+// Contour marks — Sounds map + Tone Gym pair options (no digits / no “falling + …”).
+// 1 level →  2 rise ↗  3 dip ↺  4 fall ↘  0 light ·
+export const TONE_ARROW = {
+  0: '·',
+  1: '→',
+  2: '↗',
+  3: '↺',
+  4: '↘',
+};
+
+/** Arrow pair for a pattern like '4-2' → '↘ ↗'. Optional spoken sandhi (3-3 → 2-3). */
+export function patternArrows(pattern, { spoken = false } = {}) {
+  const parts = String(pattern).split('-').map((t) => Number(t));
+  if (parts.length < 2 || parts.some((n) => !Number.isFinite(n))) {
+    return String(pattern);
+  }
+  const [a, b] = parts;
+  if (spoken && a === 3 && b === 3) {
+    return `${TONE_ARROW[2]} ${TONE_ARROW[3]}`;
+  }
+  return parts.map((t) => TONE_ARROW[t] ?? t).join(' ');
+}
+
+// 'dipping + falling' from '3-4'. Kept for plain-language focus captions / guides.
+// Unknown tones fall back to the raw digit.
 export function patternLabel(pattern) {
   return String(pattern)
     .split('-')

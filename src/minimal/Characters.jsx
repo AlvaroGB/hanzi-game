@@ -113,6 +113,7 @@ export default function Characters({
   isDesktop,
   onStudyWord,
   onDiscoverChars,
+  onNotebookCopy,
   onOpenTales,
   overlayOpen = false,
   focusIntent = null, // 'place' | 'exposed' | null — from Today path
@@ -277,6 +278,7 @@ export default function Characters({
         suggestions={suggestions}
         onStudyWord={onStudyWord}
         onDiscoverChars={onDiscoverChars}
+        onNotebookCopy={onNotebookCopy}
         overlayOpen={overlayOpen}
         onOpenDetail={(ch) => {
           const item = CHAR_LIST.find((c) => c.char === ch);
@@ -748,7 +750,7 @@ function CoverageRing({ value, size = 88, stroke = 8 }) {
   );
 }
 
-function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onOpenDetail, onMark, overlayOpen }) {
+function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCopy, onOpenDetail, onMark, overlayOpen }) {
   return (
     <div className="mn-card" style={{ padding: '14px 16px', overflow: 'hidden' }}>
       <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Study next</div>
@@ -768,9 +770,25 @@ function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onOpenDetail
           Learn new characters
         </button>
       )}
+      {onNotebookCopy && (
+        <button
+          type="button"
+          className="mn-cta mn-pressable"
+          disabled={overlayOpen}
+          onClick={() => onNotebookCopy()}
+          style={{
+            width: '100%', height: 40, fontSize: 14, marginBottom: 10,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 10%, var(--mn-surface))',
+            color: 'var(--mn-skill-writing)',
+            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 28%, transparent)',
+          }}
+        >
+          Notebook
+        </button>
+      )}
       {suggestions.length === 0 ? (
         <div style={{ fontSize: 13, color: 'var(--mn-text-3)' }}>
-          {onDiscoverChars ? 'Or mark glyphs above · all set in this slice.' : 'All set in this range.'}
+          {onDiscoverChars || onNotebookCopy ? 'Or mark glyphs above · all set in this slice.' : 'All set in this range.'}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

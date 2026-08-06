@@ -14,11 +14,16 @@ import {
   UI_LANGUAGE_STORAGE_KEY,
 } from '../utils/grammarLocale.js';
 import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './grammarTruth.js';
+import { allowedHskLevels } from './plan.js';
 
 export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar }) {
   const studied = useMemo(
     () => getItemsStudied(snapshot?.srsMap || {}),
     [snapshot?.srsMap],
+  );
+  const allowedHsk = useMemo(
+    () => allowedHskLevels(snapshot?.hsk),
+    [snapshot?.hsk],
   );
   const [hskFilter, setHskFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
@@ -52,7 +57,8 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
       .filter((r) => hskFilter === 'all' || r.hsk === hskFilter)
       .map((r) => {
         const loc = localizeGrammarRule(r, lang);
-        const unlocked = isGrammarRuleUnlocked(r, studied);
+        const unlocked = isGrammarRuleUnlocked(r, studied, allowedHsk);
+        const inPlan = allowedHsk.includes(Number(r.hsk));
         return {
           ...loc,
           unlocked,
@@ -61,16 +67,25 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
           id: r.id,
           strength: grammarRuleStrength(r.id),
           unlockedByMastery: unlocked && studied < (r.wordsRequired || 0),
+          lockedByLevel: !inPlan,
         };
       });
-  }, [hskFilter, studied, lang]);
+  }, [hskFilter, studied, lang, allowedHsk]);
 
-  const unlockedCount = useMemo(
-    () => HSK_GRAMMAR.filter((r) => isGrammarRuleUnlocked(r, studied)).length,
-    [studied],
+  const planRuleCount = useMemo(
+    () => HSK_GRAMMAR.filter((r) => allowedHsk.includes(Number(r.hsk))).length,
+    [allowedHsk],
   );
 
-  const duePatterns = useMemo(() => countDueGrammarPatterns(studied), [studied]);
+  const unlockedCount = useMemo(
+    () => HSK_GRAMMAR.filter((r) => isGrammarRuleUnlocked(r, studied, allowedHsk)).length,
+    [studied, allowedHsk],
+  );
+
+  const duePatterns = useMemo(
+    () => countDueGrammarPatterns(studied, allowedHsk),
+    [studied, allowedHsk],
+  );
 
   const selected = useMemo(() => {
     if (selectedId) {
@@ -105,12 +120,12 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             {lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}
             <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
               {lang === 'spanish'
-                ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Las primeras reglas se abren al empezar; las difíciles, según las palabras que hayas estudiado.'
-                : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Early rules open in your first sessions; harder ones unlock as your studied-word count grows.'}
+                ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
+                : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
             </HelpTip>
           </div>
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
-            {labels.openCount(unlockedCount, HSK_GRAMMAR.length, studied)}
+            {labels.openCount(unlockedCount, planRuleCount, studied)}
             {duePatterns > 0 ? (
               <>
                 {' · '}
@@ -180,7 +195,9 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                               : r.strength === 'learning'
                                 ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
                                 : r.pattern)
-                          : labels.wordsPlus(r.wordsRequired)}
+                          : r.lockedByLevel
+                            ? labels.hskLevelShort(r.hsk)
+                            : labels.wordsPlus(r.wordsRequired)}
                       </span>
                     </span>
                   </button>
@@ -241,12 +258,14 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
           border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
         }}>
           <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-            {labels.opensAfter(rule.wordsRequired)}
+            {rule.lockedByLevel
+              ? labels.opensAtHsk(rule.hsk)
+              : labels.opensAfter(rule.wordsRequired)}
           </div>
           <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
-            {labels.lockedBody}
+            {rule.lockedByLevel ? labels.lockedByLevelBody : labels.lockedBody}
           </div>
-          {onStudy && (
+          {!rule.lockedByLevel && onStudy && (
             <button
               type="button"
               className="mn-cta"

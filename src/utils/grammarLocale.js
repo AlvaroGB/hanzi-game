@@ -71,6 +71,8 @@ const UI_LABELS = {
     examples: 'Examples',
     opensAfter: (n) => `Opens after ${n} words studied`,
     lockedBody: 'Keep studying meanings — this pattern unlocks automatically when you hit the milestone.',
+    opensAtHsk: (n) => `HSK ${n} · not in your study plan`,
+    lockedByLevelBody: 'Add this HSK level in Settings to open these grammar rules.',
     studyNow: 'Study now',
     practicePatterns: 'Practice patterns',
     locked: 'locked',
@@ -79,6 +81,7 @@ const UI_LABELS = {
     filterHsk: (n) => `HSK ${n}`,
     back: '← Back',
     wordsPlus: (n) => `${n}+ words`,
+    hskLevelShort: (n) => `HSK ${n}`,
   },
   spanish: {
     pattern: 'Esquema',
@@ -87,6 +90,8 @@ const UI_LABELS = {
     examples: 'Ejemplos',
     opensAfter: (n) => `Se abre tras ${n} palabras estudiadas`,
     lockedBody: 'Sigue estudiando significados: este patrón se desbloquea solo al llegar al hito.',
+    opensAtHsk: (n) => `HSK ${n} · fuera de tu plan`,
+    lockedByLevelBody: 'Añade este nivel HSK en Ajustes para abrir estas reglas.',
     studyNow: 'Estudiar ahora',
     practicePatterns: 'Practicar patrones',
     locked: 'bloqueado',
@@ -95,6 +100,7 @@ const UI_LABELS = {
     filterHsk: (n) => `HSK ${n}`,
     back: '← Volver',
     wordsPlus: (n) => `${n}+ palabras`,
+    hskLevelShort: (n) => `HSK ${n}`,
   },
 };
 

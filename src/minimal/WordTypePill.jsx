@@ -17,7 +17,7 @@ export default function WordTypePill({ type, color }) {
   const accent = color || TYPE_STYLES[type]?.accent;
   return (
     <span className="mn-pill" style={{
-      height: 22, padding: '0 10px', fontSize: 11, fontWeight: 600,
+      height: 24, padding: '0 10px', fontSize: 12, fontWeight: 600,
       letterSpacing: '0.06em', textTransform: 'uppercase',
       color: accent || 'var(--mn-text-3)',
       background: accent

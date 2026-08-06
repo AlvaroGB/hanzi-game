@@ -25,14 +25,17 @@ describe('audioRevealsAnswer', () => {
   it('always gates self-grading MC modes that name the answer (no post-reveal phase)', () => {
     // collocation advances on tap — there is no "after reveal" replay window, and
     // its fallback audio speaks the correct fill, so it stays gated throughout.
-    expect(audioRevealsAnswer('collocation', false, false)).toBe(true);
-    expect(audioRevealsAnswer('collocation', true, false)).toBe(true);
+    // char-pick / assemble-word: English-only prompt — speaking hanzi is the answer.
+    for (const mode of ['collocation', 'char-pick', 'assemble-word', 'register', 'lookalike-match']) {
+      expect(audioRevealsAnswer(mode, false, false)).toBe(true);
+      expect(audioRevealsAnswer(mode, true, false)).toBe(true);
+    }
   });
 
   it('never gates a kept mode — the Chinese is already shown or audio IS the task', () => {
     // recall shows the character; listening/phonetics hearing is the exercise;
-    // char-pick / char-disc show the pinyin prompt. Audio is not a spoiler.
-    for (const mode of ['recall', 'reading', 'listening', 'phonetics', 'char-pick', 'char-disc', 'antonym', 'context']) {
+    // char-disc shows the pinyin prompt. Audio is not a spoiler.
+    for (const mode of ['recall', 'reading', 'listening', 'phonetics', 'char-disc', 'antonym', 'context']) {
       expect(audioRevealsAnswer(mode, false, false)).toBe(false);
       expect(audioRevealsAnswer(mode, true, false)).toBe(false);
     }

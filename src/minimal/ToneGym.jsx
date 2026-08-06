@@ -29,9 +29,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import DrillIntroCurtain from './DrillIntroCurtain.jsx';
+import { getDrill, drillSkillColor } from './drills.js';
 import {
-  SYLLABLES, TONE_SETS, SOUND_SETS, TONE_PAIRS, PAIR_PATTERNS, CONTOUR, patternLabel,
-  soundSetFrames,
+  SYLLABLES, TONE_SETS, SOUND_SETS, TONE_PAIRS, PAIR_PATTERNS, CONTOUR,
+  patternArrows, TONE_ARROW, soundSetFrames,
 } from '../constants/toneDrills.js';
 import { SOUND_GUIDES, TONE_GUIDES } from '../constants/soundGuides.js';
 import { speakSyllable, hasSyllable } from './audio.js';
@@ -44,6 +46,10 @@ import { getSessionLength } from './data.js';
 import SoundMap from './SoundMap.jsx';
 import CardSwap from './CardSwap.jsx';
 import RevealBlock from './RevealBlock.jsx';
+import DrillHeading from './DrillHeading.jsx';
+import { ContinueButton, SpeakerGlyph } from './Study.jsx';
+import { optFeedbackClass, hapticTap } from './drillCards.jsx';
+import { playGradeSfx } from './uiSfx.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { markToneWarmupDone } from './toneWarmup.js';
 import { markPathStepDone } from './pathProgress.js';
@@ -347,7 +353,7 @@ function focusLabel(focus) {
     return c ? `${c} tone` : null;
   }
   if (focus.startsWith('c:')) { const s = SOUND_SETS.find(x => x.id === focus.slice(2)); return s ? s.note : null; }
-  if (focus.startsWith('pair:')) return patternLabel(focus.slice(5));
+  if (focus.startsWith('pair:')) return patternArrows(focus.slice(5));
   return null;
 }
 
@@ -405,6 +411,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   const [roundLen, setRoundLen] = useState(getSessionLength);
   const [finished, setFinished] = useState(false);       // round-complete screen
   const [finishNote, setFinishNote] = useState('');      // reassurance line, computed when the round finishes
+  const [introDone, setIntroDone] = useState(false);      // shiny onboard curtain
   const roundEvent = useRef(null);                        // 'mastered' | unitId | null — best milestone hit this round
   const streaks = useRef({ correct: 0, wrong: 0 });
   const playedRef = useRef(false);
@@ -463,7 +470,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
 
   // Auto-play once the trial is committed on screen (after CardSwap enter).
   useEffect(() => {
-    if (transitioning || finished) return undefined;
+    if (!introDone || transitioning || finished) return undefined;
     playedRef.current = false;
     const t = setTimeout(() => {
       if (!playedRef.current) {
@@ -472,7 +479,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
       }
     }, CARD_AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [displayKey, trial, play, transitioning, finished]);
+  }, [displayKey, trial, play, transitioning, finished, introDone]);
 
   // Advance to the next trial — or, once the round's worth of trials have been
   // answered (score.total is the count of answered trials this round, reset on a
@@ -496,6 +503,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
       markPathStepDone('tone-gym');
       // Free gym or focused reinforce both count as the ear path step for the day.
       markPathStepDone('reinforce');
+      markPathStepDone('sounds-today');
       setFinished(true);
       return;
     }
@@ -551,6 +559,8 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
     if (picked || transitioning) return;
     const correct = id === trial.target;
     setPicked(id);
+    hapticTap();
+    playGradeSfx(correct);
     setScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
     // Belt credit. Tone Gym grades here rather than through Study's rate(), so it
     // has to record its own win or its tile would sit at white belt forever.
@@ -597,7 +607,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
       // While the Sound Map overlay owns the screen it handles its own keys
       // (Esc closes it, in capture phase) — the gym stands down entirely so a
       // stray number/Q never grades or replays behind the popup.
-      if (soundMapOpen) return;
+      if (soundMapOpen || !introDone) return;
       if (e.key === 'Escape') { e.preventDefault(); onExit?.({ completed: finished }); return; }
       // On the completion screen Space/Enter start a new round; audio/pick keys are inert.
       if (finished) {
@@ -621,33 +631,54 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   const accuracy = score.total ? Math.round((score.correct / score.total) * 100) : 0;
   const optionCount = viewTrial.options.length;
 
+  if (!introDone) {
+    const drill = getDrill('tone-gym');
+    const tint = drillSkillColor(drill) || 'var(--mn-skill-phonetics)';
+    const sub = focusCaption
+      ? `Focus · ${focusCaption}`
+      : (drill?.blurb || 'Train your ear: tones and tricky sound pairs');
+    return (
+      <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
+        <DrillIntroCurtain
+          title={drill?.label || 'Tone Gym'}
+          sub={sub}
+          tag="Drill"
+          glyph={drill?.glyph || '耳'}
+          tint={tint}
+          dismiss="confirm"
+          isDesktop={isDesktop}
+          ariaLabel="Tone Gym — tap or Space to start"
+          onDone={() => setIntroDone(true)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-phonetics)' }}>
-      {/* Session band — mirrors Study: back · n/N · sound map, then progress hairline */}
-      <div style={{ flex: '0 0 auto', padding: isDesktop ? '12px 20px 0' : '8px 12px 0' }}>
-        <div style={{
-          display: 'flex', alignItems: 'center',
-          padding: isDesktop ? '2px 20px 2px' : '1px 12px 1px',
-          maxWidth: 720, width: '100%', margin: '0 auto', minHeight: 18,
-        }}>
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+      {/* Session crest — shared Study chrome (back orb + ink ribbon). */}
+      <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
+        <div className="mn-session-crest-row">
+          <div className="mn-session-crest-slot is-start">
             <button
+              type="button"
               onClick={() => onExit?.({ completed: finished })}
               aria-label="Exit Tone Gym"
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--mn-text-3)', fontSize: 19, lineHeight: 1,
-                padding: 11, margin: -11,
-              }}
+              className="mn-session-back"
             >
-              ‹
+              <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+                   style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
+                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           </div>
-          <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1 }}>
-            {finished ? `${roundLen}/${roundLen}` : `${trialNum}/${roundLen}`}
+          <span className="mn-pill mn-mono mn-session-crest-count">
+            <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
+              {finished ? roundLen : trialNum}
+            </span>
+            <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{roundLen}</span>
           </span>
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10 }}>
+          <div className="mn-session-crest-slot is-end" style={{ gap: 10 }}>
             <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
               aria-label="Open your Sound Map"
               style={{
@@ -659,25 +690,16 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               <span>Sound map</span>
             </button>
             {score.total > 0 && (
-              <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
+              <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
                 {accuracy}%
               </span>
             )}
           </div>
         </div>
-        {/* Progress hairline — same treatment as Study drills */}
-        <div style={{
-          height: 3, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-          margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999,
-        }}>
+        <div className="mn-session-crest-ink">
           <div
-            className="mn-ink-fill"
-            style={{
-              position: 'relative', height: 3, background: 'var(--mn-skill-phonetics)',
-              width: `${finished ? 100 : progressPct}%`,
-              borderRadius: 999,
-              transition: 'width 320ms cubic-bezier(.2,.7,.2,1)',
-            }}
+            className="mn-session-crest-ink-fill mn-ink-fill"
+            style={{ width: `${finished ? 100 : progressPct}%` }}
           />
         </div>
       </div>
@@ -735,28 +757,35 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           onPhaseChange={setCardPhase}
           className="mn-card-swap-unit"
           style={{
-            width: '100%', maxWidth: 560,
+            width: '100%', maxWidth: isDesktop ? 600 : 560,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
           }}
         >
-        <div className="mn-card-lg mn-tonegym-card" style={{ padding: isDesktop ? '32px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460, textAlign: 'center' }}>
-          <div className="mn-tonegym-body" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+        {/* Same fixed panel as Study — top-anchored content, no mid-viewport canvas float. */}
+        <div className="mn-drill-slot">
+        <div className="mn-card-lg" style={{
+          padding: isDesktop ? '44px 28px 32px' : '24px 18px 20px',
+          width: '100%', maxWidth: isDesktop ? 520 : 480, textAlign: 'center',
+        }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
             <div style={{ width: '100%' }}>
-              <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Tone Gym</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                {isPair ? 'Listen, then tap the tone pattern you heard' : 'Listen, then tap the one you heard'}
-              </div>
+              <DrillHeading
+                label="Tone Gym"
+                color="var(--mn-skill-phonetics)"
+                note={isPair ? 'Listen, then tap the tone pattern you heard' : 'Listen, then tap the one you heard'}
+              />
               {focusCaption && (
-                <div className="mn-caption" style={{ marginTop: 3, color: 'var(--mn-skill-phonetics)' }}>Focus: {focusCaption}</div>
+                <div className="mn-caption" style={{ marginTop: 6, color: 'var(--mn-skill-phonetics)', fontWeight: 600 }}>
+                  Focus: {focusCaption}
+                </div>
               )}
             </div>
 
-            {/* Play button */}
             <button
               onClick={() => playTarget()}
               aria-label="Play sound"
               style={{
-                width: 104, height: 104, borderRadius: '50%',
+                width: 108, height: 108, borderRadius: '50%',
                 background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
                 color: 'var(--mn-skill-phonetics)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -766,10 +795,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
               onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
             >
-              <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M4 9v6h4l5 4V5L8 9H4z" />
-                <path d="M16 8a4.5 4.5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
+              <SpeakerGlyph size={44} />
             </button>
 
             {audioMissing && (
@@ -778,64 +804,60 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               </div>
             )}
 
-            {/* Options */}
-            <div className="mn-tonegym-options" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-              {viewTrial.options.map((opt, i) => {
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+              {viewTrial.options.map((opt) => {
                 const isTarget = opt === viewTrial.target;
-                const showCorrect = viewPicked && isTarget;
+                const showCorrect = !!viewPicked && isTarget;
                 const showWrong = viewPicked === opt && !isTarget;
                 const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
                 const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
                     : 'var(--mn-surface-2)';
                 const syl = isPair ? null : SYLLABLES[opt];
-                // A div (not a button) so the per-option replay control (sound/tone
-                // trials only) can stay interactive after answering — a nested button
-                // inside a disabled button would swallow its clicks. Pair options have
-                // no per-option audio (foils are silent contour labels).
+                // After answering, tap a sound/tone tile to replay it (Phonetics pattern).
+                // Pair foils are silent contour labels — no per-option audio.
+                const onOpt = () => {
+                  if (!viewPicked) pick(opt);
+                  else if (!isPair) play(opt);
+                };
                 return (
-                  <div
+                  <button
                     key={opt}
-                    role="button"
-                    tabIndex={viewPicked ? -1 : 0}
-                    aria-disabled={!!viewPicked}
-                    onClick={() => pick(opt)}
-                    onKeyDown={(e) => { if (!viewPicked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(opt); } }}
+                    type="button"
+                    onClick={onOpt}
+                    className={optFeedbackClass(showCorrect, showWrong)}
+                    aria-label={isPair ? `Tone pattern ${patternArrows(opt)}` : (syl?.pinyin || opt)}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
                       padding: '16px', borderRadius: 14, background: bg,
                       border: `2px solid ${border}`, color: 'var(--mn-text)',
                       transition: 'border-color 200ms ease, background 200ms ease',
-                      cursor: viewPicked ? 'default' : 'pointer',
+                      cursor: 'pointer',
                     }}
                   >
-                    <span className="mn-mono mn-caption" style={{ minWidth: 16, textAlign: 'right', color: 'var(--mn-text-3)' }}>{i + 1}</span>
                     {isPair ? (
-                      // Pair option: the CONTOUR label big, the tone digits as a mono caption.
-                      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                        <span style={{ fontSize: 20, fontWeight: 600 }}>{patternLabel(opt)}</span>
-                        <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)' }}>{opt}</span>
+                      // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·) — no
+                      // “falling + rising” words and no 4-2 digits.
+                      <span style={{
+                        fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
+                      }}>
+                        {patternArrows(opt)}
                       </span>
                     ) : (
-                      <span style={{ fontSize: 26, fontWeight: 600 }}>{syl.pinyin}</span>
+                      <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
                     )}
-                    {/* After answering, a tone trial names each option's CONTOUR
-                        (rising/falling/…), teaching the shape — not a bare ordinal. */}
-                    {viewPicked && viewTrial.kind === 'tone'
-                      ? <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{CONTOUR[syl.tone]}</span>
-                      : null}
-                    {viewPicked && !isPair && (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); play(opt); }} aria-label={`Replay ${syl.pinyin}`}
-                        style={{ marginLeft: 'auto', color: 'var(--mn-text-3)', background: 'transparent', display: 'inline-flex' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /></svg>
-                      </button>
+                    {viewPicked && viewTrial.kind === 'tone' && (
+                      <span style={{
+                        fontSize: 18, color: 'var(--mn-text-3)', letterSpacing: '0.06em',
+                      }}>
+                        {TONE_ARROW[syl.tone] ?? CONTOUR[syl.tone]}
+                      </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
 
-            {/* Debrief + coaching expand smoothly (same RevealBlock as Study cards). */}
             <RevealBlock show={!!viewPicked} style={{ width: '100%' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
                 {isPair && (
@@ -847,7 +869,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                 )}
                 {isPair && viewTrial.sandhi && (
                   <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 360, lineHeight: 1.5 }}>
-                    3-3 is pronounced 2-3 — two dipping tones in a row shift the first to rising.
+                    {patternArrows('3-3')} is spoken {patternArrows('3-3', { spoken: true })} — two dipping tones in a row shift the first to rising.
                   </div>
                 )}
                 {viewTrial.kind === 'sound' && viewTrial.note && (
@@ -871,24 +893,18 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     ))}
                   </div>
                 )}
-                <button className="mn-cta" style={{ marginTop: 2, width: '100%' }} onClick={next}>Next</button>
               </div>
             </RevealBlock>
+            {viewPicked && <ContinueButton onClick={next} />}
           </div>
         </div>
+        </div>
 
-        {/* Keyboard hints inside the swap unit so they fade with the card (not
-            orphaned on screen during leave/hold empty beat). */}
         {isDesktop && (
           <div
-            // Same quiet strip Study's shortcut hints now use (`.mn-kbd-bar`,
-            // tokens.css) — Tone Gym sits on the same stage, so the two screens
-            // must not carry two different hint treatments. Only the column
-            // direction is kept inline; padding/gap/size come from the class.
             className="mn-kbd-bar"
             style={{
               flex: '0 0 auto', flexDirection: 'column', alignItems: 'center',
-              // Extra guard: fully hide during hold so nothing peeks in the gap
               opacity: (cardPhase === 'hold') ? 0 : 1,
               transition: 'opacity 120ms ease',
             }}

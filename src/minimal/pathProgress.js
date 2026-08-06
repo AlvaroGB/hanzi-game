@@ -15,7 +15,8 @@
 //   • Study / focused drills / refresh / smart-mix → see shouldMarkStudyPathStep
 //   • Tone Gym → full round only (caller checks score.total >= roundLen)
 //   • Sentence Bloom → grew ≥2 levels (caller)
-//   • Characters → PATH_CHAR_MARKS manual status changes today
+//   • Characters today → Notebook complete, char-discover pass, or PATH_CHAR_MARKS
+//   • Sounds today → Tone Gym full round (also ticks legacy tone-gym / reinforce)
 
 const PREFIX = 'hanzi_path_done_';
 const PROGRESS_PREFIX = 'hanzi_path_progress_';
@@ -143,6 +144,7 @@ export function recordCharPathMark() {
   writeProgress(prog);
   if (next >= PATH_CHAR_MARKS) {
     markPathStepDone('characters');
+    markPathStepDone('characters-today');
     return true;
   }
   return false;

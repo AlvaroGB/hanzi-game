@@ -112,7 +112,9 @@ ELEVENLABS_API_KEY=xxx node scripts/generate-sfx.mjs --skip-existing
 - **Prompt influence**: `0.5` (balanced creativity vs. prompt adherence)
 - **Durations**: 0.5–2.0 seconds
 
-### SFX inventory (15 effects)
+### SFX inventory
+
+**Combat / game** (bundled MP3s in `src/assets/sfx/`):
 
 | Name | Duration | Description |
 |------|----------|-------------|
@@ -132,7 +134,7 @@ ELEVENLABS_API_KEY=xxx node scripts/generate-sfx.mjs --skip-existing
 | `kunai_throw` | 0.5s | Spinning metal whistle |
 | `heal` | 1.0s | Warm magical shimmer, ascending |
 
-SFX are stored in `src/assets/sfx/` and bundled as Vite assets (imported via ES6 imports, included in the production build).
+**Study UI** (soft paper/air/wood — prompts in `generate-sfx.mjs`; runtime uses Web Audio in `src/minimal/uiSfx.js` until MP3s are generated): `card_leave`, `card_enter`, `reveal`, `grade_good`, `grade_miss`, `curtain`, `finale` (ominous Final trial curtain sting). Quiet, no metal/drums/voice.
 
 ### Prompt writing patterns for SFX
 

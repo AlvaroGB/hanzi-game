@@ -2,7 +2,7 @@
 // Tones, initials, finals, tone-pairs — compact tiles for the Sounds inventory.
 
 import { soundMapModel } from './phoneticsLedger.js';
-import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
+import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel, TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import { parseSyllable } from './pinyinTone.js';
 import { INVENTORY_ACCENT, soundToInventory } from './inventoryStatus.js';
 
@@ -15,15 +15,6 @@ function playSyllable(id) {
 function accentForSoundStatus(status) {
   return INVENTORY_ACCENT[soundToInventory(status)] || INVENTORY_ACCENT.unseen;
 }
-// Contour marks — used on tone tiles and the pair grid (no digits / no mā sample).
-// 1 level →  2 rise ↗  3 dip ↺ (turn/back)  4 fall ↘  0 light ·
-const TONE_ARROW = {
-  0: '·',
-  1: '→',
-  2: '↗',
-  3: '↺',
-  4: '↘',
-};
 
 // Citation tones 1–4 use a single-syllable sample (mā/má/mǎ/mà). Neutral has no
 // isolated baked clip — training opens pair drills with a light second syllable
@@ -55,11 +46,7 @@ const FIRST_TONES = [1, 2, 3, 4];
 const SECOND_TONES = [1, 2, 3, 4, 0];
 
 function pairGlyph(a, b, { spoken = false } = {}) {
-  // Spoken sandhi form of written 3-3 is 2-3.
-  if (spoken && a === 3 && b === 3) {
-    return `${TONE_ARROW[2]} ${TONE_ARROW[3]}`;
-  }
-  return `${TONE_ARROW[a] ?? a} ${TONE_ARROW[b] ?? b}`;
+  return patternArrows(`${a}-${b}`, { spoken });
 }
 
 /**
@@ -304,10 +291,10 @@ function Tile({
         }}
       >{glyph}</span>
       {caption && !compact && (
-        <span className="mn-caption" style={{ fontSize: 11, lineHeight: 1.15 }}>{caption}</span>
+        <span className="mn-caption" style={{ fontSize: 12, lineHeight: 1.2 }}>{caption}</span>
       )}
       {caption && compact && (
-        <span className="mn-caption" style={{ fontSize: 10, lineHeight: 1.1, opacity: 0.85 }}>{caption}</span>
+        <span className="mn-caption" style={{ fontSize: 12, lineHeight: 1.15, opacity: 0.9 }}>{caption}</span>
       )}
     </button>
   );

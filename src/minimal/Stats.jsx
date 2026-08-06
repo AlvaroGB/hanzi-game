@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { SKILLS, topConfusedPairs } from './data.js';
+import { SKILLS, topConfusedPairs, HSK_TOTALS } from './data.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { DRILLS, LAST_UNLOCK, isDrillUnlocked, getDrill } from './drills.js';
 import { isDrillContentReady } from './drillContentReady.js';
-import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import { buildStudiedIdSet, computeSkillProfile } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
 import { computeCoverage } from './charCoverage.js';
@@ -12,14 +11,7 @@ import { masterySummary } from './phoneticsLedger.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
 
-// Pre-compute per-HSK totals once (HSK 1–3 is the app's scope)
-const HSK_TOTALS = (() => {
-  const t = { 1: 0, 2: 0, 3: 0 };
-  for (const v of vocabAll) {
-    if (t[v.hsk] != null) t[v.hsk] += 1;
-  }
-  return t;
-})();
+// HSK_TOTALS is the live object from vocabData (refreshed when packs 2/3 merge).
 const HSK_PALETTE = {
   1: 'var(--mn-success)',
   2: 'var(--mn-tint)',
@@ -35,7 +27,7 @@ function heatLabel(dateStr) {
   return HEAT_LABEL_FMT.format(new Date(y, m - 1, d));
 }
 
-export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, onOpenSounds }) {
+export default function Stats({ snapshot, progressReady = true, isDesktop, onStudy, onOpenCharacters, onOpenSounds }) {
   const {
     studiedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
@@ -139,16 +131,18 @@ export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, 
               <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
                 accent="var(--mn-success)"
                 help="Average of your six skills — same numbers as the radar below." />
-              <Big label="Meanings" value={discoveredCount}
-                sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
+              <Big label="Meanings" value={progressReady ? discoveredCount : '—'}
+                sub={progressReady ? `${masteredCount} mastered · ${forgottenCount} to refresh` : '…'}
                 help="Meanings you’ve met across HSK 1–3. The top of your learning funnel." />
             </div>
+            {progressReady && (
             <FunnelBar
               discovered={discoveredCount}
               mastered={masteredCount}
               studiedEver={studiedEverCount}
               forgotten={forgottenCount}
             />
+            )}
           </div>
 
           <div className="mn-card-lg" style={{ padding: 16 }}>
@@ -418,8 +412,8 @@ export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, 
           gap: 10,
         }}>
           {[1, 2, 3].map(level => {
-            const total = HSK_TOTALS[level] || 0;
-            const done = hskStudied[level] || 0;
+            const total = progressReady ? (HSK_TOTALS[level] || 0) : 0;
+            const done = progressReady ? (hskStudied[level] || 0) : 0;
             const pct = total ? done / total : 0;
             const color = HSK_PALETTE[level];
             return (
@@ -427,14 +421,17 @@ export default function Stats({ snapshot, isDesktop, onStudy, onOpenCharacters, 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>HSK {level}</span>
                   <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
-                    {done}<span style={{ color: 'var(--mn-text-3)' }}> / {total}</span>
+                    {progressReady ? done : '—'}
+                    <span style={{ color: 'var(--mn-text-3)' }}>
+                      {' / '}{progressReady ? total : '—'}
+                    </span>
                   </span>
                 </div>
                 <div className="mn-skillbar" style={{ marginTop: 10 }}>
                   <span style={{ width: `${pct * 100}%`, background: color }} />
                 </div>
                 <div className="mn-caption" style={{ marginTop: 6, fontSize: 12 }}>
-                  {Math.round(pct * 100)}% of words studied
+                  {progressReady ? `${Math.round(pct * 100)}% of words studied` : 'Loading…'}
                 </div>
               </div>
             );

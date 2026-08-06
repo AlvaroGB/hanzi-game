@@ -58,12 +58,12 @@ export function isGrammarWordDue(word) {
 }
 
 /** Count practiced, overdue particle/prep (+ linked HSK) patterns within unlock gate. */
-export function countDueGrammarPatterns(studiedWordCount = 0) {
+export function countDueGrammarPatterns(studiedWordCount = 0, allowedHsk = null) {
   const index = buildGrammarIndex(PARTICLE_GRAMMAR, HSK_GRAMMAR, PREPOSITION_GRAMMAR);
   let n = 0;
   for (const g of index) {
     if (g.grammarType === 'hsk') {
-      if (!g.raw || !isGrammarRuleUnlocked(g.raw, studiedWordCount)) continue;
+      if (!g.raw || !isGrammarRuleUnlocked(g.raw, studiedWordCount, allowedHsk)) continue;
     } else if ((g.wordsRequired || 0) > studiedWordCount) {
       continue;
     }
@@ -106,9 +106,23 @@ export const GRAMMAR_MASTERY_REPS = 2;
 /**
  * Unlock GrammarRules by studied-word count OR by demonstrated pattern mastery
  * (linked particle/prep / the rule's own hsk_* card), within early-slack.
+ *
+ * When `allowedHsk` is provided (the learner's selected study levels), a rule
+ * whose `hsk` is outside that set stays locked — studying many HSK 1 words must
+ * not open HSK 2/3 grammar.
+ *
+ * @param {object} rule
+ * @param {number} [studiedWordCount]
+ * @param {number[]|null} [allowedHsk] e.g. [1] or [1,2,3]; null = no level gate
  */
-export function isGrammarRuleUnlocked(rule, studiedWordCount = 0) {
+export function isGrammarRuleUnlocked(rule, studiedWordCount = 0, allowedHsk = null) {
   if (!rule) return false;
+  if (allowedHsk != null) {
+    const levels = Array.isArray(allowedHsk) && allowedHsk.length
+      ? allowedHsk.map(Number)
+      : [1];
+    if (!levels.includes(Number(rule.hsk))) return false;
+  }
   const need = rule.wordsRequired || 0;
   const studied = studiedWordCount || 0;
   if (studied >= need) return true;

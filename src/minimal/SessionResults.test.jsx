@@ -1,0 +1,95 @@
+/* @vitest-environment jsdom */
+import './__testReactGlobal.js';
+import React, { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+
+vi.mock('./TierEmblem.jsx', () => ({
+  default: ({ id }) => <div data-testid="emblem">{id}</div>,
+}));
+
+vi.mock('../utils/streak.js', () => ({
+  getDailyWordProgress: () => ({ count: 40 }),
+}));
+
+vi.mock('./data.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    getDailyGoal: () => 20,
+  };
+});
+
+import SessionResults from './SessionResults.jsx';
+
+let container;
+beforeEach(() => {
+  try { localStorage.clear(); } catch { /* */ }
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+});
+afterEach(() => {
+  if (container) { container.remove(); container = null; }
+});
+
+function render(props = {}) {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(
+      <SessionResults
+        stats={{
+          recall: 10,
+          reading: 1,
+          listening: 0,
+          phonetics: 1,
+          writing: 0,
+          production: 2,
+          correct: 11,
+        }}
+        onExit={() => {}}
+        onAgain={() => {}}
+        itemsStudied={50}
+        {...props}
+      />,
+    );
+  });
+  return container;
+}
+
+describe('SessionResults', () => {
+  it('renders hero accuracy and skill contribution tiles', () => {
+    const c = render();
+    expect(c.textContent).toMatch(/Solid session/);
+    expect(c.textContent).toMatch(/Skills fed/);
+    expect(c.textContent).toMatch(/Recall/);
+    expect(c.textContent).toMatch(/Production/);
+    expect(c.querySelectorAll('.mn-result-skill').length).toBe(4);
+    expect(c.querySelector('.mn-result-skill.is-lead')).toBeFalsy();
+    expect(c.querySelector('.mn-results-spectrum')).toBeTruthy();
+    expect(c.querySelector('.mn-results-pct')).toBeTruthy();
+  });
+
+  it('labels path continue as Today’s path and passes the frozen meta on click', () => {
+    const onContinuePath = vi.fn();
+    const pathContinue = {
+      eyebrow: "Today's path",
+      cta: 'Continue · Tone Gym',
+      title: 'Tone Gym',
+      action: { type: 'daily-next', phase: { kind: 'tones', label: 'Tone Gym' } },
+    };
+    const c = render({ pathContinue, onContinuePath });
+    expect(c.textContent).toMatch(/Today's path/);
+    expect(c.textContent).toMatch(/Continue · Tone Gym/);
+    act(() => {
+      [...c.querySelectorAll('button')].find((b) => /Continue · Tone Gym/.test(b.textContent))?.click();
+    });
+    expect(onContinuePath).toHaveBeenCalledWith(pathContinue);
+  });
+});

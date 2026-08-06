@@ -41,7 +41,7 @@ SRS scale. Used for open recall where there's no single tappable answer:
 `recall, reading, listening, writing, production, char-meaning, cloze, radical-quiz, grammar`.
 
 - Component signature `({ word, revealed })`. When `revealed` is true, render the answer block (usually the shared `<Reveal>`).
-- The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/success/tint)`) after reveal and calls `rateWord` on `skills[0]`, then `creditSecondarySkills` for any further `skills[]`.
+- The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/tint/success)`) after reveal and calls `rateWord` on `skills[0]`, then `creditSecondarySkills` for any further `skills[]`. Good is blue (`--mn-tint`, learning) and Easy is green (`--mn-success`, trained) — same inventory language as Characters / Sounds, not “green = correct”.
 - Do **not** add the mode to `SELF_GRADED_MODES`.
 
 ### B. Self-grading multiple choice
@@ -54,7 +54,7 @@ dictation`.
 - Component signature `({ word, onDone })`. Call `onDone(correct: boolean)`; the runner maps `correct ? 'good' : 'again'`.
 - Build options in a `useMemo(() => …, [word.id])` so they're stable per word; return `null` when the word can't host the drill and fall back: `if (!built) return <RecallCard word={word} revealed />;`.
 - Randomise option order; keep `Math.random()` **out of render** — do the coin-flip in the `useMemo` builder or a lazy `useState(() => …)` initializer (purity rule).
-- **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation, sentence-builder, lookalike-match) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved. Assembly is **tap-to-slot**, never HTML5 drag: tap a rack tile then tap a slot (or tap a slot first, then a tile), tap a filled slot to pop it back while unsolved, and grade all-or-nothing the moment the last slot fills. Add the mode to `TILE_MODES` so the desktop hint bar advertises 1–9 place / Backspace undo, and fill `useTileKeys()` after the early return.
+- **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation, sentence-builder, lookalike-match, assemble-word) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved. Assembly is **tap-to-slot** (never the HTML5 Drag-and-Drop API — hostile to touch). Tap a rack tile then a slot (or slot first, then a tile); tap a filled slot to pop it back while unsolved; grade all-or-nothing when the last slot fills. **`lookalike-match`, `sentence-builder`, and `assemble-word` also support pointer drag** (grab a rack tile, ghost follows pointer, drop on an empty slot) as an additive path — keep tap working; use `setPointerCapture` + a ~8px move threshold + click-suppress after drag (see either card). Add the mode to `TILE_MODES` so the desktop hint bar advertises 1–9 place / Backspace undo, and fill `useTileKeys()` after the early return.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
 The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'`, `borderRadius:14`,
@@ -76,10 +76,77 @@ needs a small **pure gate helper** at the top of `Study.jsx` that returns the da
 `null`/`[]` when the word can't host it (e.g. `antonymsFor`, `clozeSample`, `measureWordKeys`,
 `buildWordParts`). Then:
 
-1. Add a branch to `canRenderMode(w, mode, sample)` so the pool never serves a word the card can't render.
+1. Add a branch to **`canRenderStudyMode(w, mode, studiedSet)`** (and thus the runner's
+   `canRenderMode`) so the pool never serves a word the card can't render.
 2. In the card, defensively fall back (`if (!built) return <RecallCard … />`) — pool filtering should prevent it, but cards must never crash on a bad word.
 
-A drill that can render for **every** word (recall/listening/production) just returns `true` in `canRenderMode`.
+A drill that can render for almost every content word (recall, listening) returns `true` for those
+modes. **Production / L1→Chinese modes do NOT** — they also require `canPromptFromEnglish(w)`
+(see below).
+
+## L1 → Chinese drills (native tongue → produce Chinese)
+
+Some drills start from English and ask for Chinese. Today:
+
+| Mode | Prompt | Response |
+|---|---|---|
+| `production` | English | Speak Chinese |
+| `recall-produce` | “Say *X* in Chinese” | Self-check hanzi |
+| `char-pick` | English | Tap the right hanzi (no pinyin cue) |
+| `assemble-word` | English | Build multi-char word from character tiles |
+
+They are listed in `L1_PRODUCE_STUDY_MODES` and share one gate: **`canPromptFromEnglish(word)`**
+in `Study.jsx`. `canRenderStudyMode` rejects any of those modes when the gate fails.
+
+### Why the gate exists
+
+Many HSK entries have English that is a **meta-description**, not a speakable cue:
+
+- `本` → “measure word for books”
+- `吗` → “question particle”
+- `子` → “noun suffix”
+- `了` → “(past tense)”
+- `第` → “(ordinal prefix)”
+
+“Say **measure word for books** in Chinese” is broken. Those glosses are fine for Library /
+hanzi→meaning **recall**; they must not feed L1→Chinese prompts.
+
+### Gate rules (`canPromptFromEnglish`)
+
+Return **false** when any of:
+
+1. Missing / blank `english`
+2. `type` is `measure word` or `particle`
+3. Gloss is a pure parenthetical note: `/^\([^)]+\)$/` (e.g. `(past tense)`)
+4. Gloss matches meta patterns: measure word, MW:, particle, suffix, prefix, classifier,
+   aspect marker, ordinal/plural/adverbial marker, etc. (see `L1_META_GLOSS_RE`)
+
+Return **true** for ordinary content glosses, including short disambiguation parentheticals
+(`to play (ball)`).
+
+### Where meta words go instead
+
+| Kind | Prefer |
+|---|---|
+| Measure words | `measure-word` (noun → classifier) |
+| Particles / 了过着 | `grammar` when curated; else hanzi→meaning `recall` |
+| Suffixes / prefixes | `recall` / `char-meaning` (recognition) |
+
+Do **not** invent a fake English “translation” just to force them into L1 produce.
+Do **not** add a parallel `producePrompt` field unless product later demands it — the gate is enough.
+
+### Adding a new L1→Chinese drill
+
+1. Add its `mode` to **`L1_PRODUCE_STUDY_MODES`** (Study.jsx) so the shared gate applies.
+2. Prefer boosting it in Smart Mix via `L1_PRODUCE_MODES` in `modeMix.js` (not `SPECIALTY_MODES`).
+3. Gate audio that would speak the answer (`AUDIO_ALWAYS_GATED_MODES` or reveal-gated).
+4. Never show pinyin on the **front** of a meaning→hanzi card (pinyin after grade is fine).
+5. Add cases to `canPromptFromEnglish.test.js` if you introduce a new failure shape.
+6. Document the mode in the table above.
+
+When designing the prompt copy: “Say *friend* in Chinese” / “Build the Chinese for this meaning”
+— never “Say *question particle* in Chinese.” If the only honest gloss is meta, the word
+must fail `canPromptFromEnglish` and use another drill.
 
 ## Picking an example sentence (never index `[0]`)
 
@@ -121,62 +188,130 @@ already handled. Two things to know so you don't fight it:
 
 - **The desktop card panel (`.mn-drill-slot`, tokens.css).** On desktop the card is a
   **fixed-size panel, top-anchored** — both the slot and `.mn-card-lg` inside it carry the
-  same reserved, viewport-derived height (`--mn-drill-slot-h`, ~576px at 1440×900), and your
-  `cardBody` flows from the panel's top down. Two things stay nailed in place as a result:
-  the action footer (it starts at the slot's bottom edge) *and* the card's own top edge plus
-  the hanzi right under it. A reveal fills more of the same panel; a shorter word fills less.
-  Measured: 0px of hanzi movement front→revealed and word→word across recall, phonetics and
-  intro cards.
+  same reserved, viewport-derived height (`--mn-drill-slot-h`, capped ~380px so short fronts
+  aren't a cavern), and your `cardBody` flows from the panel's top down. Two things stay
+  nailed in place as a result: the action footer (it starts at the slot's bottom edge) *and*
+  the card's own top edge plus the hanzi right under it. A reveal fills more of the same
+  panel; a shorter word fills less. Measured: 0px of hanzi movement front→revealed and
+  word→word across recall, phonetics and intro cards.
   The card is **not** centred in the reserve — that was the previous design and it traded a
   stable footer for a headline that moved ~114px on a single recall reveal. If you're tempted
   to re-centre something, don't; anchor it.
   **Practical consequence: keep a card's revealed height within the reserve.** A card that
   blows past it still renders and still holds its hanzi still (it grows downward from the
-  fixed top), but it pushes the footer — the thing the frame exists to prevent. This isn't
-  hypothetical: as of this writing, stroke order (front state alone), next-characters
-  (revealed 689px), opposites, number-&-time, **and the intro/teach card** (revealed
-  613–689px depending on how much breakdown the word carries) all exceed the reserve. At the
-  689px end the page actually overflows the fold by ~80px at 1440×900. Check your card
-  against the reserve before shipping rather than assuming the panel covers you.
-  Because the panel is now taller than most front states, **empty space at the bottom of the
-  card is expected and intentional** — it reads as a dialog's padding. Do not "fill" it with
+  fixed top), but it pushes the footer — the thing the frame exists to prevent. Check your
+  card against the reserve before shipping rather than assuming the panel covers you.
+  A little empty space under a short front is OK (dialog padding); do not "fill" it with
   decoration, and do not set heights on your card: the reserve is shell-level.
+  **HanziHero** owns size classes from grapheme count and reserves speaking-wash padding so
+  autoplay never flickers the glyph size. Pass optional extras via `className`; don't hand-roll
+  `mn-hanzi-hero-N`.
   Mobile's slot carries no reserved height (`min-height: auto`) and its card still shrink-wraps;
-  its footer docks to the thumb zone as before.
+  the footer sits under the card with a *capped* gap (not a full-stage cavern).
 - **Desktop pointer + keyboard affordances are shell-level.** `.mn-cta` (CTA), `.mn-cta-tonal
   .mn-rate-btn` (the SRS rating grid) and `.mn-opt` (option tiles) all get a hover lift behind
   `@media (hover: hover) and (pointer: fine)`, and the shortcut hints render as one quiet strip
-  (`.mn-kbd-bar`). Press physics come from `.mn-cta:active` / `.mn-opt*` keyframes. **Never write
-  `transform` into an option or rating button's inline style** — an inline transform outranks
-  every stylesheet rule and permanently kills the hover/press treatment for that element.
+  (`<KbdBar>` → `.mn-kbd-bar`). Press physics come from `.mn-cta:active` / `.mn-opt*` keyframes.
+  **Never write `transform` into an option or rating button's inline style** — an inline transform
+  outranks every stylesheet rule and permanently kills the hover/press treatment for that element.
+
+## Shared shell elements (mandatory — every drill surface)
+
+These primitives are **not optional** for Study cards *or* standalone drill-like surfaces
+(Sentence Discovery, future finales, etc.). Inventing a one-off caption or baking key digits into
+button labels is a regression.
+
+| Element | Where | Rule |
+|---|---|---|
+| `<DrillIntroCurtain>` | Focused drill start | Shiny onboard screen (title = drill label, sub = blurb, glyph, skill tint). **Confirm** dismiss (Tap/Space) — not optional for picker / Today / standalone launches. Smart Mix skips it. |
+| `<DrillHeading label note color />` | Card top | Every drill opens with this. |
+| `<KbdBar>` + `<Kbd active>` | Desktop, under actions | Only way to show shortcuts. Import from `src/minimal/keyboard/`. |
+| `usePressedKeyFlash()` | Desktop key handler | Flash the matching chip on keydown (~140 ms). |
+| `useAdvanceOnKey` / `useGradedAdvance` | Self-graded MC | Enter/Space advance after grade — don't invent timers. |
+| `.mn-cta` / `.mn-opt` + `optFeedbackClass` | Actions / options | Shared look + feedback beat. |
+
+**Drill intro curtain:** When a drill is launched *separately* (`focusDrill`, skill focus, weak/refresh, single word, or standalone Tone Gym / Bloom / Notebook), Study (or the standalone surface) shows `<DrillIntroCurtain dismiss="confirm">` so the learner sees **what** they’re training before the first card. Copy comes from the `DRILLS` entry (`label` / `blurb` / `glyph` / `drillSkillColor`). Tint via `--mn-curtain-tint`. Sentence Discovery’s Final trial reuses the same visual language and is also **confirm-only** (tap / Space / click — no auto-hold timer). Never invent a one-off splash for a new drill.
+
+**Keyboard hint strip placement:** `<KbdBar>` sits **under** the drill card / action footer (Study runner shell, Final trial stage), never inside `.mn-card-lg` content.
+
+**Keyboard hint strip — do / don't:**
+- **Do** render `<KbdBar>` with `<Kbd active={pressedKey === 'space'}>Space</Kbd> reveal` chips.
+- **Do** keep CTA labels plain ("Show meaning", "Missed", "Got it") — keys live in the strip only.
+- **Don't** write loose caption text like `Space reveal · Q replay`.
+- **Don't** prefix buttons with `1 ·` / `2 ·`.
+- Standalone surfaces outside the Study runner still use the same `Kbd` / `KbdBar` / flash hook.
 
 ## Heading, colour, typography conventions
 
 - **Every card opens with `<DrillHeading label note color />`** — the coloured drill name plus one short, concrete, plain-spoken instruction line. "Trace the character stroke by stroke", never "Reproduce the glyph's stroke sequence."
 - **Colour by skill.** Use the primary skill's tint everywhere the card is themed: `var(--mn-skill-recall | reading | listening | phonetics | writing | production)`. Reading-family variants (opposites, cloze, in-context, word-family, look-alikes, grammar) all use `--mn-skill-reading`. Tinted fills are always `color-mix(in oklab, <tint> 12–14%, transparent | var(--mn-surface-2))` — never a hard-coded hex.
-- **Typography classes** (from the minimal design system): `mn-hanzi` / `mn-hanzi-hero` for Chinese, `mn-mono` for pinyin, `mn-title-2/3`, `mn-body`, `mn-caption`, `mn-eyebrow`, `mn-pill`, `mn-cta`. Reuse them; don't introduce ad-hoc font sizing where a class exists. (Honour the readability standard: ≥12px, decorative serif only ≥16px.)
+- **Typography classes** (from the minimal design system): `mn-hanzi` / `mn-hanzi-hero` for Chinese, `mn-mono` for pinyin, `mn-title-2/3`, `mn-body`, `mn-caption`, `mn-eyebrow`, `mn-pill`, `mn-cta`. Reuse them; don't introduce ad-hoc font sizing where a class exists. (Honour the readability standard: ≥12px, decorative serif only ≥16px. On `.mn-stage` / `.mn-discover-shell`, captions render at 13px for arm’s-length reading.)
 - **Audio is tappable.** Hanzi and pinyin call `speak(word.hanzi)` on tap; use the shared `<SpeakerGlyph>`. Listening/phonetics auto-play once on mount (guarded by a `playedRef`).
 - **Scope: HSK 1–3 only.** Vocab is pre-filtered to `hsk 1..3`; don't design a drill that assumes higher levels.
 
 ## Wiring checklist (adding a `launch:'study'` drill)
 
-In `src/minimal/Study.jsx`:
-1. Add the **gate helper** (pure, returns data or null).
-2. Add a branch to **`canRenderMode`**.
-3. Write the **card component** in model A or B above.
-4. Register it in the **render switch** (`mode === 'x' ? cardBody = <XCard … />`).
-5. Add a **`MODE_LABEL`** entry (eyebrow + tint).
-6. Add the mode to **`modeToSkill`** — the single source of truth for which SRS skill it rates (must match the registry's primary skill).
-7. If self-grading, add the mode to **`SELF_GRADED_MODES`**.
+This is the exhaustive recipe for a new Study card. Follow it in order; skip nothing
+that applies. The **drill-designer** owns logic/gates/registry; **frontend-engineer**
+pairs on card visuals/tokens.
 
-In `src/minimal/drills.js`:
-8. Add the **`DRILLS`** entry (interim `unlockAt`).
+### A. Design decisions (before code)
 
-Then:
-9. **Regenerate the unlock ladder** — `node scripts/compute-drill-ladder.mjs --write` (see drill-unlock-ladder skill).
-10. **Verify**: `npx vitest run src/minimal/drills.test.js` then `npm run build`, and exercise the new card in the preview (it should render, grade, and advance).
+1. **Grading model** — A (reveal-then-rate) or B (self-graded MC / tiles). No third model.
+2. **Primary skill** — `skills[0]` must match what `modeToSkill(mode)` will return.
+3. **Secondary skills** — only if the drill *genuinely* trains them (soft credit).
+4. **Direction** — Chinese→meaning, audio→X, or **L1→Chinese**? If L1→Chinese, you
+   must use `canPromptFromEnglish` (add mode to `L1_PRODUCE_STUDY_MODES`).
+5. **Render gate** — which words can host it? Write the pure helper that returns data or null.
+6. **Unlock place** — interim `unlockAt` in value order (see **drill-unlock-ladder**).
+   Hand-tune strictly increasing milestones; do **not** run
+   `scripts/compute-drill-ladder.mjs --write` (obsolete quadratic — see `drills.js` header).
+7. **Label / blurb / glyph** — plain noun phrase; imperative blurb; one hanzi glyph.
 
-A standalone (`launch:'bloom'`-style) drill skips 1–7: build its own screen, route it from Home/the command palette, keep `mode:null`, and usually `unlockAt:0`.
+### B. `src/minimal/Study.jsx`
+
+1. Add the **gate helper** (pure, returns data or null). Export it if tests need it.
+2. Branch **`canRenderStudyMode(w, mode, studiedSet)`** (picker + pool share this).
+3. If L1→Chinese: add `mode` to **`L1_PRODUCE_STUDY_MODES`** (gate runs automatically).
+4. Write the **card** (in Study.jsx or `drillCards.jsx` for reusable MC/tiles).
+5. Register in the **render switch** (`mode === 'x' ? cardBody = <XCard … />`).
+6. **`MODE_LABEL`** — `{ eyebrow, tint }` with the primary skill CSS var.
+7. **`modeToSkill(mode)`** — must equal registry `skills[0]`.
+8. If self-grading: **`SELF_GRADED_MODES`**. If tile assembly: **`TILE_MODES`**.
+9. Audio spoiler: **`AUDIO_REVEAL_GATED_MODES`** or **`AUDIO_ALWAYS_GATED_MODES`** as needed.
+10. Hint presence: **`WORD_*` / `SENTENCE_*` / `slowSubject`** sets if R/E/S apply.
+11. Protect Smart Mix injects (writing / phonetics / grammar) from overwriting this mode
+    when the L1/produce card should stick (see existing `recall-produce` guards).
+
+### C. `src/minimal/drills.js`
+
+12. Add the **`DRILLS`** entry (`id`, `label`, `blurb`, `skills`, `launch:'study'`,
+    `mode`, `status:'live'`, `unlockAt`, `glyph`). Unique `id` + `mode`.
+13. Keep non-zero `unlockAt` values **strictly increasing** across the registry.
+14. Update **`LAST_UNLOCK`** only if this drill is the new ceiling.
+
+### D. Smart Mix / picker (as needed)
+
+15. `modeMix.js` — specialty vs L1-boost (`L1_PRODUCE_MODES`) vs baseline.
+16. `drillContentReady.js` — usually automatic via `canRenderStudyMode`.
+17. Optional `requiresReady` + `readyHint` for data prerequisites (number-time pattern).
+
+### E. Tests & verify
+
+18. `drills.test.js` — ladder / `modeToSkill` / self-graded invariants stay green.
+19. Unit tests for the **gate helper** and any grading pure functions.
+20. If L1→Chinese: extend **`canPromptFromEnglish.test.js`**.
+21. Hint/audio regressions: `Study.hint-presence.test.jsx`, `Study.audio-gate.test.jsx`.
+22. `npx vitest run src/minimal/drills.test.js` (+ your new tests).
+23. Manual: focused launch from All drills → intro curtain → card grades → advances.
+
+### F. Skills sync
+
+24. Update **this file** if you added a convention, mode class, or grading pattern.
+25. Unlock pacing notes → **drill-unlock-ladder**. Gloss rules → **translation-craft**.
+
+A standalone (`launch:'bloom'`-style) drill skips most of B: own screen, Home/palette
+route, `mode:null`, usually `unlockAt:0`, still gets a `DRILLS` row + intro curtain.
 
 ## Refining an existing drill
 
@@ -194,13 +329,22 @@ or establish a new visual convention, update this file in the same change.** Con
 
 ## Files
 
-- `src/minimal/Study.jsx` — gate helpers, card components, `canRenderMode`, render switch, `MODE_LABEL`, `modeToSkill`, `SELF_GRADED_MODES`, `RATINGS`, shared `Reveal`/`SpeakerGlyph`.
+- `src/minimal/Study.jsx` — gate helpers (`canPromptFromEnglish`, `canRenderStudyMode`, …),
+  card components / imports, render switch, `MODE_LABEL`, `modeToSkill`,
+  `SELF_GRADED_MODES`, `L1_PRODUCE_STUDY_MODES`, `RATINGS`, shared `Reveal`/`SpeakerGlyph`.
+- `src/minimal/drillCards.jsx` — reusable self-graded MC / tile cards.
 - `src/minimal/drills.js` — the `DRILLS` registry and unlock-state helpers.
+- `src/minimal/modeMix.js` — Smart Mix weights (incl. `L1_PRODUCE_MODES`).
 - `src/minimal/DrillHeading.jsx` — the mandatory card-opening heading.
-- `scripts/compute-drill-ladder.mjs` — regenerates `unlockAt` after a registry change.
-- `src/minimal/drills.test.js` — invariants worth keeping green.
+- `src/minimal/keyboard/Kbd.jsx` — keycap chip (`active` press flash).
+- `src/minimal/keyboard/KbdBar.jsx` — desktop shortcut strip (`.mn-kbd-bar`).
+- `src/minimal/keyboard/usePressedKeyFlash.js` — ~140 ms press-id for lighting chips.
+- `src/minimal/DrillIntroCurtain.jsx` — shared shiny start / finale curtain.
+- `src/minimal/drills.test.js` / `canPromptFromEnglish.test.js` — invariants to keep green.
 
 ## Related
 
 - **drill-unlock-ladder** — *when* each drill unlocks (the `unlockAt` curve). This skill owns *how* a drill is built; that one owns *when* it appears.
 - **srs-tuning** — how a grade feeds the spaced-repetition scheduler (the skill `modeToSkill` rates into).
+- **translation-craft** — how vocabulary `english` glosses are written; L1→Chinese drills
+  depend on speakable cues (meta glosses are gated, not forced into fake translations).

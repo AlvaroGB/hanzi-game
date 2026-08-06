@@ -264,10 +264,12 @@ export function isCharFocusedMode(mode = null) {
     || mode === 'char-meaning'
     || mode === 'char-discover'
     || mode === 'char-pick'
+    || mode === 'assemble-word'
     || mode === 'radical-quiz'
     || mode === 'radical-spot'
     || mode === 'component-build'
-    || mode === 'look-alikes';
+    || mode === 'look-alikes'
+    || mode === 'notebook-copy';
 }
 
 /**

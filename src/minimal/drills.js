@@ -61,6 +61,10 @@ export const DRILLS = [
   // pairs), so it's available from the very first day. Launches its own flow.
   { id: 'tone-gym', label: 'Tone Gym', blurb: 'Train your ear: tones and tricky sound pairs',
     skills: ['phonetics'], launch: 'tones', mode: null, status: 'live', unlockAt: 0, glyph: '耳' },
+  // Standalone Characters practice — timed notebook copy of known glyphs.
+  // Launched from Characters (and the All-drills picker); not Smart Mix.
+  { id: 'notebook-copy', label: 'Notebook', blurb: 'Copy known characters before they fade',
+    skills: ['writing', 'reading'], launch: 'notebook', mode: null, status: 'live', unlockAt: 10, glyph: '本' },
 
   // ——— Non-baseline drills (the unlock ladder) ———
   // Listed in unlock order (= value order). HAND-TUNED for trial-first marketing
@@ -69,12 +73,16 @@ export const DRILLS = [
   // under the HSK 1–3 corpus ceiling; update drills.test.js when re-ranking.
   //
   // W0 Spark (trial week @ ~5 meanings/day) → W1 Toolkit (first month) → W2 craft/mastery.
-  { id: 'char-discover', label: 'Next characters', blurb: 'Meet new high-frequency characters, one by one',
-    skills: ['writing', 'recall'], launch: 'study', mode: 'char-discover', status: 'live', unlockAt: 8, glyph: '新' },
+  // L1 → Chinese lane (native meaning → produce Chinese) — front-loaded so
+  // recognition isn't the only early habit. Recall word is the first unlock.
   { id: 'recall-produce', label: 'Recall word', blurb: 'See the meaning, recall the Chinese word',
-    skills: ['recall'], launch: 'study', mode: 'recall-produce', status: 'live', unlockAt: 12, glyph: '唤' },
+    skills: ['recall'], launch: 'study', mode: 'recall-produce', status: 'live', unlockAt: 8, glyph: '唤' },
+  { id: 'char-discover', label: 'Next characters', blurb: 'Meet new high-frequency characters, one by one',
+    skills: ['writing', 'recall'], launch: 'study', mode: 'char-discover', status: 'live', unlockAt: 12, glyph: '新' },
   { id: 'char-meaning', label: 'Character meaning', blurb: 'Recall the meaning of a single character',
     skills: ['recall', 'writing'], launch: 'study', mode: 'char-meaning', status: 'live', unlockAt: 25, glyph: '字' },
+  { id: 'pick-character', label: 'Pick the character', blurb: 'Choose the right hanzi for a meaning',
+    skills: ['writing', 'recall'], launch: 'study', mode: 'char-pick', status: 'live', unlockAt: 35, glyph: '选' },
   { id: 'listen-sentence', label: 'Sentence listening', blurb: 'Hear a full sentence, then check you understood',
     skills: ['listening'], launch: 'study', mode: 'listen-sentence', status: 'live', unlockAt: 40, glyph: '句' },
   { id: 'opposites', label: 'Opposites', blurb: 'Pick the word that means the reverse',
@@ -87,6 +95,9 @@ export const DRILLS = [
     skills: ['listening'], launch: 'study', mode: 'listen-choice', status: 'live', unlockAt: 90, glyph: '聆' },
   { id: 'dictation', label: 'Dictation', blurb: 'Hear it, then spell the word from tiles',
     skills: ['listening', 'writing'], launch: 'study', mode: 'dictation', status: 'live', unlockAt: 110, glyph: '默' },
+  // English meaning → assemble the Chinese word from character tiles (no pinyin cue).
+  { id: 'assemble-word', label: 'Assemble word', blurb: 'Build the Chinese word from its meaning',
+    skills: ['production', 'writing', 'recall'], launch: 'study', mode: 'assemble-word', status: 'live', unlockAt: 120, glyph: '组' },
   { id: 'sentence-builder', label: 'Sentence builder', blurb: 'Arrange the words into a correct sentence',
     skills: ['reading'], launch: 'study', mode: 'sentence-builder', status: 'live', unlockAt: 130, glyph: '排' },
   { id: 'cloze', label: 'Cloze', blurb: 'Fill the blank in a sentence',
@@ -117,8 +128,6 @@ export const DRILLS = [
     skills: ['reading', 'recall'], launch: 'study', mode: 'word-family', status: 'live', unlockAt: 950, glyph: '族' },
   { id: 'radical-recall', label: 'Radical recall', blurb: 'Name characters that share a radical',
     skills: ['writing', 'recall'], launch: 'study', mode: 'radical-quiz', status: 'live', unlockAt: 1100, glyph: '部' },
-  { id: 'pick-character', label: 'Pick the character', blurb: 'Choose the right hanzi for a meaning',
-    skills: ['writing', 'recall'], launch: 'study', mode: 'char-pick', status: 'live', unlockAt: 1250, glyph: '选' },
   { id: 'spot-radical', label: 'Spot the radical', blurb: 'Find the radical inside a character',
     skills: ['writing'], launch: 'study', mode: 'radical-spot', status: 'live', unlockAt: 1400, glyph: '找' },
   { id: 'build-word', label: 'Build the word', blurb: 'Assemble a word from its components',

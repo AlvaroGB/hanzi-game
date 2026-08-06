@@ -25,6 +25,20 @@ export const FAMILY_MAP = new Map();
 /** Levels present in ALL_VOCAB (0 and 1 share the hsk1 file). */
 const loadedLevels = new Set([0, 1]);
 
+/** Live per-level counts — refreshed in rebuildIndexes when packs merge. */
+export const HSK_TOTALS = { 1: 0, 2: 0, 3: 0 };
+
+function refreshHskTotals() {
+  HSK_TOTALS[1] = 0;
+  HSK_TOTALS[2] = 0;
+  HSK_TOTALS[3] = 0;
+  // Count unique ids (VOCAB_BY_ID), not ALL_VOCAB array length — packs must not
+  // double-count if a level is merged more than once.
+  for (const v of Object.values(VOCAB_BY_ID)) {
+    if (HSK_TOTALS[v.hsk] != null) HSK_TOTALS[v.hsk] += 1;
+  }
+}
+
 const ANTONYM_PAIRS = [
   ['记得', '忘记'], ['记住', '忘记'], ['记', '忘'], ['记得', '忘'],
   ['大', '小'], ['高', '低'], ['快', '慢'], ['冷', '热'], ['远', '近'],
@@ -171,6 +185,8 @@ function rebuildIndexes() {
       }
     }
   }
+
+  refreshHskTotals();
 }
 
 rebuildIndexes();
@@ -188,7 +204,12 @@ export async function ensureHskLevels(levels = [1]) {
   const need3 = (want.has(3) || want.has(4)) && !loadedLevels.has(3);
   if (!need2 && !need3) return { loaded: [...loadedLevels] };
 
-  if (pending) return pending;
+  // Await an in-flight load, then re-check — a concurrent caller may have asked
+  // for a smaller level set than we need (e.g. [2] while we want [2,3]).
+  if (pending) {
+    await pending;
+    return ensureHskLevels(levels);
+  }
 
   pending = (async () => {
     const jobs = [];

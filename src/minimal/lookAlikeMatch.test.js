@@ -105,6 +105,34 @@ describe('lookAlikeMatchSet (the gate)', () => {
     expect(lookAlikeMatchSet({})).toBe(null);
     expect(lookAlikeMatchSet({ hanzi: '' })).toBe(null);
   });
+
+  it('with a sparse shelf, does not pad a known target with a grid of strangers', () => {
+    // Only 买 is studied — 卖 may still join as the single unknown twin (1v1),
+    // but we must not open a 3–4 tab board of unfamiliar look-alikes.
+    const set = lookAlikeMatchSet(MAI, 'pinyin', { studiedIds: new Set([MAI.id]) });
+    expect(set).toBeTruthy();
+    expect(set.chars.length).toBe(2);
+    expect(set.chars[0].char).toBe('买');
+  });
+
+  it('grows the grid when more look-alikes are already on the shelf', () => {
+    const mai = byHanzi('买');
+    const maiSell = byHanzi('卖');
+    expect(mai && maiSell).toBeTruthy();
+    const studied = new Set([mai.id, maiSell.id]);
+    // Add any other vocab-backed confusable of 买 that exists in HSK 1–3.
+    const entry = lookAlikeMatchSet(mai, 'pinyin'); // no-context build for foil ids
+    for (const c of entry.chars) {
+      if (c.id) studied.add(c.id);
+    }
+    const set = lookAlikeMatchSet(mai, 'pinyin', { studiedIds: studied });
+    expect(set.chars.length).toBeGreaterThanOrEqual(2);
+    expect(set.chars.length).toBeLessThanOrEqual(LOOKALIKE_MATCH_MAX);
+    // Every foil beyond the first unknown allowance should be studied.
+    const foilIds = set.chars.slice(1).map((c) => c.id).filter(Boolean);
+    const knownFoils = foilIds.filter((id) => studied.has(id));
+    expect(knownFoils.length).toBeGreaterThanOrEqual(foilIds.length - 1);
+  });
 });
 
 describe('lookalike-match in the study pool', () => {

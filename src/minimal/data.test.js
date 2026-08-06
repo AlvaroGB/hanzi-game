@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { computeSkillMastery, dueCount, dueBySkill, dueTomorrowCount, weakIds, forgottenIds, drillSkillPrefs,
-  isStudied, everStudied, isWordForgotten } from './data.js';
+import {
+  computeSkillMastery, dueCount, dueBySkill, dueTomorrowCount, weakIds, forgottenIds, drillSkillPrefs,
+  isStudied, everStudied, isWordForgotten, isWordSeen, isCharMapOnlyDiscovery, scrubCharMapOnlyDiscoveries,
+} from './data.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
 // Real in-scope (HSK 1–3) vocab ids — dueCount/dueBySkill now filter by app scope
@@ -753,9 +755,7 @@ describe('vocabulary-progress funnel buckets', () => {
 
   it('is NESTED & monotonic: discovered >= studied >= mastered, and studied counts forgotten', () => {
     const bucket = [discoveredOnly, liveStudied, mastered, forgotten];
-    const discovered = bucket.filter(c =>
-      ['recall','reading','listening','production','phonetics','writing']
-        .some(s => (c[s]?.lastSeen || 0) > 0)).length;
+    const discovered = bucket.filter(isWordSeen).length;
     const studied = bucket.filter(everStudied).length;     // everCorrect
     const masteredN = bucket.filter(isWordMastered).length;
     const forgottenN = bucket.filter(isWordForgotten).length;
@@ -770,6 +770,39 @@ describe('vocabulary-progress funnel buckets', () => {
     expect(studied).toBeGreaterThanOrEqual(masteredN);
     // forgotten is a subset of studied (NOT subtracted from it)
     expect(studied).toBeGreaterThanOrEqual(forgottenN);
+  });
+});
+
+// Characters map taps stamp writing.lastSeen on 1-char vocab — that must NOT
+// count as Meanings discovery. Writing reps (Study drills) still do.
+describe('isWordSeen — Characters map does not discover meanings', () => {
+  it('ignores writing.lastSeen alone', () => {
+    const stub = entry();
+    stub.writing.lastSeen = Date.now();
+    expect(isWordSeen(stub)).toBe(false);
+    expect(isCharMapOnlyDiscovery(stub)).toBe(true);
+  });
+
+  it('counts recall lastSeen and graded writing reps', () => {
+    const fromStudy = entry();
+    fromStudy.recall.lastSeen = Date.now();
+    expect(isWordSeen(fromStudy)).toBe(true);
+
+    const gradedWriting = entry();
+    gradedWriting.writing.repetitions = 1;
+    expect(isWordSeen(gradedWriting)).toBe(true);
+    expect(isCharMapOnlyDiscovery(gradedWriting)).toBe(false);
+  });
+
+  it('scrubCharMapOnlyDiscoveries removes writing-only stubs', () => {
+    const keep = entry();
+    keep.recall.lastSeen = 1;
+    const stub = entry();
+    stub.writing.lastSeen = 1;
+    const { map, removed } = scrubCharMapOnlyDiscoveries({ keep, stub });
+    expect(removed).toBe(1);
+    expect(map.keep).toBeTruthy();
+    expect(map.stub).toBeFalsy();
   });
 });
 

@@ -116,6 +116,21 @@ The vocabulary system includes a synonym detection mechanism (see `SYNONYM_MAP` 
 
 This means: if two words are genuinely synonyms, their translations should be identical or nearly identical. If you change one, check whether the other needs updating too.
 
+## Meta glosses vs L1 → Chinese drills
+
+Some entries *cannot* have a natural English “say this” cue — measure words, particles,
+suffixes, aspect markers. Their `english` field is often a **description**
+(`measure word for books`, `question particle`, `(past tense)`). That is correct for
+Library and for hanzi→meaning **recall**.
+
+L1→Chinese study modes (`production`, `recall-produce`, `char-pick`, `assemble-word`)
+call **`canPromptFromEnglish`** (`Study.jsx`) and **skip** those words. Do not invent
+fake conversational translations just to force them into those drills — route them to
+grammar / measure-word / recognition instead. See **drill-design** → “L1 → Chinese drills”.
+
+When writing a new gloss, ask: “Could a learner honestly answer *Say &lt;english&gt; in
+Chinese*?” If no, keep the descriptive gloss and rely on the gate.
+
 ## Review checklist
 
 When reviewing translations, check:
@@ -127,3 +142,4 @@ When reviewing translations, check:
 - [ ] For sentences: can a learner trace each part of the English back to the Chinese?
 - [ ] Does the English sound natural (not translationese)?
 - [ ] Is the register appropriate (casual/formal matching the Chinese)?
+- [ ] If this is a function word (measure word / particle / suffix): is the gloss honestly descriptive, knowing L1→Chinese drills will gate it?

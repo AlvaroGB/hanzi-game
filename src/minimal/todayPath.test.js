@@ -1,5 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { nextOpenPathStep, pathKeyForStudySession, pickMapEarStepMeta } from './todayPath.js';
+import {
+  nextOpenPathStep,
+  pathKeyForStudySession,
+  pickMapEarStepMeta,
+  pickCharacterPathStep,
+  pickSoundPathStep,
+  buildTodayPathSteps,
+  resolveStudyPathContinue,
+  PATH_CHARACTERS_TODAY,
+  PATH_SOUNDS_TODAY,
+} from './todayPath.js';
 
 describe('nextOpenPathStep', () => {
   const steps = [
@@ -31,6 +41,10 @@ describe('pathKeyForStudySession', () => {
     expect(pathKeyForStudySession({ refreshOnly: true })).toBe('refresh');
     expect(pathKeyForStudySession({ focusDrill: 'cloze' })).toBe('drill-cloze');
   });
+  it('maps pillar drills to stable daily keys', () => {
+    expect(pathKeyForStudySession({ focusDrill: 'char-discover' })).toBe(PATH_CHARACTERS_TODAY);
+    expect(pathKeyForStudySession({ focusDrill: 'listen-sentence' })).toBe(PATH_SOUNDS_TODAY);
+  });
   it('returns null for non-path sessions', () => {
     expect(pathKeyForStudySession({ weakOnly: true })).toBeNull();
     expect(pathKeyForStudySession({ wordId: 'x' })).toBeNull();
@@ -50,5 +64,103 @@ describe('pickMapEarStepMeta', () => {
     });
     expect(step.key).toBe('reinforce');
     expect(step.launch).toEqual({ kind: 'tones', opts: { focus: 'c:d-t' } });
+  });
+});
+
+describe('daily pillars', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('pickCharacterPathStep always returns characters-today', () => {
+    const step = pickCharacterPathStep({
+      charProg: { exposed: 10, tracked: 20 },
+      itemsStudied: 50,
+      studiedEverCount: 50,
+      daySeed: 20260805,
+    });
+    expect(step.key).toBe(PATH_CHARACTERS_TODAY);
+    expect(step.launch?.kind).toBeTruthy();
+  });
+
+  it('pickSoundPathStep always returns sounds-today', () => {
+    const step = pickSoundPathStep({
+      gym: { mastered: false },
+      suggestion: null,
+      itemsStudied: 50,
+      studiedSet: new Set(),
+      srsMap: {},
+      hskLevels: [1, 2, 3],
+      daySeed: 20260805,
+      showToneHero: true,
+    });
+    expect(step.key).toBe(PATH_SOUNDS_TODAY);
+    expect(step.launch?.kind).toMatch(/tones|study/);
+  });
+
+  it('buildTodayPathSteps always includes both pillars', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
+      daySeed: 20260805,
+    });
+    const keys = steps.map((s) => s.key);
+    expect(keys).toContain('smart-mix');
+    expect(keys).toContain(PATH_CHARACTERS_TODAY);
+    expect(keys).toContain(PATH_SOUNDS_TODAY);
+    expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
+  });
+});
+
+describe('resolveStudyPathContinue', () => {
+  it('freezes the next daily phase — never a checklist drill — while a daily run is active', () => {
+    const dailyRun = {
+      index: 0,
+      phases: [
+        { kind: 'study', pathKey: 'smart-mix', label: 'Due meanings' },
+        { kind: 'tones', pathKey: 'tone-gym', label: 'Tone Gym' },
+      ],
+    };
+    const meta = resolveStudyPathContinue({
+      pathEarned: true,
+      dailyRun,
+      snapshot: { srsMap: {}, itemsStudied: 80, studiedEverCount: 80, hsk: [1] },
+      pathDone: new Set(),
+    });
+    expect(meta.cta).toBe('Continue · Tone Gym');
+    expect(meta.action).toEqual({
+      type: 'daily-next',
+      phase: dailyRun.phases[1],
+    });
+    // Must not advertise a featured checklist drill (Look-alikes etc.).
+    expect(meta.title).not.toMatch(/look/i);
+  });
+
+  it('offers no continue CTA for an unfinished daily sitting', () => {
+    const meta = resolveStudyPathContinue({
+      pathEarned: false,
+      dailyRun: {
+        index: 0,
+        phases: [
+          { kind: 'study', pathKey: 'smart-mix', label: 'Due meanings' },
+          { kind: 'tones', pathKey: 'tone-gym', label: 'Tone Gym' },
+        ],
+      },
+      snapshot: { srsMap: {}, itemsStudied: 80, hsk: [1] },
+      pathDone: new Set(),
+    });
+    expect(meta).toBeNull();
+  });
+
+  it('freezes a checklist path-step launch when not in a daily run', () => {
+    const meta = resolveStudyPathContinue({
+      pathEarned: true,
+      dailyRun: null,
+      snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
+      pathDone: new Set(),
+    });
+    expect(meta.action.type).toBe('path-step');
+    expect(meta.action.step.key).not.toBe('smart-mix');
+    expect(meta.cta).toBe(`Continue · ${meta.title}`);
+    expect(meta.action.step.title).toBe(meta.title);
   });
 });

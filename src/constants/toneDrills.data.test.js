@@ -8,6 +8,7 @@ import {
   PAIR_PATTERNS,
   CONTOUR,
   patternLabel,
+  patternArrows,
   soundSetFrames,
   soundSetAllIds,
 } from './toneDrills.js';
@@ -132,5 +133,12 @@ describe('CONTOUR / patternLabel', () => {
     expect(patternLabel('3-4')).toBe('dipping + falling');
     expect(patternLabel('1-0')).toBe('high + neutral');
     expect(patternLabel('2-2')).toBe('rising + rising');
+  });
+
+  it('patternArrows matches Sounds map marks', () => {
+    expect(patternArrows('4-2')).toBe('↘ ↗');
+    expect(patternArrows('4-3')).toBe('↘ ↺');
+    expect(patternArrows('1-0')).toBe('→ ·');
+    expect(patternArrows('3-3', { spoken: true })).toBe('↗ ↺');
   });
 });

@@ -35,6 +35,27 @@ describe('modeWeight', () => {
     const wOld = modeWeight(sessionModes[0], { sessionModes, skillModeCount: 6 });
     expect(wNew).toBeLessThan(wOld);
   });
+
+  it('boosts mature L1→Chinese modes over ordinary variants', () => {
+    const now = Date.now();
+    const mature = {
+      unlockedAt: now - 30 * 86400000,
+      mixHits: GUEST_STAR_HITS + 5,
+      lastStudyDay: null,
+    };
+    writeModeMixMeta({
+      modes: {
+        'recall-produce': { ...mature },
+        synonym: { ...mature },
+      },
+      studyDays: [],
+    });
+    expect(isGuestStar('recall-produce')).toBe(false);
+    expect(isGuestStar('synonym')).toBe(false);
+    const l1 = modeWeight('recall-produce', { sessionModes: [], skillModeCount: 5 });
+    const ordinary = modeWeight('synonym', { sessionModes: [], skillModeCount: 5 });
+    expect(l1).toBeGreaterThan(ordinary);
+  });
 });
 
 describe('pickWeighted', () => {
