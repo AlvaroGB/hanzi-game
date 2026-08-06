@@ -27,6 +27,7 @@ jobs:
       - run: npm run check:css
       - run: npm test
       - run: npm run build
+      - run: npm run check:ear-chunks
 
   e2e:
     runs-on: ubuntu-latest

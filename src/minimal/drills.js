@@ -105,6 +105,8 @@ export const DRILLS = [
   // Particles/preps show up early in HSK 1; surface GrammarCard once sentence drills exist.
   { id: 'grammar', label: 'Grammar points', blurb: 'Drill particles and sentence patterns',
     skills: ['reading', 'production'], launch: 'study', mode: 'grammar', status: 'live', unlockAt: 180, glyph: '语' },
+  { id: 'speed-reading', label: 'Speed reading', blurb: 'Read the sentence aloud before time runs out',
+    skills: ['reading', 'phonetics'], launch: 'study', mode: 'speed-reading', status: 'live', unlockAt: 200, glyph: '速' },
   { id: 'measure-word', label: 'Measure words', blurb: 'Recall the classifier a noun takes',
     skills: ['recall'], launch: 'study', mode: 'measure-word', status: 'live', unlockAt: 220, glyph: '量' },
   { id: 'synonym', label: 'Synonyms', blurb: 'Match a word to its near-twin',

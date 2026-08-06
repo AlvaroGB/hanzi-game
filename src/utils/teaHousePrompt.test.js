@@ -90,3 +90,12 @@ describe('sanitizeYunContent', () => {
     expect(sanitizeYunContent(['你', '好'])).toBe('你好');
   });
 });
+
+describe('buildSystemPrompt — still includes core rules without persona', () => {
+  it('includes conversation rules and vocab context', () => {
+    const prompt = buildSystemPrompt(baseCtx(), null);
+    expect(prompt).toContain('CONVERSATION RULES');
+    expect(prompt).toContain('WHO YOU ARE');
+    expect(prompt).toContain('STUDENT VOCABULARY CONTEXT');
+  });
+});

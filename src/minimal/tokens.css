@@ -36,7 +36,14 @@
   --mn-success: #3a9d54;
   --mn-warn: #d9821f;
   --mn-danger: #d0402f;
-  --mn-gold: #b8862e;          /* imperial gold — apex daily rank (状元) */
+  --mn-gold: #b8862e;          /* imperial gold — apex daily rank (龙) */
+  /* Daily animal ranks (蛇→龙). Dedicated tokens so Progress / Home / heatmap
+     stay aligned in light + dark — never borrow a skill accent or a hardcoded hex. */
+  --mn-rank-snake:     #5a9a45; /* soft leaf green — entry form */
+  --mn-rank-alligator: var(--mn-success);
+  --mn-rank-panda:     var(--mn-tint);
+  --mn-rank-monk:      #c4782a; /* warm bronze — between warn and gold */
+  --mn-rank-dragon:    var(--mn-gold);
   /* 印泥 — cinnabar seal-paste red. The brand's signature accent: used sparingly
      for the seal/wordmark and small decorative marks, never as a UI-action fill
      (that stays --mn-tint). Warm vermilion, legible on paper and ink alike. */
@@ -137,6 +144,11 @@
     --mn-warn: #e8973a;
     --mn-danger: #e8574a;
     --mn-gold: #e0b84d;          /* brighter on ink */
+    --mn-rank-snake:     #6fb35a;
+    --mn-rank-alligator: var(--mn-success);
+    --mn-rank-panda:     var(--mn-tint);
+    --mn-rank-monk:      #e09848;
+    --mn-rank-dragon:    var(--mn-gold);
     --mn-seal: #e05a49;          /* cinnabar, brightened so the seal glows on ink */
     --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
     --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
@@ -158,6 +170,11 @@
   --mn-warn: #e8973a;
   --mn-danger: #e8574a;
   --mn-gold: #e0b84d;
+  --mn-rank-snake:     #6fb35a;
+  --mn-rank-alligator: var(--mn-success);
+  --mn-rank-panda:     var(--mn-tint);
+  --mn-rank-monk:      #e09848;
+  --mn-rank-dragon:    var(--mn-gold);
   --mn-seal: #e05a49;
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
   --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
@@ -2494,10 +2511,7 @@
   margin: 0 auto;
   height: 100%;
 }
-/* Library stays a bit tighter so the split doesn't feel overstretched */
-.mn-app.is-desktop .mn-scroll.is-inventory.is-lib .mn-scroll-inner {
-  max-width: 1080px;
-}
+/* Meanings uses the same reading width as Characters — wide list/grid, rail for detail. */
 /* During a Study/Bloom/Tone-Gym session the stage IS the whole backdrop, so it
    must span the ENTIRE viewport — otherwise it's capped to the 1080px reading
    column and centred, and its skill glow (.mn-stage::before, inset:0) only fills
@@ -2507,9 +2521,9 @@
    own max-width + centring (.mn-stage-card), so only the glow widens, not the
    content.
 
-   Specificity must beat `.mn-scroll.is-inventory .mn-scroll-inner` (and the
-   tighter `.is-lib` Library cap): MinimalApp clears `is-inventory` during
-   sessions, but keep these rules resilient if a tab class leaks through. */
+   Specificity must beat `.mn-scroll.is-inventory .mn-scroll-inner`:
+   MinimalApp clears `is-inventory` during sessions, but keep these rules
+   resilient if a tab class leaks through. */
 .mn-app.is-desktop.is-session .mn-scroll,
 .mn-app.is-desktop.is-session .mn-scroll.is-inventory {
   padding: 0;
@@ -2775,10 +2789,10 @@
   .mn-settings-panel { animation: none; }
 }
 
-/* Library split-pane (desktop) — balanced list + detail */
+/* Library split-pane (desktop) — Characters-style: grow the list/grid, cap the rail */
 .mn-app.is-desktop .mn-lib-split {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.05fr);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
   gap: 20px;
   align-items: stretch;
 }
@@ -2817,6 +2831,44 @@
   .mn-scroll.is-fixed.is-lib { overflow: hidden; }
 }
 
+/* ── Tea House fixed frame ────────────────────────────────────────────────────
+   Outer page never scrolls; only `.mn-teahouse-thread` (the conversation) does.
+   `.is-teahouse` beats Home’s short-viewport “yield to page scroll” rules. */
+.mn-scroll.is-fixed.is-teahouse {
+  overflow: hidden;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-teahouse,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse {
+  overflow: hidden;
+}
+.mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse {
+  padding-bottom: 20px;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-teahouse {
+  padding-bottom: 8px;
+}
+@media (max-height: 929px) {
+  .mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse { overflow: hidden; }
+}
+@media (max-height: 699px) {
+  .mn-scroll.is-fixed.is-teahouse { overflow: hidden; }
+}
+.mn-scroll.is-fixed.is-teahouse .mn-teahouse {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.mn-scroll.is-fixed.is-teahouse .mn-teahouse-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--mn-text) 18%, transparent) transparent;
+}
+
 .mn-scroll.is-fixed.is-lib .mn-lib {
   flex: 1 1 auto;
   min-height: 0;
@@ -2834,10 +2886,11 @@
   display: flex;
   flex-direction: column;
 }
-/* Desktop: body becomes the 2-col grid; both panes share leftover height. */
+/* Desktop: body becomes the 2-col grid; both panes share leftover height.
+   Same proportions as Characters (`.mn-inv-body`): main grows, rail is fixed. */
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib .mn-lib-body.mn-lib-split {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.05fr);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
   gap: 20px;
   align-items: stretch;
 }
@@ -3199,13 +3252,13 @@
 }
 .mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
   width: 100%;
-  max-width: 460px;
+  max-width: 360px;
   /* Prefer the pane height when short; don’t force a tall empty box that
      then “overflows” when content grows past the viewport. */
   min-height: 0;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 18px 18px 22px;
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -3217,7 +3270,7 @@
 }
 .mn-lib-detail-inner {
   width: 100%;
-  max-width: 360px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -3607,11 +3660,11 @@
   margin-top: 12px;
 }
 
-/* Desktop split: slightly prefer the detail column so the centered card has room */
+/* Desktop split: Characters-style proportions (list/grid grows; detail rail capped) */
 .mn-app.is-desktop .mn-lib-split,
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib .mn-lib-body.mn-lib-split {
-  grid-template-columns: minmax(280px, 0.95fr) minmax(360px, 1.15fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
+  gap: 20px;
 }
 /* Sounds view: map scrolls inside the body region. */
 .mn-scroll.is-fixed.is-lib .mn-lib-sounds {
@@ -3764,8 +3817,9 @@
    scrolls: the shared page scroller (.mn-scroll) stops scrolling and becomes a
    flex column, and the Notifications log is the one flex-growing region that
    scrolls INTERNALLY to absorb the leftover height. Scoped to `.mn-scroll.is-fixed`
-   (MinimalApp `scrollFixed` for Home and Library). Library adds `.is-lib` and its
-   own dual-pane rules above; Stats / Tea House / Tales keep ordinary page scroll.
+   (MinimalApp `scrollFixed` for Home, Library, and Tea House). Library adds `.is-lib`
+   and its own dual-pane rules above; Tea House adds `.is-teahouse` (conversation
+   thread scrolls). Stats / Tales keep ordinary page scroll.
 
    Height chain (must stay unbroken, top → bottom):
      .mn-app (position:fixed; height:100dvh; flex column; overflow:hidden)
@@ -3915,11 +3969,14 @@
   min-height: 220px;
   max-height: 70vh;
 }
-/* Library must never re-open page scroll (list + detail own it). Placed after
+/* Library / Tea House must never re-open page scroll (panes own it). Placed after
    every Home short-viewport / mobile yield so cascade order cannot undo it. */
 .mn-scroll.is-fixed.is-lib,
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib,
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib,
+.mn-scroll.is-fixed.is-teahouse,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse,
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-teahouse {
   overflow: hidden;
 }
 

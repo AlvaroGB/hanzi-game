@@ -1,4 +1,4 @@
-// Shared four-colour inventory legend (Characters + Sounds).
+// Shared inventory colour legend (Characters + Sounds + Meanings).
 import { inventoryLegendItems } from './inventoryStatus.js';
 
 export default function InventoryLegend({ domain = 'characters', style }) {

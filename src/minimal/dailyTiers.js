@@ -26,14 +26,15 @@
  *  - 蛇 (snake) is the entry rank — 0.5× the goal.
  *  - 鳄鱼 (alligator) IS the daily goal — the clear "you did it".
  *  - everything above is the "above and beyond" ascent toward the dragon.
- * `color` references a token in tokens.css (or a literal) so light/dark both look right.
+ * `color` references a --mn-rank-* token in tokens.css so light/dark both look right
+ * and Progress / Home / celebration stay on one palette (never skill accents or hex).
  */
 export const DAILY_TIERS = [
-  { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0.5,  color: '#6b9e4e' },
-  { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,    color: 'var(--mn-success)' },
-  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 1.75, color: 'var(--mn-tint)' },
-  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 2.75, color: 'var(--mn-skill-recall)' },
-  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 4,    color: 'var(--mn-gold)' },
+  { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0.5,  color: 'var(--mn-rank-snake)' },
+  { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,    color: 'var(--mn-rank-alligator)' },
+  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 1.75, color: 'var(--mn-rank-panda)' },
+  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 2.75, color: 'var(--mn-rank-monk)' },
+  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 4,    color: 'var(--mn-rank-dragon)' },
 ];
 
 /** The tier whose threshold is the daily goal itself (the milestone). */

@@ -25,7 +25,7 @@ import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
-  lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS,
+  lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
   measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
@@ -1145,7 +1145,7 @@ export function LookAlikesCard({ word, onDone }) {
   const built = useMemo(() => {
     const foil = confusableFoilFor(word);
     if (!foil) return null;
-    const meaning = (word.english || '').split(/[,;(]/)[0].trim();
+    const meaning = primaryGloss(word.english);
     const options = [
       { hanzi: word.hanzi, py: word.pinyin, en: meaning, correct: true },
       { hanzi: foil.char, py: foil.pinyin, en: foil.english, correct: false },

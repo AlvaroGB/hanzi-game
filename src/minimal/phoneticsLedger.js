@@ -137,9 +137,10 @@ export function recordTrialResult(elementKey, correct) {
 
   writeLedger(led);
 
-  // Surface ear progress on Today (milestones) so Tone Gym work enriches the app.
+  // Surface ear progress on Today (milestones). Slim module — never notifications
+  // / drillContentReady / Study (that graph white-screens Sounds on prod).
   try {
-    import('./notifications.js').then((m) => {
+    import('./earMilestones.js').then((m) => {
       m.logEarMilestones?.(masterySummary());
     }).catch(() => {});
   } catch { /* */ }

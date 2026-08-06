@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canPromptFromEnglish, canRenderStudyMode, L1_PRODUCE_STUDY_MODES,
+  canPromptFromEnglish, canRenderStudyMode, L1_PRODUCE_STUDY_MODES, primaryGloss,
 } from './Study.jsx';
+
+describe('primaryGloss', () => {
+  it('keeps the interior of a pure parenthetical gloss', () => {
+    // Look-alikes used to split on "(" and show Which character means ""?
+    expect(primaryGloss('(plural marker)')).toBe('plural marker');
+    expect(primaryGloss('(past tense)')).toBe('past tense');
+  });
+
+  it('takes the first sense and strips a trailing aside', () => {
+    expect(primaryGloss('door')).toBe('door');
+    expect(primaryGloss('to go, leave')).toBe('to go');
+    expect(primaryGloss('to play (ball)')).toBe('to play');
+  });
+
+  it('returns empty for blank input', () => {
+    expect(primaryGloss('')).toBe('');
+    expect(primaryGloss(null)).toBe('');
+  });
+});
 
 describe('canPromptFromEnglish', () => {
   it('accepts ordinary content words', () => {
@@ -22,7 +41,7 @@ describe('canPromptFromEnglish', () => {
     expect(canPromptFromEnglish({ english: 'noun suffix', type: 'noun', hanzi: '子' })).toBe(false);
     expect(canPromptFromEnglish({ english: '(ordinal prefix)', type: 'number', hanzi: '第' })).toBe(false);
     expect(canPromptFromEnglish({ english: '(past tense)', type: 'particle', hanzi: '了' })).toBe(false);
-    expect(canPromptFromEnglish({ english: 'MW: animals', type: 'noun', hanzi: '只' })).toBe(false);
+    expect(canPromptFromEnglish({ english: 'measure word for animals', type: 'noun', hanzi: '只' })).toBe(false);
     expect(canPromptFromEnglish({ english: 'easy to (prefix)', type: 'adverb', hanzi: '好' })).toBe(false);
   });
 

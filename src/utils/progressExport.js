@@ -25,6 +25,10 @@ import {
 } from './saveLoad.js';
 import { getCachedProgressEpoch, getSaveEpoch } from './progressEpoch.js';
 import { CHAR_LEDGER_KEY, hydrateCharLedgerFromSave } from '../minimal/charLedger.js';
+import {
+  MEANING_OVERRIDES_KEY,
+  hydrateMeaningOverridesFromSave,
+} from '../minimal/meaningOverrides.js';
 import { collectSideProgress, hydrateSideProgress } from './progressSideStores.js';
 
 export const BACKUP_KIND = 'hanzi-progress-backup';
@@ -73,6 +77,7 @@ export function buildProgressBackup({ uid = null } = {}) {
     studiedWords: countStudiedWords(save?.srsMap),
     save,
     charLedger: readJson(CHAR_LEDGER_KEY),
+    meaningOverrides: readJson(MEANING_OVERRIDES_KEY),
     sideProgress,
   };
 }
@@ -111,6 +116,7 @@ export function normalizeProgressBackup(raw) {
   return {
     save,
     charLedger: (wrapped ? raw.charLedger : null) || save.charLedger || null,
+    meaningOverrides: (wrapped ? raw.meaningOverrides : null) || save.meaningOverrides || null,
     sideProgress: (wrapped ? raw.sideProgress : null) || save.sideProgress || null,
     ownerUid: (wrapped ? raw.ownerUid : null) || save.ownerUid || null,
     progressEpoch: (wrapped ? Number(raw.progressEpoch) || 0 : 0) || getSaveEpoch(save),
@@ -155,6 +161,9 @@ export function importProgressBackup(backup, { uid = null } = {}) {
   // be immediately overwritten by the pre-import values.
   if (parsed.charLedger) {
     try { hydrateCharLedgerFromSave({ charLedger: parsed.charLedger }); } catch { /* ignore */ }
+  }
+  if (parsed.meaningOverrides) {
+    try { hydrateMeaningOverridesFromSave({ meaningOverrides: parsed.meaningOverrides }); } catch { /* ignore */ }
   }
   if (parsed.sideProgress) {
     try { hydrateSideProgress(parsed.sideProgress); } catch { /* ignore */ }

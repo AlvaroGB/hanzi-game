@@ -52,7 +52,7 @@ import {
   loadGame, saveGame, mergeSaves, mergeSavesRespectingEpoch, srsSignature, isForeignSave,
   setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
   readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
-  isCloudSyncRisky,
+  isCloudSyncRisky, LOCAL_SAVE_UPDATED_EVENT,
 } from '../utils/saveLoad.js';
 import { clearOnSignOut, clearAllProgress } from '../utils/progressReset.js';
 import { takeProgressSnapshot } from '../utils/saveSnapshots.js';
@@ -458,6 +458,9 @@ export default function MinimalApp() {
             if (finalMerged.charLedger) {
               import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged)).catch(() => {});
             }
+            if (finalMerged.meaningOverrides) {
+              import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(finalMerged)).catch(() => {});
+            }
             if (finalMerged.sideProgress) {
               import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress)).catch(() => {});
             }
@@ -489,12 +492,16 @@ export default function MinimalApp() {
           // Characters map marks (manual + drill stamps) — must ride the merge
           // or a second device only sees SRS-derived "learning", never "learned".
           ...(merged.charLedger ? { charLedger: merged.charLedger } : {}),
+          ...(merged.meaningOverrides ? { meaningOverrides: merged.meaningOverrides } : {}),
           ...(merged.sideProgress ? { sideProgress: merged.sideProgress } : {}),
         });
         // Apply merged glyph ledger + side progress to this device's localStorage.
         try {
           if (merged.charLedger) {
             import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged)).catch(() => {});
+          }
+          if (merged.meaningOverrides) {
+            import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(merged)).catch(() => {});
           }
           if (merged.sideProgress) {
             import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(merged.sideProgress)).catch(() => {});
@@ -746,6 +753,19 @@ export default function MinimalApp() {
         }
       }
 
+      try {
+        const rawMo = localStorage.getItem('hanzi_meaning_overrides');
+        if (rawMo) {
+          const led = JSON.parse(rawMo);
+          const localN = Object.keys(led?.meanings || {}).length;
+          const cloudN = Object.keys(save?.meaningOverrides?.meanings || {}).length;
+          if (localN > 0 && localN > cloudN) {
+            meta.meaningOverrides = led;
+            needsPush = true;
+          }
+        }
+      } catch { /* */ }
+
       // Side stores (phonetics, blooms, belts, path, tales, …).
       import('../utils/progressSideStores.js').then((m) => {
         try {
@@ -921,9 +941,15 @@ export default function MinimalApp() {
   }, [authResolved, user, cloudSettled]);
 
   useEffect(() => {
-    const onStorage = () => setSnapshot(loadSnapshot());
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const refresh = () => setSnapshot(loadSnapshot());
+    window.addEventListener('storage', refresh);
+    // Same-tab saves (markKnownMeaning, Study grades, …) — storage events only
+    // fire across tabs, so listen for our explicit local-save ping too.
+    window.addEventListener(LOCAL_SAVE_UPDATED_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(LOCAL_SAVE_UPDATED_EVENT, refresh);
+    };
   }, []);
 
   // Owner allow-list — gates the admin-only Teacher mode / Admin panel
@@ -1582,6 +1608,9 @@ export default function MinimalApp() {
                overlayOpen={anyModalOpen} />
       : <TalesLocked srsMap={snapshot.srsMap} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'teahouse') {
+    // Chat chrome + composer stay put; only the transcript scrolls (see
+    // `.mn-scroll.is-fixed.is-teahouse` in tokens.css).
+    scrollFixed = true;
     body = (snapshot.hsk1Complete || admin)
       ? <TeaHouse isDesktop={isDesktop} onUpgrade={() => setPaywallFor('teahouse')} />
       : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
@@ -1727,7 +1756,7 @@ export default function MinimalApp() {
               refresh();
             }}
             // Same completion as onDone, then hand off into Tone Gym (the learner
-            // opted in on the Skills step).
+            // opted in on the Where to begin step).
             onDoneToTones={() => {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
               setNeedsOnboarding(false);
@@ -1861,6 +1890,7 @@ export default function MinimalApp() {
           'mn-scroll',
           scrollFixed ? 'is-fixed' : '',
           tab === 'library' && scrollFixed ? 'is-lib' : '',
+          tab === 'teahouse' && scrollFixed ? 'is-teahouse' : '',
           // Inventory column caps must not stick during a session — otherwise
           // launching Study / Tone Gym from Characters (etc.) leaves the stage
           // glow trapped in a 1200px portrait "canvas" with dark side margins.

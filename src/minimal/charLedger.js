@@ -394,7 +394,7 @@ export function cycleCharStatus(char, srsMap = null) {
   return next;
 }
 
-/** Jump to learned (right-click / long-press). Toggle off if already learned+manual. */
+/** Jump to learned (detail sheet / Study Next). Toggle off if already learned+manual. */
 export function markCharLearned(char, srsMap = null) {
   const led = readLedger();
   const entry = led.chars[char];

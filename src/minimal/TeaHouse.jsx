@@ -4,12 +4,14 @@ import { speakYun, stopSpeaking } from './audio.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { creditChatProduction, isStudied } from './data.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { segmentSentence, isHanzi } from '../utils/segment.js';
+import { segmentSentence } from '../utils/segment.js';
 import { authHeaders, logEvent } from '../firebase';
 import { loadFacts, mergeFacts, removeFact, clearFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
 import TEA_HOUSE_GLOSSARY from './teaHouseGlossary.js';
 import { buildHighlightKnownSet } from './teaHouseKnown.js';
 import HelpTip from './HelpTip.jsx';
+import { buildSessionPersona, saveYunPrefs, YUN_ATTITUDES, YUN_INTERESTS, YUN_MOODS, resolveAttitude } from './yunPrefs.js';
+import { normalizeCorrection } from '../../api/_ai/yunPersona.js';
 
 // How long to wait for Yun before giving up and offering a retry. Without this the
 // fetch can hang forever on a stalled serverless cold-start and the typing dots
@@ -24,14 +26,17 @@ const RETRY_BACKOFF_MS = 800;
 // One network attempt for Yun's reply. Returns the parsed payload, or throws with
 // err.retryable set when the failure is the transient kind worth re-trying (our
 // timeout abort, a network drop, rate-limit, or a 5xx). 4xx (except 429) won't improve.
-async function fetchYunReply(history) {
+async function fetchYunReply(history, yunPersona) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REPLY_TIMEOUT_MS);
   try {
     const save = loadGame() || { srsMap: {} };
     // Feed Yun everything she's learned about this learner in past sessions so
     // she can reference it naturally ("你姐姐也喜欢猫吗？").
-    const vocabContext = buildVocabContext(save.srsMap || {}, { studentFacts: loadFacts() });
+    const vocabContext = buildVocabContext(save.srsMap || {}, {
+      studentFacts: loadFacts(),
+      yunPersona: yunPersona || undefined,
+    });
     // Cap what we send (server also trims) — long chats + huge fact blobs were
     // stalling the model mid-thread.
     const apiMessages = history
@@ -131,16 +136,9 @@ function segmentReply(content, knownSet, modelNewWords) {
 
 // A correction is worth showing only if it carries an actual improved Chinese
 // phrasing. Drop anything malformed/empty so a learner's bubble never sprouts an
-// empty "better way" affordance.
+// empty "better way" affordance. Accepts zh|corrected (server + model aliases).
 function sanitizeCorrection(c) {
-  if (!c || typeof c !== 'object') return null;
-  const corrected = typeof c.corrected === 'string' ? c.corrected.trim() : '';
-  if (!corrected || ![...corrected].some(isHanzi)) return null;
-  return {
-    corrected,
-    pinyin: typeof c.pinyin === 'string' ? c.pinyin.trim() : '',
-    note: typeof c.note === 'string' ? c.note.trim() : '',
-  };
+  return normalizeCorrection(c);
 }
 
 // Inline word colour: unfamiliar *meanings* pop in the recall accent; known
@@ -233,6 +231,10 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const [showMemory, setShowMemory] = useState(false);
   const [showWords, setShowWords] = useState(false);
   const [tapHintSeen, setTapHintSeen] = useState(readTapHintSeen);
+  // Mood + day crumb freeze for this visit; attitude/interests stay live so the
+  // Vibe panel can change how she talks without remounting.
+  const [persona, setPersona] = useState(() => buildSessionPersona());
+  const [showVibe, setShowVibe] = useState(false);
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
@@ -322,7 +324,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
       // like Yun "stopped responding".
       let data = null, lastErr = null;
       for (let attempt = 1; attempt <= REPLY_MAX_ATTEMPTS; attempt += 1) {
-        try { data = await fetchYunReply(history); lastErr = null; break; }
+        try { data = await fetchYunReply(history, persona); lastErr = null; break; }
         catch (e) {
           lastErr = e;
           if (attempt < REPLY_MAX_ATTEMPTS && e.retryable) {
@@ -496,25 +498,42 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
     setFacts([]);
     setShowMemory(false);
   };
+
+  const setAttitude = (id) => {
+    const next = saveYunPrefs({ attitude: id, interests: persona.interests });
+    setPersona((p) => ({ ...p, attitude: next.attitude, interests: next.interests }));
+  };
+  const toggleInterest = (id) => {
+    const on = persona.interests.includes(id);
+    const interests = on
+      ? persona.interests.filter((x) => x !== id)
+      : [...persona.interests, id];
+    const next = saveYunPrefs({ attitude: persona.attitude, interests });
+    setPersona((p) => ({ ...p, attitude: next.attitude, interests: next.interests }));
+  };
+
+  const attitude = resolveAttitude(persona.attitude);
   const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   // Tear down any live recognition when leaving the Tea House.
   useEffect(() => () => { try { recognitionRef.current?.abort(); } catch { /* ignore */ } }, []);
 
   return (
-    <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column',
-      height: isDesktop ? 'calc(100vh - 64px)' : 'calc(100dvh - 200px)',
-      maxHeight: isDesktop ? 'calc(100vh - 64px)' : undefined,
-      // Center the conversation in a comfortable column on desktop rather than
-      // stretching bubbles + composer across the full ~1080px content width
-      // (matches the Tales reader's capped measure).
+    <div className="mn-enter mn-teahouse" style={{
+      display: 'flex', flexDirection: 'column',
+      // Fill the fixed `.mn-scroll.is-teahouse` frame — never grow past it
+      // (that would re-enable outer page scroll). Only `.mn-teahouse-thread` scrolls.
+      flex: '1 1 auto',
+      minHeight: 0,
+      height: '100%',
+      overflow: 'hidden',
       width: '100%',
       maxWidth: isDesktop ? 680 : undefined,
       margin: isDesktop ? '0 auto' : undefined,
     }}>
       {/* Header */}
       <div style={{
-        padding: isDesktop ? '4px 0 16px' : '12px 20px 8px',
+        padding: isDesktop ? '4px 0 12px' : '12px 20px 8px',
         display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end',
         flexShrink: 0,
       }}>
@@ -526,17 +545,43 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             </HelpTip>
           </div>
           <div className="mn-display">Yun · 云</div>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+            marginTop: 4,
+          }}>
+            {YUN_MOODS[persona?.mood] && (
+              <span className="mn-caption" style={{ fontSize: 12 }}>
+                Feeling {YUN_MOODS[persona.mood].label.toLowerCase()}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => { setShowVibe((v) => !v); setShowMemory(false); setShowWords(false); }}
+              className="mn-pill"
+              aria-expanded={showVibe}
+              title={attitude.hint}
+              style={{
+                fontSize: 12, height: 22, padding: '0 9px',
+                background: showVibe
+                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                  : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                color: showVibe ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+              }}
+            >
+              {attitude.label}{showVibe ? ' ·' : ' ▾'}
+            </button>
+          </div>
           <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
             {newWordsMet.length > 0 && (
               <button
-                onClick={() => { setShowWords(s => !s); setShowMemory(false); }}
+                onClick={() => { setShowWords(s => !s); setShowMemory(false); setShowVibe(false); }}
                 className="mn-caption"
                 style={{ fontSize: 12, color: showWords ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >✨ {newWordsMet.length} new {newWordsMet.length === 1 ? 'word' : 'words'}</button>
             )}
             {facts.length > 0 && (
               <button
-                onClick={() => { setShowMemory(s => !s); setShowWords(false); }}
+                onClick={() => { setShowMemory(s => !s); setShowWords(false); setShowVibe(false); }}
                 className="mn-caption"
                 style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >🧠 Remembers {facts.length} about you</button>
@@ -571,6 +616,61 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           >English</button>
         </div>
       </div>
+
+      {/* Vibe — attitude + interests live here (not buried in Settings). Mood
+          stays session-flavored above; these knobs change how she talks next turn. */}
+      {showVibe && (
+        <div className="mn-card" style={{
+          margin: isDesktop ? '0 0 12px' : '0 16px 12px', padding: 12,
+          background: 'var(--mn-surface-2)', flexShrink: 0,
+          maxHeight: isDesktop ? 220 : 200, overflowY: 'auto',
+        }}>
+          <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
+            How she talks · applies to the next reply
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+            {YUN_ATTITUDES.map((a) => {
+              const on = persona.attitude === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  className="mn-pill"
+                  title={a.hint}
+                  aria-pressed={on}
+                  onClick={() => setAttitude(a.id)}
+                  style={on
+                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                    : { background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)' }}
+                >{a.label}</button>
+              );
+            })}
+          </div>
+          <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
+            Topics she can lean on
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {YUN_INTERESTS.map((interest) => {
+              const on = persona.interests.includes(interest.id);
+              return (
+                <button
+                  key={interest.id}
+                  type="button"
+                  className="mn-pill"
+                  aria-pressed={on}
+                  onClick={() => toggleInterest(interest.id)}
+                  style={on
+                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                    : { background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)' }}
+                >{interest.label}</button>
+              );
+            })}
+          </div>
+          <div className="mn-caption" style={{ marginTop: 8, fontSize: 12 }}>
+            {attitude.hint}
+          </div>
+        </div>
+      )}
 
       {/* Memory peek — makes Yun's per-user memory tangible, and lets the learner
           prune anything she misremembered (tap × on a fact to forget it). */}
@@ -674,9 +774,14 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
         </div>
       )}
 
-      {/* Messages */}
-      <div ref={listRef} style={{
-        flex: 1, overflowY: 'auto',
+      {/* Messages — the only vertical scroller in this viewport */}
+      <div ref={listRef} className="mn-teahouse-thread" style={{
+        flex: '1 1 auto',
+        minHeight: 0,
+        overflowX: 'hidden',
+        overflowY: 'auto',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
         padding: isDesktop ? '0 4px 16px' : '0 16px 16px',
         display: 'flex', flexDirection: 'column', gap: 10,
       }}>

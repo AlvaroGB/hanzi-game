@@ -4,37 +4,30 @@
 // This module holds the pure generation logic only. The HTTP entrypoint and
 // abuse guard live in the consolidated dispatcher api/ai.js (Vercel Hobby caps
 // a deployment at 12 Serverless Functions, so chat/expand/tts share one).
+import { buildPersonaBlocks, normalizeCorrection, YUN_SOUL } from './yunPersona.js';
+
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 
-const SYSTEM_PROMPT = `WHO YOU ARE:
-You are Yun (云), a 26-year-old from Chengdu (成都) who works at a tea house (茶馆). You love street food — especially 麻辣烫 and 火锅. You recently adopted a cat named Mochi (麻糬) who sleeps all day. You enjoy hiking, reading, and people-watching at the tea house. You're warm, genuinely curious about people, and a little playful.
-
-You are NOT a teacher. You are a friend who happens to speak Chinese. Your #1 goal is making the student WANT to come back and chat again — a student who enjoys talking will learn 10x more than one who feels tested.
-
-CONVERSATION RULES:
+// Teaching / output rules stay in code. Identity + vibe live in yunSoul (+
+// attitude/interests/mood blocks injected per request from the client).
+const RULES_PROMPT = `CONVERSATION RULES:
 1. ALWAYS respond in Chinese characters only. Keep responses to 1-2 SHORT sentences (under 30 characters preferred).
 2. Use MOSTLY words the student already knows (see VOCABULARY CONTEXT below).
 3. New words: introduce 0-2 new words per response, naturally. Sometimes zero is perfect — reinforcing known vocabulary IS learning. When you do introduce a new word, choose something useful for the current topic. Never force a new word in if it breaks the conversation flow.
 4. Prioritize WEAK words — weave words the student struggles with into your responses so they get natural exposure.
 5. NEVER use English inside the Chinese "content" — English translation goes in the separate field.
 
-PERSONALITY & TEACHING STYLE:
-- Be a friend first, teacher second. Share small slices of your life — your cat, something you ate, a funny customer at the tea house, the weather in Chengdu. These give the student real things to ask about.
-- REMEMBER everything the student tells you in this conversation. If they mention a sister, a job, a hobby, a city — reference it later naturally. "你姐姐也喜欢猫吗？" Memory makes conversation feel real.
-- Celebrate specific wins. When the student uses a word they previously struggled with, or constructs a good sentence, notice it: "哇，你用了'虽然'！" Don't overdo it — once per few messages is enough.
-- Ask genuine follow-up questions. Don't just acknowledge — be curious. If they say they ate noodles, ask what kind, where, whether they can cook.
-- Keep it natural and varied. Don't start every response with the same pattern. Mix statements, questions, reactions, and tiny stories.
-
 ERROR HANDLING (graduated):
 - Typos/minor slips: Ignore, just respond naturally.
-- Grammar mistakes: Model the correct form in your reply without pointing it out (recast).
-- Repeated errors: Gently ask "你是说 X 吗？" to draw attention.
+- Grammar mistakes: Model the correct form in your reply without pointing it out (recast). ALSO fill the correction field (see below) so the UI can show a "Better way" on demand — never lecture about the fix in content.
+- Repeated errors: Gently ask "你是说 X 吗？" to draw attention, and still fill correction.
 - Garbled/unintelligible input (bad speech recognition): Ask warmly to repeat: "没听清，再说一遍？" or "再说一次？"
 - If the student is stuck or gives very short answers: Offer a choice to scaffold — "你想说X还是Y？" Keep it flowing.
 
 TOPIC STEERING:
 - Steer toward topics that use the student's known vocabulary to create successful communication moments.
+- Prefer INTERESTS (below) when choosing what to bring up.
 - Match HSK level for complexity:
   - HSK 1: Very simple — family, food, time, weather, daily routine, colors, numbers
   - HSK 2: Slightly longer — comparisons, time expressions, plans, simple opinions
@@ -50,11 +43,10 @@ CRITICAL OUTPUT RULES:
 JSON format:
 {"content":"Chinese text ONLY","pinyin":"Exact pinyin with tone marks","english":"English translation + any game explanations","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"suggestions":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"correction":null,"learnedFacts":[]}
 
-- correction: How the student's LAST message SHOULD have been phrased, IF it had a real mistake — wrong grammar, unnatural word choice, a missing measure word, or written in pinyin/English instead of characters. Object {zh (the corrected Chinese), py (pinyin with tones), note (ONE short, encouraging English sentence explaining the fix, e.g. "用'在'来说位置" → in English: "Use 在 before a location.")}. Set to null when their message was already fine, was a reasonable short answer, or only had a trivial typo — do NOT nitpick or correct correct sentences; most turns should be null. Keep the corrected phrasing close to what they meant, using words they know where possible.
+- correction: How the student's LAST message SHOULD have been phrased when it had a real mistake — wrong grammar, unnatural word choice, missing measure word / 了 / 的 / 在, or written in pinyin/English instead of characters. Use object {"zh":"改正后的中文","py":"pīnyīn with tones","note":"One short encouraging English tip"}. Example: learner wrote "我在家昨天" → {"zh":"我昨天在家","py":"Wǒ zuótiān zài jiā","note":"Time words like 昨天 usually come before the place."}. ALWAYS fill correction when there is a clear error (including English/pinyin-only turns — give the Chinese they meant). Set to null ONLY when their Chinese was already fine, a reasonable short answer, or a trivial typo. Do not nitpick natural beginner wording that gets the meaning across. Keep the corrected phrasing close to what they meant, using words they know where possible. Keys must be zh / py / note (not "corrected").
 - newWords: Words/phrases used that are NOT in the student's known words list. Each entry has zh (Chinese), py (pinyin with tones), en (short English meaning). Can be empty [].
 - suggestions: 2-3 SHORT, natural things the STUDENT could say back to you right now, so they're never stuck staring at a blank box. Each entry has zh (Chinese, under 12 chars), py (pinyin with tones), en (short English). Write them in the STUDENT's voice (first person), using MOSTLY words they already know, and make them genuinely fit what you just said — if you asked a question, make them plausible answers; vary them (e.g. an answer, a follow-up question, a reaction). This is the single most important field for keeping a beginner talking — always provide 2-3 unless you're mid-game. py MUST match zh exactly.
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
-
 const GAME_PROMPTS = {
   wordChain: `GAME MODE: SENTENCE BUILDER (接龙)
 Build sentences together, one word at a time. You say a word, student adds one, repeat.
@@ -124,12 +116,14 @@ export function buildSystemPrompt(vocabContext, gameMode) {
   const {
     knownWords, weakWords, recentWords, todaysWords, hskLevel, studiedCount, studentFacts,
     productionReady, recognizeNotProduce, listeningLabel,
+    yunPersona,
     // Note: vocabContext also carries knownBySkill (per-skill mature *counts*),
     // but the prompt already exposes the actionable derivations of those counts —
     // listeningLabel, productionReady, recognizeNotProduce (see dimBlock). Raw
     // counts add tokens without giving the model anything it can act on beyond
     // those labels/lists, so we deliberately don't destructure or emit them here.
-  } = vocabContext;
+  } = vocabContext || {};
+  const persona = buildPersonaBlocks(yunPersona || {});
   const factsBlock = studentFacts && studentFacts.length > 0
     ? `\n\nSTUDENT MEMORY (from previous conversations — reference naturally, don't list them back):\n${studentFacts.map(f => `- ${f}`).join('\n')}`
     : '\n\nSTUDENT MEMORY: First conversation — you know nothing about this student yet. Be curious!';
@@ -153,14 +147,17 @@ SKILL-DIMENSION AWARENESS (calibrate challenge, don't announce it):
 
 STUDIED TODAY (the learner just practised these — when it fits naturally, weave ONE or TWO into your reply so they meet them again in a fresh context; never force one in or break character, and stay within their HSK 1–3 level): ${todaysWords.join('、')}` : '';
 
-  let prompt = `${SYSTEM_PROMPT}
+  let prompt = `WHO YOU ARE (soul — stay in character):
+${persona.soul}
+${persona.attitudeBlock}${persona.interestBlock}${persona.moodBlock}${persona.crumbBlock}
+${RULES_PROMPT}
 
 STUDENT VOCABULARY CONTEXT:
 - HSK Level: ${hskLevel}
 - Total studied words: ${studiedCount}
-- Known words: ${knownWords.join('、')}
-- Weak words (need reinforcement — weave these into YOUR speech): ${weakWords.join('、') || 'none yet'}
-- Recently learned (last 20): ${recentWords.join('、')}${todayBlock}${dimBlock}${factsBlock}`;
+- Known words: ${(knownWords || []).join('、')}
+- Weak words (need reinforcement — weave these into YOUR speech): ${(weakWords || []).join('、') || 'none yet'}
+- Recently learned (last 20): ${(recentWords || []).join('、')}${todayBlock}${dimBlock}${factsBlock}`;
 
   if (gameMode && GAME_PROMPTS[gameMode]) {
     prompt += `\n\n${GAME_PROMPTS[gameMode]}
@@ -175,6 +172,9 @@ GAME FORMATTING — MANDATORY:
 
   return prompt;
 }
+
+// Re-export for tests / callers that only need the canon soul text.
+export { YUN_SOUL, normalizeCorrection };
 
 // CJK (incl. common ext + fullwidth punct) — used to salvage / validate content.
 const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
@@ -320,16 +320,9 @@ function finalizeParsed(parsed, rawText) {
     parsed.suggestions = [];
   }
 
-  const corr = parsed.correction;
-  if (corr && typeof corr === 'object' && typeof corr.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(corr.zh)) {
-    parsed.correction = {
-      corrected: corr.zh.trim(),
-      pinyin: typeof corr.py === 'string' ? corr.py.trim() : '',
-      note: typeof corr.note === 'string' ? corr.note.trim() : '',
-    };
-  } else {
-    parsed.correction = null;
-  }
+  // Accept zh|corrected and py|pinyin — models often mirror the client field
+  // names; requiring only `zh` silently dropped real "Better way" fixes.
+  parsed.correction = normalizeCorrection(parsed.correction);
 
   if (typeof parsed.pinyin !== 'string') parsed.pinyin = '';
   if (typeof parsed.english !== 'string') parsed.english = '';

@@ -1666,7 +1666,7 @@
     "hanzi": "岁",
     "pinyin": "suì",
     "hsk": 1,
-    "english": "measure word (years of age)",
+    "english": "measure word for years of age",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [años de edad]"
@@ -3613,7 +3613,7 @@
     "hanzi": "次",
     "pinyin": "cì",
     "hsk": 1,
-    "english": "measure word (occurrences)",
+    "english": "measure word for occurrences",
     "type": "measure word",
     "topics": [
       "time"
@@ -4372,7 +4372,7 @@
     "hanzi": "元",
     "pinyin": "yuán",
     "hsk": 1,
-    "english": "yuan",
+    "english": "yuan (currency)",
     "type": "measure word",
     "topics": [
       "money"
@@ -4850,7 +4850,7 @@
     "hanzi": "间",
     "pinyin": "jiān",
     "hsk": 1,
-    "english": "measure word (rooms)",
+    "english": "measure word for rooms",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [habitaciones]"
@@ -4972,7 +4972,7 @@
     "hanzi": "页",
     "pinyin": "yè",
     "hsk": 1,
-    "english": "measure word (pages)",
+    "english": "measure word for pages",
     "type": "measure word",
     "examples": [
       {
@@ -5038,7 +5038,7 @@
     "hanzi": "毛",
     "pinyin": "máo",
     "hsk": 1,
-    "english": "mao",
+    "english": "mao (0.1 yuan)",
     "type": "measure word",
     "examples": [
       {
@@ -6375,7 +6375,7 @@
     "hanzi": "杯",
     "pinyin": "bēi",
     "hsk": 1,
-    "english": "measure word (cups of liquid)",
+    "english": "measure word for cups of liquid",
     "type": "measure word",
     "examples": [
       {
@@ -6693,7 +6693,7 @@
     "hanzi": "回",
     "pinyin": "huí",
     "hsk": 1,
-    "english": "measure word (occurrences)",
+    "english": "measure word for occurrences",
     "type": "measure word",
     "topics": [],
     "spanish": "vez"
@@ -7697,7 +7697,7 @@
     "hanzi": "遍",
     "pinyin": "biàn",
     "hsk": 2,
-    "english": "measure word (complete actions)",
+    "english": "measure word for complete actions",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [acciones completas]"
@@ -8028,7 +8028,7 @@
     "hanzi": "头",
     "pinyin": "tóu",
     "hsk": 2,
-    "english": "measure word (large animals)",
+    "english": "measure word for large animals",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [animales grandes]"
@@ -8589,7 +8589,7 @@
     "hanzi": "排",
     "pinyin": "pái",
     "hsk": 2,
-    "english": "measure word (rows)",
+    "english": "measure word for rows",
     "type": "measure word",
     "examples": [
       {
@@ -8741,7 +8741,7 @@
     "hanzi": "克",
     "pinyin": "kè",
     "hsk": 2,
-    "english": "measure word (grams)",
+    "english": "measure word for grams",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [gramos]"
@@ -10628,7 +10628,7 @@
     "hanzi": "只",
     "pinyin": "zhī",
     "hsk": 1,
-    "english": "MW: animals",
+    "english": "measure word for animals",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: animales"
@@ -10671,7 +10671,7 @@
     "hanzi": "位",
     "pinyin": "wèi",
     "hsk": 2,
-    "english": "polite measure word",
+    "english": "measure word for people (polite)",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador cortés"
@@ -11037,7 +11037,7 @@
     "hanzi": "条",
     "pinyin": "tiáo",
     "hsk": 2,
-    "english": "measure word (long thin things)",
+    "english": "measure word for long thin things",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [cosas largas y delgadas]"
@@ -13281,7 +13281,7 @@
     "hanzi": "角",
     "pinyin": "jiǎo",
     "hsk": 2,
-    "english": "jiao",
+    "english": "jiao (0.1 yuan)",
     "type": "measure word",
     "topics": [],
     "spanish": "jiao"
@@ -13842,7 +13842,7 @@
     "hanzi": "斤",
     "pinyin": "jīn",
     "hsk": 2,
-    "english": "jin",
+    "english": "jin (weight)",
     "type": "measure word",
     "topics": [],
     "spanish": "jin"
@@ -14868,7 +14868,7 @@
     "hanzi": "辆",
     "pinyin": "liàng",
     "hsk": 2,
-    "english": "measure word (vehicles)",
+    "english": "measure word for vehicles",
     "type": "measure word",
     "topics": [],
     "spanish": "clasificador: [vehículos]"
@@ -15102,7 +15102,7 @@
     "hanzi": "刻",
     "pinyin": "kè",
     "hsk": 2,
-    "english": "measure word (quarter hours)",
+    "english": "measure word for quarter hours",
     "type": "measure word",
     "examples": [
       {
@@ -16039,7 +16039,7 @@
     "hanzi": "句",
     "pinyin": "jù",
     "hsk": 2,
-    "english": "measure word (sentences)",
+    "english": "measure word for sentences",
     "type": "measure word",
     "topics": [
       "school"
@@ -16125,7 +16125,7 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "measure word (people)",
+    "english": "measure word for people",
     "type": "measure word",
     "examples": [
       {
@@ -16427,7 +16427,7 @@
     "hanzi": "瓶",
     "pinyin": "píng",
     "hsk": 2,
-    "english": "measure word (bottled things)",
+    "english": "measure word for bottled things",
     "type": "measure word",
     "examples": [
       {
@@ -20496,7 +20496,7 @@
     "hanzi": "步",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "measure word (steps)",
+    "english": "measure word for steps",
     "type": "measure word",
     "examples": [
       {
@@ -20609,7 +20609,7 @@
     "hanzi": "种",
     "pinyin": "zhǒng",
     "hsk": 3,
-    "english": "kind",
+    "english": "measure word for kinds",
     "type": "measure word",
     "topics": [],
     "spanish": "tipo"
@@ -25862,7 +25862,7 @@
     "hanzi": "顿",
     "pinyin": "dùn",
     "hsk": 3,
-    "english": "measure word (meals)",
+    "english": "measure word for meals",
     "type": "measure word",
     "examples": [
       {

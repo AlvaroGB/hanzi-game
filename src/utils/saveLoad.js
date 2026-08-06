@@ -11,6 +11,11 @@ import {
 } from './progressEpoch.js';
 import { mergeCharLedgers, hydrateCharLedgerFromSave } from '../minimal/charLedger.js';
 import {
+  mergeMeaningOverrides,
+  hydrateMeaningOverridesFromSave,
+  MEANING_OVERRIDES_KEY,
+} from '../minimal/meaningOverrides.js';
+import {
   collectSideProgress,
   hydrateSideProgress,
   mergeSideProgress,
@@ -307,8 +312,12 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   // normal sequential path the incoming map is already a superset of disk, so the
   // union is a no-op. Skipped when the caller clears the map (sign-out reset / fresh
   // onboarding) — those deliberately replace, not extend, the saved map.
+  // Also skipped when metaUpdates.replaceSrsMap is true (intentional deletes such
+  // as undoing a soft-known mark) — the incoming map is authoritative, including
+  // missing keys.
   let safeSrsMap = srsMap;
-  if (srsMap && typeof srsMap === 'object' && Object.keys(srsMap).length > 0) {
+  const replaceSrsMap = !!(metaUpdates && metaUpdates.replaceSrsMap);
+  if (!replaceSrsMap && srsMap && typeof srsMap === 'object' && Object.keys(srsMap).length > 0) {
     const diskSrsMap = existing && typeof existing.srsMap === 'object' ? existing.srsMap : null;
     if (diskSrsMap && diskSrsMap !== srsMap) {
       safeSrsMap = mergeSrsMaps(diskSrsMap, srsMap);
@@ -342,6 +351,16 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
       }
     }
   } catch { /* ignore */ }
+  // Meanings shelf manual overrides (Not yet / Seen / Learning / Mastered).
+  try {
+    const raw = localStorage.getItem(MEANING_OVERRIDES_KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object' && o.meanings && typeof o.meanings === 'object') {
+        data.meaningOverrides = o;
+      }
+    }
+  } catch { /* ignore */ }
   // All other learning side stores (phonetics, blooms, belts, path, tales,
   // drills meta, streak/activity, grammar SRS, Yun chat, …) — same cloud ride.
   // Preferences (theme, volume, session length) stay device-local on purpose.
@@ -350,7 +369,8 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     if (sideProgressHasData(bag)) data.sideProgress = bag;
   } catch { /* ignore */ }
   if (metaUpdates && typeof metaUpdates === 'object') {
-    Object.assign(data, stripUndefinedDeep(metaUpdates));
+    const { replaceSrsMap: _replaceFlag, ...rest } = metaUpdates;
+    Object.assign(data, stripUndefinedDeep(rest));
   }
   applyDerivedProgressFlags(data);
   const { history: nextHskGoalHistory } = upsertHskGoalHistory(data.hskGoalHistory, data.srsMap);
@@ -582,6 +602,9 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     // the Characters tab matches the account, not just this browser.
     if (data.charLedger) {
       try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
+    }
+    if (data.meaningOverrides) {
+      try { hydrateMeaningOverridesFromSave(data); } catch { /* ignore */ }
     }
     // Side progress bag (phonetics, blooms, belts, path, tales, …).
     if (data.sideProgress) {
@@ -876,6 +899,7 @@ export const emptyBaselineFromTombstone = (tomb) => ({
   mockExams: [],
   // Explicit empty so a post-clear merge does not re-hydrate a stale device ledger.
   charLedger: { version: 1, chars: {}, prefs: { filter: 'all', range: 'all' } },
+  meaningOverrides: { version: 1, meanings: {}, prefs: { showOverrides: true } },
   sideProgress: {},
   progressEpoch: getSaveEpoch(tomb),
   timestamp: Math.max(Number(tomb?.clearedAt) || 0, Number(tomb?.timestamp) || 0) || Date.now(),
@@ -905,6 +929,11 @@ export const mergeSaves = (local, cloud) => {
   // Characters map: merge per-glyph status (manual marks + drill stamps).
   let charLedger = mergeCharLedgers(local?.charLedger, cloud?.charLedger);
   if (charLedger && !Object.keys(charLedger.chars || {}).length) charLedger = null;
+  let meaningOverrides = mergeMeaningOverrides(local?.meaningOverrides, cloud?.meaningOverrides);
+  if (meaningOverrides && !Object.keys(meaningOverrides.meanings || {}).length) {
+    // Keep prefs-only ledgers (e.g. showOverrides: false) so the toggle syncs.
+    if (meaningOverrides.prefs?.showOverrides !== false) meaningOverrides = null;
+  }
   // Learning side stores (phonetics, blooms, belts, path, tales, …).
   const sideProgress = mergeSideProgress(local?.sideProgress, cloud?.sideProgress);
   // Lifetime daily-rank records: take the better form and more 龙 days, keep the
@@ -949,6 +978,7 @@ export const mergeSaves = (local, cloud) => {
     ...(rankRecords ? { rankRecords } : {}),
     // Characters map ledger — union of both devices' glyph marks.
     ...(charLedger ? { charLedger } : {}),
+    ...(meaningOverrides ? { meaningOverrides } : {}),
     // Side progress bag — union of both devices' learning meta.
     ...(sideProgressHasData(sideProgress) ? { sideProgress } : {}),
     // The merge carries the HIGHER epoch stamp — a union of post-clear data is

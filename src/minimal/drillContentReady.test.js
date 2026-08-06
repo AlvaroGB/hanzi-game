@@ -3,11 +3,13 @@ import { ensureHskLevels } from '../constants/vocabData.js';
 import { DRILLS, getDrill, drillUnlockAt } from './drills.js';
 import {
   isDrillContentReady, drillPickerState, DEFAULT_READY_HINT, drillReadyHint,
+  warmDrillContentGates,
 } from './drillContentReady.js';
 import { studyDrillHasContent, confusableFoilFor } from './Study.jsx';
 import vocabAll from '../hsk-vocabulary.json';
 
 await ensureHskLevels([1, 2, 3]);
+await warmDrillContentGates();
 
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 

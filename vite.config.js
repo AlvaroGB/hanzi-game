@@ -163,6 +163,7 @@ export default defineConfig({
             p.endsWith('/src/minimal/phoneticsLedger.js')
             || p.endsWith('/src/minimal/pinyinTone.js')
             || p.endsWith('/src/minimal/inventoryStatus.js')
+            || p.endsWith('/src/minimal/earMilestones.js')
             || p.endsWith('/src/constants/toneDrills.js')
             || p.endsWith('/src/constants/pinyinSyllables.js')
           ) {

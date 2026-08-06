@@ -18,8 +18,12 @@ import {
 } from '../utils/progressExport.js';
 import { hydrateSideProgress } from '../utils/progressSideStores.js';
 import { hydrateCharLedgerFromSave } from './charLedger.js';
+import {
+  getShowMeaningOverrides,
+  setShowMeaningOverrides,
+} from './meaningOverrides.js';
 import { useViewport } from './useViewport.js';
-import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
+import { SESSION_LENGTHS, getSessionLength, setSessionLength, discoveredBreakdown, scrubSoftKnownMeanings } from './data.js';
 import { deleteUserData, firebaseConfigured, restoreProgressServer } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import HelpTip from './HelpTip.jsx';
@@ -27,6 +31,12 @@ import JoinClass from './JoinClass.jsx';
 import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
 import { DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
+import {
+  loadYunPrefs,
+  saveYunPrefs,
+  YUN_ATTITUDES,
+  YUN_INTERESTS,
+} from './yunPrefs.js';
 
 const THEME_OPTIONS = [
   { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
@@ -57,6 +67,8 @@ function writeGoal(n) {
 export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts }) {
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
+  const [showMeaningOverridesUi, setShowMeaningOverridesUi] = useState(() => getShowMeaningOverrides());
+  const showMeaningOverrides = showMeaningOverridesUi;
   // Type-to-confirm for the destructive "Clear all progress" action: the user
   // must type the word below before the button does anything. `clearing` gates
   // the async cloud delete (disable + spinner); `clearError` surfaces a failed
@@ -67,6 +79,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState(null);
+  const [softBreak, setSoftBreak] = useState(() => discoveredBreakdown());
+  const [scrubMsg, setScrubMsg] = useState(null);
   const { isDesktop, isLandscape } = useViewport();
   // Landscape phones + desktop get the wide two-column panel; portrait phones
   // keep the thumb-zone bottom sheet.
@@ -81,6 +95,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [undoError, setUndoError] = useState(null);
   const [deviceSnaps, setDeviceSnaps] = useState([]);
   const [deviceSnapMsg, setDeviceSnapMsg] = useState(null);
+  const [yunPrefs, setYunPrefs] = useState(loadYunPrefs);
 
   // Device-local IndexedDB snapshots (written automatically). Listed so a wipe
   // is recoverable without a downloaded file.
@@ -499,6 +514,65 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           })}
         </div>
 
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Tea House · Yun
+          <HelpTip title="Yun’s vibe">
+            Attitude changes how she talks (still Chinese-only). Interests steer topics she brings up. Mood shifts a little each visit.
+          </HelpTip>
+        </div>
+        <div className="mn-card" style={{ padding: 16, marginBottom: 8 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Attitude</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {YUN_ATTITUDES.map((a) => {
+              const on = yunPrefs.attitude === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  className="mn-pill"
+                  onClick={() => setYunPrefs(saveYunPrefs({ ...yunPrefs, attitude: a.id }))}
+                  title={a.hint}
+                  aria-pressed={on}
+                  style={on
+                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                    : { background: 'var(--mn-surface-2)' }}
+                >{a.label}</button>
+              );
+            })}
+          </div>
+          <div className="mn-caption" style={{ marginTop: 8 }}>
+            {YUN_ATTITUDES.find((a) => a.id === yunPrefs.attitude)?.hint}
+          </div>
+        </div>
+        <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Interests she can lean on</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {YUN_INTERESTS.map((interest) => {
+              const on = yunPrefs.interests.includes(interest.id);
+              return (
+                <button
+                  key={interest.id}
+                  type="button"
+                  className="mn-pill"
+                  onClick={() => {
+                    const next = on
+                      ? yunPrefs.interests.filter((id) => id !== interest.id)
+                      : [...yunPrefs.interests, interest.id];
+                    setYunPrefs(saveYunPrefs({ ...yunPrefs, interests: next }));
+                  }}
+                  aria-pressed={on}
+                  style={on
+                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                    : { background: 'var(--mn-surface-2)' }}
+                >{interest.label}</button>
+              );
+            })}
+          </div>
+          <div className="mn-caption" style={{ marginTop: 8 }}>
+            Off doesn’t ban a topic — she just won’t start it. You can still bring anything up.
+          </div>
+        </div>
+
         {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
         {isDesktop && onShowShortcuts && (
           <>
@@ -596,6 +670,43 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </div>
 
 
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Meanings shelf
+          <HelpTip title="Meanings shelf">
+            Right-click (or long-press) a meaning to set Not yet → Seen → Learning → Mastered without changing Study progress. Turn this off to hide those manual marks and see only what Study has earned.
+          </HelpTip>
+        </div>
+        <div className="mn-card" style={{ padding: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>Show manual status marks</div>
+              <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
+                When off, the shelf uses study-derived colours only
+              </div>
+            </div>
+            <button
+              type="button"
+              className="mn-pill mn-pressable"
+              aria-pressed={showMeaningOverrides}
+              onClick={() => {
+                const next = !showMeaningOverrides;
+                setShowMeaningOverrides(next);
+                setShowMeaningOverridesUi(next);
+              }}
+              style={{
+                flexShrink: 0,
+                background: showMeaningOverrides
+                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                  : 'var(--mn-surface-2)',
+                color: showMeaningOverrides ? 'var(--mn-tint)' : 'var(--mn-text)',
+                fontWeight: 600,
+              }}
+            >
+              {showMeaningOverrides ? 'On' : 'Off'}
+            </button>
+          </div>
+        </div>
+
         {/* Recover — automatic device / cloud copies after a wipe. No manual file backup. */}
         {(resetHint || deviceSnaps.length > 0) && (
           <>
@@ -691,9 +802,49 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Danger zone
           <HelpTip title="Clear all progress">
-            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
+            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you&apos;re signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
           </HelpTip>
         </div>
+
+        {softBreak.softIntroduced > 0 && (
+          <div className="mn-card" style={{ padding: 16, marginBottom: 12 }}>
+            <div style={{ fontSize: 16, fontWeight: 500 }}>
+              Undo recent “I know this” marks
+            </div>
+            <div className="mn-caption" style={{ marginTop: 4, lineHeight: 1.45 }}>
+              {softBreak.softIntroduced} meaning{softBreak.softIntroduced === 1 ? '' : 's'} were marked known
+              without any study reps (Meanings Not yet taps). That inflates Discovered.
+              This removes only those soft marks from the last 48 hours — graded study and tale exposure stay.
+            </div>
+            <button
+              type="button"
+              className="mn-pressable"
+              onClick={() => {
+                const { removed } = scrubSoftKnownMeanings();
+                setSoftBreak(discoveredBreakdown());
+                setScrubMsg(removed
+                  ? `Removed ${removed} soft mark${removed === 1 ? '' : 's'}. Discovered is now ${discoveredBreakdown().discovered}.`
+                  : 'Nothing recent to remove.');
+                onChanged?.();
+              }}
+              style={{
+                marginTop: 12, padding: '10px 14px', borderRadius: 12,
+                fontSize: 14, fontWeight: 600,
+                background: 'color-mix(in oklab, var(--mn-warn) 14%, transparent)',
+                color: 'var(--mn-warn)',
+                border: '0.5px solid color-mix(in oklab, var(--mn-warn) 35%, transparent)',
+              }}
+            >
+              Remove last-48h soft marks ({softBreak.softIntroduced})
+            </button>
+            {scrubMsg && (
+              <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.4 }} aria-live="polite">
+                {scrubMsg}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Type-to-confirm: the destructive action stays inert until the user
             types the confirm word, so a single mis-tap can't wipe progress. */}
         <div className="mn-card" style={{ padding: 16 }}>

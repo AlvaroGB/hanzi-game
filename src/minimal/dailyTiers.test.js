@@ -38,6 +38,12 @@ describe('getDailyTier', () => {
     expect(GOAL_TIER.mult).toBe(1);
   });
 
+  it('each tier color is a --mn-rank-* token', () => {
+    for (const t of DAILY_TIERS) {
+      expect(t.color).toMatch(/^var\(--mn-rank-/);
+    }
+  });
+
   it('ascends post-goal ranks at realistic strong-day thresholds', () => {
     // goal 20: panda 35, monk 55, dragon 80
     expect(getDailyTier(35, 20).current.id).toBe('panda');

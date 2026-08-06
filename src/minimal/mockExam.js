@@ -116,7 +116,15 @@ function shuffle(arr, rng) {
 
 // ── Small text helpers ───────────────────────────────────────────────────────
 // The first gloss of a comma/paren-separated English field, for display.
-const primaryGloss = en => ((en || '').split(/[,;(]/)[0].trim() || (en || '').trim());
+const primaryGloss = en => {
+  const raw = String(en || '').trim();
+  if (!raw) return '';
+  const wrapped = raw.match(/^\((.+)\)$/);
+  if (wrapped) return wrapped[1].trim();
+  const head = raw.split(/[,;]/)[0].trim();
+  const stripped = head.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return stripped || head;
+};
 // A normalised meaning key for de-duping foils (so no two options mean the same).
 // Keyed on the SAME first segment primaryGloss displays (comma/semicolon/paren
 // split, lower-cased) so two options can never render identical gloss text.

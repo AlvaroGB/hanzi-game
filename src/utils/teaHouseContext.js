@@ -49,12 +49,13 @@ const isProductionReady = (entry) => isMature(card(entry, 'recall')) && (card(en
  * @param {object} srsMap        the learner's SRS state (multi-skill entries)
  * @param {object} [opts]
  * @param {string[]} [opts.studentFacts]  durable facts about the learner
+ * @param {object} [opts.yunPersona]      attitude / interests / mood / day crumb
  * @param {number} [opts.maxKnown=240]    cap on knownWords list (token budget)
  * @param {number} [opts.now]             override for "now" (ms) — tests only; defaults to Date.now()
  * @returns {object} vocabContext consumed by /api/chat.js
  */
 export function buildVocabContext(srsMap, opts = {}) {
-  const { studentFacts = [], maxKnown = 240 } = opts;
+  const { studentFacts = [], maxKnown = 240, yunPersona } = opts;
   const entries = [];
   for (const id in srsMap) {
     const entry = srsMap[id];
@@ -136,6 +137,7 @@ export function buildVocabContext(srsMap, opts = {}) {
     recognizeNotProduce,
     listeningLabel,
     studentFacts,
+    ...(yunPersona ? { yunPersona } : {}),
   };
 }
 

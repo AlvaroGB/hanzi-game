@@ -2,7 +2,7 @@
 // Frequency grid with hybrid Learning / Learned status, reading-coverage ring,
 // and Study Next suggestions. Sibling surface to Library Words + Sound Map.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHAR_LIST, CHAR_TOTAL, CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { ALL_VOCAB, ensureHskLevels } from '../constants/vocabData.js';
@@ -237,33 +237,22 @@ export default function Characters({
     setCharPrefs({ radical: next });
   };
 
-  // Single click cycles status; double-click opens detail (delayed so the second
-  // click of a double doesn't also cycle twice).
-  const clickTimerRef = useRef(null);
+  // Left-click / tap → detail. Right-click / long-press → cycle status.
+  // (Mark learned stays on the detail sheet — no accidental jumps from the grid.)
   const handleClick = (item, e) => {
     e?.preventDefault?.();
-    if (clickTimerRef.current) {
-      clearTimeout(clickTimerRef.current);
-      clickTimerRef.current = null;
-      openDetail(item);
-      return;
-    }
-    clickTimerRef.current = setTimeout(() => {
-      clickTimerRef.current = null;
-      cycleCharStatus(item.char, srsMap);
-      bump();
-    }, 260);
+    openDetail(item);
   };
 
   const handleContext = (item, e) => {
     e.preventDefault();
-    markCharLearned(item.char, srsMap);
+    cycleCharStatus(item.char, srsMap);
     bump();
   };
 
-  // Long-press on touch → learned
+  // Long-press on touch → cycle (same as right-click on desktop)
   const longPress = useLongPress((item) => {
-    markCharLearned(item.char, srsMap);
+    cycleCharStatus(item.char, srsMap);
     bump();
   });
 
@@ -311,7 +300,7 @@ export default function Characters({
           <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             Characters
             <HelpTip title="Characters">
-              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Orange = exposed (seen, not trained). Marks never change SRS. If a glyph is also a standalone meaning in the bank, its detail sheet offers Study this meaning — many compound-only characters only list related words instead. Same colour key as Sounds.
+              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Tap opens detail; right-click (or hold on mobile) cycles status. Orange = exposed (seen, not trained). Marks never change SRS. Same colour key as Sounds and Meanings.
             </HelpTip>
           </div>
           <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
@@ -319,7 +308,7 @@ export default function Characters({
           </div>
           {!isDesktop && (
             <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
-              Tap · hold learned · 2× detail
+              Tap detail · hold to cycle
             </span>
           )}
         </div>
@@ -428,7 +417,7 @@ export default function Characters({
           />
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
             {visible.length}
-            {isDesktop ? ' · tap · right-click · 2×' : ''}
+            {isDesktop ? ' · click detail · right-click cycle' : ''}
           </span>
         </div>
       </div>
@@ -521,8 +510,8 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
       type="button"
       role="listitem"
       disabled={disabled}
-      aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Double-tap for details.`}
-      title={`#${item.rank} ${reading} ${item.gloss || ''}${partsNote} · double-click for details`.trim()}
+      aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Click for details; right-click to cycle.`}
+      title={`#${item.rank} ${reading} ${item.gloss || ''}${partsNote} · click for details · right-click to cycle`.trim()}
       onClick={onClick}
       onContextMenu={onContextMenu}
       {...longPressHandlers}

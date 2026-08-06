@@ -1,6 +1,7 @@
-// ── Shared inventory status colours (Characters map + Sounds map) ────────────
-// One legend, two domains. Semantic keys are domain-neutral; UI labels differ
-// slightly (glyphs: "Learned" / ear: "Trained") but colours never diverge.
+// ── Shared inventory status colours (Characters map + Sounds map + Meanings) ─
+// One legend, three domains. Semantic keys are domain-neutral; UI labels differ
+// slightly (glyphs: "Learned" / ear: "Trained" / meanings: "Mastered") but
+// colours never diverge.
 //
 //   unseen   — never engaged
 //   exposed  — seen / weak / needs attention (orange --mn-warn)
@@ -9,6 +10,7 @@
 //
 // Characters: unknown→unseen, known-parts hint (visual only), exposed, learning, learned→trained
 // Sounds:     unseen, weak→exposed, learning, passed→trained
+// Meanings:   Not yet→unseen, Seen/To refresh→exposed, Learning→learning, Mastered→trained
 
 export const INVENTORY_STATUSES = ['unseen', 'exposed', 'learning', 'trained'];
 
@@ -41,6 +43,14 @@ export const INVENTORY_LEGEND = {
     learning: 'Learning',
     trained: 'Trained',
   },
+  // Meanings shelf — same four colours as Characters/Sounds. "Seen" and
+  // "To refresh" share orange (met / needs attention); chips still name them.
+  meanings: {
+    unseen: 'Not yet',
+    exposed: 'Seen / refresh',
+    learning: 'Learning',
+    trained: 'Mastered',
+  },
 };
 
 /** Map Characters domain status → inventory key. */
@@ -60,8 +70,27 @@ export function soundToInventory(status) {
 }
 
 /**
- * Shared legend row for Characters / Sounds maps.
- * Characters includes the visual-only “known parts” swatch; Sounds stays at four.
+ * Map a meaning's SRS card → inventory key (same accents as Characters tiles).
+ * @param {object|null|undefined} card
+ * @param {{ isWordSeen: Function, isWordMastered: Function, everStudied: Function, isStudied: Function }} preds
+ */
+export function meaningToInventory(card, preds) {
+  const {
+    isWordSeen: seen,
+    isWordMastered: mastered,
+    everStudied: ever,
+    isStudied: studied,
+  } = preds;
+  if (!seen(card)) return 'unseen';
+  if (mastered(card)) return 'trained';
+  if (ever(card) && studied(card)) return 'learning';
+  // Seen (introduced / tale) OR lapsed ("To refresh") — orange like Characters "exposed".
+  return 'exposed';
+}
+
+/**
+ * Shared legend row for Characters / Sounds / Meanings maps.
+ * Characters includes the visual-only “known parts” swatch; others stay at four.
  */
 export function inventoryLegendItems(domain = 'characters') {
   const labels = INVENTORY_LEGEND[domain] || INVENTORY_LEGEND.characters;

@@ -14,7 +14,7 @@ import { audioRevealsAnswer } from './Study.jsx';
 
 describe('audioRevealsAnswer', () => {
   it('gates reveal-gated modes pre-reveal, ungates them after reveal', () => {
-    for (const mode of ['production', 'recall-produce', 'cloze']) {
+    for (const mode of ['production', 'recall-produce', 'cloze', 'speed-reading']) {
       // Pre-reveal: the spoken Chinese IS the hidden answer → gate.
       expect(audioRevealsAnswer(mode, false, false)).toBe(true);
       // After reveal: audio is a legitimate replay aid → available again.

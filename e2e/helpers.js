@@ -36,7 +36,7 @@ export async function seedOnboarded(page, { sessionLength = 8 } = {}) {
   }, { sessionLength });
 }
 
-/** Complete the 3-step onboarding (guest, skip sign-in). */
+/** Complete guest onboarding (Welcome → Skills → Maps → Begin → Sync skip). */
 export async function completeOnboarding(page) {
   await page.goto('/');
   await expectHanziBrand(page);
@@ -45,7 +45,13 @@ export async function completeOnboarding(page) {
   // Step 1 Skills
   await expect(page.getByText('Six skills')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
-  // Step 2 Sync — guest
+  // Step 2 Maps
+  await expect(page.getByText('Three maps')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  // Step 3 Begin (default: Start studying)
+  await expect(page.getByText('Where to begin')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  // Step 4 Sync — guest
   await expect(page.getByText(/Save your progress/i)).toBeVisible();
   await page.getByRole('button', { name: 'Skip for now' }).click();
   await expectToday(page);

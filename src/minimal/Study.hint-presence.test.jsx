@@ -68,7 +68,7 @@ describe('sentenceOnScreen', () => {
   });
 
   it('tracks reveal where the sentence lands in the reveal block', () => {
-    for (const mode of ['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow']) {
+    for (const mode of ['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow', 'speed-reading']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
       expect(sentenceOnScreen(mode, true, false)).toBe(true);
     }

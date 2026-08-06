@@ -78,6 +78,8 @@ const FEATURES = [
   'hanzi_yun_events_v1',
   // Characters tab: per-glyph learning/learned ledger (charLedger.js).
   'hanzi_char_ledger',
+  // Meanings shelf manual status overrides (meaningOverrides.js).
+  'hanzi_meaning_overrides',
   // Phonetics / Tone Gym element proficiency (phoneticsLedger.js) — was missing
   // from clear and could leak ear-training progress across accounts.
   'hanzi_phonetics_ledger',

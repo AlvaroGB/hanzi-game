@@ -8,8 +8,10 @@ import { charProgressCounts } from './charLedger.js';
 import { computeCoverage } from './charCoverage.js';
 import { CHAR_TOTAL } from '../constants/charFrequency.js';
 import { masterySummary } from './phoneticsLedger.js';
+import { countDueGrammarPatterns } from './grammarTruth.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
+import TierEmblem from './TierEmblem.jsx';
 
 // HSK_TOTALS is the live object from vocabData (refreshed when packs 2/3 merge).
 const HSK_PALETTE = {
@@ -29,7 +31,7 @@ function heatLabel(dateStr) {
 
 export default function Stats({ snapshot, progressReady = true, isDesktop, onStudy, onOpenCharacters, onOpenSounds }) {
   const {
-    studiedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
+    masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
     // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
     discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0,
@@ -100,6 +102,11 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
   const charCounts = useMemo(() => charProgressCounts(srsMap), [srsMap]);
   const charCov = useMemo(() => computeCoverage(srsMap), [srsMap]);
   const ear = masterySummary();
+  const grammarDue = useMemo(
+    () => countDueGrammarPatterns(itemsStudied, snapshot?.hsk || [1, 2, 3]),
+    [itemsStudied, snapshot?.hsk],
+  );
+  const todayTier = daily.tier?.current;
 
   return (
     <div className="mn-stagger">
@@ -120,13 +127,42 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
         } : { display: 'flex', flexDirection: 'column', gap: 12 }}>
 
           <div className="mn-card-lg" style={{ padding: 18 }}>
+            {/* Today’s form — emblem + ladder color aligned with Home / celebration */}
+            {todayTier && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16,
+                paddingBottom: 14,
+                borderBottom: '0.5px solid var(--mn-divider)',
+              }}>
+                <TierEmblem id={todayTier.id} size={44} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="mn-eyebrow" style={{ color: todayTier.color }}>Today’s form</div>
+                  <div style={{ fontSize: 18, fontWeight: 650, color: todayTier.color, marginTop: 2 }}>
+                    <span className="mn-hanzi" style={{ marginRight: 6 }}>{todayTier.hanzi}</span>
+                    {todayTier.en}
+                  </div>
+                  {daily.tier?.next && (
+                    <div className="mn-caption" style={{ marginTop: 2 }}>
+                      Next · {daily.tier.next.hanzi} {daily.tier.next.en}
+                      {daily.tier.toNext > 0 ? ` · ${daily.tier.toNext} more` : ''}
+                    </div>
+                  )}
+                  {daily.tier?.atApex && (
+                    <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-rank-dragon)' }}>
+                      Apex — 龙 for the day
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <Big label="Day streak" value={streak.count}
                 emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
                 flameLevel={flameLevel}
                 help="Consecutive days studied. A little every day beats a lot once a week." />
-              <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
-                emphasis accent={daily.tier?.current?.color || undefined}
+              <Big label="Today" value={`${daily.current} / ${daily.goal}`}
+                sub={todayRank}
+                emphasis accent={todayTier?.color || undefined}
                 help="Cards done today against your daily goal, and the animal form you’ve reached." />
               <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
                 accent="var(--mn-success)"
@@ -198,21 +234,9 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center', marginTop: 12 }}>
               {DAILY_TIERS.map((t) => (
-                <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--mn-text-2)' }}>
-                  <span
-                    className="mn-hanzi"
-                    style={{
-                      minWidth: 22, height: 22, padding: '0 3px', borderRadius: 6, flexShrink: 0,
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: t.hanzi.length > 1 ? 10 : 13,
-                      background: `color-mix(in oklab, ${t.color} 18%, var(--mn-surface))`,
-                      color: t.color,
-                      border: `0.5px solid color-mix(in oklab, ${t.color} 35%, transparent)`,
-                    }}
-                  >
-                    {t.hanzi}
-                  </span>
-                  {t.en}
+                <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--mn-text-2)' }}>
+                  <TierEmblem id={t.id} size={22} />
+                  <span style={{ color: t.color, fontWeight: 560 }}>{t.en}</span>
                   {rankDist[t.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>·{rankDist[t.id]}</span> : null}
                 </span>
               ))}
@@ -222,14 +246,21 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en}` : ''}
             </div>
             {(bestTier || rankRecords.dragonDays > 0) && (
-              <div className="mn-caption" style={{ marginTop: 4, color: 'var(--mn-text-2)' }}>
-                {bestTier && (
-                  <>Best form: <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
-                )}
-                {bestTier && rankRecords.dragonDays > 0 ? ' · ' : null}
-                {rankRecords.dragonDays > 0 && (
-                  <>龙 days: <strong className="mn-mono">{rankRecords.dragonDays}</strong></>
-                )}
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 10, marginTop: 10,
+                padding: '8px 10px', borderRadius: 12,
+                background: 'var(--mn-surface-2)',
+              }}>
+                {bestTier && <TierEmblem id={bestTier.id} size={28} />}
+                <div className="mn-caption" style={{ color: 'var(--mn-text-2)', flex: 1 }}>
+                  {bestTier && (
+                    <>Best form: <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
+                  )}
+                  {bestTier && rankRecords.dragonDays > 0 ? ' · ' : null}
+                  {rankRecords.dragonDays > 0 && (
+                    <>龙 days: <strong className="mn-mono" style={{ color: 'var(--mn-rank-dragon)' }}>{rankRecords.dragonDays}</strong></>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -326,7 +357,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                   </span>
                 </div>
                 <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
-                  Units passed
+                  Tone Gym units
                 </div>
               </div>
               <div>
@@ -341,6 +372,34 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 </div>
               </div>
             </div>
+            <div style={{
+              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12,
+            }}>
+              <div style={{
+                padding: '8px 10px', borderRadius: 10,
+                background: 'color-mix(in oklab, var(--mn-skill-phonetics) 10%, var(--mn-surface-2))',
+              }}>
+                <div className="mn-mono" style={{ fontSize: 15, fontWeight: 650, color: 'var(--mn-skill-phonetics)' }}>
+                  {ear.elementsPassed ?? 0}
+                  <span style={{ fontWeight: 500, color: 'var(--mn-text-3)' }}> / {ear.elementsTotal ?? 0}</span>
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11, marginTop: 2 }}>
+                  Sound elements
+                </div>
+              </div>
+              <div style={{
+                padding: '8px 10px', borderRadius: 10,
+                background: 'color-mix(in oklab, var(--mn-skill-phonetics) 10%, var(--mn-surface-2))',
+              }}>
+                <div className="mn-mono" style={{ fontSize: 15, fontWeight: 650, color: 'var(--mn-skill-phonetics)' }}>
+                  {ear.syllablesPassed ?? 0}
+                  <span style={{ fontWeight: 500, color: 'var(--mn-text-3)' }}> / {ear.syllablesTotal ?? 0}</span>
+                </div>
+                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11, marginTop: 2 }}>
+                  Syllable bases
+                </div>
+              </div>
+            </div>
             <div className="mn-callout" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
               {ear.mastered
                 ? 'All Tone Gym units passed'
@@ -348,6 +407,11 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             </div>
           </button>
         </div>
+        {grammarDue > 0 && (
+          <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-skill-reading)' }}>
+            Grammar · {grammarDue} pattern{grammarDue === 1 ? '' : 's'} due for review
+          </div>
+        )}
       </div>
 
       {/* Look-alike confusions the learner has actually logged in drills. */}
@@ -479,7 +543,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
                     <div>
-                      <span style={{ fontSize: 15, fontWeight: 500 }}>{s.label}</span>
+                      <span style={{ fontSize: 15, fontWeight: 500, color: s.color }}>{s.label}</span>
                       <span className="mn-caption" style={{ marginLeft: 8 }}>{s.hint}</span>
                     </div>
                     <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
@@ -502,7 +566,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
       {/* Your journey — the unlock roadmap. Shows where the learner stands on
           the distinct-words-studied ladder and exactly what each upcoming
           milestone buys them, so there's always a concrete next thing to chase. */}
-      <Journey studiedCount={studiedCount} isDesktop={isDesktop} onStudy={onStudy} />
+      <Journey itemsStudied={itemsStudied} isDesktop={isDesktop} onStudy={onStudy} />
     </div>
   );
 }
@@ -510,13 +574,15 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
 // The unlock ladder, rendered as a vertical timeline: a recap of what's earned,
 // the next drill in reach (with a live progress bar toward its milestone), and
 // the milestones beyond it — ending at full mastery (every drill at LAST_UNLOCK).
-function Journey({ studiedCount, isDesktop, onStudy }) {
+// Meter is itemsStudied (monotonic high-water), same as unlock notifications —
+// NOT studiedCount, which can shrink after lapses.
+function Journey({ itemsStudied, isDesktop, onStudy }) {
   const live = useMemo(
     () => DRILLS.filter(d => d.status === 'live').sort((a, b) => a.unlockAt - b.unlockAt),
     [],
   );
-  const unlocked = live.filter(d => studiedCount >= d.unlockAt);
-  const locked = live.filter(d => studiedCount < d.unlockAt);
+  const unlocked = live.filter(d => itemsStudied >= d.unlockAt);
+  const locked = live.filter(d => itemsStudied < d.unlockAt);
   const next = locked[0] || null;
   // Milestone the learner last crossed — the floor of the "to next" progress bar.
   const prevMilestone = unlocked.length ? Math.max(...unlocked.map(d => d.unlockAt)) : 0;
@@ -525,8 +591,8 @@ function Journey({ studiedCount, isDesktop, onStudy }) {
   const colorFor = (d) => SKILLS.find(s => s.key === d.skills[0])?.color || 'var(--mn-tint)';
 
   const span = Math.max(1, (next ? next.unlockAt : LAST_UNLOCK) - prevMilestone);
-  const toNext = next ? Math.max(0, next.unlockAt - studiedCount) : 0;
-  const nextPct = next ? Math.min(1, Math.max(0, (studiedCount - prevMilestone) / span)) : 1;
+  const toNext = next ? Math.max(0, next.unlockAt - itemsStudied) : 0;
+  const nextPct = next ? Math.min(1, Math.max(0, (itemsStudied - prevMilestone) / span)) : 1;
 
   return (
     <div className="mn-section" style={{ marginBottom: 28, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
@@ -537,7 +603,7 @@ function Journey({ studiedCount, isDesktop, onStudy }) {
         </HelpTip>
       </div>
       <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
-        {unlocked.length} of {live.length} drills unlocked · {studiedCount} words practiced
+        {unlocked.length} of {live.length} drills unlocked · {itemsStudied} words practiced
       </div>
 
       <div className="mn-card" style={{ padding: 18 }}>
@@ -563,7 +629,7 @@ function Journey({ studiedCount, isDesktop, onStudy }) {
                 </div>
                 <div className="mn-caption" style={{ fontSize: 12, marginTop: 6 }}>
                   <strong style={{ color: 'var(--mn-text)' }}>{toNext}</strong> more {toNext === 1 ? 'word' : 'words'} to unlock
-                  <span style={{ color: 'var(--mn-text-3)' }}> · {studiedCount} / {next.unlockAt}</span>
+                  <span style={{ color: 'var(--mn-text-3)' }}> · {itemsStudied} / {next.unlockAt}</span>
                 </div>
               </div>
             </button>

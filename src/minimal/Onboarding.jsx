@@ -7,14 +7,57 @@ import TierEmblem from './TierEmblem.jsx';
 import { DAILY_TIERS } from './dailyTiers.js';
 import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
 import { paywallEnabled, isTrialing, TRIAL_DAYS } from './plan.js';
+import { INVENTORY_ACCENT } from './inventoryStatus.js';
 
-const LAST_STEP = 2; // Welcome · Skills · Sync
+// Welcome · Skills · Maps · Begin · Sync
+const LAST_STEP = 4;
+
+const MAP_CARDS = [
+  {
+    key: 'sounds',
+    glyph: '耳',
+    title: 'Sounds',
+    accent: 'var(--mn-skill-phonetics)',
+    body: 'Tone Gym and the Sound Map — train tones and syllables with no vocab required.',
+  },
+  {
+    key: 'characters',
+    glyph: '字',
+    title: 'Characters',
+    accent: 'var(--mn-skill-writing)',
+    body: 'A frequency map of HSK glyphs. Tap to mark Learning / Learned — same colours as Meanings.',
+  },
+  {
+    key: 'meanings',
+    glyph: '意',
+    title: 'Meanings',
+    accent: 'var(--mn-skill-recall)',
+    body: 'Every sense you’ve met — and Not yet to mark words you already know (right-click / hold), scoped to your HSK.',
+  },
+];
+
+const START_PATHS = [
+  {
+    key: 'study',
+    glyph: '学',
+    title: 'Start studying',
+    body: 'Jump into Today — short drills across the six skills, beginning with HSK 1.',
+    accent: 'var(--mn-tint)',
+    toTones: false,
+  },
+  {
+    key: 'ear',
+    glyph: '耳',
+    title: 'Warm up the ear',
+    body: 'Open Tone Gym first — pure listening practice, then come back to words when you’re ready.',
+    accent: 'var(--mn-skill-phonetics)',
+    toTones: true,
+  },
+];
 
 export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, signingIn = false, authError, cloudSettled = true }) {
   const [step, setStep] = useState(0);
-  // Sticky choice from the Skills step: "Start in Tone Gym". It doesn't skip any
-  // step — onboarding still completes normally — but on completion we hand off to
-  // Tone Gym instead of landing on Today.
+  // Chosen on the Begin step — hand off to Tone Gym after Sync if ear path selected.
   const [toTones, setToTones] = useState(false);
   const { isDesktop } = useViewport();
 
@@ -29,16 +72,17 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
   };
 
   const advance = () => {
-    if (step === 1) commitDefaultLevel(); // persist [1] before the sign-in step
+    // Persist [1] before Sync so a mid-flow sign-in merge still sees levels.
+    if (step === LAST_STEP - 1) commitDefaultLevel();
     if (step < LAST_STEP) setStep(step + 1);
     else {
       commitDefaultLevel();
-      // Complete onboarding exactly as normal, then (if they opted in on the
-      // Skills step) hand off into Tone Gym rather than the Today screen.
       if (toTones && onDoneToTones) onDoneToTones();
       else onDone?.();
     }
   };
+
+  const stepCount = LAST_STEP + 1;
 
   return (
     <div className="mn-enter" style={{
@@ -52,16 +96,15 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
       <div style={isDesktop ? {
         width: '100%', maxWidth: 480,
         display: 'flex', flexDirection: 'column',
-        minHeight: 'min(620px, 92vh)',
+        minHeight: 'min(640px, 92vh)',
       } : { display: 'contents' }}>
-      {/* Step dots */}
       <div
-        style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 32 }}
+        style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 28 }}
         role="progressbar"
-        aria-valuemin={1} aria-valuemax={LAST_STEP + 1} aria-valuenow={step + 1}
-        aria-label={`Step ${step + 1} of ${LAST_STEP + 1}`}
+        aria-valuemin={1} aria-valuemax={stepCount} aria-valuenow={step + 1}
+        aria-label={`Step ${step + 1} of ${stepCount}`}
       >
-        {[0, 1, 2].map(i => (
+        {Array.from({ length: stepCount }, (_, i) => (
           <div key={i} style={{
             width: i === step ? 24 : 8, height: 8, borderRadius: 999,
             background: i === step ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
@@ -70,14 +113,14 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
         ))}
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0 }}>
         {step === 0 && <WelcomeStep />}
-        {step === 1 && <SkillsStep toTones={toTones} onToggleTones={() => setToTones(v => !v)} />}
-        {step === 2 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} cloudSettled={cloudSettled} />}
+        {step === 1 && <SkillsStep />}
+        {step === 2 && <MapsStep />}
+        {step === 3 && <BeginStep toTones={toTones} onPick={setToTones} />}
+        {step === 4 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} cloudSettled={cloudSettled} />}
       </div>
 
-      {/* Footer — on the welcome step it lands last, after the brand entrance
-          and the ladder glimpse, closing the soft stagger. */}
       <div
         key={step === 0 ? 'foot-welcome' : 'foot'}
         className={step === 0 ? 'mn-result-in' : undefined}
@@ -89,7 +132,9 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
         >
           {step === LAST_STEP
             ? (user ? 'Start learning' : 'Skip for now')
-            : 'Continue'}
+            : step === 3
+              ? (toTones ? 'Continue to ear training' : 'Continue')
+              : 'Continue'}
         </button>
         {step > 0 && (
           <button
@@ -107,17 +152,13 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
 }
 
 function WelcomeStep() {
-  // The first impression: the brand brushes itself on, then title, subtitle and
-  // a quiet glimpse of the rank ladder land in a soft stagger (the .mn-result-in
-  // pattern, delays via --mn-stagger). Under reduced motion everything is
-  // composed instantly by the .mn-root reset — nothing is left invisible.
   return (
     <div style={{ textAlign: 'center' }}>
       <BrandMark animated size={104} style={{ margin: '0 auto 24px' }} />
       <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>Hanzi Samurai</div>
       <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
       <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
-        A calm, focused way to learn Chinese characters — built around how memory actually works.
+        A calm, focused way to learn Chinese — words, characters, and sound, built around how memory actually works.
       </div>
       <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 26 }}>
         <RankLadderGlimpse />
@@ -126,9 +167,6 @@ function WelcomeStep() {
   );
 }
 
-// A single quiet row of the daily-rank emblems (蛇 → 龙, left to right) with one
-// line of copy — a glimpse of the journey before the learner has any progress.
-// Opacity climbs toward the apex so the eye is drawn rightward to the gold dragon.
 function RankLadderGlimpse() {
   const last = DAILY_TIERS.length - 1;
   return (
@@ -150,12 +188,12 @@ function RankLadderGlimpse() {
   );
 }
 
-function SkillsStep({ toTones = false, onToggleTones }) {
+function SkillsStep() {
   return (
     <div className="mn-enter">
       <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Six skills</div>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 32, maxWidth: 320, margin: '0 auto 32px' }}>
-        Every character is practiced across multiple senses, not memorised in isolation.
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 28, maxWidth: 320, margin: '0 auto 28px', lineHeight: 1.45 }}>
+        Every meaning is practiced across senses — not crammed as a single flashcard.
       </div>
       <div className="mn-list">
         {SKILLS.map(s => (
@@ -174,36 +212,132 @@ function SkillsStep({ toTones = false, onToggleTones }) {
           </div>
         ))}
       </div>
-      {/* Ear-training opt-in: give phonetics co-equal billing from day one. A
-          phonetics-tinted pill button that flags a hand-off into Tone Gym once
-          onboarding completes — it doesn't skip any remaining step. Toggling it
-          shows a selected (checked) state so the choice reads as sticky. */}
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
-        <button
-          onClick={onToggleTones}
-          aria-pressed={toTones}
-          className="mn-pressable"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 7,
-            padding: '9px 16px', borderRadius: 999,
-            fontSize: 14, fontWeight: 600, cursor: 'pointer',
-            color: 'var(--mn-skill-phonetics)',
-            background: `color-mix(in oklab, var(--mn-skill-phonetics) ${toTones ? 20 : 10}%, transparent)`,
-            border: `1px solid color-mix(in oklab, var(--mn-skill-phonetics) ${toTones ? 55 : 30}%, transparent)`,
-          }}
-        >
-          <span className="mn-hanzi" aria-hidden="true" style={{ fontSize: 15 }}>耳</span>
-          {toTones ? 'Starting with ear training ✓' : 'Start with ear training →'}
-        </button>
+    </div>
+  );
+}
+
+function MapsStep() {
+  return (
+    <div className="mn-enter">
+      <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Three maps</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 22, maxWidth: 340, margin: '0 auto 22px', lineHeight: 1.45 }}>
+        Browse what you know — and mark what you already recognise — with one shared colour key.
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+        {MAP_CARDS.map((m) => (
+          <div
+            key={m.key}
+            className="mn-card"
+            style={{
+              padding: '12px 14px',
+              display: 'flex', gap: 12, alignItems: 'flex-start',
+              border: `0.5px solid color-mix(in oklab, ${m.accent} 28%, transparent)`,
+              background: `color-mix(in oklab, ${m.accent} 8%, var(--mn-surface))`,
+            }}
+          >
+            <div className="mn-hanzi" style={{
+              width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+              background: `color-mix(in oklab, ${m.accent} 18%, transparent)`,
+              color: m.accent,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 20, fontWeight: 500,
+            }}>{m.glyph}</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--mn-text)' }}>{m.title}</div>
+              <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.4, color: 'var(--mn-text-2)' }}>{m.body}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div
+        role="list"
+        aria-label="Status colour key"
+        style={{
+          display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 14px',
+          padding: '4px 2px',
+        }}
+      >
+        {[
+          { key: 'unseen', label: 'Not yet' },
+          { key: 'exposed', label: 'Seen' },
+          { key: 'learning', label: 'Learning' },
+          { key: 'trained', label: 'Mastered' },
+        ].map(({ key, label }) => (
+          <span key={key} role="listitem" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span
+              aria-hidden="true"
+              style={{
+                width: 11, height: 11, borderRadius: 3, flex: '0 0 auto',
+                background: key === 'unseen'
+                  ? 'var(--mn-surface-2)'
+                  : `color-mix(in oklab, ${INVENTORY_ACCENT[key]} 14%, var(--mn-surface))`,
+                border: `1px solid color-mix(in oklab, ${INVENTORY_ACCENT[key]} ${key === 'unseen' ? 30 : 55}%, transparent)`,
+              }}
+            />
+            <span className="mn-caption" style={{ fontSize: 11 }}>{label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BeginStep({ toTones, onPick }) {
+  return (
+    <div className="mn-enter">
+      <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Where to begin</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 24, maxWidth: 320, margin: '0 auto 24px', lineHeight: 1.45 }}>
+        Most people start with words. Prefer tones first? Warm the ear, then study.
+      </div>
+      <div role="radiogroup" aria-label="Starting path" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {START_PATHS.map((p) => {
+          const on = toTones === p.toTones;
+          return (
+            <button
+              key={p.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onPick(p.toTones)}
+              className="mn-pressable"
+              style={{
+                textAlign: 'left',
+                padding: '14px 16px',
+                borderRadius: 14,
+                display: 'flex', gap: 12, alignItems: 'flex-start',
+                cursor: 'pointer',
+                background: on
+                  ? `color-mix(in oklab, ${p.accent} 14%, var(--mn-surface))`
+                  : 'var(--mn-surface)',
+                border: `1.5px solid color-mix(in oklab, ${p.accent} ${on ? 50 : 22}%, transparent)`,
+                boxShadow: on ? `0 0 0 1px color-mix(in oklab, ${p.accent} 25%, transparent)` : 'none',
+              }}
+            >
+              <div className="mn-hanzi" style={{
+                width: 42, height: 42, borderRadius: 12, flexShrink: 0,
+                background: `color-mix(in oklab, ${p.accent} 18%, transparent)`,
+                color: p.accent,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 20, fontWeight: 500,
+              }}>{p.glyph}</div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 15, fontWeight: 650, color: on ? p.accent : 'var(--mn-text)' }}>
+                  {p.title}
+                  {on && <span style={{ marginLeft: 6, fontSize: 12, opacity: 0.85 }}>✓</span>}
+                </div>
+                <div className="mn-caption" style={{ marginTop: 4, lineHeight: 1.4, color: 'var(--mn-text-2)' }}>
+                  {p.body}
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true }) {
-  // When the paywall is live, signing in also starts the free 7-day trial (no
-  // card) — surface that so the sign-in step reads as a clear upside, not a
-  // chore. Caption-weight only; the step's layout is unchanged.
   const paywallOn = paywallEnabled();
   const trialActive = paywallOn && isTrialing();
   return (
@@ -226,13 +360,12 @@ function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true })
             <span style={{ color: 'var(--mn-success)' }}>✓</span>
             <span style={{ fontWeight: 500 }}>Signed in as {user.displayName || user.email}</span>
           </div>
-          {/* Same Synced / Syncing… trust signal as the Settings account row. */}
           <div className="mn-caption" style={{ display: 'inline-flex' }}>
             <SyncStatus cloudSettled={cloudSettled} />
           </div>
           {trialActive && (
             <div className="mn-caption" style={{ color: 'var(--mn-tint)', lineHeight: 1.4 }}>
-              Your {TRIAL_DAYS}-day free trial of Pro is active — everything's unlocked.
+              Your {TRIAL_DAYS}-day free trial of Pro is active — everything&apos;s unlocked.
             </div>
           )}
         </div>
@@ -255,4 +388,3 @@ function SyncStep({ user, onSignIn, signingIn, authError, cloudSettled = true })
     </div>
   );
 }
-

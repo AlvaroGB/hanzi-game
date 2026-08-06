@@ -263,6 +263,137 @@ export function markSeen(vocabId, skill = 'recall') {
   saveGame(srsMap, save.stats || defaultStats(), save.hskLevels);
 }
 
+/**
+ * Preemptive “I know this meaning” from the Meanings shelf (Characters-style).
+ * Lands on the shelf as Seen + skips the teach card; does not grade SRS.
+ */
+export function markKnownMeaning(vocabId) {
+  markSeen(vocabId, 'recall');
+}
+
+/**
+ * Soft-known only: discovered via markKnown / tale exposure, never a successful
+ * study rep. Safe to clear back to Not yet (Characters-style cycle undo).
+ */
+export function isSoftKnownMeaning(card) {
+  if (!isWordSeen(card)) return false;
+  if (card.everCorrect === true) return false;
+  // Skill keys mirrored from SKILLS — avoid forward-ref; cycle runs after load.
+  for (const s of ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']) {
+    if ((card[s]?.repetitions || 0) > 0) return false;
+  }
+  return true;
+}
+
+/**
+ * Undo markKnownMeaning (and soft tale exposure) — returns true if cleared.
+ * Never touches cards with real study history.
+ */
+export function clearKnownMeaning(vocabId) {
+  if (!vocabId) return false;
+  const save = loadGame();
+  if (!save?.srsMap) return false;
+  const existing = save.srsMap[vocabId];
+  if (!isSoftKnownMeaning(existing)) return false;
+  const next = { ...save.srsMap };
+  delete next[vocabId];
+  saveGame(next, save.stats, save.hskLevels, { replaceSrsMap: true });
+  return true;
+}
+
+/**
+ * Soft-only SRS cycle (Seen ↔ Not yet). Meanings shelf right-click uses
+ * cycleMeaningOverride in meaningOverrides.js so Learning / Mastered never
+ * mutate SM-2.
+ * @returns {'seen'|'cleared'|null}
+ */
+export function cycleMeaningStatus(vocabId) {
+  if (!vocabId) return null;
+  const save = loadGame();
+  const card = save?.srsMap?.[vocabId];
+  if (!isWordSeen(card)) {
+    markKnownMeaning(vocabId);
+    return 'seen';
+  }
+  if (isSoftKnownMeaning(card)) {
+    clearKnownMeaning(vocabId);
+    return 'cleared';
+  }
+  return null;
+}
+
+/**
+ * Soft discovery timestamp (max meaning-skill lastSeen). 0 if never.
+ */
+function softKnownSeenAt(card) {
+  if (!card) return 0;
+  let max = 0;
+  for (const s of ['recall', 'reading', 'listening', 'production', 'phonetics']) {
+    const ls = card[s]?.lastSeen || 0;
+    if (ls > max) max = ls;
+  }
+  return max;
+}
+
+/**
+ * Remove accidental Meanings "I know this" / Not-yet tap marks.
+ * Only touches soft-known entries (no everCorrect, no reps) that were stamped
+ * as introduced (markKnownMeaning / teach mount) — never tale-only soft, never
+ * graded study. Optional `sinceMs` limits to recent stamps (default: last 48h).
+ * Returns { removed, ids }.
+ */
+export function scrubSoftKnownMeanings({ sinceMs } = {}) {
+  const cutoff = sinceMs == null ? Date.now() - 48 * 3600 * 1000 : sinceMs;
+  const save = loadGame();
+  if (!save?.srsMap) return { removed: 0, ids: [] };
+  const next = { ...save.srsMap };
+  const ids = [];
+  for (const [id, card] of Object.entries(next)) {
+    if (!isSoftKnownMeaning(card)) continue;
+    // markKnownMeaning / markSeen teach path set introduced; tale exposure does not.
+    if (card.introduced !== true) continue;
+    const at = softKnownSeenAt(card);
+    if (cutoff > 0 && at < cutoff) continue;
+    delete next[id];
+    ids.push(id);
+  }
+  if (ids.length === 0) return { removed: 0, ids: [] };
+  saveGame(next, save.stats, save.hskLevels, { replaceSrsMap: true });
+  return { removed: ids.length, ids };
+}
+
+/**
+ * Diagnostic breakdown of discovered meanings — used to explain sudden jumps
+ * after Not-yet browse / mark-known testing.
+ */
+export function discoveredBreakdown(srsMap = loadGame()?.srsMap) {
+  const out = {
+    discovered: 0,
+    softKnown: 0,
+    softIntroduced: 0, // markKnown / teach mount (no reps)
+    softTale: 0,       // lastSeen, not introduced
+    studiedEver: 0,
+    writingOnlyStubs: 0,
+  };
+  if (!srsMap) return out;
+  for (const [id, card] of Object.entries(srsMap)) {
+    if (!inScope(id)) continue;
+    if (isCharMapOnlyDiscovery(card)) {
+      out.writingOnlyStubs += 1;
+      continue;
+    }
+    if (!isWordSeen(card)) continue;
+    out.discovered += 1;
+    if (everStudied(card)) out.studiedEver += 1;
+    if (isSoftKnownMeaning(card)) {
+      out.softKnown += 1;
+      if (card.introduced === true) out.softIntroduced += 1;
+      else out.softTale += 1;
+    }
+  }
+  return out;
+}
+
 // Mark every vocab word in a finished tale as SEEN — batched and sense-aware.
 // Reading a story is genuine exposure, so each word the learner read should land in
 // the Library (lastSeen>0). But it is NOT study: words are marked seen WITHOUT being
@@ -609,6 +740,17 @@ export function beatenHskLevels(srsMap) {
     if (total > 0 && mastered[lvl] / total >= HSK_BEAT_RATIO) beaten.push(lvl);
   }
   return beaten;
+}
+
+/**
+ * HSK level the learner is currently working toward (next unbeaten level).
+ * HSK 1 until beaten, then 2, then 3. Used as the Meanings shelf default filter
+ * so Not yet / browse stays scoped to the active band.
+ */
+export function currentHskTarget(srsMap) {
+  const beaten = beatenHskLevels(srsMap);
+  const maxBeaten = beaten.length ? Math.max(...beaten) : 0;
+  return Math.min(3, maxBeaten + 1);
 }
 
 // Given a save's current unlocked levels + srsMap, return the levels that SHOULD

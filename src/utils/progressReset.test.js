@@ -79,6 +79,7 @@ describe('clearAllProgress', () => {
     expect(PROGRESS_KEYS).toContain('hanzi_welcome_announced');
     expect(PROGRESS_KEYS).toContain('hanzi_drills_practised');
     expect(PROGRESS_KEYS).toContain('hanzi_char_ledger');
+    expect(PROGRESS_KEYS).toContain('hanzi_meaning_overrides');
     expect(PROGRESS_KEYS).toContain('hanzi_phonetics_ledger');
     localStorage.setItem('hanzi_welcome_announced', '1');
     localStorage.setItem('hanzi_drills_practised', JSON.stringify(['recall']));

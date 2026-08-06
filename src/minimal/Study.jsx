@@ -299,7 +299,7 @@ export function antonymsFor(word) {
 function charMeaningTarget(word) {
   const h = word.hanzi || '';
   if (h.length === 1) {
-    return { char: h, meaning: (word.english || '').split(/[,;(]/)[0].trim(), parts: null };
+    return { char: h, meaning: primaryGloss(word.english), parts: null };
   }
   const parts = WORD_BREAKDOWN[h];
   if (parts && parts.length) return { char: parts[0].char, meaning: parts[0].meaning, parts };
@@ -345,6 +345,24 @@ const L1_META_GLOSS_RE =
 export const L1_PRODUCE_STUDY_MODES = new Set([
   'production', 'recall-produce', 'char-pick', 'assemble-word',
 ]);
+
+/**
+ * First usable sense from a vocab english gloss.
+ * Critical: do NOT split on `(` as a sense delimiter — many HSK particles are
+ * stored as pure parentheticals like "(plural marker)", and
+ * `split(/[,;(]/)[0]` yields "" (empty prompt on Look-alikes).
+ */
+export function primaryGloss(en) {
+  const raw = String(en || '').trim();
+  if (!raw) return '';
+  // Whole gloss is a grammar note in parens — use the interior.
+  const wrapped = raw.match(/^\((.+)\)$/);
+  if (wrapped) return wrapped[1].trim();
+  // First sense before comma / semicolon; drop a trailing "(…)" aside.
+  const head = raw.split(/[,;]/)[0].trim();
+  const stripped = head.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return stripped || head;
+}
 
 /**
  * True when `word.english` is a usable native-tongue cue for L1→Chinese drills.
@@ -435,6 +453,7 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
     mode === 'sentence-builder' ? !!sentenceBuilderSample(w, studiedSet) :
     mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
+    mode === 'speed-reading' ? !!speedReadingSample(w, studiedSet) :
     mode === 'register' ? registerItemsFor(w).length > 0 :
     // production / recall-produce / recall / listening / … — L1 modes already
     // passed canPromptFromEnglish above; everything else defaults open.
@@ -557,6 +576,8 @@ function cardExampleSentence(word, mode, isIntro) {
     case 'listening':
     case 'listen-sentence':
     case 'reading':
+    case 'speed-reading':
+    case 'sentence-shadow':
       return wordExampleSentence(word);
     default:
       return null; // char-meaning and all MC/writing/production cards: no example
@@ -708,7 +729,9 @@ const LOOKALIKE_KNOWN_STATUSES = new Set(['exposed', 'learning', 'learned']);
 // "buy; purchase" would swamp a tab), or null when that member can't be labelled.
 function lookAlikeLabel(member, variant) {
   const raw = variant === 'pinyin' ? member?.pinyin : member?.english;
-  const label = (raw || '').split(/[,;(]/)[0].trim() || null;
+  const label = (variant === 'pinyin'
+    ? (raw || '').split(/[,;(]/)[0].trim()
+    : primaryGloss(raw)) || null;
   if (!label) return null;
   if (variant === 'meaning' && label.length > LOOKALIKE_MEANING_MAX_LEN) return null;
   return label;
@@ -982,6 +1005,24 @@ function sentenceShadowSample(word, studiedIds = null) {
   return pickComprehensibleSentence(entries, {
     headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'sentence-shadow',
   });
+}
+
+// Speed reading — flash a sentence on a timer; learner reads aloud (self-rate).
+// Same content gate as reading / sentence-shadow; distinct variety salt.
+export function speedReadingSample(word, studiedIds = null) {
+  const byId = sentences[word.id];
+  const entries = byId || sentences[word.hanzi] || [];
+  if (!entries.length) return null;
+  const headword = byId ? word.id : word.hanzi;
+  return pickComprehensibleSentence(entries, {
+    headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'speed-reading',
+  });
+}
+
+/** Seconds to read aloud — scales with character count, clamped for mobile sessions. */
+export function speedReadingSeconds(zh) {
+  const n = typeof zh === 'string' ? [...zh].filter((ch) => /[\u3400-\u9fff]/.test(ch)).length : 0;
+  return Math.min(12, Math.max(4, Math.round(3.2 + n * 0.38)));
 }
 
 // ── Register (register) ──────────────────────────────────────────────────────
@@ -1541,6 +1582,7 @@ export const MODE_LABEL = {
   'listen-choice': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   dictation:  { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   reading:    { eyebrow: 'Reading',    tint: 'var(--mn-skill-reading)' },
+  'speed-reading': { eyebrow: 'Speed read', tint: 'var(--mn-skill-reading)' },
   antonym:    { eyebrow: 'Opposite',   tint: 'var(--mn-skill-reading)' },
   synonym:    { eyebrow: 'Same meaning', tint: 'var(--mn-skill-reading)' },
   phonetics:  { eyebrow: 'Phonetics',  tint: 'var(--mn-skill-phonetics)' },
@@ -1586,6 +1628,7 @@ const MODE_RATING_QUESTION = {
   listening:         { pre: 'How well did you understand by ', key: 'ear', post: '?' },
   'listen-sentence': { pre: 'How well did you understand by ', key: 'ear', post: '?' },
   reading:           { pre: 'How well did you ', key: 'read', post: ' it?' },
+  'speed-reading':   { pre: 'How well did you ', key: 'read aloud', post: '?' },
   cloze:             { pre: 'How well did you ', key: 'read', post: ' it?' },
   grammar:           { pre: 'How well did you ', key: 'read', post: ' it?' },
   writing:           { pre: 'How well did you know the ', key: 'stroke order', post: '?' },
@@ -2669,6 +2712,193 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
   );
 }
 
+// Speed reading — sentence flashes with a countdown; learner reads aloud, then
+// self-rates (pattern A). Optional pinyin support (sticky). Timer expiry or
+// "Done reading" triggers the runner reveal via onReveal.
+const SPEED_PINYIN_KEY = 'hanzi_speed_read_pinyin';
+const readSpeedPinyinPref = () => {
+  try { return localStorage.getItem(SPEED_PINYIN_KEY) === '1'; } catch { return false; }
+};
+
+export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }) {
+  const sample = useMemo(
+    () => speedReadingSample(word, studiedIds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [word.id],
+  );
+  const durationSec = useMemo(() => speedReadingSeconds(sample?.zh), [sample?.zh]);
+  const [showPy, setShowPy] = useState(readSpeedPinyinPref);
+  const [remainMs, setRemainMs] = useState(() => durationSec * 1000);
+  const revealedRef = useRef(revealed);
+  revealedRef.current = revealed;
+  const firedRef = useRef(false);
+
+  const audio = useCardAudio({
+    word: revealed ? () => speak(word.hanzi, { wait: true }) : undefined,
+    // Check-after only — never voice the sentence until Show answer.
+    sentence: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { wait: true }) : null,
+    slow: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+
+  // Countdown — pauses once revealed. Fires onReveal once when time hits 0.
+  useEffect(() => {
+    if (!sample?.zh || revealed) return undefined;
+    firedRef.current = false;
+    setRemainMs(durationSec * 1000);
+    const started = performance.now();
+    let raf = 0;
+    const tick = (now) => {
+      const left = Math.max(0, durationSec * 1000 - (now - started));
+      setRemainMs(left);
+      if (left <= 0) {
+        if (!firedRef.current && !revealedRef.current) {
+          firedRef.current = true;
+          onReveal?.();
+        }
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [sample?.zh, durationSec, revealed, onReveal, word.id]);
+
+  // After Show answer: play the sentence once so they can check their reading.
+  const heardAfterReveal = useRef(false);
+  useEffect(() => {
+    if (!revealed || !sample?.zh) {
+      heardAfterReveal.current = false;
+      return undefined;
+    }
+    if (heardAfterReveal.current) return undefined;
+    heardAfterReveal.current = true;
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), 80);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealed, sample?.zh, word.id]);
+
+  if (!sample) return <ReadingCard word={word} revealed={revealed} studiedIds={studiedIds} />;
+
+  const pct = durationSec > 0 ? remainMs / (durationSec * 1000) : 0;
+  const secsLeft = Math.ceil(remainMs / 1000);
+  const togglePy = () => {
+    setShowPy((v) => {
+      const next = !v;
+      try { localStorage.setItem(SPEED_PINYIN_KEY, next ? '1' : '0'); } catch { /* */ }
+      return next;
+    });
+  };
+  const finishEarly = () => {
+    if (firedRef.current || revealed) return;
+    firedRef.current = true;
+    onReveal?.();
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%' }}>
+      <DrillHeading label="Speed reading" color="var(--mn-skill-reading)"
+        note="Read the sentence aloud before time runs out" />
+
+      {/* Timer bar */}
+      <div style={{ width: '100%', maxWidth: 360 }} aria-hidden={revealed}>
+        <div style={{
+          height: 6, borderRadius: 999, overflow: 'hidden',
+          background: 'color-mix(in oklab, var(--mn-skill-reading) 14%, var(--mn-surface-2))',
+          opacity: revealed ? 0.35 : 1,
+        }}>
+          <div style={{
+            height: '100%', width: `${pct * 100}%`,
+            background: remainMs < 1500 ? 'var(--mn-warn)' : 'var(--mn-skill-reading)',
+            transition: 'background 200ms ease',
+            borderRadius: 999,
+          }} />
+        </div>
+        {!revealed && (
+          <div className="mn-mono mn-caption" style={{
+            marginTop: 6, textAlign: 'center', fontSize: 13,
+            color: remainMs < 1500 ? 'var(--mn-warn)' : 'var(--mn-text-2)',
+          }}>
+            {secsLeft}s
+          </div>
+        )}
+      </div>
+
+      {/* Silent read — no tap-to-play until Show answer (audio would spoil the drill). */}
+      <div
+        style={{
+          display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+          maxWidth: 480, padding: '8px 0',
+        }}
+      >
+        <span
+          className={`mn-hanzi${revealed && audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
+          style={{
+            fontSize: 36, lineHeight: 1.45, fontWeight: 400, textAlign: 'center',
+            color: 'var(--mn-text)',
+          }}
+        >
+          {sample.zh}
+        </span>
+        {(showPy || revealed) && sample.py && (
+          <span className="mn-mono" style={{ fontSize: 16, color: 'var(--mn-text-2)', textAlign: 'center' }}>
+            {sample.py}
+          </span>
+        )}
+      </div>
+
+      {!revealed && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="mn-pill"
+            onClick={togglePy}
+            aria-pressed={showPy}
+            style={showPy
+              ? { background: 'color-mix(in oklab, var(--mn-skill-reading) 14%, transparent)', color: 'var(--mn-skill-reading)' }
+              : { background: 'var(--mn-surface-2)' }}
+          >
+            {showPy ? 'Pinyin on' : 'Pinyin'}
+          </button>
+          <button
+            type="button"
+            className="mn-pill"
+            onClick={finishEarly}
+            style={{
+              background: 'color-mix(in oklab, var(--mn-skill-reading) 14%, transparent)',
+              color: 'var(--mn-skill-reading)',
+            }}
+          >
+            Done reading
+          </button>
+        </div>
+      )}
+
+      <RevealBlock show={revealed} style={{ width: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <div className="mn-title-2" style={{ textAlign: 'center' }}>{sample.en}</div>
+          <div className="mn-caption" style={{ textAlign: 'center' }}>
+            Focus word · <span className="mn-hanzi" style={{ color: 'var(--mn-skill-reading)' }}>{word.hanzi}</span>
+            {' · '}{word.english}
+          </div>
+          <button
+            type="button"
+            onClick={audio.playSentence}
+            className="mn-pill"
+            style={{
+              marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 6,
+              background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
+              color: 'var(--mn-skill-reading)',
+            }}
+          >
+            <SpeakerGlyph size={14} /> Hear sentence
+          </button>
+        </div>
+      </RevealBlock>
+    </div>
+  );
+}
+
 
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
@@ -2694,7 +2924,7 @@ const TILE_MODES = new Set(['component-build', 'assemble-word', 'dictation', 'se
 //     whole card. (`collocation`: word.hanzi is the correct fill.)
 // NOT gated: cards that already show the Chinese (antonym, in-context…) or where
 // hearing IS the task (listening/phonetics/…) — audio voices what's on screen.
-const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze']);
+const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze', 'speed-reading']);
 // register / collocation / lookalike-match: speaking the headword names the answer.
 // char-pick / assemble-word: English-only prompt — audio would hand over the hanzi.
 const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register', 'lookalike-match', 'char-pick', 'assemble-word']);
@@ -2778,7 +3008,7 @@ export function wordOnScreen(mode, revealed, isIntro) {
 //   • shown on reveal — the sentence lands in the reveal block: recall,
 //     recall-produce, listening, listen-sentence, grammar, sentence-shadow.
 const SENTENCE_ALWAYS_MODES = new Set(['reading', 'cloze', 'context', 'number-time']);
-const SENTENCE_ON_REVEAL_MODES = new Set(['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow']);
+const SENTENCE_ON_REVEAL_MODES = new Set(['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow', 'speed-reading']);
 export function sentenceOnScreen(mode, revealed, isIntro) {
   if (isIntro) return !!revealed;                 // teach reveal carries the example
   if (SENTENCE_ALWAYS_MODES.has(mode)) return true;
@@ -2793,7 +3023,7 @@ export function sentenceOnScreen(mode, revealed, isIntro) {
 // headword at 0.6×) slows the word. When a card shows BOTH a word and a sentence
 // and both are on screen, the runner splits Slow into two labelled keys: plain S
 // slows this primary subject, ⇧S (Shift+S) slows the other one.
-const SENTENCE_SLOW_MODES = new Set(['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow']);
+const SENTENCE_SLOW_MODES = new Set(['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow', 'speed-reading']);
 export function slowSubject(mode, isIntro) {
   if (isIntro) return 'word';
   return SENTENCE_SLOW_MODES.has(mode) ? 'sentence' : 'word';
@@ -2813,7 +3043,7 @@ const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-
 // creditSecondarySkills (no daily-goal double-count). Export for audit tests.
 export function modeToSkill(mode) {
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
-  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder') return 'reading';
+  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder' || mode === 'speed-reading') return 'reading';
   if (mode === 'phonetics') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build' || mode === 'char-discover') return 'writing';
   if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register' || mode === 'assemble-word') return 'production';
@@ -3575,6 +3805,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'speed-reading') cardBody = <SpeedReadingCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} onReveal={doReveal} />;
     else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={viewRevealed}
       related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;

@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
-import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied, isWordSeen } from './data.js';
+import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied, isWordSeen, markKnownMeaning, currentHskTarget } from './data.js';
+import {
+  cycleMeaningOverride,
+  effectiveMeaningStatus,
+  meaningShelfFilterKey,
+  meaningShelfSeen,
+  meaningStatusToInventory,
+  readMeaningOverrides,
+} from './meaningOverrides.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
 import {
@@ -12,7 +20,6 @@ import {
 import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
-import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from '../constants/separableVerbs.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -23,18 +30,22 @@ import { foldPinyin } from './pinyinTone.js';
 import HelpTip from './HelpTip.jsx';
 import { useListNav } from './keyboard/useListNav.js';
 import { charStatus } from './charLedger.js';
+import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
+import InventoryLegend from './InventoryLegend.jsx';
 import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
 
-// "How to tell them apart" tip for a confusable pair. The tips file is keyed by
-// the two characters joined with "|" in sorted (code-point) order, so build that
-// key regardless of argument order. Returns the { tip, contrast, etymology }
-// object, or null when the pair has no curated tip.
-function tipForPair(a, b) {
-  if (!a || !b) return null;
-  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-  return CONFUSABLE_TIPS[key] || null;
+
+/** Chip / filter accent for a Meanings status key — shared inventory colours. */
+function statusFilterAccent(key) {
+  if (key === 'mastered') return INVENTORY_ACCENT.trained;
+  if (key === 'learning') return INVENTORY_ACCENT.learning;
+  // Seen + To refresh share orange (Characters “exposed”).
+  if (key === 'refresh' || key === 'new') return INVENTORY_ACCENT.exposed;
+  if (key === 'undiscovered') return INVENTORY_ACCENT.unseen;
+  if (key === 'confused') return 'var(--mn-danger)';
+  return 'var(--mn-text-2)';
 }
 
 // App scope is HSK 1–3 only — drop anything outside that range so it
@@ -48,19 +59,23 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
+/** Initial / page size for lazy Meaning grid (Not yet / dense browse). */
+const GRID_PAGE = 96;
+
 // The Library lists every meaning the learner has seen (discovered). The status
 // chips mutually-exclusively partition that set by lifecycle state — Seen,
 // Learning, To refresh, Mastered (the same four funnel stages Progress shows) —
-// so each lands in exactly one. The last chip, Mixed-up, is a cross-cutting
-// confusion signal (orthogonal to the funnel), so it isn't part of the partition.
-// The 'new' key is kept as the internal id for the first stage (Seen).
+// so each lands in exactly one. "Not yet" is the undiscovered remainder of the
+// HSK bank (Characters-style browse). Mixed-up is a cross-cutting confusion
+// signal (orthogonal to the funnel). The 'new' key is the internal id for Seen.
 const STATUS_FILTERS = [
-  { key: 'all',      label: 'Any' },
-  { key: 'new',      label: 'Seen' },
-  { key: 'learning', label: 'Learning' },
-  { key: 'refresh',  label: 'To refresh' },
-  { key: 'mastered', label: 'Mastered' },
-  { key: 'confused', label: 'Mixed-up' },
+  { key: 'all',           label: 'Any' },
+  { key: 'undiscovered',  label: 'Not yet' },
+  { key: 'new',           label: 'Seen' },
+  { key: 'learning',      label: 'Learning' },
+  { key: 'refresh',       label: 'To refresh' },
+  { key: 'mastered',      label: 'Mastered' },
+  { key: 'confused',      label: 'Mixed-up' },
 ];
 
 // Sort modes for the list. 'default' keeps the natural (frequency) vocab order.
@@ -93,14 +108,22 @@ function statusOf(card) {
   return 'new';
 }
 
+/** Strip a single wrapping (gloss) pair only — never a trailing ")" inside the gloss. */
+function gridGloss(english) {
+  const s = String(english || '').trim();
+  if (s.length >= 2 && s.startsWith('(') && s.endsWith(')')) return s.slice(1, -1).trim();
+  return s;
+}
+
 // Section metadata per grouping mode — label, accent, and display order. Status
 // leads with the most actionable stage (To refresh) and ends on Mastered, so the
 // words wanting attention sit at the top of the shelf.
 const STATUS_GROUPS = [
-  { key: 'refresh',  label: 'To refresh', accent: 'var(--mn-warn)' },
-  { key: 'learning', label: 'Learning',   accent: 'var(--mn-tint)' },
-  { key: 'new',      label: 'Seen',       accent: 'var(--mn-text-3)' },
-  { key: 'mastered', label: 'Mastered',   accent: 'var(--mn-success)' },
+  { key: 'refresh',  label: 'To refresh', accent: INVENTORY_ACCENT.exposed },
+  { key: 'learning', label: 'Learning',   accent: INVENTORY_ACCENT.learning },
+  // Seen uses the same orange as Characters “exposed” (not muted grey).
+  { key: 'new',      label: 'Seen',       accent: INVENTORY_ACCENT.exposed },
+  { key: 'mastered', label: 'Mastered',   accent: INVENTORY_ACCENT.trained },
 ];
 
 // Title-case a raw word type ("measure word" → "Measure word") for the dropdown.
@@ -204,13 +227,17 @@ function masteryFor(card) {
 
 
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false }) {
+  const hskTarget = useMemo(() => currentHskTarget(snapshot?.srsMap), [snapshot?.srsMap]);
   const [q, setQ] = useState('');
-  const [hsk, setHsk] = useState('all');
+  // Default to the HSK band in progress (not All) — keeps Not yet / browse scoped.
+  const [hsk, setHsk] = useState(() => currentHskTarget(snapshot?.srsMap));
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
   const [sort, setSort] = useState('default');
   // Status-first: To refresh → Learning → Seen → Mastered (actionable on top).
   const [groupBy, setGroupBy] = useState('status');
+  // Compact glyph grid is the default inventory (Characters-style); list is opt-in.
+  const [density, setDensity] = useState('grid'); // 'list' | 'grid'
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
   // Filter sheet (compact chrome: search + Filters button; full controls live here).
@@ -222,6 +249,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [controlsH, setControlsH] = useState(0);
   const listRef = useRef(null);
   const [, setVocabTick] = useState(0);
+  // Manual meaning overrides (cycle + show/hide toggle) — bump to re-read LS.
+  const [overrideTick, setOverrideTick] = useState(0);
+  // Progressive grid window — Not yet can be thousands of tiles; render a page
+  // at a time and grow on scroll (IntersectionObserver sentinel).
+  const [gridShown, setGridShown] = useState(GRID_PAGE);
 
   // Library browses all allowed levels — load HSK 2/3 if not already merged.
   useEffect(() => {
@@ -229,6 +261,20 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       setVocabTick((n) => n + 1);
     }).catch(() => {});
   }, [snapshot?.hsk]);
+
+  useEffect(() => {
+    const bump = () => setOverrideTick((n) => n + 1);
+    window.addEventListener('hanzi-meaning-overrides-updated', bump);
+    return () => window.removeEventListener('hanzi-meaning-overrides-updated', bump);
+  }, []);
+
+  // Re-read on tick so cycle / Settings toggle recolour without a full remount.
+  const overrideLedger = useMemo(() => readMeaningOverrides(), [overrideTick]);
+  const showOverrides = overrideLedger.prefs?.showOverrides !== false;
+  const shelfOpts = useMemo(
+    () => ({ useOverrides: showOverrides, ledger: overrideLedger }),
+    [showOverrides, overrideLedger],
+  );
 
   // When a word is pushed in from the command palette, select it then consume.
   // Clear every filter so the incoming word is guaranteed visible.
@@ -240,12 +286,27 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       setType('all');
       setSort('default');
       setGroupBy('status');
+      setDensity('grid');
       setFiltersOpen(false);
       setCollapsed(new Set()); // expand every section so the incoming word is visible
       setQ('');
       onConsumePreselect?.();
     }
   }, [preselect, onConsumePreselect]);
+
+  // Not-yet browse → compact grid by default (Characters-style inventory).
+  // If HSK is still "All", scope to the level in progress so the bank isn't huge.
+  useEffect(() => {
+    if (status === 'undiscovered') {
+      setDensity('grid');
+      setHsk((prev) => (prev === 'all' ? hskTarget : prev));
+    }
+  }, [status, hskTarget]);
+
+  // Reset the lazy window whenever the match set identity changes.
+  useEffect(() => {
+    setGridShown(GRID_PAGE);
+  }, [q, hsk, status, type, sort, density]);
 
   // Track the pinned controls' height (mobile only) so the sticky group headers
   // can offset beneath it. ResizeObserver keeps it correct as the filter pills
@@ -262,52 +323,60 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
   const srsMap = snapshot.srsMap || {};
   const studiedTotal = useMemo(
-    () => vocab.reduce((n, w) => n + (isSeen(srsMap[w.id]) ? 1 : 0), 0),
-    [srsMap],
+    () => vocab.reduce((n, w) => n + (meaningShelfSeen(w.id, srsMap[w.id], shelfOpts) ? 1 : 0), 0),
+    [srsMap, shelfOpts],
   );
-  // Word types present among studied words — the dropdown only offers types the
-  // learner can actually see, so it never lists an option that filters to zero.
+  // Word types present among the current browse set — dropdown never lists a
+  // type that filters to zero for the active status mode.
   const studiedTypes = useMemo(() => {
     const set = new Set();
     for (const w of vocab) {
-      if (w.type && isSeen(srsMap[w.id])) set.add(w.type);
+      if (!w.type || isHskLevelLocked(w.hsk)) continue;
+      const seen = meaningShelfSeen(w.id, srsMap[w.id], shelfOpts);
+      if (status === 'undiscovered' ? !seen : seen) set.add(w.type);
     }
     return [...set].sort();
-  }, [srsMap]);
+  }, [srsMap, status, shelfOpts]);
   // Words the learner has personally mixed up (both directions of every trap
   // pair), with per-word confusion totals for most-confused-first ordering.
   const confused = useMemo(() => computeConfusedIds(srsMap), [srsMap]);
-  const LIST_CAP = 400;
+  // Freeze which meanings belong in a *status* chip (Not yet / Seen / …) at the
+  // moment that chip is selected. Cycling status mid-pass must NOT yank the tile
+  // out — it recolors in place (Characters-style). Membership re-evaluates when
+  // the status chip itself changes, or on a full remount/reload — not on every
+  // override tick. HSK / type / search stay live on top of this set.
+  const statusMembership = useMemo(() => {
+    if (status === 'all' || status === 'confused') return null;
+    const set = new Set();
+    for (const w of vocab) {
+      if (isHskLevelLocked(w.hsk)) continue;
+      const key = meaningShelfFilterKey(w.id, srsMap[w.id], shelfOpts);
+      if (key === status) set.add(w.id);
+    }
+    return set;
+    // srsMap / shelfOpts intentionally omitted: capture statuses when `status` changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+  const LIST_CAP = status === 'undiscovered' || density === 'grid' ? 2500 : 400;
   const allMatches = useMemo(() => {
     const out = vocab.filter(w => {
-      // The Library is a record of what you've drilled — only words you've seen
-      // in a drill ever appear, never the untouched remainder of the dictionary.
-      if (!isSeen(srsMap[w.id])) return false;
-      // Paywall: free users can't browse HSK levels reserved for Pro. No-op when
-      // the paywall is dormant (the default) — every level stays browsable.
+      // Paywall: free users can't browse HSK levels reserved for Pro.
       if (isHskLevelLocked(w.hsk)) return false;
+      if (statusMembership) {
+        if (!statusMembership.has(w.id)) return false;
+      } else {
+        // Any / Mixed-up — live discovered shelf (not a frozen status partition).
+        if (!meaningShelfSeen(w.id, srsMap[w.id], shelfOpts)) return false;
+      }
       if (hsk !== 'all' && w.hsk !== hsk) return false;
       if (type !== 'all' && w.type !== type) return false;
-      // Lifecycle status chips mutually-exclusively subset the seen words — a
-      // word is in exactly one of New / Learning / To refresh / Mastered. An
-      // empty result is fine and handled by the empty state below.
-      const card = srsMap[w.id];
-      if (status === 'new'      && everStudied(card)) return false;
-      if (status === 'learning' && !(everStudied(card) && isStudied(card) && !isWordMastered(card))) return false;
-      if (status === 'refresh'  && !isWordForgotten(card)) return false;
-      if (status === 'mastered' && !isWordMastered(card)) return false;
-      // Mixed-up: a cross-cutting confusion subset (the words in a personal
-      // confusion pair), orthogonal to the lifecycle partition above.
       if (status === 'confused' && !confused.ids.has(w.id)) return false;
       return matches(w, q);
     });
-    // The status chips now subset rather than re-order, so they no longer drive
-    // ordering. Only an explicit sort choice changes the order; Mixed-up still
-    // defaults to most-confused-first when no sort is chosen.
     const effectiveSort = sort !== 'default' ? sort
                         : status === 'confused' ? 'confused'
                         : 'default';
-    if (effectiveSort !== 'default') {
+    if (effectiveSort !== 'default' && status !== 'undiscovered') {
       out.sort((a, b) => {
         const ca = srsMap[a.id], cb = srsMap[b.id];
         switch (effectiveSort) {
@@ -319,44 +388,55 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           default:         return 0;
         }
       });
+    } else if (status === 'undiscovered' || sort === 'az') {
+      out.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
     }
     return out;
-  }, [q, hsk, status, type, sort, srsMap, confused]);
+  }, [q, hsk, status, type, sort, srsMap, confused, statusMembership, density, shelfOpts]);
   // Cap the rendered rows for perf, but surface the true match count in the
   // header so it never contradicts the "2,482 words" subtitle above.
-  const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
+  const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches, LIST_CAP]);
   const truncated = allMatches.length > filtered.length;
 
-  // Per-status tallies for the chip labels — computed over the seen set passing
-  // every OTHER filter (HSK, type, search) but NOT the status chip itself, so
-  // each chip shows how many words it would surface. Makes an empty stage obvious
-  // before it's tapped and gives the funnel a legible shape at a glance.
+  // Per-status tallies for the chip labels — computed over words passing every
+  // OTHER filter (HSK, type, search) but NOT the status chip itself.
   const statusCounts = useMemo(() => {
-    const c = { all: 0, new: 0, learning: 0, refresh: 0, mastered: 0, confused: 0 };
+    const c = { all: 0, undiscovered: 0, new: 0, learning: 0, refresh: 0, mastered: 0, confused: 0 };
     for (const w of vocab) {
-      const card = srsMap[w.id];
-      if (!isSeen(card)) continue;
       if (isHskLevelLocked(w.hsk)) continue;
       if (hsk !== 'all' && w.hsk !== hsk) continue;
       if (type !== 'all' && w.type !== type) continue;
       if (!matches(w, q)) continue;
+      const card = srsMap[w.id];
+      const shelfKey = meaningShelfFilterKey(w.id, card, shelfOpts);
+      if (shelfKey === 'undiscovered') {
+        c.undiscovered += 1;
+        continue;
+      }
       c.all += 1;
-      c[statusOf(card)] += 1;
+      c[shelfKey] += 1;
       if (confused.ids.has(w.id)) c.confused += 1;
     }
     return c;
-  }, [hsk, type, q, srsMap, confused]);
+  }, [hsk, type, q, srsMap, confused, shelfOpts]);
 
+  // When browsing Not yet, Status grouping is meaningless — fall back to HSK.
+  const effectiveGroupBy = status === 'undiscovered'
+    ? (groupBy === 'status' ? 'hsk' : groupBy)
+    : groupBy;
   // Break the (already sorted, capped) matches into collapsible sections. HSK and
   // Status each partition the list; None is a single unheaded flat list that just
   // follows the Sort order. Empty buckets are dropped so no stray "0" header shows.
   const sections = useMemo(() => {
-    if (groupBy === 'none' || filtered.length === 0) {
+    if (effectiveGroupBy === 'none' || filtered.length === 0) {
       return [{ key: '__all', label: null, rows: filtered }];
     }
-    if (groupBy === 'status') {
+    if (effectiveGroupBy === 'status') {
       const buckets = { refresh: [], learning: [], new: [], mastered: [] };
-      for (const w of filtered) buckets[statusOf(srsMap[w.id])].push(w);
+      for (const w of filtered) {
+        const key = meaningShelfFilterKey(w.id, srsMap[w.id], shelfOpts);
+        if (buckets[key]) buckets[key].push(w);
+      }
       return STATUS_GROUPS
         .filter(g => buckets[g.key].length)
         .map(g => ({ ...g, rows: buckets[g.key] }));
@@ -367,7 +447,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     return [1, 2, 3]
       .filter(h => buckets[h]?.length)
       .map(h => ({ key: `hsk${h}`, label: `HSK ${h}`, accent: 'var(--mn-tint)', rows: buckets[h] }));
-  }, [filtered, groupBy, srsMap]);
+  }, [filtered, effectiveGroupBy, srsMap, shelfOpts]);
 
   // The flat, visual-order list of rows currently ON SCREEN — excludes any row in
   // a collapsed section. This is the single source of truth for both the desktop
@@ -384,8 +464,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     return next;
   });
 
-  // On desktop, default-select the first visible row so the right pane isn't empty
-  const detailWord = isDesktop ? (selected || visibleRows[0] || null) : selected;
+  // On desktop, default-select the first visible row so the right pane isn't empty.
+  const detailWord = isDesktop
+    ? (selected || visibleRows[0] || null)
+    : null;
 
   // Arrow-key row navigation (desktop) via the shared list-nav hook — ↑↓ / j k /
   // Home / End move the selection; it stands down while a modal overlay sits on
@@ -401,33 +483,62 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   });
 
   const resetFilters = () => {
-    setHsk('all');
+    setHsk(hskTarget);
     setStatus('all');
     setType('all');
     setSort('default');
     setGroupBy('status');
+    setDensity('grid');
   };
 
+  const markKnown = useCallback((w) => {
+    if (!w?.id || isSeen(srsMap[w.id])) return;
+    markKnownMeaning(w.id);
+    // Snapshot refresh arrives via LOCAL_SAVE_UPDATED_EVENT on MinimalApp.
+  }, [srsMap]);
+
+  // Left-click / tap → detail. Right-click / long-press → full shelf cycle
+  // (Not yet → Seen → Learning → Mastered) via meaningOverrides (SRS untouched).
+  const handleTileClick = useCallback((w, e) => {
+    e?.preventDefault?.();
+    setSelected(w);
+  }, []);
+
+  const handleTileCycle = useCallback((w, e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    cycleMeaningOverride(w.id, srsMap[w.id]);
+    setOverrideTick((n) => n + 1);
+  }, [srsMap]);
+
+  const meaningLongPress = useCallback((w) => {
+    let timer = null;
+    let fired = false;
+    return {
+      onTouchStart: () => {
+        fired = false;
+        timer = setTimeout(() => {
+          fired = true;
+          cycleMeaningOverride(w.id, srsMap[w.id]);
+          setOverrideTick((n) => n + 1);
+        }, 480);
+      },
+      onTouchEnd: (e) => {
+        if (timer) clearTimeout(timer);
+        if (fired) {
+          e.preventDefault();
+          e.stopPropagation?.();
+        }
+      },
+      onTouchMove: () => { if (timer) clearTimeout(timer); },
+      onTouchCancel: () => { if (timer) clearTimeout(timer); },
+    };
+  }, [srsMap]);
+
   // Non-default filters → chips on the bar + badge count on the Filters button.
+  // HSK lives in the primary chrome (always visible) — not counted as a "More" badge.
   const activeFilterChips = useMemo(() => {
     const chips = [];
-    if (hsk !== 'all') {
-      const lab = HSK_FILTERS.find(f => f.key === hsk)?.label || `HSK ${hsk}`;
-      chips.push({ key: 'hsk', label: lab, clear: () => setHsk('all') });
-    }
-    if (status !== 'all') {
-      const f = STATUS_FILTERS.find(s => s.key === status);
-      const accent = status === 'mastered' ? 'var(--mn-success)'
-                   : status === 'refresh' ? 'var(--mn-warn)'
-                   : status === 'confused' ? 'var(--mn-danger)'
-                   : 'var(--mn-tint)';
-      chips.push({
-        key: 'status',
-        label: f ? `${f.label}${statusCounts[status] != null ? ` ${statusCounts[status]}` : ''}` : status,
-        accent,
-        clear: () => setStatus('all'),
-      });
-    }
     if (type !== 'all') {
       chips.push({ key: 'type', label: titleCase(type), clear: () => setType('all') });
     }
@@ -440,9 +551,20 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       chips.push({ key: 'sort', label: lab, clear: () => setSort('default') });
     }
     return chips;
-  }, [hsk, status, type, groupBy, sort, statusCounts]);
+  }, [type, groupBy, sort]);
 
   const filterActiveCount = activeFilterChips.length;
+
+  const loadMoreGrid = useCallback(() => {
+    setGridShown((n) => n + GRID_PAGE);
+  }, []);
+
+  // Grid renders a growing window; list still uses LIST_CAP.
+  const gridWords = useMemo(
+    () => (density === 'grid' ? allMatches.slice(0, gridShown) : filtered),
+    [density, allMatches, gridShown, filtered],
+  );
+  const gridHasMore = density === 'grid' && gridShown < allMatches.length;
 
   return (
     <div className="mn-stagger mn-lib" style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}>
@@ -450,15 +572,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           scroll — so the shelf never forces whole-page scroll. Sound Map lives
           on the Sounds tab now (first-class ear inventory). */}
       <div className="mn-lib-chrome" ref={controlsRef}>
-        {/* One toolbar row: title · compact search · status chips · More */}
+        {/* Characters-style chrome: title + legend, then a separate control strip.
+            Never jam legend / search / status / density into one wrap row. */}
         <div
-          className="mn-lib-toolbar"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '8px 10px',
-            padding: isDesktop ? 0 : '12px 16px 0',
+          className="mn-inv-title-row"
+          style={isDesktop ? undefined : {
+            display: 'flex', flexDirection: 'column', gap: 8,
+            padding: '12px 16px 0',
           }}
         >
           <div className="mn-display" style={{
@@ -467,29 +587,91 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           }}>
             Meanings
             <HelpTip title="Meanings" size={16}>
-              Every sense you&apos;ve met in a drill. Status chips slice the shelf (To refresh first when grouped by status).
-              Tap a row for pronunciation, examples, and study. Use More for HSK, type, sort, and grouping.
+              Same colour key as Characters and Sounds. Tap opens detail; right-click (or hold on mobile) cycles Not yet ↔ Seen for soft-known words — study progress is untouched. HSK defaults to your current level.
             </HelpTip>
           </div>
-
+          <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
+            <InventoryLegend domain="meanings" style={{ padding: 0 }} />
+          </div>
           {isDesktop && (
-            <span className="mn-caption" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-              {studiedTotal === 0 ? 'Empty' : `${studiedTotal.toLocaleString()}`}
+            <span className="mn-caption" style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 'auto' }}>
+              {studiedTotal === 0 && status !== 'undiscovered'
+                ? 'Empty'
+                : status === 'undiscovered'
+                  ? `${statusCounts.undiscovered.toLocaleString()} left`
+                  : `${studiedTotal.toLocaleString()}`}
             </span>
           )}
+          {!isDesktop && (
+            <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
+              Tap detail · hold to cycle Not yet ↔ Seen
+            </span>
+          )}
+        </div>
 
-          <div
-            className="mn-search"
-            style={{
-              // Cap width — never swallow the whole toolbar
-              flex: '0 1 160px',
-              width: 160,
-              maxWidth: isDesktop ? 180 : '42vw',
-              minWidth: 120,
-              height: 32,
-              padding: '0 10px',
-            }}
-          >
+        {/* HSK band — primary scope, always visible (default = level in progress). */}
+        <div
+          role="group"
+          aria-label="HSK level"
+          style={{
+            display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
+            padding: isDesktop ? '0 0 10px' : '8px 16px 0',
+          }}
+        >
+          <span className="mn-caption" style={{
+            fontSize: 11, fontWeight: 650, letterSpacing: '0.04em',
+            textTransform: 'uppercase', color: 'var(--mn-text-3)', marginRight: 2,
+          }}>
+            HSK
+          </span>
+          {HSK_FILTERS.map((f) => {
+            const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
+            const on = hsk === f.key;
+            const isTarget = f.key === hskTarget;
+            return (
+              <button
+                key={String(f.key)}
+                type="button"
+                onClick={() => (proLocked ? onProGate?.(f.key) : setHsk(f.key))}
+                aria-pressed={on}
+                aria-label={
+                  proLocked ? `${f.label} — unlock with Pro`
+                    : isTarget && f.key !== 'all' ? `${f.label} (current)`
+                      : f.label
+                }
+                className="mn-pill mn-pressable"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
+                  ...(on ? {
+                    background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                    color: 'var(--mn-tint)',
+                    borderColor: 'color-mix(in oklab, var(--mn-tint) 40%, transparent)',
+                  } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
+                }}
+              >
+                {f.label}
+                {isTarget && f.key !== 'all' && (
+                  <span style={{
+                    fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
+                    textTransform: 'uppercase',
+                    opacity: on ? 0.85 : 0.55,
+                  }}>now</span>
+                )}
+                {proLocked && <LockGlyph />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className={isDesktop ? 'mn-inv-toolbar' : undefined}
+          style={isDesktop ? undefined : {
+            display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
+            padding: '10px 16px 0',
+          }}
+        >
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 140px', minWidth: 120 }}>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
               <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
               <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -499,60 +681,75 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               onChange={e => setQ(e.target.value)}
               placeholder="Search…"
               aria-label="Search meanings"
-              style={{ flex: 1, height: 30, minWidth: 0, fontSize: 13 }}
+              style={{ flex: 1, minWidth: 0, fontSize: 13 }}
             />
             {q && (
               <button type="button" onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>✕</button>
             )}
           </div>
 
-          {studiedTotal > 0 && (
-            <div
-              role="group"
-              aria-label="Meaning status"
-              style={{
-                display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
-                flex: '1 1 auto', minWidth: 0,
-              }}
-            >
-              {STATUS_FILTERS.map((f) => {
-                const on = status === f.key;
-                const accent = f.key === 'mastered' ? 'var(--mn-success)'
-                  : f.key === 'refresh' ? 'var(--mn-warn)'
-                    : f.key === 'confused' ? 'var(--mn-danger)'
-                      : f.key === 'learning' ? 'var(--mn-tint)'
-                        : 'var(--mn-text-2)';
-                const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
-                if (f.key !== 'all' && n === 0 && !on) return null;
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setStatus(f.key)}
-                    className="mn-pill mn-pressable"
-                    style={{
-                      fontSize: 12,
-                      height: 30,
-                      padding: '0 9px',
-                      ...(on ? {
-                        background: `color-mix(in oklab, ${accent} 16%, transparent)`,
-                        color: accent,
-                        borderColor: `color-mix(in oklab, ${accent} 35%, transparent)`,
-                      } : {}),
-                    }}
-                  >
-                    {f.label}
-                    <span style={{
-                      fontVariantNumeric: 'tabular-nums',
-                      marginLeft: 3,
-                      opacity: on ? 0.9 : 0.6,
-                      fontSize: 11,
-                    }}>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div
+            role="group"
+            aria-label="Meaning status"
+            style={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
+              flex: '1 1 auto', minWidth: 0,
+            }}
+          >
+            {STATUS_FILTERS.map((f) => {
+              const on = status === f.key;
+              const accent = statusFilterAccent(f.key);
+              const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
+              // Hide empty lifecycle chips (keep Any + Not yet always available).
+              if (f.key !== 'all' && f.key !== 'undiscovered' && n === 0 && !on) return null;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setStatus(f.key)}
+                  className="mn-pill mn-pressable"
+                  style={{
+                    fontSize: 12,
+                    height: 30,
+                    padding: '0 9px',
+                    ...(on ? {
+                      background: `color-mix(in oklab, ${accent} 16%, transparent)`,
+                      color: accent,
+                      borderColor: `color-mix(in oklab, ${accent} 35%, transparent)`,
+                    } : {}),
+                  }}
+                >
+                  {f.label}
+                  <span style={{
+                    fontVariantNumeric: 'tabular-nums',
+                    marginLeft: 3,
+                    opacity: on ? 0.9 : 0.6,
+                    fontSize: 11,
+                  }}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDensity((d) => (d === 'grid' ? 'list' : 'grid'))}
+            className="mn-pressable"
+            aria-pressed={density === 'grid'}
+            aria-label={density === 'grid' ? 'Switch to list view' : 'Switch to compact grid'}
+            title={density === 'grid' ? 'List view' : 'Compact grid'}
+            style={{
+              flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
+              fontSize: 12, fontWeight: 600,
+              background: density === 'grid'
+                ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                : 'var(--mn-surface-2)',
+              color: density === 'grid' ? 'var(--mn-tint)' : 'var(--mn-text)',
+              border: '0.5px solid var(--mn-divider)',
+            }}
+          >
+            {density === 'grid' ? 'Grid' : 'List'}
+          </button>
 
           <button
             type="button"
@@ -569,7 +766,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 : 'var(--mn-surface-2)',
               color: filterActiveCount > 0 ? 'var(--mn-tint)' : 'var(--mn-text)',
               border: '0.5px solid var(--mn-divider)',
-              marginLeft: studiedTotal > 0 ? 'auto' : undefined,
             }}
           >
             <FilterGlyph size={13} />
@@ -586,12 +782,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         </div>
 
         {/* Secondary active filters (HSK / type / sort / group) only when set */}
-        {activeFilterChips.filter((c) => c.key !== 'status').length > 0 && (
+        {activeFilterChips.length > 0 && (
           <div style={{
             display: 'flex', flexWrap: 'wrap', gap: 6,
             padding: isDesktop ? '8px 0 0' : '8px 16px 0',
           }}>
-            {activeFilterChips.filter((c) => c.key !== 'status').map(chip => (
+            {activeFilterChips.map(chip => (
               <button
                 key={chip.key}
                 type="button"
@@ -641,6 +837,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
               <div className="mn-section-head" style={{ fontSize: 12, opacity: 0.9 }}>
                 {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
+                {(status === 'undiscovered' || status === 'new' || density === 'grid') && (
+                  <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
+                    · click detail · right-click cycles Not yet ↔ Seen
+                  </span>
+                )}
                 {truncated && (
                   <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                     · first {LIST_CAP}
@@ -652,8 +853,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 <div className="mn-list">
                   <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
                     {q
-                      ? `No studied words match “${q}”`
-                      : status === 'confused'
+                      ? `No meanings match “${q}”`
+                      : status === 'undiscovered'
+                        ? 'Nothing left unmarked in this filter — try another HSK level or clear search'
+                        : status === 'confused'
                         ? 'No mix-ups yet — words you confuse in drills will collect here'
                         : status === 'refresh'
                           ? 'Nothing to refresh — nice work'
@@ -663,14 +866,28 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                               ? 'Nothing in progress right now'
                               : status === 'new'
                                 ? 'Nothing waiting — every meaning you’ve met is already in rotation'
-                                : 'No studied words yet — words you practice will appear here'}
+                                : 'No studied words yet — open Not yet to mark ones you already know, or study a round'}
                   </div>
                 </div>
+              ) : density === 'grid' ? (
+                <MeaningGrid
+                  words={gridWords}
+                  total={allMatches.length}
+                  hasMore={gridHasMore}
+                  onNeedMore={loadMoreGrid}
+                  scrollRootRef={listRef}
+                  srsMap={srsMap}
+                  shelfOpts={shelfOpts}
+                  isDesktop={isDesktop}
+                  detailId={detailWord?.id}
+                  onActivate={handleTileClick}
+                  onCycle={handleTileCycle}
+                  longPressFor={meaningLongPress}
+                />
               ) : (
                 sections.map(sec => {
                   const isCollapsed = sec.label != null && collapsed.has(sec.key);
-                  // When a single status chip is active, drop redundant section heads.
-                  const showHead = sec.label != null && status === 'all' && groupBy !== 'none';
+                  const showHead = sec.label != null && status === 'all' && effectiveGroupBy !== 'none';
                   return (
                     <div key={sec.key} style={{ marginBottom: showHead ? 8 : 0 }}>
                       {showHead && (
@@ -696,6 +913,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                             const card = snapshot.srsMap[w.id];
                             const m = masteryFor(card);
                             const isSelected = isDesktop && detailWord?.id === w.id;
+                            const shelfSt = effectiveMeaningStatus(w.id, card, shelfOpts);
+                            const undiscovered = shelfSt === 'unseen';
+                            const invAccent = INVENTORY_ACCENT[meaningStatusToInventory(shelfSt)]
+                              || INVENTORY_ACCENT.unseen;
                             return (
                               <button
                                 key={w.id}
@@ -706,21 +927,26 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                   padding: isDesktop ? '8px 10px' : '9px 12px',
                                   gap: 10,
                                   alignItems: 'center',
-                                  background: isSelected ? 'color-mix(in oklab, var(--mn-tint) 10%, transparent)' : undefined,
+                                  background: isSelected
+                                    ? `color-mix(in oklab, ${invAccent} 10%, transparent)`
+                                    : undefined,
                                   borderBottom: '0.5px solid color-mix(in oklab, var(--mn-text) 6%, transparent)',
+                                  opacity: undiscovered ? 0.92 : 1,
                                 }}
-                                onClick={() => setSelected(w)}
+                                onClick={(e) => handleTileClick(w, e)}
+                                onContextMenu={(e) => handleTileCycle(w, e)}
+                                {...meaningLongPress(w)}
                               >
                                 <div
                                   className="mn-hanzi"
                                   style={{
-                                    // Room for ~3 fullwidth glyphs so pinyin/gloss columns share a baseline.
                                     fontSize: isDesktop ? 22 : 24,
                                     minWidth: isDesktop ? 72 : 78,
                                     width: isDesktop ? 72 : 78,
                                     flexShrink: 0,
                                     lineHeight: 1.05,
                                     fontWeight: 500,
+                                    color: undiscovered ? 'var(--mn-text-2)' : invAccent,
                                   }}
                                 >{w.hanzi}</div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -738,14 +964,16 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                   </div>
                                 </div>
                                 <span style={{
-                                  flexShrink: 0, displayItems: 'center', gap: 8,
+                                  flexShrink: 0, alignItems: 'center', gap: 8,
                                   display: 'inline-flex',
                                   fontSize: 11, fontWeight: 600,
                                   color: 'var(--mn-text-3)',
                                   fontVariantNumeric: 'tabular-nums',
                                 }}>
                                   HSK {w.hsk}
-                                  <MasteryDot value={m} />
+                                  {undiscovered
+                                    ? <span style={{ color: 'var(--mn-tint)' }}>Mark</span>
+                                    : <MasteryDot value={m} />}
                                 </span>
                               </button>
                             );
@@ -759,7 +987,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             </div>
           </div>
 
-          {/* Detail pane (desktop only — mobile uses bottom sheet) */}
+          {/* Detail pane (desktop only — mobile selection uses the sheet below). */}
           {isDesktop && detailWord && (
             <div className="mn-lib-detail" key={detailWord.id}>
               <div className="mn-card-lg mn-lib-detail-card">
@@ -771,6 +999,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     onStudyGrammarWord={onStudyGrammarWord}
                     onBloomWord={onBloomWord}
                     onSelectWord={setSelected}
+                    onMarkKnown={markKnown}
                     compact
                   />
                 </div>
@@ -779,8 +1008,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           )}
         </div>
 
-      {/* Mobile bottom sheet */}
-      {!isDesktop && selected && (
+      {/* Mobile bottom sheet — desktop always uses the right detail rail. */}
+      {selected && !isDesktop && (
         <WordSheet
           word={selected}
           srsMap={snapshot.srsMap}
@@ -789,6 +1018,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onStudyGrammarWord={onStudyGrammarWord}
           onBloomWord={onBloomWord}
           onSelectWord={setSelected}
+          onMarkKnown={markKnown}
         />
       )}
     </div>
@@ -802,6 +1032,145 @@ function FilterGlyph({ size = 14 }) {
          aria-hidden="true">
       <path d="M4 6h16M7 12h10M10 18h4" />
     </svg>
+  );
+}
+
+/** Compact Characters-style glyph grid for Meanings browse / Not yet marking.
+ *  Always shows English gloss under the hanzi so multi-sense entries that share
+ *  a form (会 / 行 / 得 …) stay distinguishable. Multi-sense tiles get a discreet
+ *  sense index (1…N) top-left so repeats of the same hanzi read as distinct.
+ *  Renders lazily: `words` is the current window; a sentinel loads the next page.
+ *  Click opens detail; right-click / long-press cycles shelf override status. */
+function MeaningGrid({
+  words, total, hasMore, onNeedMore, scrollRootRef,
+  srsMap, shelfOpts, isDesktop, detailId, onActivate, onCycle, longPressFor,
+}) {
+  const sentinelRef = useRef(null);
+
+  useEffect(() => {
+    if (!hasMore || !onNeedMore) return undefined;
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const node = sentinelRef.current;
+    if (!node) return undefined;
+    const root = scrollRootRef?.current || null;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) onNeedMore();
+      },
+      { root, rootMargin: '240px 0px', threshold: 0 },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [hasMore, onNeedMore, scrollRootRef, words.length]);
+
+  return (
+    <div
+      role="list"
+      aria-label="Meanings grid"
+      aria-busy={hasMore ? 'true' : undefined}
+      style={{
+        display: 'grid',
+        // Wider cells so English gloss stays readable (was 76px).
+        gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))',
+        gap: 8,
+        padding: isDesktop ? '4px 0 12px' : '4px 4px 16px',
+        contentVisibility: 'auto',
+      }}
+    >
+      {words.map((w) => {
+        const card = srsMap[w.id];
+        const shelfSt = effectiveMeaningStatus(w.id, card, shelfOpts);
+        const seen = shelfSt !== 'unseen';
+        const accent = INVENTORY_ACCENT[meaningStatusToInventory(shelfSt)]
+          || INVENTORY_ACCENT.unseen;
+        const isSelected = detailId === w.id;
+        const gloss = gridGloss(w.english);
+        const senseIds = HANZI_TO_IDS[w.hanzi] || [];
+        const senseCount = senseIds.length;
+        const senseIndex = senseCount > 1 ? senseIds.indexOf(w.id) + 1 : 0;
+        return (
+          <button
+            key={w.id}
+            type="button"
+            role="listitem"
+            data-row-id={w.id}
+            data-sense-index={senseIndex || undefined}
+            className="mn-pressable"
+            onClick={(e) => onActivate?.(w, e)}
+            onContextMenu={(e) => onCycle?.(w, e)}
+            {...(longPressFor ? longPressFor(w) : {})}
+            title={`${w.hanzi} · ${w.pinyin} · ${w.english}${senseIndex ? ` · sense ${senseIndex} of ${senseCount}` : ''} · right-click to cycle`}
+            aria-label={seen
+              ? `${w.hanzi}, ${w.english}${senseIndex ? `, meaning ${senseIndex} of ${senseCount}` : ''}. Click for details; right-click to cycle.`
+              : `Mark known: ${w.hanzi}, ${w.english}${senseIndex ? `, meaning ${senseIndex} of ${senseCount}` : ''}. Click for details; right-click to mark known.`}
+            style={{
+              position: 'relative',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              gap: 5, minHeight: 88, padding: '10px 9px 9px', borderRadius: 10,
+              background: isSelected
+                ? `color-mix(in oklab, ${accent} 18%, var(--mn-surface))`
+                : seen
+                  ? `color-mix(in oklab, ${accent} 12%, var(--mn-surface))`
+                  : 'var(--mn-surface-2)',
+              border: `0.5px solid color-mix(in oklab, ${accent} ${seen ? 40 : 22}%, transparent)`,
+              opacity: seen ? 1 : 0.88,
+              cursor: 'pointer',
+              boxSizing: 'border-box',
+            }}
+          >
+            {senseIndex > 0 && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute', top: 5, left: 6,
+                  fontSize: 9, fontWeight: 650, lineHeight: 1,
+                  fontVariantNumeric: 'tabular-nums',
+                  color: 'var(--mn-text-3)',
+                  opacity: 0.75,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {senseIndex}
+              </span>
+            )}
+            <span className="mn-hanzi" style={{
+              fontSize: w.hanzi.length > 2 ? 16 : 20, lineHeight: 1.05, fontWeight: 500,
+              color: seen ? accent : 'var(--mn-text-2)',
+            }}>{w.hanzi}</span>
+            {gloss ? (
+              <span style={{
+                fontSize: 13, lineHeight: 1.3, fontWeight: 500,
+                color: 'var(--mn-text-2)',
+                textAlign: 'center',
+                maxWidth: '100%',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                wordBreak: 'break-word',
+                padding: '0 2px',
+              }}>{gloss}</span>
+            ) : null}
+          </button>
+        );
+      })}
+      {hasMore && (
+        <div
+          ref={sentinelRef}
+          role="status"
+          aria-label={`Showing ${words.length} of ${total}`}
+          style={{
+            gridColumn: '1 / -1',
+            padding: '12px 4px 8px',
+            textAlign: 'center',
+            color: 'var(--mn-text-3)',
+            fontSize: 12,
+          }}
+        >
+          Loading more… {words.length.toLocaleString()} / {total.toLocaleString()}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -918,12 +1287,10 @@ function LibraryFiltersSheet({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {STATUS_FILTERS.map(f => {
             const on = status === f.key;
-            const accent = f.key === 'mastered' ? 'var(--mn-success)'
-                         : f.key === 'refresh' ? 'var(--mn-warn)'
-                         : f.key === 'confused' ? 'var(--mn-danger)'
-                         : f.key === 'learning' ? 'var(--mn-tint)'
-                         : 'var(--mn-tint)';
+            const accent = statusFilterAccent(f.key);
             const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
+            // Keep Any + Not yet visible even at zero; hide empty lifecycle chips.
+            if (f.key !== 'all' && f.key !== 'undiscovered' && n === 0 && !on) return null;
             return (
               <button
                 key={f.key}
@@ -1099,9 +1466,9 @@ function CycleChevron({ back = false }) {
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
 // `compact`: desktop split-pane — centered column, hero plate, section bands.
 // Mobile keeps a looser stacked sheet layout.
-function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, compact = false }) {
+function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, onMarkKnown, compact = false }) {
   const card = srsMap?.[word.id];
-  const studied = !!card;
+  const studied = isSeen(card);
   const hasGrammar = !!(PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi]);
 
   const metaPills = (
@@ -1193,8 +1560,17 @@ function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord
         </header>
 
         {/* Zone 2 — do something */}
-        {(onStudyWord || onStudyGrammarWord || onBloomWord) && (
+        {(onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
           <div className="mn-wd-actions">
+            {!studied && onMarkKnown && (
+              <button
+                type="button"
+                className="mn-cta"
+                onClick={() => onMarkKnown(word)}
+              >
+                I know this
+              </button>
+            )}
             {onStudyWord && (
               <button
                 type="button"
@@ -1285,8 +1661,13 @@ function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord
         </div>
       </div>
 
-      {(onStudyWord || onStudyGrammarWord || onBloomWord) && (
+      {(onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+          {!studied && onMarkKnown && (
+            <button type="button" className="mn-cta" onClick={() => onMarkKnown(word)}>
+              I know this
+            </button>
+          )}
           {onStudyWord && (
             <button className="mn-cta" onClick={() => onStudyWord(word)}>
               Study this word
@@ -1648,39 +2029,74 @@ function CharBreakdown({ word, srsMap, compact = false }) {
   );
 }
 
-// Easily-confused look-alike characters — the visual near-twins of this word's
-// characters (我/找, 己/已), so a learner can pre-empt the mix-up. From the
-// curated confusables map; we keep only look-alikes we can actually teach (those
-// with a known pinyin) so the section stays signal, not obscure glyphs.
+// Easily-confused look-alike characters — show the word's glyph beside each
+// near-twin (我 vs 找) so the eye can compare. Curated confusables with pinyin only.
+function confusableCharMeta(ch) {
+  const ids = HANZI_TO_IDS[ch] || [];
+  if (ids.length) {
+    const v = VOCAB_BY_ID[ids[0]];
+    if (v) {
+      return {
+        pinyin: v.pinyin || null,
+        english: v.english ? String(v.english).split(/[,;]/)[0].trim() : null,
+      };
+    }
+  }
+  const cf = CHAR_BY_GLYPH[ch];
+  if (cf) return { pinyin: cf.pinyin || null, english: cf.gloss || null };
+  return { pinyin: null, english: null };
+}
+
 function Confusables({ word, compact = false }) {
-  // Each foil keeps the word's own character it's confused WITH (`source`), so we
-  // can look up the curated "how to tell them apart" tip for that exact pair.
   const items = useMemo(() => {
     const groups = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
-    const seen = new Set([...(word.hanzi || '')]); // don't list the word's own chars
+    const seen = new Set([...(word.hanzi || '')]);
     const out = [];
     for (const g of groups) {
+      const srcMeta = confusableCharMeta(g.char);
       for (const c of g.confusables) {
         if (!c.pinyin || seen.has(c.char)) continue;
         seen.add(c.char);
-        out.push({ ...c, source: g.char, tip: tipForPair(g.char, c.char) });
+        out.push({
+          ...c,
+          source: g.char,
+          sourcePinyin: srcMeta.pinyin,
+          sourceEnglish: srcMeta.english,
+        });
       }
     }
     return out.slice(0, compact ? 6 : 8);
   }, [word.hanzi, compact]);
 
-  // Which foil's tip is expanded (by char). Reset when the word changes — done
-  // during render (the React-recommended way to derive state from a changed prop)
-  // rather than in an effect, which avoids an extra render and a lint warning.
-  const [openChar, setOpenChar] = useState(null);
-  const prevHanzi = useRef(word.hanzi);
-  if (prevHanzi.current !== word.hanzi) {
-    prevHanzi.current = word.hanzi;
-    setOpenChar(null);
-  }
-
   if (!items.length) return null;
   const accent = 'var(--mn-warn)';
+
+  const side = (hanzi, pinyin, english, aria) => (
+    <button
+      type="button"
+      className="mn-row-tap"
+      onClick={() => speak(hanzi)}
+      aria-label={aria || `Play ${hanzi}`}
+      style={{
+        flex: 1, minWidth: 0,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        padding: compact ? '6px 4px' : '8px 6px',
+        background: 'transparent', textAlign: 'center',
+      }}
+    >
+      <span className="mn-hanzi" style={{ fontSize: compact ? 26 : 32, lineHeight: 1, fontWeight: 400 }}>{hanzi}</span>
+      {pinyin && (
+        <span className="mn-mono mn-caption" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{pinyin}</span>
+      )}
+      {english && (
+        <span className="mn-caption" style={{
+          maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          fontSize: compact ? 11 : 12, color: 'var(--mn-text-2)',
+        }}>{english}</span>
+      )}
+    </button>
+  );
+
   return (
     <>
       <div className="mn-section-head" style={{
@@ -1689,84 +2105,36 @@ function Confusables({ word, compact = false }) {
       }}>
         Easily confused
         <HelpTip title="Easily confused" size={compact ? 13 : undefined}>
-          Characters that look almost identical — 我/找, 末/未 — are the classic trap for learners. Seeing the look-alikes side by side now trains your eye to spot the tiny differences, so you don't mix them up when reading later. Where there's a tip, tap “how to tell apart” to see what gives each one away.
+          Characters that look almost identical — 我/找, 末/未 — are classic traps. Compare each pair side by side and tap either character to hear it.
         </HelpTip>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
-        {items.map((c, i) => {
-          const open = openChar === c.char;
-          return (
-            <div
-              key={c.char + i}
-              style={{
-                display: 'flex', flexDirection: 'column',
-                // When the tip is open, give the card its own full-width row so
-                // the reading text below it isn't cramped beside other chips.
-                flexBasis: open ? '100%' : 'auto',
-                borderRadius: compact ? 10 : 12, overflow: 'hidden',
-                background: 'var(--mn-surface-2)',
-                border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
-              }}
-            >
-              <button
-                className="mn-row-tap"
-                onClick={() => speak(c.char)}
-                aria-label={`Play ${c.char}`}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
-                  padding: compact ? '5px 9px' : '8px 12px', textAlign: 'left', background: 'transparent',
-                }}
-              >
-                <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
-                <span style={{ minWidth: 0 }}>
-                  <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 12 : undefined }}>{c.pinyin}</span>
-                  {c.english && (
-                    <span className="mn-caption" style={{ display: 'block', maxWidth: compact ? 120 : 160,
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      fontSize: compact ? 12 : undefined }}>{c.english}</span>
-                  )}
-                </span>
-                <SpeakAffordance />
-              </button>
-
-              {/* Disclosure: only rendered when this pair has a curated tip, so
-                  foils without one degrade to a plain tap-to-speak chip. */}
-              {c.tip && (
-                <>
-                  <button
-                    onClick={() => setOpenChar(open ? null : c.char)}
-                    aria-expanded={open}
-                    aria-label={open ? 'Hide tip' : `How to tell ${word.hanzi} and ${c.char} apart`}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 5,
-                      padding: compact ? '3px 9px 6px' : '5px 12px 8px', textAlign: 'left', background: 'transparent',
-                      color: accent, fontSize: 12, lineHeight: 1.2,
-                    }}
-                  >
-                    <span>how to tell apart</span>
-                    <span style={{ opacity: 0.6 }}>{open ? '▾' : '▸'}</span>
-                  </button>
-
-                  {open && (
-                    <div style={{
-                      padding: compact ? '6px 10px 9px' : '8px 12px 11px',
-                      borderTop: '0.5px solid var(--mn-divider)',
-                    }}>
-                      <div className="mn-body" style={{ color: 'var(--mn-text)', lineHeight: 1.45, fontSize: compact ? 13 : undefined }}>
-                        {c.tip.tip}
-                      </div>
-                      {c.tip.contrast && (
-                        <div className="mn-caption" style={{ marginTop: 5, color: 'var(--mn-text-2)', lineHeight: 1.45 }}>
-                          {c.tip.contrast}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
+      <div style={{
+        display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8,
+        padding: compact ? '0 2px 10px' : '0 4px 14px',
+      }}>
+        {items.map((c, i) => (
+          <div
+            key={c.char + i}
+            style={{
+              display: 'flex', alignItems: 'stretch', gap: 0,
+              borderRadius: compact ? 10 : 12, overflow: 'hidden',
+              background: 'var(--mn-surface-2)',
+              border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+            }}
+          >
+            {side(c.source, c.sourcePinyin, c.sourceEnglish, `Play ${c.source} (this word)`)}
+            <div aria-hidden="true" style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: compact ? 22 : 28, flexShrink: 0,
+              color: accent, opacity: 0.55, fontSize: compact ? 11 : 12, fontWeight: 600,
+              borderLeft: '0.5px solid var(--mn-divider)',
+              borderRight: '0.5px solid var(--mn-divider)',
+            }}>
+              vs
             </div>
-          );
-        })}
+            {side(c.char, c.pinyin, c.english, `Play look-alike ${c.char}`)}
+          </div>
+        ))}
       </div>
     </>
   );
@@ -2455,6 +2823,29 @@ function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
 
   if (!items.length) return null;
   const accent = 'var(--mn-danger)';
+  const gloss = (english) => (english ? String(english).split(/[,;]/)[0].trim() : '');
+
+  const side = (w, aria, { openable } = {}) => (
+    <button
+      type="button"
+      className="mn-row-tap mn-pressable"
+      onClick={() => (openable ? onSelectWord?.(w) : speak(w.hanzi))}
+      aria-label={aria}
+      style={{
+        flex: 1, minWidth: 0,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        padding: compact ? '6px 4px' : '8px 6px',
+        background: 'transparent', textAlign: 'center',
+      }}
+    >
+      <span className="mn-hanzi" style={{ fontSize: compact ? 26 : 32, lineHeight: 1, fontWeight: 400 }}>{w.hanzi}</span>
+      <span className="mn-mono mn-caption" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{w.pinyin}</span>
+      <span className="mn-caption" style={{
+        maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        fontSize: compact ? 11 : 12, color: 'var(--mn-text-2)',
+      }}>{gloss(w.english)}</span>
+    </button>
+  );
 
   return (
     <>
@@ -2465,36 +2856,36 @@ function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
         Often mixed up
         <HelpTip title="Often mixed up" size={compact ? 13 : undefined}>
           Words you have actually confused with this one in drills — your personal
-          trap list, not the curated look-alikes above.
+          trap list, not the curated look-alikes above. Tap the other word to open it.
         </HelpTip>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 8, padding: compact ? '0 2px 10px' : '0 4px 14px' }}>
+      <div style={{
+        display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8,
+        padding: compact ? '0 2px 10px' : '0 4px 14px',
+      }}>
         {items.map(({ word: w, count }) => (
-          <button
+          <div
             key={w.id}
-            type="button"
-            className="mn-row-tap mn-pressable"
-            onClick={() => onSelectWord?.(w)}
             style={{
-              display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,
-              padding: compact ? '5px 9px' : '8px 12px', borderRadius: compact ? 10 : 12,
-              textAlign: 'left',
+              display: 'flex', alignItems: 'stretch',
+              borderRadius: compact ? 10 : 12, overflow: 'hidden',
               background: `color-mix(in oklab, ${accent} 10%, var(--mn-surface-2))`,
               border: `0.5px solid color-mix(in oklab, ${accent} 36%, transparent)`,
             }}
           >
-            <span className="mn-hanzi" style={{ fontSize: compact ? 18 : 22, lineHeight: 1, fontWeight: 400 }}>{w.hanzi}</span>
-            <span style={{ minWidth: 0 }}>
-              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent, fontSize: compact ? 12 : undefined }}>{w.pinyin}</span>
-              <span className="mn-caption" style={{
-                display: 'block', maxWidth: compact ? 100 : 132,
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                fontSize: compact ? 12 : undefined,
-              }}>{w.english}</span>
-            </span>
-            <span className="mn-mono mn-caption" style={{ color: accent, opacity: 0.75 }}>{count}×</span>
-            <OpenAffordance />
-          </button>
+            {side(word, `This word ${word.hanzi}`)}
+            <div aria-hidden="true" style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              width: compact ? 28 : 36, flexShrink: 0, gap: 2,
+              color: accent, opacity: 0.75, fontSize: compact ? 10 : 11, fontWeight: 600,
+              borderLeft: '0.5px solid var(--mn-divider)',
+              borderRight: '0.5px solid var(--mn-divider)',
+            }}>
+              <span>vs</span>
+              <span className="mn-mono" style={{ opacity: 0.85 }}>{count}×</span>
+            </div>
+            {side(w, `Open ${w.hanzi}`, { openable: true })}
+          </div>
         ))}
       </div>
     </>
@@ -2664,7 +3055,7 @@ function WordBlooms({ word, compact = false }) {
   );
 }
 
-function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord }) {
+function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, onMarkKnown }) {
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
   // carries a transform from the page-transition animation. A transformed
   // ancestor becomes the containing block for position:fixed descendants, so
@@ -2705,6 +3096,7 @@ function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onB
           onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
           onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
           onSelectWord={onSelectWord}
+          onMarkKnown={onMarkKnown}
         />
       </div>
     </div>,
