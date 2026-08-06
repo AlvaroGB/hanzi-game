@@ -109,10 +109,11 @@ export async function openSettings(page) {
 
 /** True when the study Results screen is showing (mood titles vary). */
 export async function isStudyResults(page) {
-  const done = page.getByRole('button', { name: 'Done' });
-  if (!(await done.isVisible().catch(() => false))) return false;
-  // Results always mentions first-try accuracy or daily rank.
-  return page.getByText(/cards right|first try|daily rank|Sharp session|Solid session|Good work|Keep going|Nice session|Study again/i)
+  // Primary dismiss can be "Done" or "Back to Today" when a path-continue is offered.
+  const dismiss = page.getByRole('button', { name: /^(Done|Back to Today)$/ });
+  if (!(await dismiss.isVisible().catch(() => false))) return false;
+  // Results always mentions first-try accuracy, daily rank, or the Study again CTA.
+  return page.getByText(/cards right|first try|daily rank|right first try|Sharp session|Solid session|Good work|Keep going|Nice session|Study again/i)
     .first()
     .isVisible()
     .catch(() => false);
@@ -141,8 +142,10 @@ export async function waitCardInteractive(page) {
 
 /** Open primary study path from Today (handles Tone Gym hero + More collapse). */
 export async function startSmartMix(page) {
-  // Hero CTA on Today card
-  const heroCta = page.getByRole('button', { name: /Continue studying|Review|Free practice/i }).first();
+  // Hero CTA on Today card (daily session or free practice)
+  const heroCta = page.getByRole('button', {
+    name: /Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
+  }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
     return;
@@ -171,7 +174,8 @@ function gradeButton(page, which = 'good') {
 }
 
 /**
- * Advance one study card. Handles intro / reveal-rate / self-graded MC-ish UIs.
+ * Advance one study card. Handles intro / reveal-rate / self-graded MC-ish UIs,
+ * plus Smart Mix Sentence Discovery (Final trial) and drill-intro curtains.
  * Returns true if a card was advanced, false if session ended.
  */
 export async function advanceStudyCard(page) {
@@ -179,11 +183,33 @@ export async function advanceStudyCard(page) {
 
   await waitCardInteractive(page);
 
-  // Teach card
+  // Drill intro / Final-trial curtain — tap (or Space) to dismiss.
+  const curtain = page.locator('.mn-discover-curtain').filter({ hasNot: page.locator('.is-leaving') }).first();
+  if (await curtain.isVisible().catch(() => false)) {
+    await curtain.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(650);
+    return true;
+  }
+  const curtainDialog = page.getByRole('dialog', { name: /Final trial|tap or Space|Tap to start/i }).first();
+  if (await curtainDialog.isVisible().catch(() => false)) {
+    await curtainDialog.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(650);
+    return true;
+  }
+
+  // Teach card OR Final-trial reveal
   const showMeaning = page.getByRole('button', { name: 'Show meaning' });
   if (await showMeaning.isVisible().catch(() => false)) {
     await showMeaning.click();
-    await page.getByRole('button', { name: 'Continue' }).click();
+    // Teach cards: Continue. Final trial: Got it / Missed.
+    const continueBtn = page.getByRole('button', { name: 'Continue' });
+    if (await continueBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
+      await continueBtn.click();
+    } else {
+      const gotIt = gradeButton(page, 'good');
+      await expect(gotIt).toBeVisible({ timeout: 5_000 });
+      await gotIt.click();
+    }
     await waitCardInteractive(page);
     return true;
   }
@@ -207,7 +233,7 @@ export async function advanceStudyCard(page) {
     return true;
   }
 
-  // Grade row already visible (edge)
+  // Grade row already visible (edge) — Got it / Good
   const goodVisible = gradeButton(page, 'good');
   if (await goodVisible.isVisible().catch(() => false)) {
     await goodVisible.click();
@@ -221,7 +247,7 @@ export async function advanceStudyCard(page) {
   const option = stage
     .locator('button.mn-row-tap, button.mn-pressable')
     .filter({
-      hasNotText: /Exit|Show|Continue|Missed|Tough|Got it|Easy|Again|Hard|Good|‹|Play|word|slow|sentence/i,
+      hasNotText: /Exit|Show|Continue|Missed|Tough|Got it|Easy|Again|Hard|Good|‹|Play|word|slow|sentence|Tap to/i,
     })
     .filter({ hasNot: page.locator('[aria-label*="Play" i]') })
     .first();

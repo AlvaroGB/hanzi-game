@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
 import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
@@ -12,9 +12,6 @@ import { loadGame, readLocalSaveData, getActiveSaveKey, writeLocalSaveData } fro
 import { getCachedProgressEpoch } from '../utils/progressEpoch.js';
 import {
   countStudiedWords,
-  downloadProgressBackup,
-  parseProgressBackup,
-  importProgressBackup,
   readResetHint,
   writeResetHint,
   clearResetHint,
@@ -70,27 +67,23 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState(null);
-  const { isDesktop } = useViewport();
+  const { isDesktop, isLandscape } = useViewport();
+  // Landscape phones + desktop get the wide two-column panel; portrait phones
+  // keep the thumb-zone bottom sheet.
+  const wide = isDesktop || isLandscape;
 
-  // Backup / restore. `studiedWords` is the stake the danger zone quotes, read
-  // once from the live save so the number can't drift while the sheet is open.
+  // Stake quoted in the danger zone — read once so it can't drift while open.
   const [studiedWords] = useState(() => {
     try { return countStudiedWords(loadGame()?.srsMap); } catch { return 0; }
   });
-  const [backupFile, setBackupFile] = useState(null);
-  const [backupError, setBackupError] = useState(null);
-  const [skipBackup, setSkipBackup] = useState(false);
-  const [restoreState, setRestoreState] = useState('idle'); // idle | working | done | error
-  const [restoreMessage, setRestoreMessage] = useState(null);
   const [resetHint, setResetHint] = useState(() => readResetHint());
   const [undoing, setUndoing] = useState(false);
   const [undoError, setUndoError] = useState(null);
   const [deviceSnaps, setDeviceSnaps] = useState([]);
   const [deviceSnapMsg, setDeviceSnapMsg] = useState(null);
-  const restoreInputRef = useRef(null);
 
   // Device-local IndexedDB snapshots (written automatically). Listed so a wipe
-  // is recoverable even without a downloaded file or cloud backup.
+  // is recoverable without a downloaded file.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -114,11 +107,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const trialDays = trialing ? trialDaysLeft() : 0;
   const trialLastDay = trialing && trialDays <= 1;
 
-  // The wipe needs BOTH gates: the learner has taken a backup (or said out loud
-  // they don't want one), and the confirm word is typed exactly. Backup first —
-  // a file downloaded after the wipe would be a file of nothing.
-  const backupSettled = !!backupFile || skipBackup;
-  const confirmArmed = backupSettled && confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
+  const confirmArmed = confirmText.trim().toLowerCase() === CLEAR_CONFIRM_WORD;
   const deleteAccountArmed = deleteConfirmText.trim().toLowerCase() === DELETE_ACCOUNT_CONFIRM_WORD;
 
   const setSessionAndSave = (n) => {
@@ -131,38 +120,6 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     setGoal(n);
     writeGoal(n);
     onChanged?.();
-  };
-
-  const doBackup = () => {
-    setBackupError(null);
-    try {
-      const { fileName } = downloadProgressBackup({ uid: user?.uid || null });
-      setBackupFile(fileName);
-    } catch {
-      setBackupError("Couldn't save the backup file. Check your browser's download settings.");
-    }
-  };
-
-  const doRestore = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = ''; // let the same file be picked again after an error
-    if (!file) return;
-    setRestoreState('working');
-    setRestoreMessage(null);
-    try {
-      const backup = parseProgressBackup(await file.text());
-      const { total, added } = importProgressBackup(backup, { uid: user?.uid || null });
-      setRestoreState('done');
-      setRestoreMessage(added > 0
-        ? `Restored — ${added} word${added === 1 ? '' : 's'} merged back in (${total} total). Reloading…`
-        : `Nothing new to restore — your progress already covers this backup (${total} words).`);
-      clearResetHint();
-      setResetHint(null);
-      if (added > 0) setTimeout(() => window.location.reload(), 1200);
-    } catch (e) {
-      setRestoreState('error');
-      setRestoreMessage(e?.message || "Couldn't read that backup file.");
-    }
   };
 
   // Undo a clear from the server's pre-clear backup (saveBackups/{uid}_{epoch},
@@ -179,7 +136,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     } catch (e) {
       setUndoing(false);
       setUndoError(/No progress backup/i.test(e?.message || '')
-        ? 'Your account has no cloud backup to restore. Use a backup file instead.'
+        ? 'Your account has no cloud recovery copy. Try a device snapshot below if one is listed.'
         : "Couldn't restore your progress. Check your connection and try again.");
     }
   };
@@ -237,7 +194,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
       }
       // Success: the cloud-push guard stays set — we're about to reload, which
       // resets all module state, so no lingering effect.
-      writeResetHint({ file: backupFile, words: studiedWords });
+      writeResetHint({ file: null, words: studiedWords });
       window.location.reload();
       return;
     }
@@ -259,7 +216,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     try {
       clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House (local)
     } catch {}
-    writeResetHint({ file: backupFile, words: studiedWords });
+    writeResetHint({ file: null, words: studiedWords });
     window.location.reload();
   };
 
@@ -289,40 +246,17 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   return (
     <div
       onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.36)',
-        backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: isDesktop ? 'center' : 'flex-end',
-        justifyContent: 'center',
-        zIndex: 20,
-        animation: 'mn-scrim-in 200ms ease-out both',
-        padding: isDesktop ? 24 : 0,
-      }}
+      className={`mn-settings-scrim ${wide ? 'is-wide' : 'is-sheet'}`}
+      role="presentation"
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="mn-card-lg"
-        style={{
-          background: 'var(--mn-surface)',
-          width: '100%',
-          maxWidth: 560,
-          margin: '0 auto',
-          borderTopLeftRadius: isDesktop ? 22 : 28,
-          borderTopRightRadius: isDesktop ? 22 : 28,
-          borderBottomLeftRadius: isDesktop ? 22 : 0,
-          borderBottomRightRadius: isDesktop ? 22 : 0,
-          padding: isDesktop ? '24px 28px 28px' : '12px 20px 32px',
-          maxHeight: isDesktop ? '82vh' : '88vh',
-          overflowY: 'auto',
-          // Desktop: soft pop-in. Mobile: sheet rises from the bottom.
-          animation: isDesktop
-            ? 'mn-pop 320ms cubic-bezier(.2,.8,.2,1) both'
-            : 'mn-sheet-up 340ms cubic-bezier(.2,.7,.2,1) both',
-          boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
-        }}
+        className="mn-card-lg mn-settings-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Settings"
       >
-        {!isDesktop && (
+        {!wide && (
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
             <div style={{ width: 36, height: 5, borderRadius: 3,
               background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
@@ -333,6 +267,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           <div className="mn-title-1">Settings</div>
           <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
         </div>
+
+        <div className="mn-settings-grid">
+          <div className="mn-settings-col mn-settings-col--account">
 
         {/* Account */}
         {firebaseConfigured && (
@@ -530,7 +467,72 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             admin-only Teacher mode above is the teacher side). */}
         <JoinClass user={user} onSignIn={onSignIn} signingIn={signingIn} />
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Appearance</div>
+        <div className="mn-list">
+          {THEME_OPTIONS.map(opt => {
+            const on = theme === opt.key;
+            return (
+              <button
+                key={opt.key}
+                className="mn-row mn-row-tap mn-pressable"
+                onClick={() => onThemeChange?.(opt.key)}
+                style={{ width: '100%' }}
+                aria-pressed={on}
+              >
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
+                  {opt.hint && <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>}
+                </div>
+                <div style={{
+                  width: 22, height: 22, borderRadius: '50%',
+                  border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
+                  background: on ? 'var(--mn-tint)' : 'transparent',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  transition: 'all 160ms ease',
+                }}>
+                  {on && <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
+        {isDesktop && onShowShortcuts && (
+          <>
+            <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Keyboard</div>
+            <div className="mn-list">
+              <button
+                onClick={onShowShortcuts}
+                className="mn-row mn-row-tap mn-pressable"
+                style={{ width: '100%', textAlign: 'left' }}
+              >
+                <div style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
+                <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>About</div>
+        <div className="mn-list" style={{ marginBottom: wide ? 0 : undefined }}>
+          <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Terms of Service</div>
+            <span className="mn-caption" aria-hidden="true">↗</span>
+          </a>
+          <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Privacy Policy</div>
+            <span className="mn-caption" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+          </div>{/* /.mn-settings-col account */}
+
+          <div className="mn-settings-col mn-settings-col--study">
+
+        <div className="mn-section-head" style={{ padding: wide ? '0 4px' : '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
           Daily goal
           <HelpTip title="Daily goal">
             How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
@@ -593,196 +595,103 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
         </div>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Appearance</div>
-        <div className="mn-list">
-          {THEME_OPTIONS.map(opt => {
-            const on = theme === opt.key;
-            return (
-              <button
-                key={opt.key}
-                className="mn-row mn-row-tap mn-pressable"
-                onClick={() => onThemeChange?.(opt.key)}
-                style={{ width: '100%' }}
-                aria-pressed={on}
-              >
-                <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
-                  {opt.hint && <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>}
-                </div>
-                <div style={{
-                  width: 22, height: 22, borderRadius: '50%',
-                  border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
-                  background: on ? 'var(--mn-tint)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all 160ms ease',
-                }}>
-                  {on && <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>}
-                </div>
-              </button>
-            );
-          })}
-        </div>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Backup
-          <HelpTip title="Backups">
-            A backup is a file on this device holding your words, streak, characters and everything else you've earned. Restoring it MERGES the file into what you have now — it only ever adds progress back, never erases. Works signed out too.
-          </HelpTip>
-        </div>
-
-        {/* Post-clear breadcrumb: survives the wipe it describes, so the reset
-            has an undo path as long as a backup file was taken. */}
-        {resetHint && (
-          <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>Undo the reset</div>
-            <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
-              {resetHint.words > 0
-                ? `You cleared ${resetHint.words} word${resetHint.words === 1 ? '' : 's'}. `
-                : 'You cleared your progress. '}
-              {user?.uid
-                ? 'Your account kept a copy from just before the wipe — bring it back below.'
-                : (resetHint.file
-                  ? `Restore ${resetHint.file} below to bring it all back.`
-                  : 'No backup file was saved, so this one can\u2019t be undone.')}
+        {/* Recover — automatic device / cloud copies after a wipe. No manual file backup. */}
+        {(resetHint || deviceSnaps.length > 0) && (
+          <>
+            <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+              Recover
+              <HelpTip title="Recover progress">
+                Automatic snapshots on this device survive a wipe. If you're signed in, the account also keeps a cloud copy from just before a clear — use Undo reset when it appears.
+              </HelpTip>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-              {user?.uid && (
-                <button
-                  onClick={doUndoReset}
-                  disabled={undoing}
-                  className="mn-pill mn-pressable"
-                  style={{
-                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                    color: 'var(--mn-tint)', fontWeight: 600,
-                    cursor: undoing ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {undoing ? 'Restoring…' : 'Undo reset'}
-                </button>
-              )}
-              <button
-                onClick={() => { clearResetHint(); setResetHint(null); }}
-                className="mn-pill mn-pressable"
-                style={{ background: 'var(--mn-surface-2)' }}
-              >
-                Dismiss
-              </button>
-            </div>
-            <div aria-live="polite">
-              {undoError && (
-                <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-danger)', lineHeight: 1.45 }}>
-                  {undoError}
+            {resetHint && (
+              <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>Undo the reset</div>
+                <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
+                  {resetHint.words > 0
+                    ? `You cleared ${resetHint.words} word${resetHint.words === 1 ? '' : 's'}. `
+                    : 'You cleared your progress. '}
+                  {user?.uid
+                    ? 'Your account kept a copy from just before the wipe — bring it back below.'
+                    : (deviceSnaps.length
+                      ? 'Use a device snapshot below to bring it back.'
+                      : 'No recovery copy is available on this device.')}
                 </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="mn-list">
-          <button
-            onClick={doBackup}
-            className="mn-row mn-row-tap mn-pressable"
-            style={{ width: '100%' }}
-          >
-            <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>Back up progress</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                {studiedWords > 0
-                  ? `Download ${studiedWords} word${studiedWords === 1 ? '' : 's'} and your streak as a file`
-                  : 'Download your progress as a file'}
-              </div>
-            </div>
-            <span className="mn-caption" aria-hidden="true">↓</span>
-          </button>
-          <button
-            onClick={() => restoreInputRef.current?.click()}
-            disabled={restoreState === 'working'}
-            className="mn-row mn-row-tap mn-pressable"
-            style={{ width: '100%' }}
-          >
-            <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>Restore from a backup</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                {restoreState === 'working' ? 'Reading your file…' : 'Merges the file in — nothing is erased'}
-              </div>
-            </div>
-            <span className="mn-caption" aria-hidden="true">↑</span>
-          </button>
-        </div>
-        {deviceSnaps.length > 0 && (
-          <div className="mn-card" style={{ padding: 14, marginTop: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>Restore from this device</div>
-            <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
-              Automatic snapshots kept on this browser. Merges into what you have now.
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-              {deviceSnaps.slice(0, 5).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => doRestoreDeviceSnap(s.id)}
-                  className="mn-pill mn-pressable"
-                  style={{
-                    justifyContent: 'space-between',
-                    background: 'var(--mn-surface-2)',
-                    width: '100%',
-                    textAlign: 'left',
-                  }}
-                >
-                  <span>
-                    {s.studied || 0} word{(s.studied || 0) === 1 ? '' : 's'}
-                    {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
-                  </span>
-                  <span className="mn-caption">Restore</span>
-                </button>
-              ))}
-            </div>
-            {deviceSnapMsg && (
-              <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.45 }} aria-live="polite">
-                {deviceSnapMsg}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                  {user?.uid && (
+                    <button
+                      onClick={doUndoReset}
+                      disabled={undoing}
+                      className="mn-pill mn-pressable"
+                      style={{
+                        background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                        color: 'var(--mn-tint)', fontWeight: 600,
+                        cursor: undoing ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {undoing ? 'Restoring…' : 'Undo reset'}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { clearResetHint(); setResetHint(null); }}
+                    className="mn-pill mn-pressable"
+                    style={{ background: 'var(--mn-surface-2)' }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <div aria-live="polite">
+                  {undoError && (
+                    <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-danger)', lineHeight: 1.45 }}>
+                      {undoError}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
-          </div>
+            {deviceSnaps.length > 0 && (
+              <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>On this device</div>
+                <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
+                  Automatic snapshots kept in this browser. Merges into what you have now.
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                  {deviceSnaps.slice(0, 5).map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => doRestoreDeviceSnap(s.id)}
+                      className="mn-pill mn-pressable"
+                      style={{
+                        justifyContent: 'space-between',
+                        background: 'var(--mn-surface-2)',
+                        width: '100%',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span>
+                        {s.studied || 0} word{(s.studied || 0) === 1 ? '' : 's'}
+                        {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
+                      </span>
+                      <span className="mn-caption">Restore</span>
+                    </button>
+                  ))}
+                </div>
+                {deviceSnapMsg && (
+                  <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.45 }} aria-live="polite">
+                    {deviceSnapMsg}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
-        <input
-          ref={restoreInputRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={doRestore}
-          style={{ display: 'none' }}
-          aria-hidden="true"
-          tabIndex={-1}
-        />
-        <div aria-live="polite">
-          {backupFile && !backupError && (
-            <div className="mn-caption" style={{ marginTop: 8, padding: '0 4px', color: 'var(--mn-success)' }}>
-              Saved {backupFile} to your downloads.
-            </div>
-          )}
-          {backupError && (
-            <div className="mn-caption" style={{ marginTop: 8, padding: '0 4px', color: 'var(--mn-danger)' }}>
-              {backupError}
-            </div>
-          )}
-          {restoreMessage && (
-            <div
-              className="mn-caption"
-              style={{
-                marginTop: 8, padding: '0 4px', lineHeight: 1.45,
-                color: restoreState === 'error' ? 'var(--mn-danger)' : 'var(--mn-success)',
-              }}
-            >
-              {restoreMessage}
-            </div>
-          )}
-        </div>
 
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Danger zone
           <HelpTip title="Clear all progress">
-            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud backup is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
+            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
           </HelpTip>
         </div>
         {/* Type-to-confirm: the destructive action stays inert until the user
@@ -795,55 +704,18 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             {studiedWords > 0
               ? `This will clear ${studiedWords} studied word${studiedWords === 1 ? '' : 's'}, plus your streak, characters and daily progress`
               : 'Wipes SRS, streak, and daily progress'}
-            {user ? ', including your cloud save' : ''}. Download a backup first — or use Undo after if you're signed in.
+            {user ? ', including your cloud save' : ''}.
+            {user
+              ? ' A cloud recovery copy is taken first so you can Undo from Settings.'
+              : ' An automatic snapshot on this device is taken first.'}
           </div>
-
-          {/* Backup gate — the confirm field stays inert until the learner has a
-              file in hand or has explicitly waived one. */}
-          <button
-            onClick={doBackup}
-            className="mn-callout mn-pressable"
-            style={{
-              display: 'block', width: '100%', textAlign: 'center',
-              padding: 12, marginTop: 14, borderRadius: 12,
-              color: backupFile ? 'var(--mn-success)' : 'var(--mn-text-2)',
-              background: backupFile
-                ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
-                : 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
-              border: `1px solid ${backupFile
-                ? 'color-mix(in oklab, var(--mn-success) 45%, transparent)'
-                : 'transparent'}`,
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}
-          >
-            {backupFile ? `Backup saved — ${backupFile}` : 'Download a backup first'}
-          </button>
-          <label
-            style={{
-              display: 'flex', alignItems: 'center', gap: 9,
-              marginTop: 10, cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={skipBackup}
-              onChange={e => setSkipBackup(e.target.checked)}
-              disabled={clearing}
-              style={{ width: 17, height: 17, flexShrink: 0, accentColor: 'var(--mn-danger)' }}
-            />
-            <span className="mn-caption">Skip backup — I don't want this progress back</span>
-          </label>
 
           <label
             htmlFor="mn-clear-confirm"
             className="mn-caption"
             style={{ display: 'block', marginTop: 14, marginBottom: 6 }}
           >
-            {backupSettled ? (
-              <>Type <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>{CLEAR_CONFIRM_WORD}</span> to confirm</>
-            ) : (
-              'Download a backup, or tick “Skip backup”, to continue'
-            )}
+            Type <span className="mn-mono" style={{ fontWeight: 600, color: 'var(--mn-text)' }}>{CLEAR_CONFIRM_WORD}</span> to confirm
           </label>
           <input
             id="mn-clear-confirm"
@@ -857,15 +729,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            disabled={clearing || !backupSettled}
+            disabled={clearing}
             className="mn-mono"
             style={{
               width: '100%', height: 44, padding: '0 14px', fontSize: 16,
               borderRadius: 10,
               background: 'color-mix(in oklab, var(--mn-text) 6%, transparent)',
-              opacity: backupSettled ? 1 : 0.5,
-              cursor: backupSettled ? 'text' : 'not-allowed',
-              transition: 'opacity 160ms ease',
             }}
           />
 
@@ -979,34 +848,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
         )}
 
-        {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
-        {isDesktop && onShowShortcuts && (
-          <>
-            <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Keyboard</div>
-            <div className="mn-list">
-              <button
-                onClick={onShowShortcuts}
-                className="mn-row mn-row-tap mn-pressable"
-                style={{ width: '100%', textAlign: 'left' }}
-              >
-                <div style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
-                <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
-              </button>
-            </div>
-          </>
-        )}
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>About</div>
-        <div className="mn-list">
-          <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Terms of Service</div>
-            <span className="mn-caption" aria-hidden="true">↗</span>
-          </a>
-          <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Privacy Policy</div>
-            <span className="mn-caption" aria-hidden="true">↗</span>
-          </a>
-        </div>
+          </div>{/* /.mn-settings-col study */}
+        </div>{/* /.mn-settings-grid */}
 
         <button
           onClick={onClose}
@@ -1015,6 +859,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         >
           Done
         </button>
+
       </div>
     </div>
   );

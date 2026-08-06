@@ -785,8 +785,8 @@
     "semantic_hash": "9bcce5d45c9751976016c6f204126a0e"
   },
   "src/constants/vocabData.js": {
-    "mtime": 1785998500.1821263,
-    "ast_hash": "f658493c42cc62193adf81b22e970e81",
+    "mtime": 1785998643.7697592,
+    "ast_hash": "322fcd0ccd624a6ec13a341e48aecc11",
     "semantic_hash": ""
   },
   "src/constants/wordBreakdown.js": {
@@ -895,8 +895,8 @@
     "semantic_hash": ""
   },
   "src/minimal/DrillPicker.jsx": {
-    "mtime": 1785969180.9522486,
-    "ast_hash": "a70b5d3a2a05d4848f8210324f33d226",
+    "mtime": 1785999556.662409,
+    "ast_hash": "dfa3eb8d8bb0d36bd29fc809db68bd71",
     "semantic_hash": ""
   },
   "src/minimal/DrillTile.jsx": {
@@ -915,12 +915,12 @@
     "semantic_hash": "6a9b15f43617bf40bf116ce2809693ff"
   },
   "src/minimal/Home.hero-swap.test.jsx": {
-    "mtime": 1785847588.1010146,
-    "ast_hash": "cee9372618506cba8d91924084b67e0f",
-    "semantic_hash": "cee9372618506cba8d91924084b67e0f"
+    "mtime": 1785998994.0069032,
+    "ast_hash": "31a13fe096e6bb6a462e7e1276d1cb1a",
+    "semantic_hash": ""
   },
   "src/minimal/Home.jsx": {
-    "mtime": 1785998553.5438347,
+    "mtime": 1785998637.903271,
     "ast_hash": "9405644d0c9884a1260b659535729c4e",
     "semantic_hash": ""
   },
@@ -950,7 +950,7 @@
     "semantic_hash": "145609c1f481fd7c58b33812085e6696"
   },
   "src/minimal/MinimalApp.jsx": {
-    "mtime": 1785998542.8738644,
+    "mtime": 1785998637.9035952,
     "ast_hash": "a1025af866a54ef9c592f9b9cab4f5aa",
     "semantic_hash": ""
   },
@@ -1015,9 +1015,9 @@
     "semantic_hash": ""
   },
   "src/minimal/Settings.jsx": {
-    "mtime": 1785933294.5733502,
-    "ast_hash": "1d96c712a70e58192449a6e44bb2818a",
-    "semantic_hash": "1d96c712a70e58192449a6e44bb2818a"
+    "mtime": 1785999579.9855042,
+    "ast_hash": "212db01b75bcfb782e66d049a8a67ad6",
+    "semantic_hash": ""
   },
   "src/minimal/ShortcutsOverlay.jsx": {
     "mtime": 1783840852.4868343,
@@ -1050,7 +1050,7 @@
     "semantic_hash": "4b7c11b19c882a9824ce440da3ca3b34"
   },
   "src/minimal/Stats.jsx": {
-    "mtime": 1785998543.170484,
+    "mtime": 1785998637.9037616,
     "ast_hash": "d080149956b9eccdf3310a2a8ba5f5be",
     "semantic_hash": ""
   },
@@ -1310,7 +1310,7 @@
     "semantic_hash": "7ed28a16da3b20cc5c13ee4dee5545f6"
   },
   "src/minimal/data.js": {
-    "mtime": 1785998514.6283019,
+    "mtime": 1785998637.9041107,
     "ast_hash": "874e6b861ae9b5bec6fd9ecea3b759fa",
     "semantic_hash": ""
   },
@@ -1550,9 +1550,9 @@
     "semantic_hash": "6bb491fab73f556410dec7cb5693a8a9"
   },
   "src/minimal/useViewport.js": {
-    "mtime": 1783681273.740422,
-    "ast_hash": "7c680176de40cc5e37c84cc512f88e0f",
-    "semantic_hash": "7c680176de40cc5e37c84cc512f88e0f"
+    "mtime": 1785999410.944791,
+    "ast_hash": "30487be464f08ef39235953e456ef3f1",
+    "semantic_hash": ""
   },
   "src/minimal/wordDetailPriority.js": {
     "mtime": 1785934487.1556234,

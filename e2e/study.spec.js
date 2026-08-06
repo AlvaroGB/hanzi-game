@@ -49,19 +49,20 @@ test.describe('Smart Mix study', () => {
 
     // Prefer finishing on Results; tolerate partial if pool starved (still no hang).
     if (await isStudyResults(page)) {
-      await expect(page.getByText(/cards right|first try|daily rank/i).first()).toBeVisible();
+      await expect(page.getByText(/cards right|first try|daily rank|right first try/i).first()).toBeVisible();
       const next = page.getByText('Next unlock');
       if (await next.isVisible().catch(() => false)) {
         await expect(page.getByText(/more meaning|Ready/i)).toBeVisible();
       }
-      await page.getByRole('button', { name: 'Done' }).click();
+      await page.getByRole('button', { name: /^(Done|Back to Today)$/ }).click();
       await expectToday(page);
     } else {
       await advanceStudyCard(page);
       // Still healthy: either advanced or already on results
       const inSession = await page.getByLabel('Exit session').isVisible().catch(() => false);
       const done = await isStudyResults(page);
-      expect(inSession || done).toBeTruthy();
+      const discovery = await page.locator('.mn-discover-shell, .mn-discover-curtain').first().isVisible().catch(() => false);
+      expect(inSession || done || discovery).toBeTruthy();
     }
   });
 

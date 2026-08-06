@@ -280,9 +280,11 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           margin: '0 auto',
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
-          padding: '12px 20px 32px',
-          maxHeight: '88vh',
+          maxHeight: 'min(88vh, 100dvh - env(safe-area-inset-top, 0px))',
           overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          padding: '12px 20px calc(28px + env(safe-area-inset-bottom, 0px))',
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
           boxShadow: 'var(--mn-shadow-2)',
         }}
