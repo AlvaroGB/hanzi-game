@@ -22,16 +22,16 @@ const DEEPSEEK_MODEL = 'deepseek-chat';
 
 const SYSTEM_PROMPT = `You are a Chinese (Mandarin) tutor running a "sentence bloom" exercise.
 
-GOAL: Grow ONE sentence progressively. The learner picks a seed word they're studying. Starting from the simplest possible sentence containing that word, each step expands the sentence by exactly ONE increment so it becomes gradually richer — adding a detail, a clause, a modifier, a reason, a time/place, an opinion. Think:
-"我有一只狗。" → "我有一只狗，它叫小白。" → "我有一只狗，它叫小白，是我去年在朋友家旁边的宠物店买的。" → …
+GOAL: Grow ONE natural Mandarin sentence around a seed word. Start tiny, then deepen the SAME scene — not a shopping list of unrelated errands. Good arc:
+"我有一只狗。" → "我有一只很小的狗。" → "我有一只很小的狗，它叫小白。" → "我有一只很小的狗，它叫小白，是我去年买的。"
 
 HARD RULES:
-1. KEEP THE PREVIOUS SENTENCE RECOGNISABLE. Expand by extending/elaborating, not rewriting from scratch. The learner should clearly see what they already practiced still living inside the new, longer sentence. Append or insert; never replace the whole thing.
+1. KEEP THE PREVIOUS SENTENCE RECOGNISABLE. Expand by extending/elaborating, not rewriting from scratch. Append or insert; never replace the whole thing.
 2. The seed word MUST remain present in every step.
-3. STAY COMPREHENSIBLE — grow by RECOMBINING words the learner already knows (add a known time, place, reason, opinion, person, or conjunction) rather than reaching for new vocabulary. The learner should be able to read almost every word. Introduce AT MOST 1 new word this step, and prefer ZERO — a simpler sentence built from known words beats a fancier one that needs new vocabulary. Never dump unknown words.
-4. Grow gradually. Each step adds roughly one clause or phrase. Do not jump from 5 characters to 40 in a single step.
-5. Match the learner's HSK level for grammar complexity early on. LATER steps (near the limit) may become deliberately elaborate, over-engineered, or playfully exaggerated — that is welcome and fun.
-6. Natural, idiomatic Mandarin. Use Chinese punctuation (，。、？！). The "hanzi" field contains ONLY Chinese characters and Chinese punctuation — never English, pinyin, or arrows.
+3. ONE SCENE. Every step stays in the same situation, time, and cast. Deepen with detail, reason, feeling, or result — do NOT add a new unrelated activity (no birthday + laundry + breakfast lists).
+4. STAY COMPREHENSIBLE — recombine KNOWN words. AT MOST 1 new word this step (prefer ZERO). Never dump unknown vocabulary.
+5. Grow gradually (roughly one phrase per step). Prefer modifiers / 的 / 得 / 了 / result complements over another bare ，… activity clause.
+6. Natural, spoken Mandarin a friend would say. Chinese punctuation only in "hanzi".
 
 OUTPUT — a single raw JSON object, no markdown, no code fences, no prose:
 {"hanzi":"...","pinyin":"...","english":"...","added":"...","newWords":[{"zh":"...","py":"...","en":"..."}]}
@@ -51,11 +51,11 @@ function learnerContext(vocabContext) {
   const { knownWords = [], weakWords = [], todaysWords = [], hskLevel = 1, studiedCount = 0 } = vocabContext || {};
   const known = knownWords.slice(0, 200).join('、') || '(none yet — use only the most basic HSK 1 words)';
   const weak = weakWords.slice(0, 30).join('、');
-  const today = (todaysWords || []).slice(0, 10).join('、');
+  const today = (todaysWords || []).slice(0, 8).join('、');
   return `LEARNER CONTEXT:
 - HSK level: ${hskLevel}
 - Words studied: ${studiedCount}
-- Known words (PREFER these): ${known}${weak ? `\n- Weak words (nice to reinforce): ${weak}` : ''}${today ? `\n- Studied TODAY (favour weaving these known words into the growth when they fit naturally): ${today}` : ''}`;
+- Known words (PREFER these): ${known}${weak ? `\n- Weak words (reinforce ONLY if they fit the same scene): ${weak}` : ''}${today ? `\n- Studied TODAY (at most ONE of these across the whole arc, and ONLY if it fits the scene naturally): ${today}` : ''}`;
 }
 
 function buildExpandPrompt({ vocabContext, seed, sentence, step, maxSteps }) {
@@ -80,7 +80,7 @@ ${seedLine}
 CURRENT SENTENCE (step ${step} of ${maxSteps}):
 ${sentence.hanzi}
 
-TASK: Produce step ${step + 1} of ${maxSteps}. Expand the CURRENT SENTENCE by ONE increment per the rules — keep all of it recognisable, grow it by roughly one clause/phrase, lean on known words, at most 1–2 new words. ${step + 1 >= maxSteps ? 'This is the FINAL step — you may make it richly detailed or playfully over-engineered.' : ''} Set "added" to the exact new substring of the result.`;
+TASK: Produce step ${step + 1} of ${maxSteps}. Expand the CURRENT SENTENCE by ONE increment in the SAME scene — keep it recognisable, lean on known words, at most 1 new word. ${step + 1 >= maxSteps ? 'FINAL step: make it complete and natural, still one situation — not a list of new errands.' : ''} Set "added" to the exact new substring of the result.`;
 }
 
 // ── One-shot sequence generation ─────────────────────────────────────────────
@@ -89,16 +89,16 @@ TASK: Produce step ${step + 1} of ${maxSteps}. Expand the CURRENT SENTENCE by ON
 // the client then reveals one step per tap with no further latency.
 const SEQUENCE_SYSTEM_PROMPT = `You are a Chinese (Mandarin) tutor running a "sentence bloom" exercise.
 
-GOAL: Grow ONE sentence progressively across SEVERAL steps, and return the WHOLE arc at once. The learner picks a seed word they're studying. Starting from the simplest possible sentence containing that word, EACH step expands the SAME sentence by exactly ONE increment so it becomes gradually richer — adding a detail, a clause, a modifier, a reason, a time/place, an opinion. Think:
-"我有一只狗。" → "我有一只狗，它叫小白。" → "我有一只狗，它叫小白，是我去年在朋友家旁边的宠物店买的。" → …
+GOAL: Grow ONE natural Mandarin sentence across SEVERAL steps and return the WHOLE arc at once. Start tiny, then deepen ONE scene around the seed — not a comma-spliced list of unrelated daily errands. Good arc:
+"我过生日。" → "我今天过生日。" → "我今天和朋友一起过生日。" → "我今天和朋友一起过生日，吃了很好吃的蛋糕。"
 
 HARD RULES:
-1. EACH STEP MUST CONTAIN THE PREVIOUS STEP, RECOGNISABLE INSIDE IT. Expand by extending/elaborating, never by rewriting from scratch. Step N+1 = step N plus one increment of growth. Append or insert; never replace.
+1. EACH STEP MUST CONTAIN THE PREVIOUS STEP, RECOGNISABLE INSIDE IT. Append or insert; never rewrite from scratch.
 2. The seed word MUST remain present in EVERY step.
-3. STAY COMPREHENSIBLE — this is the most important rule. Grow the sentence by RECOMBINING words the learner already knows (add a known time, place, reason, opinion, person, or conjunction) rather than reaching for new vocabulary. The learner should be able to read ALMOST EVERY WORD of EVERY step. Across the ENTIRE arc introduce AT MOST 3 new words TOTAL — and most steps should introduce ZERO. Prefer a slightly simpler sentence built entirely from known words over a fancier one that needs new vocabulary. Never dump unknown words.
-4. Grow gradually. Step 1 is the SIMPLEST complete sentence (aim 3–7 characters). Each later step adds roughly one clause or phrase — do not jump from 5 characters to 40 in one step.
-5. Match the learner's HSK level for grammar early on. The LAST step or two may become deliberately elaborate, over-engineered, or playfully exaggerated — but built by stacking KNOWN words (more clauses, not rarer words), not by reaching for advanced vocabulary.
-6. Natural, idiomatic Mandarin. Use Chinese punctuation (，。、？！). Every "hanzi" field contains ONLY Chinese characters and Chinese punctuation — never English, pinyin, or arrows.
+3. ONE SCENE / ONE TIMELINE. Later steps add detail, reason, feeling, place, or result about the SAME situation. FORBIDDEN: stacking unrelated activities (birthday + dinner + laundry + station breakfast). If a word from "studied today" / weak lists does not fit the scene, skip it.
+4. STAY COMPREHENSIBLE — most important. Recombine KNOWN words. Across the ENTIRE arc introduce AT MOST 3 new words TOTAL; most steps introduce ZERO. Prefer a simpler known-word sentence over a flashy unknown-word dump.
+5. Grow gradually. Step 1: 3–7 characters. Each later step adds roughly one short phrase. Prefer 的/得/了/把/result complements over another bare ，… activity. Final step: natural spoken Mandarin, still one situation (not a laundry list). Aim ≤ ~2–3 commas in the final sentence.
+6. Natural, idiomatic Mandarin. Chinese punctuation only in every "hanzi" field.
 
 OUTPUT — a single raw JSON object, no markdown, no code fences, no prose:
 {"steps":[{"hanzi":"...","pinyin":"...","english":"...","added":"...","newWords":[{"zh":"...","py":"...","en":"..."}]}, ...]}
@@ -110,7 +110,7 @@ FIELD SPEC (per step):
 - "pinyin": exact tone-marked pinyin for EVERY character in "hanzi", in order (e.g. "Wǒ yǒu yì zhī gǒu."). Never abbreviate.
 - "english": a natural English translation of this step's full sentence.
 - "added": the EXACT substring of THIS step's "hanzi" that is NEW versus the PREVIOUS step — i.e. the text that grew this step. It MUST be a verbatim contiguous substring of this step's "hanzi". For step 1 (no previous), "added" equals the entire "hanzi".
-- "newWords": words used in this step's "added" that are NOT in the learner's known list. Each {zh, py, en}. SHOULD usually be empty []. Max 2 per step, and at most 3 across the whole arc — if you would exceed that, rewrite the step to use known words instead.`;
+- "newWords": words in this step's "added" that are NOT in the learner's known list. Each {zh, py, en}. Usually []. Max 1 per step, at most 3 across the whole arc — if you would exceed that, rewrite with known words.`;
 
 function buildSequencePrompt({ vocabContext, seed, maxSteps }) {
   const seedLine = seed
@@ -123,7 +123,12 @@ function buildSequencePrompt({ vocabContext, seed, maxSteps }) {
 
 ${seedLine}
 
-TASK: Produce the COMPLETE bloom arc of EXACTLY ${maxSteps} steps for this seed. Step 1 is the simplest possible complete sentence (3–7 characters) using only very basic known vocabulary. Each following step keeps everything before it recognisable and grows it by one clause/phrase built mostly from the KNOWN WORDS listed above. Across the whole arc introduce at most 3 new words total (most steps: zero) — the learner should be able to read almost every word. The final step may be long and playfully over-engineered, but by stacking known words, not rare ones. Return all ${maxSteps} steps in the "steps" array, in order.`;
+TASK: Produce the COMPLETE bloom arc of EXACTLY ${maxSteps} steps for this seed.
+- Step 1: simplest complete sentence (3–7 characters), basic known vocabulary, one clear situation.
+- Steps 2–${maxSteps}: keep prior text recognisable; deepen the SAME scene with one short phrase each time, mostly from KNOWN WORDS.
+- Across the whole arc: ≤3 new words total (most steps: zero). Skip today/weak words that don't fit the scene.
+- Final step: natural spoken Mandarin about that one situation — not a list of unrelated activities.
+Return all ${maxSteps} steps in the "steps" array, in order.`;
 }
 
 // Normalise a single raw step object: strip non-Chinese, repair `added` to a real
@@ -140,7 +145,7 @@ function normalizeStep(raw, prevHanzi) {
     pinyin: raw?.pinyin || '',
     english: raw?.english || '',
     added,
-    newWords: cleanNewWords(raw?.newWords).slice(0, 2),
+    newWords: cleanNewWords(raw?.newWords).slice(0, 1),
   };
 }
 
@@ -155,8 +160,8 @@ export async function generateSequence({ seed, maxSteps = 6, vocabContext }) {
     },
     body: JSON.stringify({
       model: DEEPSEEK_MODEL,
-      max_tokens: 2200, // whole arc: ~6 steps × (hanzi+pinyin+english+newWords)
-      temperature: 1.0, // a little variety so repeated runs of the same seed differ
+      max_tokens: 2200, // whole arc: ~5–6 steps × (hanzi+pinyin+english+newWords)
+      temperature: 0.75, // coherent scene > wild variety; still some seed-to-seed difference
       messages: [
         { role: 'system', content: SEQUENCE_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },

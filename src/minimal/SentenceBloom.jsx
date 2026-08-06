@@ -5,6 +5,11 @@ import { loadGame } from '../utils/saveLoad.js';
 import { isStruggling } from '../utils/srs.js';
 import { saveBloom, loadBlooms } from '../utils/blooms.js';
 import { creditBloomPractice, creditBloomExposure, isStudied } from './data.js';
+import {
+  isProgressSeen,
+  readMeaningOverrides,
+  progressMeaningIds,
+} from './meaningOverrides.js';
 import { recordBeltWin } from './belts.js';
 import { segmentSentence, readingStats } from '../utils/segment.js';
 import { speak, stopSpeaking } from './audio.js';
@@ -22,13 +27,7 @@ import { getDrill, drillSkillColor } from './drills.js';
 // say the whole sentence aloud before growing it further. LLM-driven (DeepSeek
 // via /api/expand) so expansions respect the learner's actual known words.
 
-const MAX_STEPS = 6;
-
-// Never overwhelm the learner with a wall of unfamiliar vocabulary: across the
-// WHOLE bloom (every expansion combined) we surface at most this many words as
-// "new", so a finished sentence reads as a gentle stretch — meet three new
-// words, not ten — rather than a vocabulary dump.
-const NEW_WORD_CAP = 3;
+const MAX_STEPS = 5;
 
 // When the learner has barely studied yet, seed from sturdy HSK-1 words that
 // build sentences nicely. Ids equal the hanzi for single-meaning words. Keep
@@ -115,10 +114,16 @@ function glossDict() {
 export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed = null, user = null, onUpgrade }) {
   const srsMap = snapshot?.srsMap || {};
   const seeds = useMemo(() => pickSeeds(srsMap), [srsMap]);
-  // The set of hanzi the learner has actually studied — used to tint words they
-  // already own and to score how much of each grown sentence they can read.
+  // Hanzi the learner can already read — study-derived + manual Meanings marks
+  // (Seen / Learning / Mastered), so Bloom doesn't paint soft-known words orange.
   const knownSet = useMemo(() => {
+    const ledger = readMeaningOverrides();
     const s = new Set();
+    for (const id of progressMeaningIds(srsMap, ledger)) {
+      const v = VOCAB_BY_ID[id];
+      if (v?.hanzi && isProgressSeen(id, srsMap?.[id], ledger)) s.add(v.hanzi);
+    }
+    // Fallback if overrides helpers unavailable for an id: classic study check.
     for (const id in srsMap) {
       const v = VOCAB_BY_ID[id];
       if (v?.hanzi && isStudied(srsMap[id])) s.add(v.hanzi);
@@ -536,12 +541,9 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
     }
     return [...seen.values()];
   };
-  // The (at most three) new words this WHOLE bloom instance surfaces, fixed once
-  // for the arc in growth order. Capping per step would let a fresh trio appear
-  // at every level — a dozen-plus across a six-step bloom; the learner should
-  // meet at most three genuinely new words across the ENTIRE drill, so we pick
-  // the first three across all steps and only ever surface those (per step and
-  // in the final summary). Cheap: segments at most a few short sentences.
+  // Every unknown word in the arc (growth order). Shelf and orange tint share
+  // this set — no silent cap that makes "Discovered · 3" lie while the sentence
+  // paints a dozen unknowns. The expand prompt still aims for ≤3 new words.
   const arcNew = (() => {
     const seen = new Map();
     for (const st of steps) {
@@ -553,16 +555,14 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
           seen.set(t.text, { zh: t.text, py: t.gloss?.py || '', en: t.gloss?.en || '' });
         }
       }
-      if (seen.size >= NEW_WORD_CAP) break;
     }
-    return [...seen.values()].slice(0, NEW_WORD_CAP);
+    return [...seen.values()];
   })();
   const arcNewSet = new Set(arcNew.map(w => w.zh));
-  // Of this drill's ≤3 new words, the ones that grew in THIS step's span.
+  // Of this drill's new words, the ones that grew in THIS step's span.
   const newThisStep = dedupeNew(tokens.filter(t => t.start >= addedFrom && t.start < addedTo))
     .filter(w => arcNewSet.has(w.zh));
-  // Cumulative discoveries unlocked so far (through the deepest revealed level),
-  // in arc order — powers the discovered-words shelf under the sentence.
+  // Cumulative discoveries unlocked so far (through the deepest revealed level).
   const discoveredSoFar = (() => {
     if (!arcNew.length || revealed < 1) return [];
     const seen = new Set();
@@ -583,7 +583,6 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
     }
     return out;
   })();
-  // The cumulative haul shown on the fully-bloomed payoff — the same ≤3 set.
   const newInSentence = arcNew;
 
   const primaryAction = () => {
@@ -700,23 +699,20 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
               </div>
             )}
 
-            {/* Everything past the sentence itself is gathered into one boxed
-                panel underneath: reading progress, reinforced words, and the
-                new words this step (or the fully-bloomed payoff). */}
-            <div style={panelStyle()}>
-            {/* Reading-comprehension stat — reframes each bloom as proof of how
-                much the learner can already read, not just a longer string. */}
+            {/* Supporting detail under the sentence — unboxed, same hierarchy as
+                SessionResults: meter → discoveries → payoff. */}
+            <div style={{ margin: '18px auto 0', maxWidth: 440, width: '100%', textAlign: 'center' }}>
             {stats.total > 0 && (
-              <div style={{ margin: '18px auto 0', maxWidth: 300 }}>
+              <div style={{ margin: '0 auto', maxWidth: 280 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-                  <span className="mn-caption" style={{ fontSize: 12 }}>
-                    {stats.known === stats.total ? 'You can read every word' : 'Words you already know'}
+                  <span className="mn-eyebrow" style={{ letterSpacing: '0.04em' }}>
+                    {stats.known === stats.total ? 'You can read every word' : 'Words you know'}
                   </span>
                   <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
                     {stats.known} / {stats.total}
                   </span>
                 </div>
-                <div style={{ height: 5, borderRadius: 99, background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)', overflow: 'hidden' }}>
+                <div style={{ height: 4, borderRadius: 99, background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)', overflow: 'hidden' }}>
                   <div style={{
                     width: `${stats.pct}%`, height: '100%', borderRadius: 99,
                     background: 'var(--mn-tint)',
@@ -726,12 +722,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
               </div>
             )}
 
-            {/* Reinforcement signal — this sentence rehearses words the learner
-                has been shaky on, so the drill reads as purposeful review. */}
             {weakInSentence.length > 0 && (
-              <div style={{ marginTop: 12 }}>
+              <div style={{ marginTop: 14 }}>
                 <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-warn)' }}>
-                  ↻ Reinforces {weakInSentence.length} word{weakInSentence.length > 1 ? 's' : ''} you've been shaky on
+                  Reinforces {weakInSentence.length} shaky word{weakInSentence.length > 1 ? 's' : ''}
                 </div>
                 <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
                   {weakInSentence.map((w, i) => (
@@ -745,53 +739,51 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
               </div>
             )}
 
-            {/* Discovered words — a growing shelf of the ≤3 new words this bloom
-                surfaces. Fills as levels unlock so the haul is always visible,
-                not a flash of pills that disappear on the next Expand. */}
             {(discoveredSoFar.length > 0 || (arcNew.length > 0 && revealed >= 1)) && (
               <DiscoveredWords
                 found={discoveredSoFar}
-                total={Math.max(arcNew.length, discoveredSoFar.length)}
                 freshZh={new Set(newThisStep.map(w => w.zh))}
                 complete={fullyRevealed && atLatest}
                 onSpeak={speak}
               />
             )}
 
-            {/* Fully-bloomed payoff — how far the seed grew. Discovered words
-                stay in the shelf above; this is just the closing beat. */}
             {atLatest && !loading && fullyRevealed && (() => {
               const cjk = (s) => (String(s || '').match(/[一-鿿]/g) || []).length;
               const firstLen = cjk(steps[0]?.hanzi);
               const lastLen = cjk(currentHanzi);
               const met = newInSentence;
               return (
-                <div style={{ marginTop: 20 }}>
-                  <div className="mn-display" style={{ fontSize: 17, color: 'var(--mn-tint)', marginBottom: 6 }}>🌸 Fully bloomed</div>
-                  <div className="mn-body" style={{ fontSize: 14, color: 'var(--mn-text-2)', maxWidth: 360, margin: '0 auto', lineHeight: 1.5 }}>
-                    From {firstLen} characters to {lastLen}, all growing around{' '}
+                <div className="mn-result-in" style={{ marginTop: 22 }}>
+                  <div className="mn-eyebrow" style={{ color: 'var(--mn-tint)', marginBottom: 6 }}>
+                    Fully bloomed
+                  </div>
+                  <div className="mn-display" style={{ fontSize: 22, lineHeight: 1.2, marginBottom: 8 }}>
+                    {firstLen} → {lastLen}
+                  </div>
+                  <div className="mn-body" style={{ fontSize: 14, color: 'var(--mn-text-2)', maxWidth: 340, margin: '0 auto', lineHeight: 1.5 }}>
+                    Growing around{' '}
                     <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{seed?.hanzi}</span>
-                    {met.length > 0 && <> — {met.length} new word{met.length > 1 ? 's' : ''} collected above</>}.
+                    {met.length > 0
+                      ? <> — {met.length} new word{met.length > 1 ? 's' : ''} collected</>
+                      : ' — built from words you already know'}.
                   </div>
                   <button
                     type="button"
-                    className="mn-pill"
+                    className="mn-cta"
                     onClick={() => generateArc(seed)}
-                    style={{ marginTop: 18, height: 32, padding: '0 14px', fontSize: 12 }}
+                    style={{ marginTop: 16, height: 40, padding: '0 18px', fontSize: 14 }}
                   >
-                    ↻ Grow <span className="mn-hanzi">{seed?.hanzi}</span> again
+                    Grow <span className="mn-hanzi">{seed?.hanzi}</span> again
                   </button>
                 </div>
               );
             })()}
             </div>
 
-            {/* Say-it-aloud nudge sits below the panel — and only while there's
-                still more to grow. The fully-bloomed view drops it entirely,
-                since there's no next word to grow toward. */}
             {atLatest && !loading && !fullyRevealed && (
-              <div className="mn-caption" style={{ marginTop: 18, fontSize: 12 }}>
-                🎙 Your turn — say it aloud, then grow it
+              <div className="mn-caption" style={{ marginTop: 16, fontSize: 12 }}>
+                Say it aloud, then grow it
               </div>
             )}
           </div>
@@ -863,56 +855,44 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-/** Growing shelf of new words met during this bloom (≤ NEW_WORD_CAP). */
-function DiscoveredWords({ found, total, freshZh, complete, onSpeak }) {
-  const slots = Math.max(total || 0, found.length, 1);
-  const caption = complete
-    ? (found.length ? `Discovered · ${found.length}` : 'No new words — built from what you know')
-    : `Discovered · ${found.length} / ${slots}`;
+/** Shelf of new words met so far — count matches orange words in the sentence. */
+function DiscoveredWords({ found, freshZh, complete, onSpeak }) {
+  if (!found.length) {
+    if (!complete) return null;
+    return (
+      <div style={{ marginTop: 18 }}>
+        <div className="mn-eyebrow" style={{ color: 'var(--mn-tint)' }}>
+          No new words — built from what you know
+        </div>
+      </div>
+    );
+  }
   return (
-    <div style={{ marginTop: 16, textAlign: 'center' }}>
-      <div className="mn-caption" style={{
-        fontSize: 12,
+    <div style={{ marginTop: 18, textAlign: 'center' }}>
+      <div className="mn-eyebrow" style={{
         color: complete ? 'var(--mn-tint)' : 'var(--mn-skill-recall)',
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
         marginBottom: 10,
       }}>
-        {caption}
+        Discovered · {found.length}
       </div>
       <div style={{
         display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center',
       }}>
-        {Array.from({ length: slots }).map((_, i) => {
-          const w = found[i];
-          if (!w) {
-            return (
-              <div
-                key={`empty-${i}`}
-                aria-hidden="true"
-                style={{
-                  minWidth: 72, minHeight: 68, borderRadius: 12,
-                  border: '1px dashed color-mix(in oklab, var(--mn-text) 16%, transparent)',
-                  background: 'color-mix(in oklab, var(--mn-text) 2%, transparent)',
-                }}
-              />
-            );
-          }
+        {found.map((w) => {
           const justMet = freshZh?.has(w.zh);
           return (
             <button
               key={w.zh}
               type="button"
               onClick={() => onSpeak?.(w.zh)}
-              className={justMet ? 'mn-bloom-new' : undefined}
+              className={`mn-card mn-pressable${justMet ? ' mn-bloom-new' : ''}`}
               style={{
-                minWidth: 88, padding: '10px 12px', borderRadius: 12, border: 'none',
+                minWidth: 88, padding: '10px 12px', borderRadius: 14, border: 'none',
                 cursor: 'pointer', textAlign: 'center',
-                background: 'color-mix(in oklab, var(--mn-skill-recall) 12%, transparent)',
-                color: 'var(--mn-skill-recall)',
+                background: 'color-mix(in oklab, var(--mn-skill-recall) 10%, var(--mn-surface))',
                 boxShadow: justMet
                   ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-skill-recall) 35%, transparent)'
-                  : 'none',
+                  : 'inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 8%, transparent)',
               }}
               aria-label={`Hear ${w.zh}${w.en ? `, ${w.en}` : ''}`}
             >
@@ -920,12 +900,12 @@ function DiscoveredWords({ found, total, freshZh, complete, onSpeak }) {
                 {w.zh}
               </div>
               {w.py ? (
-                <div className="mn-mono" style={{ fontSize: 13, marginTop: 4, color: 'var(--mn-text-2)' }}>
+                <div className="mn-mono" style={{ fontSize: 12, marginTop: 3, color: 'var(--mn-text-2)' }}>
                   {w.py}
                 </div>
               ) : null}
               {w.en ? (
-                <div className="mn-body" style={{ fontSize: 13, marginTop: 2, color: 'var(--mn-text-3)', maxWidth: 110, lineHeight: 1.3 }}>
+                <div className="mn-body" style={{ fontSize: 12, marginTop: 2, color: 'var(--mn-text-3)', maxWidth: 110, lineHeight: 1.3 }}>
                   {w.en}
                 </div>
               ) : null}
@@ -974,18 +954,6 @@ function Legend() {
       {item('var(--mn-skill-recall)', 'new')}
     </div>
   );
-}
-
-// The boxed panel that holds everything below the sentence (reading progress,
-// reinforced words, new-word chips / fully-bloomed payoff) — keeps the sentence
-// itself clean and corrals the supporting detail into one quiet card.
-function panelStyle() {
-  return {
-    margin: '20px auto 0', maxWidth: 420, padding: '16px 18px',
-    borderRadius: 14, border: '0.5px solid var(--mn-divider)',
-    background: 'color-mix(in oklab, var(--mn-text) 3%, transparent)',
-    textAlign: 'center',
-  };
 }
 
 function wrap(isDesktop) {
