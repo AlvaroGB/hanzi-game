@@ -679,25 +679,39 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
       width: '100%',
       minWidth: 0,
     }}>
-      {/* Header */}
+      {/* Header — mobile keeps one tight row so the thread owns the viewport */}
       <div style={{
-        padding: isDesktop ? '4px 0 12px' : '12px 20px 8px',
-        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end',
+        padding: isDesktop ? '4px 0 12px' : '8px 16px 6px',
+        display: 'flex', justifyContent: 'space-between',
+        alignItems: isDesktop ? 'flex-end' : 'center',
         flexShrink: 0,
+        gap: 8,
       }}>
-        <div>
-          <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            Tea House
-            <HelpTip title="Chat with Yun">
-              Yun chats in Chinese using words near your level. Yellow marks meanings you may not know yet — senses you haven&apos;t drilled, not every unfamiliar glyph. Characters you&apos;ve marked learned (or trained) on the Characters map won&apos;t light up alone; a multi-character word still will until that whole sense is known. Tap any word to hear it and see a gloss.
-            </HelpTip>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {isDesktop && (
+            <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              Tea House
+              <HelpTip title="Chat with Yun">
+                Yun chats in Chinese using words near your level. Yellow marks meanings you may not know yet — senses you haven&apos;t drilled, not every unfamiliar glyph. Characters you&apos;ve marked learned (or trained) on the Characters map won&apos;t light up alone; a multi-character word still will until that whole sense is known. Tap any word to hear it and see a gloss.
+              </HelpTip>
+            </div>
+          )}
+          <div className="mn-display" style={{
+            fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+          }}>
+            Yun · 云
+            {!isDesktop && (
+              <HelpTip title="Chat with Yun" size={14}>
+                Yun chats in Chinese near your level. Yellow = meanings you may not know yet. Tap any word to hear it.
+              </HelpTip>
+            )}
           </div>
-          <div className="mn-display">Yun · 云</div>
           <div style={{
-            display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+            display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap',
             marginTop: 4,
           }}>
-            {YUN_MOODS[persona?.mood] && (
+            {isDesktop && YUN_MOODS[persona?.mood] && (
               <span className="mn-caption" style={{ fontSize: 12 }}>
                 Feeling {YUN_MOODS[persona.mood].label.toLowerCase()}
               </span>
@@ -718,66 +732,96 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             >
               {attitude.label}{showVibe ? ' ·' : ' ▾'}
             </button>
-            <button
-              type="button"
-              onClick={() => (showSoul ? setShowSoul(false) : openSoulEditor())}
-              className="mn-pill"
-              aria-expanded={showSoul}
-              title="Edit Yun's soul.md"
-              style={{
-                fontSize: 12, height: 22, padding: '0 9px',
-                background: showSoul
-                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                  : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-                color: showSoul ? 'var(--mn-tint)' : 'var(--mn-text-2)',
-              }}
-            >
-              Soul{persona.soul ? ' ·' : ''}
-            </button>
-          </div>
-          <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
-            {newWordsMet.length > 0 && (
+            {isDesktop && (
+              <button
+                type="button"
+                onClick={() => (showSoul ? setShowSoul(false) : openSoulEditor())}
+                className="mn-pill"
+                aria-expanded={showSoul}
+                title="Edit Yun's soul.md"
+                style={{
+                  fontSize: 12, height: 22, padding: '0 9px',
+                  background: showSoul
+                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                    : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                  color: showSoul ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                }}
+              >
+                Soul{persona.soul ? ' ·' : ''}
+              </button>
+            )}
+            {!isDesktop && (
+              <button
+                type="button"
+                onClick={() => (showSoul ? setShowSoul(false) : openSoulEditor())}
+                className="mn-pill"
+                aria-expanded={showSoul}
+                title="Soul"
+                style={{
+                  fontSize: 12, height: 22, padding: '0 8px',
+                  background: showSoul
+                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                    : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                  color: showSoul ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                }}
+              >
+                Soul
+              </button>
+            )}
+            {isDesktop && newWordsMet.length > 0 && (
               <button
                 onClick={() => { setShowWords(s => !s); setShowMemory(false); setShowVibe(false); }}
                 className="mn-caption"
                 style={{ fontSize: 12, color: showWords ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-              >✨ {newWordsMet.length} new {newWordsMet.length === 1 ? 'word' : 'words'}</button>
+              >✨ {newWordsMet.length} new</button>
             )}
-            {facts.length > 0 && (
+            {isDesktop && facts.length > 0 && (
               <button
                 onClick={() => { setShowMemory(s => !s); setShowWords(false); setShowVibe(false); }}
                 className="mn-caption"
                 style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-              >🧠 Remembers {facts.length} about you</button>
+              >🧠 {facts.length}</button>
             )}
             {messages.length > 1 && (
-              <button onClick={newChat} className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>↺ New chat</button>
+              <button onClick={newChat} className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>↺ New</button>
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{
+          display: 'flex', gap: 4, flexShrink: 0,
+          flexWrap: isDesktop ? 'nowrap' : 'nowrap',
+        }}>
           <button
             className="mn-pill"
             onClick={toggleVoice}
             title={voiceOn ? 'Yun reads her replies aloud' : 'Voice off'}
-            style={voiceOn
-              ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
-              : {}}
-          >{voiceOn ? '🔊' : '🔇'} Voice</button>
+            style={{
+              fontSize: 12, height: 28, padding: isDesktop ? undefined : '0 8px',
+              ...(voiceOn
+                ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
+                : {}),
+            }}
+          >{voiceOn ? '🔊' : '🔇'}{isDesktop ? ' Voice' : ''}</button>
           <button
             className="mn-pill"
             onClick={togglePinyin}
-            style={showPinyin
-              ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
-              : {}}
-          >Pinyin</button>
+            style={{
+              fontSize: 12, height: 28, padding: isDesktop ? undefined : '0 8px',
+              ...(showPinyin
+                ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
+                : {}),
+            }}
+          >{isDesktop ? 'Pinyin' : '拼'}</button>
           <button
             className="mn-pill"
             onClick={toggleEnglish}
-            style={showEn
-              ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
-              : {}}
-          >English</button>
+            style={{
+              fontSize: 12, height: 28, padding: isDesktop ? undefined : '0 8px',
+              ...(showEn
+                ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
+                : {}),
+            }}
+          >{isDesktop ? 'English' : 'EN'}</button>
         </div>
       </div>
 

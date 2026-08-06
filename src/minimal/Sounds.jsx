@@ -3,7 +3,8 @@
 // opt-in (collapsed by default). Title, map, and syllables share one centered
 // reading column so they line up with each other and the Your-ear rail.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import SoundMap from './SoundMap.jsx';
 import SyllableChart from './SyllableChart.jsx';
 import HelpTip from './HelpTip.jsx';
@@ -39,6 +40,8 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
     : null;
   // Syllable chart is dense preview reference — collapsed until asked for.
   const [syllablesOpen, setSyllablesOpen] = useState(false);
+  // Mobile: full “Your ear” card lives in a sheet so the map owns the viewport.
+  const [earOpen, setEarOpen] = useState(false);
 
   const rail = (
     <>
@@ -170,22 +173,21 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
     <div
       className="mn-stagger mn-inv"
       style={{
-        padding: isDesktop ? 0 : '0 0 28px',
+        padding: isDesktop ? 0 : '0 0 12px',
         minWidth: 0,
         width: '100%',
         height: isDesktop ? '100%' : undefined,
       }}
     >
-      <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}`}>
+      <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
         <div className="mn-inv-main mn-sounds-main">
-          {/* One centered column: title → map → syllables (top-aligned with rail) */}
           <div className="mn-sounds-map-stage">
             <div className="mn-sounds-map-col">
               <header className="mn-sounds-head">
                 <div className="mn-sounds-title-row">
                   <div className="mn-display" style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8,
-                    fontSize: isDesktop ? 28 : undefined,
+                    fontSize: isDesktop ? 28 : 22, lineHeight: 1.15,
                   }}>
                     Sounds
                     <HelpTip title="Sounds">
@@ -195,18 +197,34 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
                     </HelpTip>
                   </div>
                   {!isDesktop && (
-                    <button
-                      type="button"
-                      className="mn-cta"
-                      style={{ height: 36, fontSize: 14, marginLeft: 'auto' }}
-                      disabled={overlayOpen}
-                      onClick={() => onToneGym?.()}
-                    >
-                      Tone Gym
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, marginLeft: 'auto', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="mn-pressable"
+                        data-testid="sounds-ear-btn"
+                        onClick={() => setEarOpen(true)}
+                        style={{
+                          height: 32, padding: '0 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
+                          background: 'var(--mn-surface-2)', border: '0.5px solid var(--mn-divider)',
+                          color: 'var(--mn-text)',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        Ear {summary.passed}/{summary.total}
+                      </button>
+                      <button
+                        type="button"
+                        className="mn-cta"
+                        style={{ height: 32, fontSize: 13, padding: '0 12px' }}
+                        disabled={overlayOpen}
+                        onClick={() => onToneGym?.()}
+                      >
+                        Gym
+                      </button>
+                    </div>
                   )}
                 </div>
-                <InventoryLegend domain="sounds" style={{ padding: 0 }} />
+                {isDesktop && <InventoryLegend domain="sounds" style={{ padding: 0 }} />}
               </header>
 
               <SoundMap
@@ -245,10 +263,81 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
             </div>
           </div>
         </div>
-        <aside className="mn-inv-rail mn-sounds-rail" style={{ padding: isDesktop ? 0 : '0 20px' }}>
-          {rail}
-        </aside>
+        {isDesktop && (
+          <aside className="mn-inv-rail mn-sounds-rail" style={{ padding: 0 }}>
+            {rail}
+          </aside>
+        )}
       </div>
+
+      {earOpen && !isDesktop && (
+        <SoundsEarSheet onClose={() => setEarOpen(false)} rail={rail} />
+      )}
     </div>
+  );
+}
+
+function SoundsEarSheet({ onClose, rail }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 40,
+        background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        animation: 'mn-fade-up 200ms ease-out',
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Your ear"
+        onClick={(e) => e.stopPropagation()}
+        className="mn-card-lg"
+        style={{
+          background: 'var(--mn-surface)',
+          width: '100%',
+          maxWidth: 640,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          padding: '12px 16px 28px',
+          maxHeight: '88vh',
+          overflowY: 'auto',
+          boxShadow: 'var(--mn-shadow-3)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
+          <div style={{
+            width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+          }} />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+          <div className="mn-title-3" style={{ flex: 1 }}>Your ear</div>
+          <button type="button" onClick={onClose} aria-label="Close"
+            className="mn-pressable"
+            style={{
+              width: 32, height: 32, borderRadius: 999,
+              background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+              color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
+            }}>✕</button>
+        </div>
+        {rail}
+        <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 4 }}>Done</button>
+      </div>
+    </div>,
+    document.querySelector('.mn-root') || document.body,
   );
 }

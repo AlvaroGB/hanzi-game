@@ -2999,10 +2999,9 @@
   overflow: visible;
 }
 
-/* ── Sounds: one centered column (title + map + syllables), vertically mid ───
-   Title / map / syllables share .mn-sounds-map-col. The column is vertically
-   centered in the main pane when the chart is collapsed (ease of reading);
-   opening syllables top-aligns so the tall chart can scroll from the top. */
+/* ── Sounds: one centered column (title + map + syllables) ───────────────────
+   Desktop: vertically mid when syllables collapsed. Mobile: always top-align
+   so the map owns the viewport (ear progress lives in a sheet). */
 .mn-sounds-main {
   display: flex;
   flex-direction: column;
@@ -3023,6 +3022,20 @@
   overscroll-behavior: contain;
   padding: 0 0 8px;
   box-sizing: border-box;
+}
+.mn-app:not(.is-desktop) .mn-sounds-body.is-mobile-compact .mn-sounds-map-stage,
+.mn-app:not(.is-desktop) .mn-sounds-map-stage {
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+.mn-app:not(.is-desktop) .mn-sounds-head {
+  padding: 8px 16px 6px;
+}
+.mn-app:not(.is-desktop) .mn-inv-toolbar-compact {
+  min-width: 0;
+}
+.mn-app:not(.is-desktop) .mn-lib-chrome {
+  padding-bottom: 4px;
 }
 .mn-sounds-map-col {
   display: flex;

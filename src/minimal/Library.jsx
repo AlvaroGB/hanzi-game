@@ -534,10 +534,23 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     };
   }, [srsMap]);
 
-  // Non-default filters → chips on the bar + badge count on the Filters button.
-  // HSK lives in the primary chrome (always visible) — not counted as a "More" badge.
+  // Non-default filters → chips (desktop) + badge on the Filters button.
+  // HSK default is the level in progress; Status default is Any.
   const activeFilterChips = useMemo(() => {
     const chips = [];
+    if (hsk !== hskTarget) {
+      const lab = HSK_FILTERS.find((f) => f.key === hsk)?.label || `HSK ${hsk}`;
+      chips.push({ key: 'hsk', label: lab, clear: () => setHsk(hskTarget) });
+    }
+    if (status !== 'all') {
+      const lab = STATUS_FILTERS.find((f) => f.key === status)?.label || status;
+      chips.push({
+        key: 'status',
+        label: lab,
+        accent: statusFilterAccent(status),
+        clear: () => setStatus('all'),
+      });
+    }
     if (type !== 'all') {
       chips.push({ key: 'type', label: titleCase(type), clear: () => setType('all') });
     }
@@ -550,7 +563,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       chips.push({ key: 'sort', label: lab, clear: () => setSort('default') });
     }
     return chips;
-  }, [type, groupBy, sort]);
+  }, [hsk, hskTarget, status, type, groupBy, sort]);
 
   const filterActiveCount = activeFilterChips.length;
 
@@ -571,106 +584,104 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           scroll — so the shelf never forces whole-page scroll. Sound Map lives
           on the Sounds tab now (first-class ear inventory). */}
       <div className="mn-lib-chrome" ref={controlsRef}>
-        {/* Characters-style chrome: title + legend, then a separate control strip.
-            Never jam legend / search / status / density into one wrap row. */}
+        {/* Desktop: full toolbar. Mobile: title + one search/Filters/density row. */}
         <div
           className="mn-inv-title-row"
           style={isDesktop ? undefined : {
-            display: 'flex', flexDirection: 'column', gap: 8,
-            padding: '12px 16px 0',
+            display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8,
+            padding: '10px 16px 0',
           }}
         >
           <div className="mn-display" style={{
             display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-            fontSize: isDesktop ? undefined : 22,
+            fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
           }}>
             Meanings
             <HelpTip title="Meanings" size={16}>
-              Same colour key as Characters and Sounds. Tap opens detail; right-click (or hold on mobile) cycles Not yet ↔ Seen for soft-known words — study progress is untouched. HSK defaults to your current level.
+              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet ↔ Seen for soft-known words. HSK defaults to your current level. Use Filters for HSK and status.
             </HelpTip>
           </div>
-          <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
-            <InventoryLegend domain="meanings" style={{ padding: 0 }} />
-          </div>
           {isDesktop && (
-            <span className="mn-caption" style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 'auto' }}>
-              {studiedTotal === 0 && status !== 'undiscovered'
-                ? 'Empty'
-                : status === 'undiscovered'
-                  ? `${statusCounts.undiscovered.toLocaleString()} left`
-                  : `${studiedTotal.toLocaleString()}`}
-            </span>
-          )}
-          {!isDesktop && (
-            <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
-              Tap detail · hold to cycle Not yet ↔ Seen
-            </span>
+            <>
+              <div className="mn-inv-legend" style={{ padding: 0 }}>
+                <InventoryLegend domain="meanings" style={{ padding: 0 }} />
+              </div>
+              <span className="mn-caption" style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 'auto' }}>
+                {studiedTotal === 0 && status !== 'undiscovered'
+                  ? 'Empty'
+                  : status === 'undiscovered'
+                    ? `${statusCounts.undiscovered.toLocaleString()} left`
+                    : `${studiedTotal.toLocaleString()}`}
+              </span>
+            </>
           )}
         </div>
 
-        {/* HSK band — primary scope, always visible (default = level in progress). */}
-        <div
-          role="group"
-          aria-label="HSK level"
-          style={{
-            display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
-            padding: isDesktop ? '0 0 10px' : '8px 16px 0',
-          }}
-        >
-          <span className="mn-caption" style={{
-            fontSize: 11, fontWeight: 650, letterSpacing: '0.04em',
-            textTransform: 'uppercase', color: 'var(--mn-text-3)', marginRight: 2,
-          }}>
-            HSK
-          </span>
-          {HSK_FILTERS.map((f) => {
-            const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
-            const on = hsk === f.key;
-            const isTarget = f.key === hskTarget;
-            return (
-              <button
-                key={String(f.key)}
-                type="button"
-                onClick={() => (proLocked ? onProGate?.(f.key) : setHsk(f.key))}
-                aria-pressed={on}
-                aria-label={
-                  proLocked ? `${f.label} — unlock with Pro`
-                    : isTarget && f.key !== 'all' ? `${f.label} (current)`
-                      : f.label
-                }
-                className="mn-pill mn-pressable"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
-                  ...(on ? {
-                    background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
-                    color: 'var(--mn-tint)',
-                    borderColor: 'color-mix(in oklab, var(--mn-tint) 40%, transparent)',
-                  } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
-                }}
-              >
-                {f.label}
-                {isTarget && f.key !== 'all' && (
-                  <span style={{
-                    fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
-                    textTransform: 'uppercase',
-                    opacity: on ? 0.85 : 0.55,
-                  }}>now</span>
-                )}
-                {proLocked && <LockGlyph />}
-              </button>
-            );
-          })}
-        </div>
+        {/* Desktop only: HSK band always visible. Mobile → Filters sheet. */}
+        {isDesktop && (
+          <div
+            role="group"
+            aria-label="HSK level"
+            style={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
+              padding: '0 0 10px',
+            }}
+          >
+            <span className="mn-caption" style={{
+              fontSize: 11, fontWeight: 650, letterSpacing: '0.04em',
+              textTransform: 'uppercase', color: 'var(--mn-text-3)', marginRight: 2,
+            }}>
+              HSK
+            </span>
+            {HSK_FILTERS.map((f) => {
+              const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
+              const on = hsk === f.key;
+              const isTarget = f.key === hskTarget;
+              return (
+                <button
+                  key={String(f.key)}
+                  type="button"
+                  onClick={() => (proLocked ? onProGate?.(f.key) : setHsk(f.key))}
+                  aria-pressed={on}
+                  aria-label={
+                    proLocked ? `${f.label} — unlock with Pro`
+                      : isTarget && f.key !== 'all' ? `${f.label} (current)`
+                        : f.label
+                  }
+                  className="mn-pill mn-pressable"
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
+                    ...(on ? {
+                      background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                      color: 'var(--mn-tint)',
+                      borderColor: 'color-mix(in oklab, var(--mn-tint) 40%, transparent)',
+                    } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
+                  }}
+                >
+                  {f.label}
+                  {isTarget && f.key !== 'all' && (
+                    <span style={{
+                      fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
+                      textTransform: 'uppercase',
+                      opacity: on ? 0.85 : 0.55,
+                    }}>now</span>
+                  )}
+                  {proLocked && <LockGlyph />}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
-          className={isDesktop ? 'mn-inv-toolbar' : undefined}
+          className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}
           style={isDesktop ? undefined : {
-            display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
-            padding: '10px 16px 0',
+            display: 'flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center',
+            padding: '8px 16px 0',
           }}
         >
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 140px', minWidth: 120 }}>
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0 }}>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
               <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
               <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -687,48 +698,49 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             )}
           </div>
 
-          <div
-            role="group"
-            aria-label="Meaning status"
-            style={{
-              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
-              flex: '1 1 auto', minWidth: 0,
-            }}
-          >
-            {STATUS_FILTERS.map((f) => {
-              const on = status === f.key;
-              const accent = statusFilterAccent(f.key);
-              const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
-              // Hide empty lifecycle chips (keep Any + Not yet always available).
-              if (f.key !== 'all' && f.key !== 'undiscovered' && n === 0 && !on) return null;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setStatus(f.key)}
-                  className="mn-pill mn-pressable"
-                  style={{
-                    fontSize: 12,
-                    height: 30,
-                    padding: '0 9px',
-                    ...(on ? {
-                      background: `color-mix(in oklab, ${accent} 16%, transparent)`,
-                      color: accent,
-                      borderColor: `color-mix(in oklab, ${accent} 35%, transparent)`,
-                    } : {}),
-                  }}
-                >
-                  {f.label}
-                  <span style={{
-                    fontVariantNumeric: 'tabular-nums',
-                    marginLeft: 3,
-                    opacity: on ? 0.9 : 0.6,
-                    fontSize: 11,
-                  }}>{n}</span>
-                </button>
-              );
-            })}
-          </div>
+          {isDesktop && (
+            <div
+              role="group"
+              aria-label="Meaning status"
+              style={{
+                display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
+                flex: '1 1 auto', minWidth: 0,
+              }}
+            >
+              {STATUS_FILTERS.map((f) => {
+                const on = status === f.key;
+                const accent = statusFilterAccent(f.key);
+                const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
+                if (f.key !== 'all' && f.key !== 'undiscovered' && n === 0 && !on) return null;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    onClick={() => setStatus(f.key)}
+                    className="mn-pill mn-pressable"
+                    style={{
+                      fontSize: 12,
+                      height: 30,
+                      padding: '0 9px',
+                      ...(on ? {
+                        background: `color-mix(in oklab, ${accent} 16%, transparent)`,
+                        color: accent,
+                        borderColor: `color-mix(in oklab, ${accent} 35%, transparent)`,
+                      } : {}),
+                    }}
+                  >
+                    {f.label}
+                    <span style={{
+                      fontVariantNumeric: 'tabular-nums',
+                      marginLeft: 3,
+                      opacity: on ? 0.9 : 0.6,
+                      fontSize: 11,
+                    }}>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -756,6 +768,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             className="mn-pressable"
             aria-expanded={filtersOpen}
             aria-haspopup="dialog"
+            data-testid="lib-filters-btn"
             style={{
               flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
               display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -768,7 +781,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             }}
           >
             <FilterGlyph size={13} />
-            More
+            {isDesktop ? 'More' : 'Filters'}
             {filterActiveCount > 0 && (
               <span style={{
                 fontVariantNumeric: 'tabular-nums', fontSize: 11, fontWeight: 700,
@@ -780,11 +793,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           </button>
         </div>
 
-        {/* Secondary active filters (HSK / type / sort / group) only when set */}
-        {activeFilterChips.length > 0 && (
+        {/* Active filter chips — desktop only (mobile uses badge + sheet). */}
+        {isDesktop && activeFilterChips.length > 0 && (
           <div style={{
             display: 'flex', flexWrap: 'wrap', gap: 6,
-            padding: isDesktop ? '8px 0 0' : '8px 16px 0',
+            padding: '8px 0 0',
           }}>
             {activeFilterChips.map(chip => (
               <button

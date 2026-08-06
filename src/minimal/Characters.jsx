@@ -142,6 +142,8 @@ export default function Characters({
   const [detail, setDetail] = useState(null); // CHAR_LIST item or null
   // Path quest banner — set from focusIntent, dismissible
   const [quest, setQuest] = useState(null); // 'place' | 'exposed' | null
+  // Mobile: status / group / component / rank live in a bottom sheet.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Apply path quest: filter + range so the user lands mid-task, not lost on “All”.
   useEffect(() => {
@@ -237,6 +239,23 @@ export default function Characters({
     setCharPrefs({ radical: next });
   };
 
+  const filterActiveCount = useMemo(() => {
+    let n = 0;
+    if (filter !== 'all') n += 1;
+    if (groupKey !== 'all') n += 1;
+    if (radicalKey) n += 1;
+    if (rangeKey !== 'all') n += 1;
+    return n;
+  }, [filter, groupKey, radicalKey, rangeKey]);
+
+  const resetCharFilters = () => {
+    setFilter('all');
+    setGroupKey('all');
+    setRadicalKey(null);
+    setRangeKey('all');
+    setCharPrefs({ filter: 'all', group: 'all', radical: null, range: 'all' });
+  };
+
   // Left-click / tap → detail. Right-click / long-press → cycle status.
   // (Mark learned stays on the detail sheet — no accidental jumps from the grid.)
   const handleClick = (item, e) => {
@@ -293,23 +312,22 @@ export default function Characters({
       }}
     >
       <div className="mn-inv-chrome">
-        {/* Title + legend on one row (desktop); stack on mobile */}
         <div className="mn-inv-title-row" style={isDesktop ? undefined : {
-          display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10,
+          display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8,
         }}>
-          <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <div className="mn-display" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
+          }}>
             Characters
             <HelpTip title="Characters">
-              Frequency-ordered HSK glyphs. Writing and character drills colour tiles; you can also mark what you recognise. Tap opens detail; right-click (or hold on mobile) cycles status. Orange = exposed (seen, not trained). Marks never change SRS. Same colour key as Sounds and Meanings.
+              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles status. Orange = exposed (seen, not trained). Marks never change SRS. Use Filters for status, group, component, and rank.
             </HelpTip>
           </div>
-          <div className="mn-inv-legend" style={isDesktop ? undefined : { padding: 0 }}>
-            <InventoryLegend domain="characters" style={{ padding: 0 }} />
-          </div>
-          {!isDesktop && (
-            <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
-              Tap detail · hold to cycle
-            </span>
+          {isDesktop && (
+            <div className="mn-inv-legend" style={{ padding: 0 }}>
+              <InventoryLegend domain="characters" style={{ padding: 0 }} />
+            </div>
           )}
         </div>
 
@@ -347,17 +365,13 @@ export default function Characters({
           </div>
         )}
 
-        {!isDesktop && (
-          <div style={{ marginBottom: 10 }}>
-            <CoverageBar coverage={coverage} />
-          </div>
-        )}
-
-        {/* One horizontal control strip — no multi-row filter wall */}
-        <div className={isDesktop ? 'mn-inv-toolbar' : undefined} style={isDesktop ? undefined : {
-          display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
-        }}>
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 160px', minWidth: 140 }}>
+        <div
+          className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}
+          style={isDesktop ? undefined : {
+            display: 'flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center',
+          }}
+        >
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0 }}>
             <input
               type="search"
               value={query}
@@ -367,7 +381,7 @@ export default function Characters({
               style={{ width: '100%' }}
             />
           </div>
-          {FILTERS.map((f) => {
+          {isDesktop && FILTERS.map((f) => {
             const n = f.key === 'all'
               ? CHAR_TOTAL
               : f.key === 'unknown' ? counts.unknown
@@ -388,50 +402,112 @@ export default function Characters({
               </button>
             );
           })}
-          <FilterSelect
-            ariaLabel="Browse group"
-            value={groupKey}
-            onChange={onGroup}
-            options={[
-              { value: 'all', label: 'All groups' },
-              ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
-            ]}
-          />
-          <FilterSelect
-            ariaLabel="Component"
-            value={radicalKey || ''}
-            onChange={onRadical}
-            options={[
-              { value: '', label: 'Any component' },
-              ...CHAR_COMPONENTS.map((c) => ({
-                value: c.key,
-                label: `${c.hz} · ${c.meaning}`,
-              })),
-            ]}
-          />
-          <FilterSelect
-            ariaLabel="Rank range"
-            value={rangeKey}
-            onChange={onRange}
-            options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
-          />
-          <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
-            {visible.length}
-            {isDesktop ? ' · click detail · right-click cycle' : ''}
-          </span>
+          {isDesktop && (
+            <>
+              <FilterSelect
+                ariaLabel="Browse group"
+                value={groupKey}
+                onChange={onGroup}
+                options={[
+                  { value: 'all', label: 'All groups' },
+                  ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
+                ]}
+              />
+              <FilterSelect
+                ariaLabel="Component"
+                value={radicalKey || ''}
+                onChange={onRadical}
+                options={[
+                  { value: '', label: 'Any component' },
+                  ...CHAR_COMPONENTS.map((c) => ({
+                    value: c.key,
+                    label: `${c.hz} · ${c.meaning}`,
+                  })),
+                ]}
+              />
+              <FilterSelect
+                ariaLabel="Rank range"
+                value={rangeKey}
+                onChange={onRange}
+                options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+              />
+              <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
+                {visible.length} · click detail · right-click cycle
+              </span>
+            </>
+          )}
+          {!isDesktop && (
+            <>
+              <span className="mn-callout" style={{
+                color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0,
+                fontVariantNumeric: 'tabular-nums',
+              }}>
+                {visible.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className="mn-pressable"
+                aria-expanded={filtersOpen}
+                aria-haspopup="dialog"
+                data-testid="char-filters-btn"
+                style={{
+                  flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  fontSize: 12, fontWeight: 600,
+                  background: filterActiveCount > 0
+                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                    : 'var(--mn-surface-2)',
+                  color: filterActiveCount > 0 ? 'var(--mn-tint)' : 'var(--mn-text)',
+                  border: '0.5px solid var(--mn-divider)',
+                }}
+              >
+                <CharFilterGlyph size={13} />
+                Filters
+                {filterActiveCount > 0 && (
+                  <span style={{
+                    fontVariantNumeric: 'tabular-nums', fontSize: 11, fontWeight: 700,
+                    minWidth: 16, height: 16, borderRadius: 999,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'var(--mn-tint)', color: '#fff', padding: '0 4px',
+                  }}>{filterActiveCount}</span>
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {filtersOpen && !isDesktop && (
+        <CharactersFiltersSheet
+          onClose={() => setFiltersOpen(false)}
+          filter={filter}
+          onFilter={onFilter}
+          groupKey={groupKey}
+          onGroup={onGroup}
+          radicalKey={radicalKey}
+          onRadical={onRadical}
+          rangeKey={rangeKey}
+          onRange={onRange}
+          counts={counts}
+          coverage={coverage}
+          filterActiveCount={filterActiveCount}
+          onReset={resetCharFilters}
+        />
+      )}
 
       <div className="mn-inv-body">
         <div className="mn-inv-main" style={{ paddingRight: isDesktop ? 2 : 0 }}>
           <div
             role="list"
             aria-label="Characters by frequency"
+            data-testid="char-grid"
             style={{
               display: 'grid',
-              /* Desktop: denser tiles so the wide main pane is packed */
-              gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))',
-              gap: 7,
+              gridTemplateColumns: isDesktop
+                ? 'repeat(auto-fill, minmax(58px, 1fr))'
+                : 'repeat(auto-fill, minmax(52px, 1fr))',
+              gap: isDesktop ? 7 : 6,
               paddingRight: 2,
               paddingBottom: 8,
               boxSizing: 'border-box',
@@ -466,9 +542,11 @@ export default function Characters({
           )}
         </div>
 
-        <aside className="mn-inv-rail">
-          {rail}
-        </aside>
+        {isDesktop && (
+          <aside className="mn-inv-rail">
+            {rail}
+          </aside>
+        )}
       </div>
 
 
@@ -580,6 +658,154 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
   );
 }
 
+
+function CharFilterGlyph({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+      aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
+  );
+}
+
+function CharactersFiltersSheet({
+  onClose, filter, onFilter, groupKey, onGroup, radicalKey, onRadical,
+  rangeKey, onRange, counts, coverage, filterActiveCount, onReset,
+}) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const body = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Character filters"
+      onClick={(e) => e.stopPropagation()}
+      className="mn-card-lg"
+      style={{
+        background: 'var(--mn-surface)',
+        width: '100%',
+        maxWidth: 640,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        padding: '12px 20px 28px',
+        maxHeight: '88vh',
+        overflowY: 'auto',
+        boxShadow: 'var(--mn-shadow-3)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+        <div style={{
+          width: 36, height: 5, borderRadius: 3,
+          background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+        }} />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+        <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+        {filterActiveCount > 0 && (
+          <button type="button" onClick={onReset} className="mn-caption mn-pressable"
+            style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
+            Reset
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Close filters"
+          className="mn-pressable"
+          style={{
+            width: 32, height: 32, borderRadius: 999,
+            background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+            color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
+          }}>✕</button>
+      </div>
+
+      <div style={{ marginBottom: 14 }}>
+        <CoverageBar coverage={coverage} />
+      </div>
+
+      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Status</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        {FILTERS.map((f) => {
+          const n = f.key === 'all'
+            ? CHAR_TOTAL
+            : f.key === 'unknown' ? counts.unknown
+              : f.key === 'exposed' ? (counts.exposed || 0)
+                : f.key === 'learning' ? counts.learning
+                  : counts.learned;
+          const active = filter === f.key;
+          const accent = f.key === 'all' ? null : STATUS_ACCENT[f.key];
+          return (
+            <button
+              key={f.key}
+              type="button"
+              className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
+              onClick={() => onFilter(f.key)}
+              style={active && accent ? { borderColor: accent, color: accent } : undefined}
+            >
+              {f.label} ({n})
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Browse</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+        <FilterSelect
+          ariaLabel="Browse group"
+          value={groupKey}
+          onChange={onGroup}
+          options={[
+            { value: 'all', label: 'All groups' },
+            ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
+          ]}
+        />
+        <FilterSelect
+          ariaLabel="Component"
+          value={radicalKey || ''}
+          onChange={onRadical}
+          options={[
+            { value: '', label: 'Any component' },
+            ...CHAR_COMPONENTS.map((c) => ({
+              value: c.key,
+              label: `${c.hz} · ${c.meaning}`,
+            })),
+          ]}
+        />
+        <FilterSelect
+          ariaLabel="Rank range"
+          value={rangeKey}
+          onChange={onRange}
+          options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+        />
+      </div>
+
+      <button type="button" className="mn-cta" onClick={onClose}>Done</button>
+    </div>
+  );
+
+  return createPortal(
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 40,
+        background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        padding: 0,
+        animation: 'mn-fade-up 200ms ease-out',
+      }}
+    >
+      {body}
+    </div>,
+    document.querySelector('.mn-root') || document.body,
+  );
+}
 
 function ProgressCard({ counts }) {
   return (

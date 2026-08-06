@@ -3974,7 +3974,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             width: '100%',
             maxWidth: isDesktop
               ? (mode === 'lookalike-match' ? 760 : mode === 'grammar' ? 720 : 600)
-              : (mode === 'lookalike-match' ? 600 : mode === 'grammar' ? 640 : 560),
+              : (mode === 'lookalike-match' ? '100%' : mode === 'grammar' ? '100%' : 560),
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             // Positioning parent for the out-of-flow episode beat below. Set
             // unconditionally: CardSwap only sometimes carries a transform (which
