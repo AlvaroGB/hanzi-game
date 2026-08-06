@@ -16,6 +16,13 @@ export { HSK_TOTALS };
 import { detectProducedWords } from '../utils/teaHouseContext.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { creditCharsFromVocabId } from './charLedger.js';
+import {
+  readMeaningOverrides,
+  isProgressMastered,
+  isProgressSeen,
+  isProgressEverStudied,
+  progressMeaningIds,
+} from './meaningOverrides.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -590,9 +597,11 @@ export function isWordMastered(card) {
 }
 
 export function masteredWordCount(srsMap) {
-  if (!srsMap) return 0;
+  const ledger = readMeaningOverrides();
   let n = 0;
-  for (const card of Object.values(srsMap)) if (isWordMastered(card)) n += 1;
+  for (const id of progressMeaningIds(srsMap, ledger)) {
+    if (isProgressMastered(id, srsMap?.[id], ledger)) n += 1;
+  }
   return n;
 }
 
@@ -668,14 +677,15 @@ export function isWordForgotten(card) {
 // vocabData and refreshes when HSK 2/3 packs merge (see rebuildIndexes).
 const HSK_BEAT_RATIO = 0.9;
 
-// Mastered-word count per HSK level (1–3).
+// Mastered-word count per HSK level (1–3). Honors manual Mastered overrides
+// (and demotions) via isProgressMastered — same source as Home's HSK ring.
 export function masteredByHsk(srsMap) {
   const out = { 1: 0, 2: 0, 3: 0 };
-  if (!srsMap) return out;
-  for (const id of Object.keys(srsMap)) {
+  const ledger = readMeaningOverrides();
+  for (const id of progressMeaningIds(srsMap, ledger)) {
     const v = VOCAB_BY_ID[id];
     if (!v || out[v.hsk] == null) continue;
-    if (isWordMastered(srsMap[id])) out[v.hsk] += 1;
+    if (isProgressMastered(id, srsMap?.[id], ledger)) out[v.hsk] += 1;
   }
   return out;
 }
@@ -702,11 +712,11 @@ export function studiedByHsk(srsMap) {
 // the Stats screen's per-level progress bars so they never run backward.
 export function everStudiedByHsk(srsMap) {
   const out = { 1: 0, 2: 0, 3: 0 };
-  if (!srsMap) return out;
-  for (const id of Object.keys(srsMap)) {
+  const ledger = readMeaningOverrides();
+  for (const id of progressMeaningIds(srsMap, ledger)) {
     const v = VOCAB_BY_ID[id];
     if (!v || out[v.hsk] == null) continue;
-    if (everStudied(srsMap[id])) out[v.hsk] += 1;
+    if (isProgressEverStudied(id, srsMap?.[id], ledger)) out[v.hsk] += 1;
   }
   return out;
 }
@@ -721,11 +731,11 @@ export function everStudiedByHsk(srsMap) {
 // House gate).
 export function discoveredByHsk(srsMap) {
   const out = { 1: 0, 2: 0, 3: 0 };
-  if (!srsMap) return out;
-  for (const id of Object.keys(srsMap)) {
+  const ledger = readMeaningOverrides();
+  for (const id of progressMeaningIds(srsMap, ledger)) {
     const v = VOCAB_BY_ID[id];
     if (!v || out[v.hsk] == null) continue;
-    if (isWordSeen(srsMap[id])) out[v.hsk] += 1;
+    if (isProgressSeen(id, srsMap?.[id], ledger)) out[v.hsk] += 1;
   }
   return out;
 }
@@ -796,13 +806,21 @@ export function loadSnapshot() {
   // New vocabulary-progress funnel counts (all scoped to HSK 1–3, all NESTED:
   // discovered ⊇ studiedEver ⊇ mastered, and studiedEver ⊇ forgotten). These are
   // additive — studiedCount (live-reps) stays untouched for the unlock ladder.
+  // Manual meaning overrides feed discovered / studiedEver / mastered so a
+  // shelf Mastered mark seals Home HSK progress without writing fake SRS reps.
   let discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0;
-  for (const [id, card] of Object.entries(srsMap)) {
+  const overrideLedger = readMeaningOverrides();
+  for (const id of progressMeaningIds(srsMap, overrideLedger)) {
+    const card = srsMap[id];
     if (isStudiedInScope(id, card)) studiedCount += 1;
     if (!inScope(id)) continue;
-    if (isWordSeen(card)) discoveredCount += 1;
-    if (everStudied(card)) studiedEverCount += 1;
-    if (isWordForgotten(card)) forgottenCount += 1;
+    if (isProgressSeen(id, card, overrideLedger)) discoveredCount += 1;
+    if (isProgressEverStudied(id, card, overrideLedger)) studiedEverCount += 1;
+    // Forgotten stays study-derived (overrides that master a word clear it;
+    // demoting via override does not invent a "to refresh" state).
+    if (isWordForgotten(card) && !isProgressMastered(id, card, overrideLedger)) {
+      forgottenCount += 1;
+    }
   }
   const skillMastery = computeSkillMastery(srsMap);
   const masteredCount = masteredWordCount(srsMap);

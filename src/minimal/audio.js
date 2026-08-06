@@ -3,6 +3,7 @@
 // Both paths are best-effort — silent failure is fine for a learning prototype.
 
 import { authHeaders } from '../firebase';
+import { voiceForSentence } from '../utils/sentenceVoices.js';
 
 let audioManifest = null;
 
@@ -274,34 +275,16 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
   }
 }
 
-// Drill sentences vary the speaker so listening practice trains comprehension
-// rather than over-fitting to one voice. We use Grok's dedicated native Mandarin
-// (zh-CN) voices — better pronunciation models for learners than the multilingual
-// voices speaking Chinese — across both genders and a couple of ages. The pick
-// is deterministic per sentence (a tiny text hash → stable index), so a given
-// sentence always sounds the same on replay while the drill as a whole has
-// variety. Yun's default 'eve' is reserved for her chat persona.
-const SENTENCE_VOICES = [
-  'jpi39icg', // Jian — male, young
-  'd18jlf6v', // Hao  — female, young
-  '33g9t0jl', // Xia  — female, middle-aged
-];
-
-function voiceForText(text) {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-  return SENTENCE_VOICES[Math.abs(h) % SENTENCE_VOICES.length];
-}
-
-// Whole-sentence playback for the listening drills. The browser's Web Speech
-// API mangles connected Chinese speech (the "terrible quality" learners hear),
-// so route full sentences through Grok TTS — the same /api/tts path as Yun —
-// with word-level Web Speech only as a last-resort fallback. This is on-demand
-// and cached per session: nothing is prerecorded, so revising a sentence never
-// leaves stale audio behind (the cache is keyed by the exact text + voice).
+// Whole-sentence playback for listening drills. Browser Web Speech mangles
+// connected Chinese, so route through Grok TTS (same /api/tts path as Yun) with
+// Web Speech only as last resort. Voice pick is shared with the future xAI bake
+// script (src/utils/sentenceVoices.js). Baked MP3s are NOT consulted yet —
+// on-disk sentence clips are ElevenLabs-era and retired until xAI bake passes
+// the quality checklist (see audio-generation skill).
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
-  return speakYun(text, { voice: voiceForText(text), ...opts });
+  const { voice, ...rest } = opts;
+  return speakYun(text, { voice: voice || voiceForSentence(text), ...rest });
 }
 
 // ── Tales — per-speaker voices + saved (prerecorded) line audio ──────────────

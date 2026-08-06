@@ -1,5 +1,6 @@
-// Device-local Yun persona prefs (attitude + interests) and session mood.
-// Attitude/interests stick across visits; mood + day crumb refresh per Tea House open.
+// Device-local Yun persona prefs (attitude + interests + optional soul override)
+// and session mood. Attitude/interests/soul stick across visits; mood + day crumb
+// refresh per Tea House open.
 
 import {
   DEFAULT_ATTITUDE,
@@ -7,6 +8,7 @@ import {
   YUN_ATTITUDES,
   YUN_INTERESTS,
   YUN_MOODS,
+  YUN_SOUL,
   sanitizeInterests,
   resolveAttitude,
   pickYunMood,
@@ -20,6 +22,7 @@ export {
   YUN_ATTITUDES,
   YUN_INTERESTS,
   YUN_MOODS,
+  YUN_SOUL,
   sanitizeInterests,
   resolveAttitude,
   pickYunMood,
@@ -28,7 +31,9 @@ export {
 };
 
 const PREFS_KEY = 'hanzi_yun_prefs_v1';
+const SOUL_KEY = 'hanzi_yun_soul_v1';
 const OPEN_COUNT_KEY = 'hanzi_yun_open_count_v1';
+const SOUL_MAX = 12000;
 
 /** @returns {{ attitude: string, interests: string[] }} */
 export function loadYunPrefs() {
@@ -54,6 +59,45 @@ export function saveYunPrefs(next) {
   };
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
   return merged;
+}
+
+/** Canon bundled soul (from api/_ai/yunSoul.js ↔ yunSoul.md). */
+export function getCanonSoul() {
+  return YUN_SOUL.trim();
+}
+
+/**
+ * Active soul text: local override if set, else canon.
+ * @returns {{ text: string, isOverride: boolean }}
+ */
+export function loadYunSoul() {
+  try {
+    const raw = localStorage.getItem(SOUL_KEY);
+    if (typeof raw === 'string' && raw.trim()) {
+      return { text: raw.slice(0, SOUL_MAX).trim(), isOverride: true };
+    }
+  } catch { /* ignore */ }
+  return { text: getCanonSoul(), isOverride: false };
+}
+
+/** Persist a soul override (empty / whitespace / exact canon clears back to canon). */
+export function saveYunSoul(text) {
+  const trimmed = typeof text === 'string' ? text.trim() : '';
+  try {
+    if (!trimmed || trimmed === getCanonSoul()) {
+      localStorage.removeItem(SOUL_KEY);
+      return { text: getCanonSoul(), isOverride: false };
+    }
+    localStorage.setItem(SOUL_KEY, trimmed.slice(0, SOUL_MAX));
+    return { text: trimmed.slice(0, SOUL_MAX), isOverride: true };
+  } catch {
+    return { text: trimmed || getCanonSoul(), isOverride: !!trimmed };
+  }
+}
+
+export function clearYunSoulOverride() {
+  try { localStorage.removeItem(SOUL_KEY); } catch { /* ignore */ }
+  return { text: getCanonSoul(), isOverride: false };
 }
 
 export function bumpYunOpenCount() {
@@ -82,10 +126,13 @@ export function buildSessionPersona(opts = {}) {
     const d = new Date();
     return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   })();
+  const soul = loadYunSoul();
   return {
     attitude: prefs.attitude,
     interests: prefs.interests,
     mood,
     dayCrumb: pickDayCrumb(daySeed + openCount),
+    // Only send override text when customized — keeps payloads smaller.
+    ...(soul.isOverride ? { soul: soul.text } : {}),
   };
 }

@@ -21,8 +21,7 @@ import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from '../constants/separableVerbs.js';
-import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
-import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
+import { resolveWordGrammar, hasWordGrammar } from '../constants/wordGrammarResolve.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import { speak, speakSentence } from './audio.js';
@@ -1469,7 +1468,7 @@ function CycleChevron({ back = false }) {
 function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, onMarkKnown, compact = false }) {
   const card = srsMap?.[word.id];
   const studied = isSeen(card);
-  const hasGrammar = !!(PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi]);
+  const hasGrammar = hasWordGrammar(word.hanzi);
 
   const metaPills = (
     <>
@@ -2355,15 +2354,10 @@ function SeparableVerbNote({ word, compact = false }) {
 // One example by default; rest behind “More examples”.
 function GrammarPocket({ word, compact = false }) {
   const [showMore, setShowMore] = useState(false);
-  const pg = useMemo(() => {
-    if (word.type === 'particle') return PARTICLE_GRAMMAR[word.hanzi] || null;
-    if (word.type === 'preposition') return PREPOSITION_GRAMMAR[word.hanzi] || null;
-    // Fall back: some particles are typed differently in the bank.
-    return PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi] || null;
-  }, [word.hanzi, word.type]);
+  const pg = useMemo(() => resolveWordGrammar(word.hanzi), [word.hanzi]);
 
   if (!pg) return null;
-  const isPrep = !!PREPOSITION_GRAMMAR[word.hanzi] && word.type !== 'particle';
+  const isPrep = pg.kind === 'preposition';
   const accent = isPrep ? 'var(--mn-skill-listening)' : 'var(--mn-text-2)';
   const label = isPrep ? 'Preposition' : 'Particle';
   const examples = pg.examples || [];

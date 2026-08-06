@@ -44,6 +44,8 @@ describe('ratingQuestion', () => {
     expect(ratingQuestion('writing')).toMatch(/stroke order/i);
     expect(ratingQuestion('production')).toMatch(/say/i);
     expect(ratingQuestion('radical-quiz')).toMatch(/radical/i);
+    expect(ratingQuestion('grammar')).toMatch(/pattern/i);
+    expect(ratingQuestion('grammar')).not.toMatch(/read/i);
     // "produce" was jargon for a general audience — the recall-produce prompt is
     // now the plainer "remember the word".
     expect(ratingQuestion('recall-produce')).toMatch(/remember/i);

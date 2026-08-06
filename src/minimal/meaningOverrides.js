@@ -1,7 +1,9 @@
-// ── Meaning overrides: manual shelf status without mutating SRS ─────────────
-// Parallel to charLedger: right-click cycle writes here; Study always reads
-// srsMap. A prefs flag lets the learner hide overrides and see study-derived
-// shelf colours / chips only.
+// ── Meaning overrides: manual status without mutating SRS ───────────────────
+// Parallel to charLedger: right-click cycle writes here; Study grades always
+// read srsMap. Overrides DO feed progress / HSK / Today counts (see
+// isProgressMastered etc.) so a manual Mastered mark seals the meaning
+// everywhere. A prefs flag only hides shelf colours — progress still honors
+// marks until the learner clears them.
 
 import { isStudied, isWordMastered, isWordSeen, everStudied, isWordForgotten } from './data.js';
 
@@ -210,6 +212,69 @@ export function clearMeaningOverride(vocabId) {
   delete led.meanings[vocabId];
   writeLedger(led);
   return true;
+}
+
+/** Drop every manual status mark (prefs kept). Returns { removed }. */
+export function clearAllMeaningOverrides() {
+  const led = readMeaningOverrides();
+  const removed = Object.keys(led.meanings).length;
+  if (removed === 0) return { removed: 0 };
+  led.meanings = {};
+  writeLedger(led);
+  return { removed };
+}
+
+export function countMeaningOverrides() {
+  return Object.keys(readMeaningOverrides().meanings).length;
+}
+
+/** Raw override status for an id, or null when none. */
+export function getMeaningOverrideStatus(vocabId, ledger = null) {
+  if (!vocabId) return null;
+  const led = ledger || readMeaningOverrides();
+  const entry = led.meanings?.[vocabId];
+  if (!entry || !MEANING_STATUSES.includes(entry.status)) return null;
+  return entry.status;
+}
+
+/**
+ * Progress-layer mastery: manual Mastered counts; any other override demotes
+ * study mastery for counts; no override → study-derived isWordMastered.
+ * Independent of the shelf "show marks" display toggle.
+ */
+export function isProgressMastered(vocabId, card, ledger = null) {
+  const ov = getMeaningOverrideStatus(vocabId, ledger);
+  if (ov === 'mastered') return true;
+  if (ov != null) return false;
+  return isWordMastered(card);
+}
+
+/** Progress-layer discovery: Seen / Learning / Mastered override, else isWordSeen. */
+export function isProgressSeen(vocabId, card, ledger = null) {
+  const ov = getMeaningOverrideStatus(vocabId, ledger);
+  if (ov === 'unseen') return false;
+  if (ov === 'seen' || ov === 'learning' || ov === 'mastered') return true;
+  return isWordSeen(card);
+}
+
+/**
+ * Progress-layer ever-studied (monotonic Stats / Tea House gate): Learning or
+ * Mastered override, else everStudied(card).
+ */
+export function isProgressEverStudied(vocabId, card, ledger = null) {
+  const ov = getMeaningOverrideStatus(vocabId, ledger);
+  if (ov === 'learning' || ov === 'mastered') return true;
+  if (ov === 'unseen' || ov === 'seen') return false;
+  return everStudied(card);
+}
+
+/** Union of srsMap ids and override ids (for counting progress without SRS stubs). */
+export function progressMeaningIds(srsMap, ledger = null) {
+  const led = ledger || readMeaningOverrides();
+  return new Set([
+    ...Object.keys(srsMap || {}),
+    ...Object.keys(led.meanings || {}),
+  ]);
 }
 
 /**

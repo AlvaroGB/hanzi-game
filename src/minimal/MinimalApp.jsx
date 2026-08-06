@@ -946,9 +946,12 @@ export default function MinimalApp() {
     // Same-tab saves (markKnownMeaning, Study grades, …) — storage events only
     // fire across tabs, so listen for our explicit local-save ping too.
     window.addEventListener(LOCAL_SAVE_UPDATED_EVENT, refresh);
+    // Manual Meanings marks feed mastered/HSK progress — refresh Today/Stats.
+    window.addEventListener('hanzi-meaning-overrides-updated', refresh);
     return () => {
       window.removeEventListener('storage', refresh);
       window.removeEventListener(LOCAL_SAVE_UPDATED_EVENT, refresh);
+      window.removeEventListener('hanzi-meaning-overrides-updated', refresh);
     };
   }, []);
 

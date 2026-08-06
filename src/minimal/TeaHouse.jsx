@@ -10,7 +10,7 @@ import { loadFacts, mergeFacts, removeFact, clearFacts, loadHistory, saveHistory
 import TEA_HOUSE_GLOSSARY from './teaHouseGlossary.js';
 import { buildHighlightKnownSet } from './teaHouseKnown.js';
 import HelpTip from './HelpTip.jsx';
-import { buildSessionPersona, saveYunPrefs, YUN_ATTITUDES, YUN_INTERESTS, YUN_MOODS, resolveAttitude } from './yunPrefs.js';
+import { buildSessionPersona, saveYunPrefs, loadYunSoul, saveYunSoul, clearYunSoulOverride, getCanonSoul, YUN_ATTITUDES, YUN_INTERESTS, YUN_MOODS, resolveAttitude } from './yunPrefs.js';
 import { normalizeCorrection } from '../../api/_ai/yunPersona.js';
 
 // How long to wait for Yun before giving up and offering a retry. Without this the
@@ -199,10 +199,22 @@ const GREETING = {
   ],
 };
 
-// Voice-on preference is sticky across sessions (it's a strong personal choice).
+// Display toggles are sticky across Tea House visits (Voice already was;
+// Pinyin / English match that so learners don't re-hide glosses every open).
 const VOICE_KEY = 'hanzi_yun_voice_on';
-const readVoicePref = () => {
-  try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; }
+const PINYIN_KEY = 'hanzi_yun_pinyin_on';
+const ENGLISH_KEY = 'hanzi_yun_english_on';
+const readBoolPref = (key, defaultOn = true) => {
+  try {
+    const v = localStorage.getItem(key);
+    if (v == null) return defaultOn;
+    return v !== '0';
+  } catch {
+    return defaultOn;
+  }
+};
+const writeBoolPref = (key, on) => {
+  try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* storage unavailable */ }
 };
 
 // One-time coachmark: tapping individual words to hear + gloss them is the most
@@ -223,9 +235,9 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [showPinyin, setShowPinyin] = useState(true);
-  const [showEn, setShowEn] = useState(true);
-  const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const [showPinyin, setShowPinyin] = useState(() => readBoolPref(PINYIN_KEY, true));
+  const [showEn, setShowEn] = useState(() => readBoolPref(ENGLISH_KEY, true));
+  const [voiceOn, setVoiceOn] = useState(() => readBoolPref(VOICE_KEY, true));
   const [listening, setListening] = useState(false);
   const [facts, setFacts] = useState(loadFacts);
   const [showMemory, setShowMemory] = useState(false);
@@ -235,6 +247,10 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   // Vibe panel can change how she talks without remounting.
   const [persona, setPersona] = useState(() => buildSessionPersona());
   const [showVibe, setShowVibe] = useState(false);
+  const [showSoul, setShowSoul] = useState(false);
+  const [soulDraft, setSoulDraft] = useState(() => loadYunSoul().text);
+  const [soulDirty, setSoulDirty] = useState(false);
+  const [soulSavedFlash, setSoulSavedFlash] = useState(false);
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
@@ -439,9 +455,23 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const toggleVoice = () => {
     setVoiceOn(prev => {
       const nextOn = !prev;
-      try { localStorage.setItem(VOICE_KEY, nextOn ? '1' : '0'); } catch { /* storage unavailable */ }
+      writeBoolPref(VOICE_KEY, nextOn);
       if (!nextOn) stopSpeaking();
       return nextOn;
+    });
+  };
+  const togglePinyin = () => {
+    setShowPinyin(prev => {
+      const next = !prev;
+      writeBoolPref(PINYIN_KEY, next);
+      return next;
+    });
+  };
+  const toggleEnglish = () => {
+    setShowEn(prev => {
+      const next = !prev;
+      writeBoolPref(ENGLISH_KEY, next);
+      return next;
     });
   };
 
@@ -512,13 +542,132 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
     setPersona((p) => ({ ...p, attitude: next.attitude, interests: next.interests }));
   };
 
+  const openSoulEditor = () => {
+    const cur = loadYunSoul();
+    setSoulDraft(cur.text);
+    setSoulDirty(false);
+    setShowSoul(true);
+    setShowVibe(false);
+    setShowMemory(false);
+    setShowWords(false);
+  };
+  const applySoulDraft = () => {
+    const next = saveYunSoul(soulDraft);
+    setSoulDraft(next.text);
+    setSoulDirty(false);
+    setPersona((p) => {
+      const out = { ...p };
+      if (next.isOverride) out.soul = next.text;
+      else delete out.soul;
+      return out;
+    });
+    setSoulSavedFlash(true);
+    setTimeout(() => setSoulSavedFlash(false), 1600);
+  };
+  const resetSoulToCanon = () => {
+    const next = clearYunSoulOverride();
+    setSoulDraft(next.text);
+    setSoulDirty(false);
+    setPersona((p) => {
+      const out = { ...p };
+      delete out.soul;
+      return out;
+    });
+  };
+
   const attitude = resolveAttitude(persona.attitude);
   const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   // Tear down any live recognition when leaving the Tea House.
   useEffect(() => () => { try { recognitionRef.current?.abort(); } catch { /* ignore */ } }, []);
 
+  const soulEditor = showSoul ? (
+    <div
+      className="mn-card"
+      style={{
+        flex: isDesktop ? '0 0 340px' : undefined,
+        width: isDesktop ? 340 : undefined,
+        margin: isDesktop ? 0 : '0 16px 12px',
+        padding: 12,
+        background: 'var(--mn-surface-2)',
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: 0,
+        maxHeight: isDesktop ? '100%' : 320,
+        flexShrink: 0,
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 600 }}>Soul.md</div>
+          <div className="mn-caption" style={{ fontSize: 11, marginTop: 2 }}>
+            {persona.soul ? 'Custom (device)' : 'Canon'} · next reply
+          </div>
+        </div>
+        <button
+          type="button"
+          className="mn-pill"
+          onClick={() => setShowSoul(false)}
+          style={{ fontSize: 12, height: 22, padding: '0 9px' }}
+        >Close</button>
+      </div>
+      <textarea
+        value={soulDraft}
+        onChange={(e) => { setSoulDraft(e.target.value); setSoulDirty(true); }}
+        spellCheck={false}
+        aria-label="Edit Yun soul"
+        style={{
+          flex: 1,
+          minHeight: isDesktop ? 200 : 140,
+          width: '100%',
+          resize: 'vertical',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          fontSize: 12,
+          lineHeight: 1.45,
+          padding: 10,
+          borderRadius: 10,
+          border: '0.5px solid var(--mn-line)',
+          background: 'var(--mn-bg)',
+          color: 'var(--mn-text)',
+        }}
+      />
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={applySoulDraft}
+          style={{
+            background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+            color: 'var(--mn-tint)',
+            fontWeight: 600,
+          }}
+        >{soulSavedFlash ? 'Saved' : 'Save for chat'}</button>
+        <button
+          type="button"
+          className="mn-pill"
+          onClick={resetSoulToCanon}
+          style={{ fontSize: 12 }}
+        >Reset to canon</button>
+      </div>
+      <div className="mn-caption" style={{ marginTop: 8, fontSize: 11, lineHeight: 1.4 }}>
+        Edits stay on this device and ride with each chat request. Repo file: api/_ai/yunSoul.md
+      </div>
+    </div>
+  ) : null;
+
   return (
+    <div style={{
+      display: 'flex',
+      flexDirection: isDesktop && showSoul ? 'row' : 'column',
+      flex: '1 1 auto',
+      minHeight: 0,
+      height: '100%',
+      width: '100%',
+      maxWidth: isDesktop ? (showSoul ? 1040 : 680) : undefined,
+      margin: isDesktop ? '0 auto' : undefined,
+      gap: isDesktop && showSoul ? 16 : 0,
+      overflow: 'hidden',
+    }}>
     <div className="mn-enter mn-teahouse" style={{
       display: 'flex', flexDirection: 'column',
       // Fill the fixed `.mn-scroll.is-teahouse` frame — never grow past it
@@ -528,8 +677,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
       height: '100%',
       overflow: 'hidden',
       width: '100%',
-      maxWidth: isDesktop ? 680 : undefined,
-      margin: isDesktop ? '0 auto' : undefined,
+      minWidth: 0,
     }}>
       {/* Header */}
       <div style={{
@@ -556,7 +704,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             )}
             <button
               type="button"
-              onClick={() => { setShowVibe((v) => !v); setShowMemory(false); setShowWords(false); }}
+              onClick={() => { setShowVibe((v) => !v); setShowSoul(false); setShowMemory(false); setShowWords(false); }}
               className="mn-pill"
               aria-expanded={showVibe}
               title={attitude.hint}
@@ -569,6 +717,22 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
               }}
             >
               {attitude.label}{showVibe ? ' ·' : ' ▾'}
+            </button>
+            <button
+              type="button"
+              onClick={() => (showSoul ? setShowSoul(false) : openSoulEditor())}
+              className="mn-pill"
+              aria-expanded={showSoul}
+              title="Edit Yun's soul.md"
+              style={{
+                fontSize: 12, height: 22, padding: '0 9px',
+                background: showSoul
+                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                  : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                color: showSoul ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+              }}
+            >
+              Soul{persona.soul ? ' ·' : ''}
             </button>
           </div>
           <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -602,14 +766,14 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           >{voiceOn ? '🔊' : '🔇'} Voice</button>
           <button
             className="mn-pill"
-            onClick={() => setShowPinyin(p => !p)}
+            onClick={togglePinyin}
             style={showPinyin
               ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
               : {}}
           >Pinyin</button>
           <button
             className="mn-pill"
-            onClick={() => setShowEn(p => !p)}
+            onClick={toggleEnglish}
             style={showEn
               ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
               : {}}
@@ -671,6 +835,8 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           </div>
         </div>
       )}
+
+      {!isDesktop && soulEditor}
 
       {/* Memory peek — makes Yun's per-user memory tangible, and lets the learner
           prune anything she misremembered (tap × on a fact to forget it). */}
@@ -908,6 +1074,8 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           {micSupported ? 'Type or tap 🎤 to speak — Yun adapts to your level' : 'Try in Chinese — Yun adapts to your level'}
         </div>
       </div>
+    </div>
+    {isDesktop && soulEditor}
     </div>
   );
 }

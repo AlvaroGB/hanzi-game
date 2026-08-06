@@ -93,8 +93,7 @@ import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from '../constants/confusables.js';
 import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { loadGame } from '../utils/saveLoad.js';
-import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
-import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
+import { resolveWordGrammar, splitTeachingTip } from '../constants/wordGrammarResolve.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
@@ -306,10 +305,10 @@ function charMeaningTarget(word) {
   return null;
 }
 
-// Grammar explanation for a word that's a particle or preposition (function,
-// pattern, tip, examples). Gates the grammar drill.
+// Grammar explanation for a particle / preposition — teaching-style tip from
+// HSK Grammar rules when linked (see wordGrammarResolve.js).
 function grammarInfoFor(word) {
-  return PARTICLE_GRAMMAR[word.hanzi] || PREPOSITION_GRAMMAR[word.hanzi] || null;
+  return resolveWordGrammar(word?.hanzi) || null;
 }
 
 // The component breakdown of a multi-char word, but only when its parts are all
@@ -1630,7 +1629,7 @@ const MODE_RATING_QUESTION = {
   reading:           { pre: 'How well did you ', key: 'read', post: ' it?' },
   'speed-reading':   { pre: 'How well did you ', key: 'read aloud', post: '?' },
   cloze:             { pre: 'How well did you ', key: 'read', post: ' it?' },
-  grammar:           { pre: 'How well did you ', key: 'read', post: ' it?' },
+  grammar:           { pre: 'How well did you know this ', key: 'pattern', post: '?' },
   writing:           { pre: 'How well did you know the ', key: 'stroke order', post: '?' },
   production:        { pre: 'How well did you ', key: 'say', post: ' it?' },
   'char-meaning':    { pre: 'How well did you know the ', key: 'character', post: '?' },
@@ -2574,6 +2573,7 @@ function GrammarCard({ word, revealed }) {
   // The headword is the subject (R/S). E plays the first worked example. Hook
   // before the early return to keep hook order stable.
   const ex0 = g?.examples?.[0];
+  const tipChunks = useMemo(() => splitTeachingTip(g?.tip), [g?.tip]);
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
@@ -2582,26 +2582,48 @@ function GrammarCard({ word, revealed }) {
   });
   if (!g) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <DrillHeading label="Grammar" color="var(--mn-skill-reading)"
         note="Recall how this word works in a sentence" />
       <button onClick={audio.playWord} className={`mn-hanzi${audio.playing === 'word' ? ' mn-speaking' : ''}`}
         style={{ fontSize: 76, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {word.hanzi}
       </button>
-      <div className="mn-mono mn-caption">{word.pinyin}</div>
+      <div className="mn-mono" style={{
+        fontSize: 24, fontWeight: 500, color: 'var(--mn-text-2)', lineHeight: 1.2,
+      }}>{word.pinyin}</div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%' }}>
-          <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)' }}>{g.function}</div>
-          {g.pattern && <div className="mn-mono mn-caption" style={{ color: 'var(--mn-text-2)' }}>{g.pattern}</div>}
-          {g.tip && (
-            <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 360, textAlign: 'center' }}>{g.tip}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, width: '100%' }}>
+          <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center' }}>{g.function}</div>
+          {g.pattern && (
+            <div className="mn-mono" style={{
+              color: 'var(--mn-text-2)',
+              textAlign: 'center',
+              fontSize: isDesktop ? 18 : 16,
+              fontWeight: 500,
+              lineHeight: 1.35,
+            }}>{g.pattern}</div>
+          )}
+          {tipChunks.length > 0 && (
+            <div style={{
+              display: 'flex', flexDirection: 'column', gap: isDesktop ? 14 : 12,
+              textAlign: 'left',
+              maxWidth: '100%',
+            }}>
+              {tipChunks.map((chunk, i) => (
+                <div key={i} className="mn-body" style={{
+                  color: 'var(--mn-text-2)',
+                  lineHeight: 1.6,
+                  fontSize: isDesktop ? 17 : 16,
+                }}>{chunk}</div>
+              ))}
+            </div>
           )}
           {/* Two worked examples on desktop; ONE on mobile so the reveal (function
               + pattern + tip + example) clears the viewport. One example is enough
               to anchor the pattern — grading is unchanged. */}
           {(g.examples || []).slice(0, isDesktop ? 2 : 1).map((ex, i) => (
-            <div key={i} style={{ marginTop: 6, padding: '10px 14px', borderRadius: 12,
+            <div key={i} style={{ marginTop: i === 0 ? 4 : 0, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
               <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
                 onPlay={i === 0 ? audio.playSentence : undefined}
@@ -3951,8 +3973,8 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             // Match-twins needs more width so multi-glyph tiles can grow.
             width: '100%',
             maxWidth: isDesktop
-              ? (mode === 'lookalike-match' ? 760 : 600)
-              : (mode === 'lookalike-match' ? 600 : 560),
+              ? (mode === 'lookalike-match' ? 760 : mode === 'grammar' ? 720 : 600)
+              : (mode === 'lookalike-match' ? 600 : mode === 'grammar' ? 640 : 560),
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             // Positioning parent for the out-of-flow episode beat below. Set
             // unconditionally: CardSwap only sometimes carries a transform (which
@@ -4018,13 +4040,16 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
             <div
               className="mn-card-lg"
               style={{
-                padding: isDesktop ? '44px 28px 32px' : '24px 18px 20px',
                 width: '100%',
                 // Match-twins needs a wider stage so 3–4 glyphs can sit at reading size.
+                // Grammar tips are long teaching paragraphs — give them a reading column.
                 maxWidth: isDesktop
-                  ? (mode === 'lookalike-match' ? 720 : 520)
-                  : (mode === 'lookalike-match' ? 560 : 480),
-                textAlign: 'center',
+                  ? (mode === 'lookalike-match' ? 720 : mode === 'grammar' ? 680 : 520)
+                  : (mode === 'lookalike-match' ? 560 : mode === 'grammar' ? 520 : 480),
+                textAlign: mode === 'grammar' ? 'left' : 'center',
+                padding: isDesktop
+                  ? (mode === 'grammar' ? '36px 32px 28px' : '44px 28px 32px')
+                  : (mode === 'grammar' ? '20px 18px 18px' : '24px 18px 20px'),
               }}
             >
               <CardReplayContext.Provider value={replayRef}>

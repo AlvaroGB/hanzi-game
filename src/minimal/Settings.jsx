@@ -21,6 +21,8 @@ import { hydrateCharLedgerFromSave } from './charLedger.js';
 import {
   getShowMeaningOverrides,
   setShowMeaningOverrides,
+  clearAllMeaningOverrides,
+  countMeaningOverrides,
 } from './meaningOverrides.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength, discoveredBreakdown, scrubSoftKnownMeanings } from './data.js';
@@ -69,6 +71,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [showMeaningOverridesUi, setShowMeaningOverridesUi] = useState(() => getShowMeaningOverrides());
   const showMeaningOverrides = showMeaningOverridesUi;
+  const [overrideCount, setOverrideCount] = useState(() => countMeaningOverrides());
+  const [overrideClearMsg, setOverrideClearMsg] = useState(null);
   // Type-to-confirm for the destructive "Clear all progress" action: the user
   // must type the word below before the button does anything. `clearing` gates
   // the async cloud delete (disable + spinner); `clearError` surfaces a failed
@@ -673,7 +677,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Meanings shelf
           <HelpTip title="Meanings shelf">
-            Right-click (or long-press) a meaning to set Not yet → Seen → Learning → Mastered without changing Study progress. Turn this off to hide those manual marks and see only what Study has earned.
+            Right-click (or long-press) a meaning to set Not yet → Seen → Learning → Mastered. Mastered marks count toward progress and Today&apos;s HSK ring (Study grades are unchanged). Turn &quot;Show marks&quot; off to hide shelf colours only — clear marks below to undo them for progress too.
           </HelpTip>
         </div>
         <div className="mn-card" style={{ padding: 16 }}>
@@ -681,7 +685,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 500 }}>Show manual status marks</div>
               <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
-                When off, the shelf uses study-derived colours only
+                When off, the shelf uses study-derived colours only (progress still honors marks)
               </div>
             </div>
             <button
@@ -705,6 +709,40 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               {showMeaningOverrides ? 'On' : 'Off'}
             </button>
           </div>
+          {overrideCount > 0 && (
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '0.5px solid var(--mn-line)' }}>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>Clear manual status marks</div>
+              <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
+                Removes {overrideCount} override{overrideCount === 1 ? '' : 's'}. Progress and the shelf go back to study-derived status. You can also cycle a single meaning back until the mark clears.
+              </div>
+              <button
+                type="button"
+                className="mn-pressable"
+                onClick={() => {
+                  const { removed } = clearAllMeaningOverrides();
+                  setOverrideCount(countMeaningOverrides());
+                  setOverrideClearMsg(removed
+                    ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
+                    : 'Nothing to clear.');
+                  onChanged?.();
+                }}
+                style={{
+                  marginTop: 10, padding: '10px 14px', borderRadius: 12,
+                  fontSize: 14, fontWeight: 600,
+                  background: 'var(--mn-surface-2)',
+                  color: 'var(--mn-text)',
+                  border: '0.5px solid var(--mn-line)',
+                }}
+              >
+                Clear all marks ({overrideCount})
+              </button>
+              {overrideClearMsg && (
+                <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.4 }} aria-live="polite">
+                  {overrideClearMsg}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Recover — automatic device / cloud copies after a wipe. No manual file backup. */}

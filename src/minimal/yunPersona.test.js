@@ -65,9 +65,18 @@ describe('buildPersonaBlocks', () => {
     expect(blocks.crumbBlock).toContain('Mochi');
   });
 
+  it('uses runtime soul override when provided', () => {
+    const blocks = buildPersonaBlocks({
+      attitude: 'unchained',
+      soul: '# Custom soul\n\nYou are extra spicy.',
+    });
+    expect(blocks.soul).toContain('extra spicy');
+    expect(blocks.soul).not.toContain(YUN_SOUL.trim().slice(0, 30));
+  });
+
   it('falls back to defaults for unknown attitude', () => {
     const blocks = buildPersonaBlocks({ attitude: 'nope' });
-    expect(blocks.attitudeId).toBe('playful');
+    expect(blocks.attitudeId).toBe('unchained');
   });
 });
 
@@ -105,15 +114,16 @@ describe('buildSystemPrompt — persona injection', () => {
     const prompt = buildSystemPrompt({
       ...baseCtx,
       yunPersona: {
-        attitude: 'street',
+        attitude: 'unchained',
         interests: ['chengdu'],
         mood: 'bright',
         dayCrumb: 'Rainy Chengdu.',
       },
     }, null);
     expect(prompt).toContain(YUN_SOUL.trim().slice(0, 40));
-    expect(prompt).toMatch(/Street \/ spicy/i);
+    expect(prompt).toMatch(/Unchained/i);
     expect(prompt).toContain('Chengdu life');
     expect(prompt).toContain('Rainy Chengdu');
+    expect(prompt).toMatch(/Swear freely|foul-mouthed|Unchained/i);
   });
 });

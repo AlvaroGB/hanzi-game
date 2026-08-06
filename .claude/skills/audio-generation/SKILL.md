@@ -135,25 +135,69 @@ The manifest is the source of truth — if a clip exists on disk but isn't in th
 manifest, the client won't find it. Re-running incrementally rebuilds manifest
 entries without regenerating existing files.
 
-## Sentence & chat audio (on-demand, NOT prerecorded)
+## Sentence audio quality checklist (xAI only)
 
-**Full example sentences are synthesized live, not baked.** Sentence *text* is
-still in flux (a content loop rewrites sentences for HSK fit), so prerecording
-would constantly orphan clips. Instead:
+Sentence prebake is **xAI / Grok only**. ElevenLabs sentence MP3s under
+`public/audio/sentences/` are **legacy — retire, do not ship as the baked path**.
+Live `/api/tts` remains the fallback until a clip passes every gate below.
 
-- `src/minimal/audio.js` → `speakSentence(text)` → `speakYun(text)` → `POST /api/tts`
-  (Grok), session-cached per `voice::rate::text`. This always works without any
-  prerecord and never leaves stale audio behind on a sentence edit.
-- This is the path the shipping **minimal UI** (`src/minimal/`, the default;
-  `Study.jsx` listening/dictation drills) uses for every sentence. Rewritten or
-  never-recorded sentences therefore speak via Grok automatically — they are not
-  silent. No prerecord lookup gates sentence playback in the shipping UI.
-- The legacy `src/systems/AudioSystem.js` `speakSentence()` (prerecord-only, no
-  TTS fallback) is only reachable from the old `HanziSamurai.jsx` monolith
-  (`?ui=legacy`). The default app never uses it.
+Run the inventory anytime:
 
-When sentence text is finalized, sentences *can* be pre-baked with Grok (using
-the native voice trio) for instant playback — until then, on-demand is correct.
+```bash
+node scripts/audit-sentence-audio-survival.mjs
+```
+
+### A. Identity (must — automated)
+
+| # | Gate | Pass when |
+|---|------|-----------|
+| A1 | Exact text key | Manifest key === current `example-sentences.json` `zh` (no fuzzy match) |
+| A2 | File present | `public/audio/<rel>` exists and size ≥ 1.5 KB |
+| A3 | Hash path | `rel === sentences/<md5(zh).slice(0,12)>.mp3` |
+| A4 | Not orphan | Key still in the sentence bank; disk file referenced by manifest |
+
+Failing A → **retire / delete / omit from manifest**. Never play a mismatched clip.
+
+### B. Signal (must — automated)
+
+| # | Gate | Pass when |
+|---|------|-----------|
+| B1 | Readable | `ffprobe` duration OK |
+| B2 | Pace | ~90–950 ms/syllable; absolute duration ≥ 350 ms |
+| B3 | Onset/boundary | `audio-quality-suite.mjs` / onset+boundary audits clean (no clipped start, no dead silence pad) |
+| B4 | Postprocess | New xAI clips run through `postprocessSpeechFile` (same as words) |
+
+### C. Provider & voice (must — policy)
+
+| # | Gate | Pass when |
+|---|------|-----------|
+| C1 | Provider | Generated with Grok (`api.x.ai/v1/tts`), not ElevenLabs |
+| C2 | Voice roster | One of `src/utils/sentenceVoices.js` → Jian / Hao / Xia |
+| C3 | Determinism | Bake voice === `voiceForSentence(zh)` (same hash as runtime TTS) |
+| C4 | Speed | Normal-speed bake at 1.0; slow mode stays live TTS (or `playbackRate` only if ear-checked) |
+
+### D. Pedagogy (must — human ear sample)
+
+| # | Gate | Pass when |
+|---|------|-----------|
+| D1 | Text match | Heard words === on-screen `zh` (no dropped/extra syllables) |
+| D2 | Tones | Correct citation tones; 3+3 sandhi sounds natural (e.g. 你好 → ní hǎo) |
+| D3 | Clarity | Neutral textbook delivery; no music/noise; consonants crisp |
+| D4 | Consistency | Same sentence always same voice on replay |
+
+**Ship baked only if A+B+C all pass; spot-check D on every batch** (sandhi + measure words + polyphones first).
+
+### Survival policy
+
+- **Survive:** clips that pass A+B+C (xAI-baked). Today: **0** — all on-disk sentence MP3s are ElevenLabs-era.
+- **Tech-pass but retire:** pass A+B only (~2.6k). Useful as a regeneration priority list (text is stable; just re-voice with xAI), not for shipping.
+- **Hard fail / gap:** missing file, orphan key, bad duration, or never recorded → bake with xAI or keep live `/api/tts`.
+
+### Runtime plan (after bake exists)
+
+1. `speakSentence(zh)` prefers `manifest.sentences[zh]` at rate 1.
+2. Miss / play error / slow rate → `speakYun` with `voiceForSentence(zh)`.
+3. Yun chat + Sentence Bloom stay live TTS (free-form).
 
 ## Web Speech API fallback
 
