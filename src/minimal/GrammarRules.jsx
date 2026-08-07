@@ -102,7 +102,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     <div
       className="mn-stagger mn-inv mn-grammar"
       style={{
-        padding: isDesktop ? 0 : '0 0 28px',
+        padding: isDesktop ? 0 : '0 0 8px',
         minWidth: 0,
         width: '100%',
         height: isDesktop ? '100%' : undefined,

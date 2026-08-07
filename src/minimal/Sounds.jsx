@@ -302,40 +302,33 @@ function SoundsEarSheet({ onClose, rail }) {
         aria-modal="true"
         aria-label="Your ear"
         onClick={(e) => e.stopPropagation()}
-        className="mn-card-lg"
+        className="mn-card-lg mn-sheet"
         style={{
-          background: 'var(--mn-surface)',
-          width: '100%',
           maxWidth: 640,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
-          padding: '12px 16px 28px',
-          maxHeight: '88vh',
-          overflowY: 'auto',
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
           boxShadow: 'var(--mn-shadow-3)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
-          <div style={{
-            width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-          }} />
+        <div className="mn-sheet-chrome">
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <div style={{
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="mn-title-3" style={{ flex: 1 }}>Your ear</div>
+            <button type="button" onClick={onClose} aria-label="Close"
+              className="mn-sheet-close mn-pressable">✕</button>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-          <div className="mn-title-3" style={{ flex: 1 }}>Your ear</div>
-          <button type="button" onClick={onClose} aria-label="Close"
-            className="mn-pressable"
-            style={{
-              width: 32, height: 32, borderRadius: 999,
-              background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-              color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
-            }}>✕</button>
+        <div className="mn-sheet-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {rail}
+          <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 4 }}>Done</button>
         </div>
-        {rail}
-        <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 4 }}>Done</button>
       </div>
     </div>,
     document.querySelector('.mn-root') || document.body,

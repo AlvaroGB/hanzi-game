@@ -270,52 +270,49 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="mn-card-lg"
+        className="mn-card-lg mn-sheet"
         role="dialog"
         aria-label="Choose a drill"
         style={{
-          background: 'var(--mn-surface)',
-          width: '100%',
           maxWidth: 560,
           margin: '0 auto',
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
-          maxHeight: 'min(88vh, 100dvh - env(safe-area-inset-top, 0px))',
-          overflowY: 'auto',
-          WebkitOverflowScrolling: 'touch',
-          overscrollBehavior: 'contain',
-          padding: '12px 20px calc(28px + env(safe-area-inset-bottom, 0px))',
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
           boxShadow: 'var(--mn-shadow-2)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          <div style={{
-            width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-          }} />
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
-          <div>
-            <div className="mn-title-1" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              All drills
-              <HelpTip title="Drills & unlocks" size={16}>
-                Each drill trains a specific skill — and most build several at once. New drills unlock as you study.
-              </HelpTip>
-            </div>
-            <div className="mn-caption" style={{ marginTop: 2 }}>
-              {totalDue > 0 ? `${totalDue} due across all skills` : 'Pick what to practise'}
-            </div>
+        <div className="mn-sheet-chrome">
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <div style={{
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
           </div>
-          <button type="button" onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="mn-title-1" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                All drills
+                <HelpTip title="Drills & unlocks" size={16}>
+                  Each drill trains a specific skill — and most build several at once. New drills unlock as you study.
+                </HelpTip>
+              </div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>
+                {totalDue > 0 ? `${totalDue} due across all skills` : 'Pick what to practise'}
+              </div>
+            </div>
+            <button type="button" onClick={onClose} className="mn-sheet-close mn-pressable" aria-label="Close">✕</button>
+          </div>
         </div>
 
+        <div className="mn-sheet-body">
         <button
           type="button"
           className="mn-row mn-row-tap mn-pressable"
           style={{
-            width: '100%', marginTop: 10, borderRadius: 16,
+            width: '100%', marginTop: 2, borderRadius: 16,
             background: 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))',
             boxShadow: 'inset 0 0 0 1.5px color-mix(in oklab, var(--mn-tint) 30%, transparent)',
           }}
@@ -379,6 +376,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 
         <div className="mn-caption" style={{ textAlign: 'center', marginTop: 18 }}>
           Drills run up to {sessionLen} cards · change in Settings
+        </div>
         </div>
       </div>
     </div>,

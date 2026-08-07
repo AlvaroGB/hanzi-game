@@ -46,23 +46,33 @@ export default function Paywall({
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="mn-card-lg"
+        className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
         style={{
           background: 'var(--mn-surface)', width: '100%', maxWidth: 460, margin: '0 auto',
           borderTopLeftRadius: isDesktop ? 22 : 28, borderTopRightRadius: isDesktop ? 22 : 28,
           borderBottomLeftRadius: isDesktop ? 22 : 0, borderBottomRightRadius: isDesktop ? 22 : 0,
-          padding: isDesktop ? '28px 28px 24px' : '12px 22px 28px',
-          maxHeight: isDesktop ? '88vh' : '92vh', overflowY: 'auto',
+          padding: isDesktop ? '28px 28px 24px' : undefined,
+          maxHeight: isDesktop ? '88vh' : undefined, overflowY: isDesktop ? 'auto' : undefined,
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
           boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
         }}
       >
         {!isDesktop && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
-            <div style={{ width: 36, height: 5, borderRadius: 3, background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+          <div className="mn-sheet-chrome" style={{ position: 'relative', paddingLeft: 22, paddingRight: 22 }}>
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div style={{ width: 36, height: 5, borderRadius: 3, background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+            </div>
+            <button
+              type="button"
+              className="mn-sheet-close mn-pressable"
+              onClick={onClose}
+              aria-label="Close"
+              style={{ position: 'absolute', right: 16, top: 8 }}
+            >✕</button>
           </div>
         )}
 
+        <div className={isDesktop ? undefined : 'mn-sheet-body'} style={isDesktop ? undefined : { paddingLeft: 22, paddingRight: 22 }}>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div className="mn-hanzi" style={{
             width: 60, height: 60, borderRadius: 16, margin: '0 auto 14px',
@@ -145,12 +155,14 @@ export default function Paywall({
         </div>
 
         <button
+          type="button"
           onClick={onClose}
           className="mn-callout"
           style={{ display: 'block', width: '100%', textAlign: 'center', color: 'var(--mn-text-2)', padding: 12, marginTop: 6 }}
         >
           {feature ? 'Maybe later' : 'Close'}
         </button>
+        </div>
       </div>
     </div>
   );
