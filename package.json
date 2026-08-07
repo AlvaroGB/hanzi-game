@@ -9,6 +9,7 @@
   "description": "Study HSK 1-3 Chinese vocabulary with spaced repetition, native audio, and sentence practice",
   "scripts": {
     "dev": "vite",
+    "dev:guest": "vite --mode guest",
     "build": "node scripts/ensure-audio.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

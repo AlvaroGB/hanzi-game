@@ -51,10 +51,14 @@
     },
     {
       "name": "hanzi-guest",
-      "runtimeExecutable": "sh",
+      "runtimeExecutable": "npm",
       "runtimeArgs": [
-        "-c",
-        "VITE_FIREBASE_API_KEY= npm run dev -- --port 5189 --strictPort"
+        "run",
+        "dev:guest",
+        "--",
+        "--port",
+        "5189",
+        "--strictPort"
       ],
       "port": 5189
     }
