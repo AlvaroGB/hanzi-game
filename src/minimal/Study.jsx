@@ -6,7 +6,7 @@ import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
-import { isGrammarWordDue } from './grammarTruth.js';
+import { isGrammarWordDue, GRAMMAR_SESSION_CAP } from './grammarTruth.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
 import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied, isWordSeen } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, drillSkillColor } from './drills.js';
@@ -1018,6 +1018,107 @@ export function speedReadingSample(word, studiedIds = null) {
   });
 }
 
+// ── Reading / sentence-listening picks ───────────────────────────────────────
+// ReadingCard and SentenceListeningCard used to inline these picks in a useMemo,
+// which meant there was no shared, callable answer to "which sentence did that
+// card actually show?" — so nothing outside the card could reason about it.
+// Extracted on the clozeSample / sentenceShadowSample pattern: the card and
+// sessionShownSentenceZh call the SAME function with the same arguments, so the
+// two can't drift. Behaviour is byte-for-byte what the cards did inline.
+
+/** The sentence the reading drill puts on screen. */
+export function readingSample(word, studiedIds = null) {
+  if (!word) return null;
+  const byId = sentences[word.id];
+  const entries = byId || sentences[word.hanzi] || [];
+  const headword = byId ? word.id : word.hanzi;
+  return pickComprehensibleSentence(entries, {
+    headword, targetHanzi: word.hanzi, studiedIds, variety: 'reading',
+  });
+}
+
+/**
+ * The sentence the sentence-listening drill plays: prefers one the learner
+ * mostly knows (i+1) among those containing the target word.
+ */
+export function listenSentenceSample(word, studiedIds = null) {
+  if (!word) return null;
+  const byId = sentences[word.id];
+  const entries = byId || sentences[word.hanzi] || [];
+  const headword = byId ? word.id : word.hanzi;
+  return pickComprehensibleSentence(entries, {
+    headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'listen-sentence',
+  });
+}
+
+/**
+ * Every literal sentence string this session's cards actually put on screen.
+ *
+ * Fed to buildSentenceDiscovery so the Smart Mix finale ("Final trial") never
+ * re-serves a line the learner just read on card 4 — the finale is supposed to
+ * feel like new Chinese, and its own dedupe only ever knew about its own picks.
+ *
+ * Resolution is deterministic rather than tracked at runtime: every sentence-
+ * bearing mode already funnels through one pure, session-salted helper
+ * (wordExampleSentence / readingSample / listenSentenceSample /
+ * sentenceShadowSample / speedReadingSample / clozeSample /
+ * sentenceBuilderSample / grammarInfoFor), and this walks the pool calling those
+ * same helpers with the same arguments the runner hands the cards. Modes that
+ * show no sentence (every MC / writing / character card) contribute nothing.
+ *
+ * `introducedIds` is the runner's frozen introducedAtStart set: a word outside
+ * it opens on a teach card, which shows wordExampleSentence whatever its own
+ * mode is — so both are excluded for those words.
+ *
+ * @returns {Set<string>} zh strings already shown this session.
+ */
+export function sessionShownSentenceZh(pool, studiedIds = null, { introducedIds = null } = {}) {
+  const shown = new Set();
+  const add = (s) => { if (s?.zh) shown.add(s.zh); };
+  for (const card of pool || []) {
+    const w = card?.word;
+    if (!w?.id) continue;
+    const mode = card.mode;
+    if (mode === 'char-discover' || (introducedIds && !introducedIds.has(w.id))) {
+      add(wordExampleSentence(w)); // IntroCard's example, shown before the mode card
+    }
+    switch (mode) {
+      case 'recall':
+      case 'recall-produce':
+      case 'listening':
+        add(wordExampleSentence(w));
+        break;
+      case 'reading':
+        add(readingSample(w, studiedIds));
+        break;
+      case 'listen-sentence':
+        add(listenSentenceSample(w, studiedIds));
+        break;
+      case 'sentence-shadow':
+        add(sentenceShadowSample(w, studiedIds));
+        break;
+      case 'speed-reading':
+        add(speedReadingSample(w, studiedIds));
+        break;
+      case 'cloze':
+      case 'context':
+        add(clozeSample(w));
+        break;
+      case 'sentence-builder':
+        add(sentenceBuilderSample(w, studiedIds)?.sample);
+        break;
+      case 'grammar':
+        // Curated grammar examples live in their own corpus, but a duplicate
+        // string would read as a repeat all the same.
+        for (const ex of grammarInfoFor(w)?.examples || []) add(ex);
+        break;
+      default:
+        break;
+    }
+  }
+  return shown;
+}
+
 /** Seconds to read aloud — scales with character count, clamped for mobile sessions. */
 export function speedReadingSeconds(zh) {
   const n = typeof zh === 'string' ? [...zh].filter((ch) => /[\u3400-\u9fff]/.test(ch)).length : 0;
@@ -1301,11 +1402,14 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // vocab: refresh is strictly "bring back what slipped".
     merged = [...all].sort(() => Math.random() - 0.5).slice(0, count);
   } else if (focusDrill) {
+    // Grammar stays short regardless of the learner's Settings session length —
+    // see GRAMMAR_SESSION_CAP.
+    const focusCount = focusDrill === 'grammar' ? Math.min(count, GRAMMAR_SESSION_CAP) : count;
     merged = all
       .filter(w => isFocusDrillEligible(srsMap[w.id]))
       .map(w => ({ w, due: dueScore(w) }))
       .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
-      .slice(0, count)
+      .slice(0, focusCount)
       .map(x => x.w);
   } else {
     // 70% studied, 30% fresh. The studied slice is no longer a deterministic
@@ -2272,16 +2376,13 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
   // Prefer a sentence the learner mostly knows (i+1) among those containing the
   // target word; falls back to today's find-or-first when the index is unloaded
   // or nothing scores higher. Memoized on word.id so the async index can't swap
-  // the played sentence out mid-card (the card is key={word.id}).
-  const sample = useMemo(() => {
-    const byId = sentences[word.id];
-    const entries = byId || sentences[word.hanzi] || [];
-    const headword = byId ? word.id : word.hanzi;
-    return pickComprehensibleSentence(entries, {
-      headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'listen-sentence',
-    });
+  // the played sentence out mid-card (the card is key={word.id}). Shared helper
+  // so sessionShownSentenceZh resolves the exact same line (see its comment).
+  const sample = useMemo(
+    () => listenSentenceSample(word, studiedIds),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [word.id]);
+    [word.id],
+  );
   const zh = sample?.zh;
   // The whole sentence IS this card's subject, so E and S both act on it; R
   // still plays the isolated headword for a targeted re-listen.
@@ -2373,16 +2474,13 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
   // first sentence (today's choice) when the index is unloaded or nothing scores
   // higher. Memoized on word.id so the pick is fixed for this card's lifetime —
   // an async index arriving mid-card can't swap the sentence out (the card is
-  // key={word.id}, so this instance keeps its already-chosen sentence).
-  const sample = useMemo(() => {
-    const byId = sentences[word.id];
-    const entries = byId || sentences[word.hanzi] || [];
-    const headword = byId ? word.id : word.hanzi;
-    return pickComprehensibleSentence(entries, {
-      headword, targetHanzi: word.hanzi, studiedIds, variety: 'reading',
-    });
+  // key={word.id}, so this instance keeps its already-chosen sentence). Shared
+  // helper so sessionShownSentenceZh resolves the exact same line.
+  const sample = useMemo(
+    () => readingSample(word, studiedIds),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [word.id]);
+    [word.id],
+  );
   // The sentence being read is the subject: E plays it, S slows it. R plays the
   // isolated headword.
   const audio = useCardAudio({
@@ -3634,7 +3732,12 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       refreshOnly, weakOnly, wordId, focusSkill, focusDrill,
     });
     if (wantsDiscovery && discoverySummary == null) {
-      const items = buildSentenceDiscovery(pool, studiedIds);
+      // Never re-serve a sentence this session already showed on a card — the
+      // finale's own dedupe only knew about its own picks (see
+      // sessionShownSentenceZh).
+      const items = buildSentenceDiscovery(pool, studiedIds, {
+        excludeZh: sessionShownSentenceZh(pool, studiedIds, { introducedIds: introducedAtStart }),
+      });
       if (items.length > 0) {
         return (
           <SentenceDiscovery

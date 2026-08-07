@@ -83,6 +83,16 @@ import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseCon
 import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 import { markPathStepDone, getPathDone, shouldMarkStudyPathStep } from './pathProgress.js';
 import { getSessionLength } from './data.js';
+import { GRAMMAR_SESSION_CAP } from './grammarTruth.js';
+
+// Grammar-focused sessions are capped shorter than Settings' session length
+// (see GRAMMAR_SESSION_CAP) — the path-tick bar must scale to the actual pool
+// size, or a capped session could never earn its tick.
+function effectiveSessionLen(focusDrill) {
+  return focusDrill === 'grammar'
+    ? Math.min(getSessionLength(), GRAMMAR_SESSION_CAP)
+    : getSessionLength();
+}
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -946,7 +956,7 @@ export default function MinimalApp() {
     // Same-tab saves (markKnownMeaning, Study grades, …) — storage events only
     // fire across tabs, so listen for our explicit local-save ping too.
     window.addEventListener(LOCAL_SAVE_UPDATED_EVENT, refresh);
-    // Manual Meanings marks feed mastered/HSK progress — refresh Today/Stats.
+    // Manual Meanings marks feed discovery / shelf — refresh Today/Stats.
     window.addEventListener('hanzi-meaning-overrides-updated', refresh);
     return () => {
       window.removeEventListener('storage', refresh);
@@ -1144,7 +1154,7 @@ export default function MinimalApp() {
 
   const exitStudy = () => {
     const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-    const sessionLen = getSessionLength();
+    const sessionLen = effectiveSessionLen(focusDrill);
     const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
     const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
     const wasDaily = !!dailyRunRef.current;
@@ -1352,7 +1362,7 @@ export default function MinimalApp() {
   const studyPathContinueMeta = (() => {
     if (!studying) return null;
     const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-    const sessionLen = getSessionLength();
+    const sessionLen = effectiveSessionLen(focusDrill);
     const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
     const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
     // Prefer ref so label matches the click path even if state lags a frame.
@@ -1383,7 +1393,7 @@ export default function MinimalApp() {
 
     if (action.type === 'daily-next') {
       const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-      const sessionLen = getSessionLength();
+      const sessionLen = effectiveSessionLen(focusDrill);
       const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
       const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
       logEvent('study_session_end', {
@@ -2069,26 +2079,36 @@ export default function MinimalApp() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="mn-card-lg"
+              className="mn-card-lg mn-sheet"
               style={{
-                width: '100%', maxWidth: 520,
+                maxWidth: 520,
                 borderRadius: '22px 22px 0 0',
-                padding: '12px 16px calc(16px + env(safe-area-inset-bottom, 0px))',
-                background: 'var(--mn-surface)',
                 animation: 'mn-sheet-up 320ms cubic-bezier(.2,.7,.2,1) both',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-                <div style={{
-                  width: 36, height: 5, borderRadius: 3,
-                  background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-                }} />
+              <div className="mn-sheet-chrome" style={{ paddingLeft: 16, paddingRight: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <div style={{
+                    width: 36, height: 5, borderRadius: 3,
+                    background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+                  }} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="mn-title-3" style={{ flex: 1 }}>More</div>
+                  <button
+                    type="button"
+                    className="mn-sheet-close mn-pressable"
+                    aria-label="Close"
+                    onClick={() => setMoreOpen(false)}
+                  >✕</button>
+                </div>
               </div>
+              <div className="mn-sheet-body" style={{ paddingLeft: 16, paddingRight: 16 }}>
               {[
                 { eyebrow: 'Knowledge', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'knowledge') },
                 { eyebrow: 'Practice', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'experiences') },
               ].filter((sec) => sec.keys.length > 0).map((sec) => (
-                <div key={sec.eyebrow} style={{ marginBottom: 16 }}>
+                <div key={sec.eyebrow} style={{ marginBottom: 14 }}>
                   <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{sec.eyebrow}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {sec.keys.map((key) => {
@@ -2103,7 +2123,7 @@ export default function MinimalApp() {
                           onClick={() => { setMoreOpen(false); setTab(key); }}
                           style={{
                             display: 'flex', alignItems: 'center', gap: 12,
-                            padding: '12px 12px', borderRadius: 14, textAlign: 'left',
+                            padding: '11px 12px', borderRadius: 14, textAlign: 'left',
                             width: '100%',
                             border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
                             background: tab === key ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
@@ -2128,7 +2148,7 @@ export default function MinimalApp() {
                 onClick={() => { setMoreOpen(false); setTab('stats'); }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '12px 12px', borderRadius: 14, textAlign: 'left',
+                  padding: '11px 12px', borderRadius: 14, textAlign: 'left',
                   width: '100%',
                   border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
                   background: tab === 'stats' ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
@@ -2137,6 +2157,7 @@ export default function MinimalApp() {
                 <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>进</span>
                 <span style={{ flex: 1, fontWeight: 600 }}>Progress</span>
               </button>
+              </div>
             </div>
           </div>
         )}
@@ -2156,8 +2177,8 @@ export default function MinimalApp() {
 // wants real icons.
 function TabIcon({ name }) {
   const common = {
-    width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
-    stroke: 'currentColor', strokeWidth: 1.6,
+    width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none',
+    stroke: 'currentColor', strokeWidth: 1.7,
     strokeLinecap: 'round', strokeLinejoin: 'round',
     'aria-hidden': true,
   };

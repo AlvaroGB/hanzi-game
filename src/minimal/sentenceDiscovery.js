@@ -75,9 +75,21 @@ function pickDiscoverySample(word, studiedIds, usedZh) {
 
 /**
  * Build up to `count` discovery items from a Study card pool.
+ *
+ * `excludeZh` is the set of literal sentence strings the session already put on
+ * screen (see Study.jsx's sessionShownSentenceZh). It seeds the same used-set
+ * the picks dedupe against, so the finale never replays a line the learner read
+ * two minutes ago on a cloze / reading / in-context card — the whole point of
+ * the Final trial is that it feels like new Chinese.
+ *
+ * @param {Iterable<string>|Set<string>|null} [opts.excludeZh]
  * @returns {Array<{ zh: string, py: string, en: string, wordId: string, wordHanzi: string }>}
  */
-export function buildSentenceDiscovery(pool, studiedIds, { count = DISCOVERY_COUNT } = {}) {
+export function buildSentenceDiscovery(
+  pool,
+  studiedIds,
+  { count = DISCOVERY_COUNT, excludeZh = null } = {},
+) {
   const words = uniqueSessionWords(pool);
   if (!words.length) return [];
 
@@ -89,7 +101,9 @@ export function buildSentenceDiscovery(pool, studiedIds, { count = DISCOVERY_COU
     return (b.hanzi?.length || 0) - (a.hanzi?.length || 0);
   });
 
-  const usedZh = new Set();
+  // Seeded with the session's already-shown lines: `usedZh` is only ever read
+  // via .has() and added to, so pre-loading it is exactly "don't pick these".
+  const usedZh = new Set(excludeZh || []);
   const out = [];
   for (const w of ranked) {
     if (out.length >= count) break;

@@ -13,6 +13,12 @@ import {
 } from '../systems/GrammarSrs.js';
 import { RATING_QUALITY } from './data.js';
 
+// Chinese has a small, closed set of particles/prepositions/HSK patterns (unlike
+// the open vocabulary pool), and holding a rule in mind while judging a sentence
+// is a heavier cognitive load per card than plain recall — so a grammar-focused
+// session stays short even when Settings' session length is 12 or 20.
+export const GRAMMAR_SESSION_CAP = 6;
+
 /** Stable GrammarSrs id for a particle/prep headword, or null. */
 export function grammarIdForWord(word) {
   if (!word?.hanzi) return null;

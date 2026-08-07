@@ -179,6 +179,17 @@ always shows the same one teaches the learner to recall the example instead of r
   resolved sample (`cardSample` in the runner), not array index 0 — a flag has to name the recording
   the admin actually just heard. It only diverges from the on-screen sentence for reading/listen-sentence
   mode, where the card's studiedIds-aware pick isn't available at the runner's scope.
+- **Resolve the pick in a named, exported helper — never inline it in the card.** `clozeSample`,
+  `wordExampleSentence`, `readingSample`, `listenSentenceSample`, `sentenceShadowSample`,
+  `speedReadingSample`, `sentenceBuilderSample` are all pure `(word, studiedIds) → sample`
+  functions that the gate, the card and the runner call *identically*. A pick buried inside a
+  card's `useMemo` has no callable answer to "which sentence did that card show?", which is
+  precisely how the Final trial ended up replaying a line from card 4. If you add a
+  sentence-bearing mode, export its resolver and add it to **`sessionShownSentenceZh`**
+  (Study.jsx) — that walks the finished pool, calls each mode's resolver, and hands the resulting
+  `Set<zh>` to `buildSentenceDiscovery(pool, studiedIds, { excludeZh })` so the Smart Mix finale
+  never re-serves a sentence the session already showed. Modes that display no sentence
+  contribute nothing and need no entry.
 
 ## The shared shell around your card (don't re-invent it)
 
