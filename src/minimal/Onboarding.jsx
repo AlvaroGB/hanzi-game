@@ -261,7 +261,7 @@ function MapsStep() {
           { key: 'unseen', label: 'Not yet' },
           { key: 'exposed', label: 'Seen' },
           { key: 'learning', label: 'Learning' },
-          { key: 'trained', label: 'Mastered' },
+          { key: 'trained', label: 'Learned' },
         ].map(({ key, label }) => (
           <span key={key} role="listitem" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span

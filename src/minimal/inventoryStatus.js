@@ -1,6 +1,6 @@
 // ── Shared inventory status colours (Characters map + Sounds map + Meanings) ─
 // One legend, three domains. Semantic keys are domain-neutral; UI labels differ
-// slightly (glyphs: "Learned" / ear: "Trained" / meanings: "Mastered") but
+// slightly (glyphs: "Learned" / ear: "Trained" / meanings: "Learned") but
 // colours never diverge.
 //
 //   unseen   — never engaged
@@ -10,7 +10,8 @@
 //
 // Characters: unknown→unseen, known-parts hint (visual only), exposed, learning, learned→trained
 // Sounds:     unseen, weak→exposed, learning, passed→trained
-// Meanings:   Not yet→unseen, Seen/To refresh→exposed, Learning→learning, Mastered→trained
+// Meanings:   Not yet→unseen, Seen/To refresh→exposed, Learning→learning, Learned→trained
+// Progress “Mastered” is study-earned (isWordMastered) — not the same as map green.
 
 export const INVENTORY_STATUSES = ['unseen', 'exposed', 'learning', 'trained'];
 
@@ -45,11 +46,12 @@ export const INVENTORY_LEGEND = {
   },
   // Meanings shelf — same four colours as Characters/Sounds. "Seen" and
   // "To refresh" share orange (met / needs attention); chips still name them.
+  // Green = Learned (domain sense), parallel to Characters — not Progress Mastered.
   meanings: {
     unseen: 'Not yet',
     exposed: 'Seen / refresh',
     learning: 'Learning',
-    trained: 'Mastered',
+    trained: 'Learned',
   },
 };
 

@@ -39,7 +39,7 @@ describe('cycleMeaningStatus (Characters-style soft cycle)', () => {
     expect(loadGame().srsMap[id]).toBeUndefined();
   });
 
-  it('does not wipe study-owned Learning / Mastered cards', () => {
+  it('does not wipe study-owned Learning / Learned cards', () => {
     const id = hsk1Id();
     const entry = newMultiSrsEntry();
     entry.everCorrect = true;

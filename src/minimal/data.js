@@ -677,8 +677,8 @@ export function isWordForgotten(card) {
 // vocabData and refreshes when HSK 2/3 packs merge (see rebuildIndexes).
 const HSK_BEAT_RATIO = 0.9;
 
-// Mastered-word count per HSK level (1–3). Honors manual Mastered overrides
-// (and demotions) via isProgressMastered — same source as Home's HSK ring.
+// Mastered-word count per HSK level (1–3). Study-earned only (isWordMastered)
+// via isProgressMastered (= study isWordMastered) — same source as Home's HSK ring.
 export function masteredByHsk(srsMap) {
   const out = { 1: 0, 2: 0, 3: 0 };
   const ledger = readMeaningOverrides();
@@ -806,8 +806,8 @@ export function loadSnapshot() {
   // New vocabulary-progress funnel counts (all scoped to HSK 1–3, all NESTED:
   // discovered ⊇ studiedEver ⊇ mastered, and studiedEver ⊇ forgotten). These are
   // additive — studiedCount (live-reps) stays untouched for the unlock ladder.
-  // Manual meaning overrides feed discovered / studiedEver / mastered so a
-  // shelf Mastered mark seals Home HSK progress without writing fake SRS reps.
+  // Manual meaning overrides feed discovered / studiedEver (domain marks).
+  // Progress “mastered” stays study-earned via isProgressMastered → isWordMastered.
   let discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0;
   const overrideLedger = readMeaningOverrides();
   for (const id of progressMeaningIds(srsMap, overrideLedger)) {

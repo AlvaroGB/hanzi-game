@@ -115,7 +115,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const srsMap = snapshot?.srsMap || {};
   const seeds = useMemo(() => pickSeeds(srsMap), [srsMap]);
   // Hanzi the learner can already read — study-derived + manual Meanings marks
-  // (Seen / Learning / Mastered), so Bloom doesn't paint soft-known words orange.
+  // (Seen / Learning / Learned), so Bloom doesn't paint soft-known words orange.
   const knownSet = useMemo(() => {
     const ledger = readMeaningOverrides();
     const s = new Set();
