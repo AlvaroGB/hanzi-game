@@ -14,6 +14,7 @@ import { dueCount, forgottenIdsInLevels } from './data.js';
 import { allowedHskLevels } from './plan.js';
 import { countDueGrammarPatterns } from './grammarTruth.js';
 import { isDrillUnlocked, getDrill } from './drills.js';
+import { getStickyDailyCount } from './pathProgress.js';
 
 /** Stable path keys for the daily hand / ear pillars (variants change; keys don't). */
 export const PATH_CHARACTERS_TODAY = 'characters-today';
@@ -292,7 +293,14 @@ export function pickSoundPathStep({
 export function buildTodayPathSteps({ snapshot, daySeed }) {
   const srsMap = snapshot?.srsMap || {};
   const due = dueCount(srsMap);
-  const forgottenCount = forgottenIdsInLevels(srsMap, allowedHskLevels(snapshot?.hsk)).length;
+  // Sticky (grows-only, per calendar day): a refresh row that appeared this
+  // morning must stay on the path until it's ticked done, even if the learner
+  // clears the backlog it named — otherwise "take the step" makes the step
+  // itself vanish mid-day, which reads as a bug, not progress.
+  const forgottenCount = getStickyDailyCount(
+    'refresh',
+    forgottenIdsInLevels(srsMap, allowedHskLevels(snapshot?.hsk)).length,
+  );
   const studiedEverCount = snapshot?.studiedEverCount ?? snapshot?.studiedCount ?? 0;
   const itemsStudied = snapshot?.itemsStudied || studiedEverCount || 0;
   const charProg = charProgressCounts(srsMap);
@@ -333,9 +341,13 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
   }
 
   // Grammar patterns due in GrammarSrs (particle/prep + linked HSK topics).
+  // Sticky for the same reason as forgottenCount above.
   let grammarDue = 0;
   try {
-    grammarDue = countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk));
+    grammarDue = getStickyDailyCount(
+      'grammar-due',
+      countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk)),
+    );
   } catch { /* */ }
   const grammarDrill = getDrill('grammar');
   if (grammarDue > 0 && grammarDrill && isDrillUnlocked(grammarDrill, itemsStudied)) {

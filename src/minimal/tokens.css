@@ -538,12 +538,13 @@
   position: relative;              /* anchors the gliding indicator */
   flex-shrink: 0;
   display: flex;
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  /* Compact phone dock — reclaim vertical space vs the old 64px bar. */
+  height: calc(50px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border-top: 0.5px solid var(--mn-divider);
+  background: color-mix(in oklab, var(--mn-surface) 96%, transparent);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
   z-index: 10;
 }
 /* Gliding active-tab indicator — a slim tinted pill that slides between tabs
@@ -576,11 +577,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   color: var(--mn-text-3);
-  /* 12px floor — 10px was below the readability rule and hard to read on phones. */
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   transition: color var(--mn-dur-fast) var(--mn-ease-out);
 }
@@ -589,7 +589,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 0;
   transition: transform var(--mn-dur-fast) var(--mn-ease-spring);
 }
@@ -1871,12 +1871,10 @@
   /* Clip slide travel of the CardSwap unit. */
   overflow: clip;
 }
-/* Mobile: tighten padding; keep flex growth for thumb-zone packing (see below).
-   justify-content stays flex-start so short fronts don't float above a void
-   before the capped footer gap kicks in. */
+/* Mobile: optically centre the card + CTA unit in leftover stage height. */
 .mn-app:not(.is-desktop) .mn-stage-card {
-  justify-content: flex-start;
-  padding: clamp(10px, 2vh, 24px) 16px clamp(8px, 1.5vh, 16px);
+  justify-content: center;
+  padding: clamp(8px, 1.5vh, 20px) 16px clamp(6px, 1vh, 12px);
 }
 /* Tail spacer retired — optical centre is owned by .mn-stage-card flex. */
 .mn-stage-tail { display: none; }
@@ -2135,39 +2133,22 @@
   }
 }
 
-/* Mobile: keep the card under the header but drop its action footer into the
-   thumb zone. The desktop weighting above assumes a tall landscape stage; on a
-   375×812 phone it stranded ~400px of dead space BELOW a short card while the
-   primary action floated mid-screen. Worse, because the whole unit is
-   top-anchored and sized to its content, that action moved ~330px vertically
-   between a collapsed and a revealed card — the tap target shifted out from
-   under the thumb between two consecutive taps.
-   The card and the action footer are the two children of `.mn-card-swap-unit`,
-   so letting the unit fill the stage and pushing the footer down with
-   `margin-top: auto` pins the action near the bottom on every card while the
-   card itself stays anchored to the header. Both still live inside the one
-   CardSwap unit, so they keep animating in lockstep (see the note in Study.jsx).
-   `margin-top: auto` collapses to 0 the moment the content overflows, so a tall
-   card simply scrolls with its footer trailing it as before. The tail spacer
-   exists only to force the top anchor, so it stands down here. */
+/* Mobile Study: optically centre the card + CTA as one unit. A prior thumb-zone
+   pass pinned the footer with margin-top:auto, which left a cavernous gap under
+   short cards and shoved the unit toward the top. Now the stage centres the
+   unit and the CTA sits ~12px under the card. */
 .mn-app:not(.is-desktop) .mn-stage-card { flex: 1 1 auto; }
 .mn-app:not(.is-desktop) .mn-stage-tail { display: none; }
 .mn-app:not(.is-desktop) .mn-card-swap-unit {
-  flex: 1 1 auto;
-  /* Keep the unit filling the stage for scroll, but don't force a cavern
-     between a short front and the CTA — gap is capped below. */
-  justify-content: flex-start;
-  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  flex: 0 1 auto;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  max-width: 100%;
 }
-/* `:not(:first-child)` matters: Study (and Tone Gym) put card + footer/kbd as
-   siblings; without the guard a lone card would be its own last child and get
-   shoved to the bottom of the stage, stranding the header above a void. Pin
-   only a footer that is genuinely a separate sibling.
-   Was `margin-top: auto` (full leftover height) — short fronts sat above a
-   tall empty band. Cap the gap so the CTA stays near the card, still
-   reachable in the lower half on typical phones. */
+/* Footer sits just under the card — no cavernous clamp gap. */
 .mn-app:not(.is-desktop) .mn-card-swap-unit > :last-child:not(:first-child) {
-  margin-top: clamp(16px, 6vh, 56px);
+  margin-top: 0;
   margin-bottom: 0;
 }
 /* Tone Gym uses the same `.mn-drill-slot` + top-anchored `.mn-card-lg` panel as
@@ -2726,8 +2707,12 @@
   align-items: center;
   padding: max(12px, env(safe-area-inset-top, 0px)) 16px max(12px, env(safe-area-inset-bottom, 0px));
 }
+/* Canvas is rice-paper, NOT surface: every grouped card/list inside the panel
+   is --mn-surface, so a surface-coloured panel made them vanish and the whole
+   screen read as one flat wall of options. On bg they read as bounded groups
+   (the iOS grouped-table idiom used everywhere else in the app). */
 .mn-settings-panel {
-  background: var(--mn-surface);
+  background: var(--mn-bg);
   width: 100%;
   margin: 0 auto;
   overflow-y: auto;
@@ -2735,12 +2720,29 @@
   overscroll-behavior: contain;
 }
 .mn-settings-scrim.is-sheet .mn-settings-panel {
+  display: flex;
+  flex-direction: column;
   max-width: 560px;
   max-height: min(88vh, 100dvh - env(safe-area-inset-top, 0px));
   border-radius: 28px 28px 0 0;
-  padding: 12px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 0;
+  overflow: hidden;
   box-shadow: var(--mn-shadow-2);
   animation: mn-sheet-up 340ms cubic-bezier(.2, .7, .2, 1) both;
+}
+.mn-settings-scrim.is-sheet .mn-settings-sheet-chrome {
+  flex-shrink: 0;
+  padding: 10px 20px 12px;
+  background: var(--mn-bg);
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+.mn-settings-scrim.is-sheet .mn-settings-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 12px 20px calc(28px + env(safe-area-inset-bottom, 0px));
 }
 .mn-settings-scrim.is-wide .mn-settings-panel {
   max-width: min(920px, 94vw);
@@ -2789,6 +2791,68 @@
   .mn-settings-panel { animation: none; }
 }
 
+/* ── Settings sections (bounded, disclosure-style groups) ────────────────────
+   Settings carries ~11 unrelated concerns. Rendering them as plain text labels
+   over an unbounded scroll made every option compete at once. Each concern is
+   now ONE section: a header button (title + optional HelpTip) over a single
+   grouped card/list, and the header folds the body away — so the panel opens on
+   what people actually change (account, appearance, study) and keeps the rest a
+   tap away. No new colours or radii: all chrome comes from existing tokens. */
+.mn-set-group { margin-bottom: 16px; }
+.mn-set-group:last-child { margin-bottom: 0; }
+.mn-set-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 4px 8px;
+  min-height: 24px;
+}
+.mn-set-head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  background: none;
+  font-family: var(--mn-font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mn-text-2);
+  letter-spacing: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--mn-dur-fast) ease;
+}
+.mn-set-head-btn:hover { color: var(--mn-text); }
+.mn-set-chev {
+  flex-shrink: 0;
+  color: var(--mn-text-3);
+  transition: transform var(--mn-dur-fast) var(--mn-ease-out);
+}
+.mn-set-head-btn[aria-expanded="true"] .mn-set-chev { transform: rotate(90deg); }
+.mn-set-body { animation: mn-fade-up var(--mn-dur-med) var(--mn-ease-out) both; }
+/* Blocks inside one section card — hairline-divided rows (goal / session / …) */
+.mn-set-block { padding: 16px; border-bottom: 0.5px solid var(--mn-divider); }
+.mn-set-block:last-child { border-bottom: none; }
+.mn-set-block-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 500;
+}
+/* Danger zone — a danger hairline + red header so the wipe controls can never
+   be mistaken for an ordinary preference card. Collapsed by default. */
+.mn-set-group.is-danger .mn-set-head-btn,
+.mn-set-group.is-danger .mn-set-chev { color: var(--mn-danger); }
+.mn-set-group.is-danger .mn-card {
+  box-shadow: var(--mn-shadow-1),
+    inset 0 0 0 1px color-mix(in oklab, var(--mn-danger) 30%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-set-body { animation: none; }
+  .mn-set-chev { transition: none; }
+}
+
 /* Library split-pane (desktop) — Characters-style: grow the list/grid, cap the rail */
 .mn-app.is-desktop .mn-lib-split {
   display: grid;
@@ -2822,7 +2886,7 @@
   padding-bottom: 20px;
 }
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
-  padding-bottom: 8px;
+  padding-bottom: 0;
 }
 @media (max-height: 929px) {
   .mn-app.is-desktop .mn-scroll.is-fixed.is-lib { overflow: hidden; }
@@ -2987,16 +3051,65 @@
   min-width: 0;
   padding: 0 !important;
 }
-/* Mobile inventory: stack rail under main */
+/* Mobile inventory: stack rail under main; kill leftover bottom pad above tabbar */
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory {
+  padding-bottom: 0;
+}
+.mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
+  padding-bottom: 0;
+}
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory .mn-inv-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   overflow-y: auto;
 }
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory .mn-inv-main,
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory .mn-inv-rail {
   overflow: visible;
+}
+
+/* Bottom sheets — sticky chrome so ✕ never scrolls off-screen */
+.mn-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(88vh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+  overflow: hidden;
+  background: var(--mn-surface);
+  box-sizing: border-box;
+}
+.mn-sheet-chrome {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mn-surface);
+  padding: 10px 20px 10px;
+  border-bottom: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.mn-sheet-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  color: var(--mn-text-2);
+  font-size: 17px;
+  line-height: 1;
+  border: none;
+  cursor: pointer;
 }
 
 /* ── Sounds: one centered column (title + map + syllables) ───────────────────
@@ -3253,7 +3366,7 @@
 .mn-scroll.is-fixed.is-lib .mn-lib-list {
   flex: 1 1 auto;
   padding-right: 4px;
-  padding-bottom: 12px;
+  padding-bottom: 4px;
 }
 .mn-scroll.is-fixed.is-lib .mn-lib-detail {
   /* Pane is the scroller; card content is centered as a reading column. */
@@ -4134,6 +4247,25 @@
 .mn-path-step { display: flex; gap: var(--mn-sp-3); align-items: flex-start; }
 .mn-path-body { flex: 1; min-width: 0; display: flex; align-items: center; }
 .mn-path-body > .mn-row { width: 100%; }
+/* Every step row must be the SAME height so the checklist reads as one clean
+   column, not a jagged stack — titles are short by design, but blurbs vary a
+   lot (a one-word drill caption next to a full sentence for Smart Mix), and an
+   unclamped blurb wraps to 2 lines on some rows and 1 on others. Single-line
+   ellipsis on both keeps every row's box identical regardless of copy length;
+   the full text is always one tap away in the destination screen. */
+.mn-path-title {
+  font-size: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-path-blurb {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* Mobile: a touch more air between path steps now that territory moved out. */
 .mn-app:not(.is-desktop) .mn-path { gap: var(--mn-sp-3); }
 .mn-app:not(.is-desktop) .mn-path-step:not(:last-child) .mn-path-rail::after {

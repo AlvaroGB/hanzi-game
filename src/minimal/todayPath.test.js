@@ -10,6 +10,7 @@ import {
   PATH_CHARACTERS_TODAY,
   PATH_SOUNDS_TODAY,
 } from './todayPath.js';
+import { clearPathDone } from './pathProgress.js';
 
 describe('nextOpenPathStep', () => {
   const steps = [
@@ -108,6 +109,41 @@ describe('daily pillars', () => {
     expect(keys).toContain(PATH_CHARACTERS_TODAY);
     expect(keys).toContain(PATH_SOUNDS_TODAY);
     expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
+  });
+});
+
+describe('buildTodayPathSteps refresh row is sticky', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+      get length() { return store.size; },
+      key: (i) => [...store.keys()][i] ?? null,
+    };
+    clearPathDone();
+  });
+
+  it('keeps the "refresh" row on the path even after the live backlog clears', async () => {
+    const { VOCAB_BY_ID } = await import('../constants/vocabData.js');
+    const forgottenId = Object.keys(VOCAB_BY_ID).find((id) => VOCAB_BY_ID[id].hsk === 1);
+    const forgottenSrsMap = { [forgottenId]: { everCorrect: true } };
+
+    const withBacklog = buildTodayPathSteps({
+      snapshot: { srsMap: forgottenSrsMap, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
+      daySeed: 20260805,
+    });
+    expect(withBacklog.map((s) => s.key)).toContain('refresh');
+
+    // Same calendar day, backlog now empty (the learner just cleared it) — the
+    // row must still be there, not vanish from under the learner mid-day.
+    const afterClearing = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
+      daySeed: 20260805,
+    });
+    expect(afterClearing.map((s) => s.key)).toContain('refresh');
   });
 });
 

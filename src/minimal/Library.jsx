@@ -10,6 +10,7 @@ import {
   meaningShelfSeen,
   meaningStatusToInventory,
   readMeaningOverrides,
+  setMeaningOverride,
 } from './meaningOverrides.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
@@ -38,7 +39,7 @@ import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPri
 
 /** Chip / filter accent for a Meanings status key — shared inventory colours. */
 function statusFilterAccent(key) {
-  if (key === 'mastered') return INVENTORY_ACCENT.trained;
+  if (key === 'learned') return INVENTORY_ACCENT.trained;
   if (key === 'learning') return INVENTORY_ACCENT.learning;
   // Seen + To refresh share orange (Characters “exposed”).
   if (key === 'refresh' || key === 'new') return INVENTORY_ACCENT.exposed;
@@ -63,7 +64,7 @@ const GRID_PAGE = 96;
 
 // The Library lists every meaning the learner has seen (discovered). The status
 // chips mutually-exclusively partition that set by lifecycle state — Seen,
-// Learning, To refresh, Mastered (the same four funnel stages Progress shows) —
+// Learning, To refresh, Learned (domain claim; Progress “Mastered” is study-only) —
 // so each lands in exactly one. "Not yet" is the undiscovered remainder of the
 // HSK bank (Characters-style browse). Mixed-up is a cross-cutting confusion
 // signal (orthogonal to the funnel). The 'new' key is the internal id for Seen.
@@ -73,7 +74,7 @@ const STATUS_FILTERS = [
   { key: 'new',           label: 'Seen' },
   { key: 'learning',      label: 'Learning' },
   { key: 'refresh',       label: 'To refresh' },
-  { key: 'mastered',      label: 'Mastered' },
+  { key: 'learned',       label: 'Learned' },
   { key: 'confused',      label: 'Mixed-up' },
 ];
 
@@ -99,10 +100,10 @@ const GROUP_OPTIONS = [
 
 // Which lifecycle stage a seen word sits in — the mutually-exclusive partition
 // the status chips and the Status grouping share. Mirrors the chip predicates in
-// allMatches: mastered ⟂ refresh ⟂ learning ⟂ new (Seen). Order of checks
-// matters (mastered wins, then the everStudied split).
+// allMatches: learned ⟂ refresh ⟂ learning ⟂ new (Seen). Order of checks
+// matters (learned wins, then the everStudied split).
 function statusOf(card) {
-  if (isWordMastered(card)) return 'mastered';
+  if (isWordMastered(card)) return 'learned';
   if (everStudied(card)) return isStudied(card) ? 'learning' : 'refresh';
   return 'new';
 }
@@ -115,14 +116,16 @@ function gridGloss(english) {
 }
 
 // Section metadata per grouping mode — label, accent, and display order. Status
-// leads with the most actionable stage (To refresh) and ends on Mastered, so the
+// leads with the most actionable stage (To refresh) and ends on Learned, so the
 // words wanting attention sit at the top of the shelf.
 const STATUS_GROUPS = [
   { key: 'refresh',  label: 'To refresh', accent: INVENTORY_ACCENT.exposed },
   { key: 'learning', label: 'Learning',   accent: INVENTORY_ACCENT.learning },
   // Seen uses the same orange as Characters “exposed” (not muted grey).
   { key: 'new',      label: 'Seen',       accent: INVENTORY_ACCENT.exposed },
-  { key: 'mastered', label: 'Mastered',   accent: INVENTORY_ACCENT.trained },
+  { key: 'learned',  label: 'Learned',    accent: INVENTORY_ACCENT.trained },
+  // Shown when a tile is demoted to Not yet mid-pass (frozen membership keeps it).
+  { key: 'undiscovered', label: 'Not yet', accent: INVENTORY_ACCENT.unseen },
 ];
 
 // Title-case a raw word type ("measure word" → "Measure word") for the dropdown.
@@ -233,7 +236,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
   const [sort, setSort] = useState('default');
-  // Status-first: To refresh → Learning → Seen → Mastered (actionable on top).
+  // Status-first: To refresh → Learning → Seen → Learned (actionable on top).
   const [groupBy, setGroupBy] = useState('status');
   // Compact glyph grid is the default inventory (Characters-style); list is opt-in.
   const [density, setDensity] = useState('grid'); // 'list' | 'grid'
@@ -339,18 +342,23 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // Words the learner has personally mixed up (both directions of every trap
   // pair), with per-word confusion totals for most-confused-first ordering.
   const confused = useMemo(() => computeConfusedIds(srsMap), [srsMap]);
-  // Freeze which meanings belong in a *status* chip (Not yet / Seen / …) at the
-  // moment that chip is selected. Cycling status mid-pass must NOT yank the tile
-  // out — it recolors in place (Characters-style). Membership re-evaluates when
-  // the status chip itself changes, or on a full remount/reload — not on every
-  // override tick. HSK / type / search stay live on top of this set.
+  // Freeze which meanings belong on the shelf for the active status view at the
+  // moment that chip is selected (or the page mounts with it). Cycling mid-pass
+  // must NOT yank the tile out — it recolors in place (Characters-style).
+  // "Any" freezes the discovered set so demoting to Not yet stays visible until
+  // the status chip changes or the page remounts/reloads. Mixed-up stays live
+  // (confusion is orthogonal). HSK / type / search stay live on top of this set.
   const statusMembership = useMemo(() => {
-    if (status === 'all' || status === 'confused') return null;
+    if (status === 'confused') return null;
     const set = new Set();
     for (const w of vocab) {
       if (isHskLevelLocked(w.hsk)) continue;
-      const key = meaningShelfFilterKey(w.id, srsMap[w.id], shelfOpts);
-      if (key === status) set.add(w.id);
+      if (status === 'all') {
+        if (meaningShelfSeen(w.id, srsMap[w.id], shelfOpts)) set.add(w.id);
+      } else {
+        const key = meaningShelfFilterKey(w.id, srsMap[w.id], shelfOpts);
+        if (key === status) set.add(w.id);
+      }
     }
     return set;
     // srsMap / shelfOpts intentionally omitted: capture statuses when `status` changes.
@@ -364,7 +372,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       if (statusMembership) {
         if (!statusMembership.has(w.id)) return false;
       } else {
-        // Any / Mixed-up — live discovered shelf (not a frozen status partition).
+        // Mixed-up — live discovered shelf (not a frozen status partition).
         if (!meaningShelfSeen(w.id, srsMap[w.id], shelfOpts)) return false;
       }
       if (hsk !== 'all' && w.hsk !== hsk) return false;
@@ -400,7 +408,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // Per-status tallies for the chip labels — computed over words passing every
   // OTHER filter (HSK, type, search) but NOT the status chip itself.
   const statusCounts = useMemo(() => {
-    const c = { all: 0, undiscovered: 0, new: 0, learning: 0, refresh: 0, mastered: 0, confused: 0 };
+    const c = { all: 0, undiscovered: 0, new: 0, learning: 0, refresh: 0, learned: 0, confused: 0 };
     for (const w of vocab) {
       if (isHskLevelLocked(w.hsk)) continue;
       if (hsk !== 'all' && w.hsk !== hsk) continue;
@@ -431,7 +439,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       return [{ key: '__all', label: null, rows: filtered }];
     }
     if (effectiveGroupBy === 'status') {
-      const buckets = { refresh: [], learning: [], new: [], mastered: [] };
+      const buckets = {
+        refresh: [], learning: [], new: [], learned: [], undiscovered: [],
+      };
       for (const w of filtered) {
         const key = meaningShelfFilterKey(w.id, srsMap[w.id], shelfOpts);
         if (buckets[key]) buckets[key].push(w);
@@ -497,18 +507,33 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   }, [srsMap]);
 
   // Left-click / tap → detail. Right-click / long-press → full shelf cycle
-  // (Not yet → Seen → Learning → Mastered) via meaningOverrides (SRS untouched).
+  // (Not yet → Seen → Learning → Learned) via meaningOverrides (SRS untouched).
+  // Touch long-press often also synthesizes `contextmenu` — without a guard that
+  // double-advances (Learning → Learned → Not yet) and green never sticks.
+  const touchCycleGuardUntil = useRef(0);
   const handleTileClick = useCallback((w, e) => {
     e?.preventDefault?.();
     setSelected(w);
   }, []);
 
-  const handleTileCycle = useCallback((w, e) => {
-    e?.preventDefault?.();
-    e?.stopPropagation?.();
+  const applyCycle = useCallback((w) => {
+    if (!w?.id) return;
     cycleMeaningOverride(w.id, srsMap[w.id]);
     setOverrideTick((n) => n + 1);
   }, [srsMap]);
+
+  const handleTileCycle = useCallback((w, e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    if (e?.type === 'contextmenu' && Date.now() < touchCycleGuardUntil.current) return;
+    applyCycle(w);
+  }, [applyCycle]);
+
+  const handleMarkLearned = useCallback((w) => {
+    if (!w?.id) return;
+    setMeaningOverride(w.id, 'learned');
+    setOverrideTick((n) => n + 1);
+  }, []);
 
   const meaningLongPress = useCallback((w) => {
     let timer = null;
@@ -518,8 +543,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         fired = false;
         timer = setTimeout(() => {
           fired = true;
-          cycleMeaningOverride(w.id, srsMap[w.id]);
-          setOverrideTick((n) => n + 1);
+          // Block the follow-up contextmenu + click that mobile browsers emit.
+          touchCycleGuardUntil.current = Date.now() + 900;
+          applyCycle(w);
         }, 480);
       },
       onTouchEnd: (e) => {
@@ -531,8 +557,15 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       },
       onTouchMove: () => { if (timer) clearTimeout(timer); },
       onTouchCancel: () => { if (timer) clearTimeout(timer); },
+      onClickCapture: (e) => {
+        if (fired || Date.now() < touchCycleGuardUntil.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          fired = false;
+        }
+      },
     };
-  }, [srsMap]);
+  }, [applyCycle]);
 
   // Non-default filters → chips (desktop) + badge on the Filters button.
   // HSK default is the level in progress; Status default is Any.
@@ -598,7 +631,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           }}>
             Meanings
             <HelpTip title="Meanings" size={16}>
-              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet ↔ Seen for soft-known words. HSK defaults to your current level. Use Filters for HSK and status.
+              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning → Learned. Marks never change SRS grading — Learned here isn&apos;t the same as “Mastered” on Progress, which is only earned through Study. HSK defaults to your current level. Use Filters for HSK and status.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -851,7 +884,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
                 {(status === 'undiscovered' || status === 'new' || density === 'grid') && (
                   <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
-                    · click detail · right-click cycles Not yet ↔ Seen
+                    · tap detail · hold cycles status → Learned
                   </span>
                 )}
                 {truncated && (
@@ -872,8 +905,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                         ? 'No mix-ups yet — words you confuse in drills will collect here'
                         : status === 'refresh'
                           ? 'Nothing to refresh — nice work'
-                          : status === 'mastered'
-                            ? 'No mastered words yet — keep reviewing and they’ll land here'
+                          : status === 'learned'
+                            ? 'No learned meanings yet — mark ones you know, or keep studying'
                             : status === 'learning'
                               ? 'Nothing in progress right now'
                               : status === 'new'
@@ -1012,6 +1045,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     onBloomWord={onBloomWord}
                     onSelectWord={setSelected}
                     onMarkKnown={markKnown}
+                    onCycleStatus={() => applyCycle(detailWord)}
+                    onMarkLearned={() => handleMarkLearned(detailWord)}
                     compact
                   />
                 </div>
@@ -1031,6 +1066,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onBloomWord={onBloomWord}
           onSelectWord={setSelected}
           onMarkKnown={markKnown}
+          onCycleStatus={() => applyCycle(selected)}
+          onMarkLearned={() => handleMarkLearned(selected)}
         />
       )}
     </div>
@@ -1085,7 +1122,7 @@ function MeaningGrid({
         // Wider cells so English gloss stays readable (was 76px).
         gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))',
         gap: 8,
-        padding: isDesktop ? '4px 0 12px' : '4px 4px 16px',
+        padding: isDesktop ? '4px 0 12px' : '4px 4px 4px',
         contentVisibility: 'auto',
       }}
     >
@@ -1224,7 +1261,7 @@ function LibraryFiltersSheet({
       aria-modal="true"
       aria-label="Meanings filters"
       onClick={e => e.stopPropagation()}
-      className="mn-card-lg"
+      className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
       style={{
         background: 'var(--mn-surface)',
         width: '100%',
@@ -1235,38 +1272,35 @@ function LibraryFiltersSheet({
         borderTopRightRadius: isDesktop ? 20 : 28,
         borderBottomLeftRadius: isDesktop ? 20 : 0,
         borderBottomRightRadius: isDesktop ? 20 : 0,
-        padding: isDesktop ? '18px 20px 20px' : '12px 20px 28px',
-        maxHeight: isDesktop ? 'min(88vh, 640px)' : '88vh',
-        overflowY: 'auto',
+        padding: isDesktop ? '18px 20px 20px' : undefined,
+        maxHeight: isDesktop ? 'min(88vh, 640px)' : undefined,
+        overflowY: isDesktop ? 'auto' : undefined,
         boxShadow: 'var(--mn-shadow-3)',
       }}
     >
-      {!isDesktop && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-          <div style={{
-            width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-          }} />
-        </div>
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
-        {filterActiveCount > 0 && (
-          <button type="button" onClick={onReset} className="mn-caption mn-pressable"
-            style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
-            Reset
-          </button>
+      <div className={isDesktop ? undefined : 'mn-sheet-chrome'}>
+        {!isDesktop && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+            <div style={{
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
+          </div>
         )}
-        <button type="button" onClick={onClose} aria-label="Close filters"
-          className="mn-pressable"
-          style={{
-            width: 32, height: 32, borderRadius: 999,
-            background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-            color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
-          }}>✕</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: isDesktop ? 16 : 0 }}>
+          <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+          {filterActiveCount > 0 && (
+            <button type="button" onClick={onReset} className="mn-caption mn-pressable"
+              style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
+              Reset
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close filters"
+            className="mn-sheet-close mn-pressable">✕</button>
+        </div>
       </div>
 
+      <div className={isDesktop ? undefined : 'mn-sheet-body'}>
       <FilterSection label="HSK level">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {HSK_FILTERS.map(f => {
@@ -1387,6 +1421,7 @@ function LibraryFiltersSheet({
       <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 8 }}>
         Done
       </button>
+      </div>
     </div>
   );
 
@@ -1478,10 +1513,52 @@ function CycleChevron({ back = false }) {
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
 // `compact`: desktop split-pane — centered column, hero plate, section bands.
 // Mobile keeps a looser stacked sheet layout.
-function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, onMarkKnown, compact = false }) {
+function WordDetail({
+  word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord,
+  onMarkKnown, onCycleStatus, onMarkLearned, compact = false,
+}) {
   const card = srsMap?.[word.id];
   const studied = isSeen(card);
   const hasGrammar = hasWordGrammar(word.hanzi);
+  const shelfStatus = effectiveMeaningStatus(word.id, card);
+  const isLearned = shelfStatus === 'learned';
+
+  const statusActions = (onCycleStatus || onMarkLearned) && (
+    <div style={{
+      display: 'flex', gap: 8, flexWrap: 'wrap',
+      marginBottom: compact ? 0 : 4,
+    }}>
+      {onCycleStatus && (
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={onCycleStatus}
+          style={{
+            flex: '1 1 auto', justifyContent: 'center',
+            background: 'var(--mn-surface-2)',
+            minHeight: 40,
+          }}
+        >
+          Cycle status
+        </button>
+      )}
+      {onMarkLearned && !isLearned && (
+        <button
+          type="button"
+          className="mn-pill mn-pressable"
+          onClick={onMarkLearned}
+          style={{
+            flex: '1 1 auto', justifyContent: 'center',
+            minHeight: 40,
+            color: 'var(--mn-success)',
+            background: 'color-mix(in oklab, var(--mn-success) 12%, var(--mn-surface-2))',
+          }}
+        >
+          Mark learned
+        </button>
+      )}
+    </div>
+  );
 
   const metaPills = (
     <>
@@ -1572,8 +1649,9 @@ function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord
         </header>
 
         {/* Zone 2 — do something */}
-        {(onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
+        {(statusActions || onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
           <div className="mn-wd-actions">
+            {statusActions}
             {!studied && onMarkKnown && (
               <button
                 type="button"
@@ -1673,8 +1751,9 @@ function WordDetail({ word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord
         </div>
       </div>
 
-      {(onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
+      {(statusActions || onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+          {statusActions}
           {!studied && onMarkKnown && (
             <button type="button" className="mn-cta" onClick={() => onMarkKnown(word)}>
               I know this
@@ -3062,7 +3141,10 @@ function WordBlooms({ word, compact = false }) {
   );
 }
 
-function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord, onMarkKnown }) {
+function WordSheet({
+  word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord,
+  onSelectWord, onMarkKnown, onCycleStatus, onMarkLearned,
+}) {
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
   // carries a transform from the page-transition animation. A transformed
   // ancestor becomes the containing block for position:fixed descendants, so
@@ -3081,30 +3163,47 @@ function WordSheet({ word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onB
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="mn-card-lg"
+        className="mn-card-lg mn-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Word detail"
         style={{
-          background: 'var(--mn-surface)',
-          width: '100%', maxWidth: 640, margin: '0 auto',
+          maxWidth: 640, margin: '0 auto',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
           borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
-          padding: '12px 20px 32px',
-          maxHeight: '88vh', overflowY: 'auto',
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          <div style={{ width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+        <div className="mn-sheet-chrome" style={{ position: 'relative' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
+            <div style={{
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
+          </div>
+          <button
+            type="button"
+            className="mn-sheet-close mn-pressable"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ position: 'absolute', right: 16, top: 8 }}
+          >
+            ✕
+          </button>
         </div>
-        <WordDetail
-          word={word}
-          srsMap={srsMap}
-          onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
-          onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
-          onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
-          onSelectWord={onSelectWord}
-          onMarkKnown={onMarkKnown}
-        />
+        <div className="mn-sheet-body">
+          <WordDetail
+            word={word}
+            srsMap={srsMap}
+            onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
+            onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
+            onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
+            onSelectWord={onSelectWord}
+            onMarkKnown={onMarkKnown}
+            onCycleStatus={onCycleStatus}
+            onMarkLearned={onMarkLearned}
+          />
+        </div>
       </div>
     </div>,
     // Mount inside .mn-root (not document.body) so the design-token CSS

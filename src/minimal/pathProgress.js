@@ -20,6 +20,7 @@
 
 const PREFIX = 'hanzi_path_done_';
 const PROGRESS_PREFIX = 'hanzi_path_progress_';
+const STICKY_PREFIX = 'hanzi_path_sticky_';
 
 /** Floor for any study-based path tick — one card never finishes a drill row. */
 export const PATH_MIN_STUDY_CARDS = 5;
@@ -28,11 +29,15 @@ export const PATH_CHAR_MARKS = 5;
 
 // Local (not UTC) day — the path resets when the learner's morning starts, which
 // is the same rule the daily rank and streak use.
-function todayKey() {
+function daySuffix() {
   const d = new Date();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `${PREFIX}${d.getFullYear()}-${m}-${day}`;
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function todayKey() {
+  return `${PREFIX}${daySuffix()}`;
 }
 
 function read(key) {
@@ -58,6 +63,45 @@ function sweepOldDays(keepKey) {
     }
     stale.forEach(k => localStorage.removeItem(k));
   } catch { /* private mode */ }
+}
+
+// Drop every sticky-count key that isn't today's (mirrors sweepOldDays above).
+function sweepOldSticky(keepKey) {
+  try {
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(STICKY_PREFIX) && k !== keepKey) stale.push(k);
+    }
+    stale.forEach(k => localStorage.removeItem(k));
+  } catch { /* private mode */ }
+}
+
+/**
+ * A count that only ever grows across today: read the live count, compare it to
+ * the highest value seen today, and return whichever is bigger (persisting the
+ * new high if it grew). Backs the "To refresh" / grammar-due path rows so a step
+ * that appeared this morning never vanishes mid-day just because the learner
+ * cleared the backlog it was named for — it stays until it's ticked done or the
+ * calendar day rolls over. `kind` namespaces separate counters (e.g. 'refresh',
+ * 'grammar-due').
+ */
+export function getStickyDailyCount(kind, liveValue) {
+  const live = Math.max(0, Number(liveValue) || 0);
+  const key = `${STICKY_PREFIX}${kind}_${daySuffix()}`;
+  let stored = 0;
+  try {
+    const raw = localStorage.getItem(key);
+    stored = raw != null ? (Number(raw) || 0) : 0;
+  } catch { /* private mode */ }
+  const next = Math.max(stored, live);
+  if (next !== stored) {
+    try {
+      localStorage.setItem(key, String(next));
+      sweepOldSticky(key);
+    } catch { /* private mode */ }
+  }
+  return next;
 }
 
 /** Step keys finished today, as a Set. Empty on a fresh day or in private mode. */
@@ -156,7 +200,7 @@ export function clearPathDone() {
     const all = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith(PREFIX) || k.startsWith(PROGRESS_PREFIX))) all.push(k);
+      if (k && (k.startsWith(PREFIX) || k.startsWith(PROGRESS_PREFIX) || k.startsWith(STICKY_PREFIX))) all.push(k);
     }
     all.forEach(k => localStorage.removeItem(k));
   } catch { /* */ }

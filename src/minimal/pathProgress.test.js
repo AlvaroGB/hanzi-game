@@ -7,6 +7,7 @@ import {
   getPathDone,
   clearPathDone,
   markPathStepDone,
+  getStickyDailyCount,
 } from './pathProgress.js';
 
 beforeEach(() => {
@@ -68,5 +69,25 @@ describe('recordCharPathMark', () => {
     markPathStepDone('smart-mix');
     markPathStepDone('smart-mix');
     expect([...getPathDone()]).toEqual(['smart-mix']);
+  });
+});
+
+describe('getStickyDailyCount', () => {
+  it('never drops below the highest value seen today, even if the live count falls', () => {
+    expect(getStickyDailyCount('refresh', 3)).toBe(3);
+    // Backlog cleared (e.g. the learner just finished the refresh drill) — the
+    // count that justified today's row must not disappear underneath it.
+    expect(getStickyDailyCount('refresh', 0)).toBe(3);
+  });
+
+  it('rises to a new live high instead of capping at the first value seen', () => {
+    expect(getStickyDailyCount('refresh', 1)).toBe(1);
+    expect(getStickyDailyCount('refresh', 4)).toBe(4);
+    expect(getStickyDailyCount('refresh', 2)).toBe(4);
+  });
+
+  it('namespaces separate kinds independently', () => {
+    expect(getStickyDailyCount('refresh', 5)).toBe(5);
+    expect(getStickyDailyCount('grammar-due', 2)).toBe(2);
   });
 });

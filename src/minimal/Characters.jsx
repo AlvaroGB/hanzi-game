@@ -2,7 +2,7 @@
 // Frequency grid with hybrid Learning / Learned status, reading-coverage ring,
 // and Study Next suggestions. Sibling surface to Library Words + Sound Map.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHAR_LIST, CHAR_TOTAL, CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { ALL_VOCAB, ensureHskLevels } from '../constants/vocabData.js';
@@ -263,14 +263,19 @@ export default function Characters({
     openDetail(item);
   };
 
+  // Touch long-press often also synthesizes `contextmenu` — guard so we don't
+  // double-advance status in one hold.
+  const touchCycleGuardUntil = useRef(0);
   const handleContext = (item, e) => {
     e.preventDefault();
+    if (e?.type === 'contextmenu' && Date.now() < touchCycleGuardUntil.current) return;
     cycleCharStatus(item.char, srsMap);
     bump();
   };
 
   // Long-press on touch → cycle (same as right-click on desktop)
   const longPress = useLongPress((item) => {
+    touchCycleGuardUntil.current = Date.now() + 900;
     cycleCharStatus(item.char, srsMap);
     bump();
   });
@@ -304,7 +309,7 @@ export default function Characters({
     <div
       className="mn-stagger mn-inv"
       style={{
-        padding: isDesktop ? 0 : '12px 16px 28px',
+        padding: isDesktop ? 0 : '12px 16px 8px',
         minWidth: 0,
         width: '100%',
         height: isDesktop ? '100%' : undefined,
@@ -321,7 +326,7 @@ export default function Characters({
           }}>
             Characters
             <HelpTip title="Characters">
-              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles status. Orange = exposed (seen, not trained). Marks never change SRS. Use Filters for status, group, component, and rank.
+              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. Use Filters for status, group, component, and rank.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -685,105 +690,99 @@ function CharactersFiltersSheet({
       aria-modal="true"
       aria-label="Character filters"
       onClick={(e) => e.stopPropagation()}
-      className="mn-card-lg"
+      className="mn-card-lg mn-sheet"
       style={{
-        background: 'var(--mn-surface)',
-        width: '100%',
         maxWidth: 640,
         borderTopLeftRadius: 28,
         borderTopRightRadius: 28,
         borderBottomLeftRadius: 0,
         borderBottomRightRadius: 0,
-        padding: '12px 20px 28px',
-        maxHeight: '88vh',
-        overflowY: 'auto',
         boxShadow: 'var(--mn-shadow-3)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-        <div style={{
-          width: 36, height: 5, borderRadius: 3,
-          background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-        }} />
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-        <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
-        {filterActiveCount > 0 && (
-          <button type="button" onClick={onReset} className="mn-caption mn-pressable"
-            style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
-            Reset
-          </button>
-        )}
-        <button type="button" onClick={onClose} aria-label="Close filters"
-          className="mn-pressable"
-          style={{
-            width: 32, height: 32, borderRadius: 999,
-            background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-            color: 'var(--mn-text-2)', fontSize: 16, lineHeight: 1,
-          }}>✕</button>
-      </div>
-
-      <div style={{ marginBottom: 14 }}>
-        <CoverageBar coverage={coverage} />
-      </div>
-
-      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Status</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        {FILTERS.map((f) => {
-          const n = f.key === 'all'
-            ? CHAR_TOTAL
-            : f.key === 'unknown' ? counts.unknown
-              : f.key === 'exposed' ? (counts.exposed || 0)
-                : f.key === 'learning' ? counts.learning
-                  : counts.learned;
-          const active = filter === f.key;
-          const accent = f.key === 'all' ? null : STATUS_ACCENT[f.key];
-          return (
-            <button
-              key={f.key}
-              type="button"
-              className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
-              onClick={() => onFilter(f.key)}
-              style={active && accent ? { borderColor: accent, color: accent } : undefined}
-            >
-              {f.label} ({n})
+      <div className="mn-sheet-chrome">
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <div style={{
+            width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+          }} />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+          {filterActiveCount > 0 && (
+            <button type="button" onClick={onReset} className="mn-caption mn-pressable"
+              style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
+              Reset
             </button>
-          );
-        })}
+          )}
+          <button type="button" onClick={onClose} aria-label="Close filters"
+            className="mn-sheet-close mn-pressable">✕</button>
+        </div>
       </div>
 
-      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Browse</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-        <FilterSelect
-          ariaLabel="Browse group"
-          value={groupKey}
-          onChange={onGroup}
-          options={[
-            { value: 'all', label: 'All groups' },
-            ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
-          ]}
-        />
-        <FilterSelect
-          ariaLabel="Component"
-          value={radicalKey || ''}
-          onChange={onRadical}
-          options={[
-            { value: '', label: 'Any component' },
-            ...CHAR_COMPONENTS.map((c) => ({
-              value: c.key,
-              label: `${c.hz} · ${c.meaning}`,
-            })),
-          ]}
-        />
-        <FilterSelect
-          ariaLabel="Rank range"
-          value={rangeKey}
-          onChange={onRange}
-          options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
-        />
-      </div>
+      <div className="mn-sheet-body">
+        <div style={{ marginBottom: 14 }}>
+          <CoverageBar coverage={coverage} />
+        </div>
 
-      <button type="button" className="mn-cta" onClick={onClose}>Done</button>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Status</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+          {FILTERS.map((f) => {
+            const n = f.key === 'all'
+              ? CHAR_TOTAL
+              : f.key === 'unknown' ? counts.unknown
+                : f.key === 'exposed' ? (counts.exposed || 0)
+                  : f.key === 'learning' ? counts.learning
+                    : counts.learned;
+            const active = filter === f.key;
+            const accent = f.key === 'all' ? null : STATUS_ACCENT[f.key];
+            return (
+              <button
+                key={f.key}
+                type="button"
+                className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
+                onClick={() => onFilter(f.key)}
+                style={active && accent ? { borderColor: accent, color: accent } : undefined}
+              >
+                {f.label} ({n})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Browse</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+          <FilterSelect
+            ariaLabel="Browse group"
+            value={groupKey}
+            onChange={onGroup}
+            options={[
+              { value: 'all', label: 'All groups' },
+              ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
+            ]}
+          />
+          <FilterSelect
+            ariaLabel="Component"
+            value={radicalKey || ''}
+            onChange={onRadical}
+            options={[
+              { value: '', label: 'Any component' },
+              ...CHAR_COMPONENTS.map((c) => ({
+                value: c.key,
+                label: `${c.hz} · ${c.meaning}`,
+              })),
+            ]}
+          />
+          <FilterSelect
+            ariaLabel="Rank range"
+            value={rangeKey}
+            onChange={onRange}
+            options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+          />
+        </div>
+
+        <button type="button" className="mn-cta" onClick={onClose}>Done</button>
+      </div>
     </div>
   );
 
@@ -1144,15 +1143,14 @@ function DetailSheet({
       aria-modal="true"
       aria-label={`Character ${item.char}`}
       onClick={(e) => e.stopPropagation()}
-      className="mn-card-lg"
+      className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
       style={{
         background: panelBg,
         width: '100%',
         maxWidth: isDesktop ? 420 : undefined,
-        // Grow with content — no internal scroll region.
-        overflow: 'visible',
+        overflow: isDesktop ? 'visible' : undefined,
         borderRadius: isDesktop ? 22 : '28px 28px 0 0',
-        padding: isDesktop ? '22px 24px 24px' : '10px 20px 28px',
+        padding: isDesktop ? '22px 24px 24px' : undefined,
         boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
         color: 'var(--mn-text)',
         boxSizing: 'border-box',
@@ -1163,32 +1161,32 @@ function DetailSheet({
         border: `0.5px solid color-mix(in oklab, ${accent} 22%, transparent)`,
       }}
     >
-      {!isDesktop && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-          <div style={{
-            width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-          }} />
+      <div className={isDesktop ? undefined : 'mn-sheet-chrome'}>
+        {!isDesktop && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+            <div style={{
+              width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+            }} />
+          </div>
+        )}
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+          marginBottom: isDesktop ? 4 : 0,
+        }}>
+          <div className="mn-eyebrow">Character</div>
+          <button
+            type="button"
+            className="mn-sheet-close mn-pressable"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            ✕
+          </button>
         </div>
-      )}
-
-      {/* Header */}
-      <div style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
-        marginBottom: 4,
-      }}>
-        <div className="mn-eyebrow" style={{ paddingTop: 6 }}>Character</div>
-        <button
-          type="button"
-          className="mn-pill mn-pressable"
-          onClick={onClose}
-          aria-label="Close"
-          style={{ flexShrink: 0, background: panelBg2 }}
-        >
-          Done
-        </button>
       </div>
 
+      <div className={isDesktop ? undefined : 'mn-sheet-body'}>
       {/* Hero: glyph + reading */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 16,
@@ -1439,6 +1437,7 @@ function DetailSheet({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 
@@ -1453,12 +1452,11 @@ function DetailSheet({
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
-        // Safe-center: if the sheet is taller than the viewport, pin to the top
-        // instead of clipping — still no nested scroll inside the card.
         alignItems: isDesktop ? 'safe center' : 'flex-end',
         justifyContent: 'center',
         padding: isDesktop ? 24 : 0,
-        overflowY: 'auto',
+        // Sheet body scrolls; scrim must not steal the dismiss affordance.
+        overflow: 'hidden',
         overscrollBehavior: 'contain',
         animation: 'mn-scrim-in 200ms ease-out both',
       }}

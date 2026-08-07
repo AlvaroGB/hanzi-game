@@ -77,7 +77,7 @@ function TerritoryStrip({
     },
     {
       key: 'hanzi',
-      label: 'Hanzi',
+      label: 'Characters',
       value: known > 0
         ? (textPct > 0 ? `${known} · ${textPct}%` : `${known} known`)
         : (charProg.exposed > 0 ? `${charProg.exposed} new` : 'Map'),
@@ -109,7 +109,7 @@ function TerritoryStrip({
     <div
       className="mn-territory"
       style={{ padding: 0, marginTop: 0 }}
-      aria-label="Meanings, Hanzi, Sounds"
+      aria-label="Meanings, Characters, Sounds"
     >
       <div className="mn-territory-row">
         {chips.map((c) => (
@@ -844,7 +844,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               Your class is focusing on HSK {classLevel}.
             </div>
           )}
-          {/* Territory under the CTA — keeps Meanings / Hanzi / Sounds reachable
+          {/* Territory under the CTA — keeps Meanings / Characters / Sounds reachable
               without eating height under Today's path checklist. */}
           <div style={{ marginTop: 'var(--mn-sp-4)' }}>
             <TerritoryStrip
@@ -903,7 +903,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Today&apos;s path
           <HelpTip title="Today’s path">
-            Smart Mix first, then at most one Hanzi or Sounds quest, then a couple of drills. Meanings, Hanzi, and Sounds stay one tap under “Start today’s session.”
+            Smart Mix first, then at most one Characters or Sounds quest, then a couple of drills. Meanings, Characters, and Sounds stay one tap under “Start today’s session.”
           </HelpTip>
         </div>
         {/* Path fills the row height next to the hero (desktop) so free vertical
@@ -960,8 +960,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                       >
                         <IconHanzi glyph={s.glyph} color={s.color} />
                         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-                          <div style={{ fontSize: 16, fontWeight: 500 }}>{s.title}</div>
-                          {s.blurb && <div className="mn-caption" style={{ marginTop: 2 }}>{s.blurb}</div>}
+                          <div className="mn-path-title">{s.title}</div>
+                          {s.blurb && <div className="mn-caption mn-path-blurb">{s.blurb}</div>}
                         </div>
                         <Chevron />
                       </button>
@@ -1103,7 +1103,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
     >
       <div
         onClick={e => e.stopPropagation()}
-        className="mn-card-lg"
+        className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
         role="dialog"
         aria-label="Notifications"
         style={{
@@ -1115,40 +1115,49 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
           borderTopRightRadius: isDesktop ? 22 : 28,
           borderBottomLeftRadius: isDesktop ? 22 : 0,
           borderBottomRightRadius: isDesktop ? 22 : 0,
-          padding: isDesktop ? '24px 28px 28px' : '12px 20px 32px',
-          maxHeight: isDesktop ? '82vh' : '88vh',
-          overflowY: 'auto',
+          padding: isDesktop ? '24px 28px 28px' : undefined,
+          maxHeight: isDesktop ? '82vh' : undefined,
+          overflowY: isDesktop ? 'auto' : undefined,
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
           boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
         }}
       >
-        {!isDesktop && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <div style={{ width: 36, height: 5, borderRadius: 3,
-              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
-          </div>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
-          <div className="mn-title-1">Notifications</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {unreadCount > 0 && onMarkAllRead && (
+        <div className={isDesktop ? undefined : 'mn-sheet-chrome'}>
+          {!isDesktop && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+              <div style={{ width: 36, height: 5, borderRadius: 3,
+                background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: isDesktop ? '4px 0' : 0 }}>
+            <div className="mn-title-1">Notifications</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {unreadCount > 0 && onMarkAllRead && (
+                <button
+                  type="button"
+                  onClick={onMarkAllRead}
+                  className="mn-pressable mn-tap-slop"
+                  style={{
+                    whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500,
+                    color: 'var(--mn-tint)', background: 'transparent',
+                    padding: '8px 6px', borderRadius: 8,
+                  }}
+                >Mark all read</button>
+              )}
               <button
-                onClick={onMarkAllRead}
-                className="mn-pressable mn-tap-slop"
-                style={{
-                  whiteSpace: 'nowrap', fontSize: 12, fontWeight: 500,
-                  color: 'var(--mn-tint)', background: 'transparent',
-                  padding: '8px 6px', borderRadius: 8,
-                }}
-              >Mark all read</button>
-            )}
-            <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
+                type="button"
+                onClick={onClose}
+                className={isDesktop ? 'mn-pill' : 'mn-sheet-close mn-pressable'}
+                style={isDesktop ? { background: 'var(--mn-surface-2)' } : undefined}
+                aria-label="Close"
+              >{isDesktop ? 'Done' : '✕'}</button>
+            </div>
           </div>
         </div>
 
+        <div className={isDesktop ? undefined : 'mn-sheet-body'}>
         {notifications.length > 0 ? (
-          <div className="mn-list" style={{ marginTop: 'var(--mn-sp-2)' }}>
+          <div className="mn-list" style={{ marginTop: isDesktop ? 'var(--mn-sp-2)' : 0 }}>
             {groups.map(group => (
               <div key={group.label}>
                 <div className="mn-notif-group">{group.label}</div>
@@ -1178,6 +1187,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>,
     document.querySelector('.mn-root') || document.body,

@@ -86,9 +86,9 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // Zero-progress path: place-hanzi quest wins over free Tone Gym (tracked < 40).
     expect(c.textContent).toContain('Mark known hanzi');
-    // Territory strip always surfaces Meanings / Hanzi / Sounds (succinct status).
+    // Territory strip always surfaces Meanings / Characters / Sounds (succinct status).
     expect(c.textContent).toMatch(/Meanings/);
-    expect(c.textContent).toMatch(/Hanzi/);
+    expect(c.textContent).toMatch(/Characters/);
     expect(c.textContent).toMatch(/Sounds/);
     expect(c.textContent).toMatch(/Shelf|Train|Map/);
   });
