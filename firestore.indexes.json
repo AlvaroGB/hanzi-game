@@ -15,5 +15,78 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "*",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "srsMap",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "sideProgress",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "charLedger",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "meaningOverrides",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "grammarMap",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "hskGoalHistory",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "mockExams",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "rankRecords",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "stats",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saves",
+      "fieldPath": "chatStats",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "saveBackups",
+      "fieldPath": "save",
+      "ttl": false,
+      "indexes": []
+    }
+  ]
 }
