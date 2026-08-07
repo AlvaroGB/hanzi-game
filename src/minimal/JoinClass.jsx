@@ -107,7 +107,7 @@ export default function JoinClass({ user, onSignIn, signingIn = false }) {
 
   return (
     <>
-      <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Join a class</div>
+      {/* Heading lives on the Settings "Class" section that wraps this. */}
 
       {/* Current enrollment — shown above the join affordance when present. */}
       {enrollment && (

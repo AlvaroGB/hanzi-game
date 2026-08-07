@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { clearAllProgress } from '../utils/progressReset.js';
 import { clearAllProgressSignedIn } from '../utils/clearProgressFlow.js';
@@ -8,7 +8,14 @@ import {
   listProgressSnapshots,
   restoreProgressSnapshot,
 } from '../utils/saveSnapshots.js';
-import { loadGame, readLocalSaveData, getActiveSaveKey, writeLocalSaveData } from '../utils/saveLoad.js';
+import {
+  loadGame,
+  readLocalSaveData,
+  getActiveSaveKey,
+  writeLocalSaveData,
+  getCloudSyncState,
+  isCloudSyncRisky,
+} from '../utils/saveLoad.js';
 import { getCachedProgressEpoch } from '../utils/progressEpoch.js';
 import {
   countStudiedWords,
@@ -64,6 +71,109 @@ function readGoal() {
 
 function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
+}
+
+// ── Section ────────────────────────────────────────────────────────────────
+// One concern = one bounded, foldable group: a header button (title + optional
+// HelpTip) over a single card/list. Everything a learner rarely touches (Yun's
+// vibe, admin, help, the danger zone) starts folded, so opening Settings shows
+// a short list of headings instead of every option at once. Collapsing is
+// presentation only — nothing is removed, and no control changes behaviour.
+function Section({ title, tip, tipTitle, tone, defaultOpen = true, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+  return (
+    <section className={`mn-set-group${tone === 'danger' ? ' is-danger' : ''}`}>
+      <div className="mn-set-head">
+        <button
+          type="button"
+          className="mn-set-head-btn"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          aria-controls={bodyId}
+        >
+          <svg className="mn-set-chev" width="8" height="11" viewBox="0 0 8 12" fill="none" aria-hidden="true">
+            <path d="M2 1.5 6.5 6 2 10.5" stroke="currentColor" strokeWidth="1.6"
+                  strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {title}
+        </button>
+        {tip && <HelpTip title={tipTitle || title}>{tip}</HelpTip>}
+      </div>
+      {open && <div className="mn-set-body" id={bodyId}>{children}</div>}
+    </section>
+  );
+}
+
+// ── Cloud sync readout (READ-ONLY) ─────────────────────────────────────────
+// saveLoad.js has always tracked every cloud push (`getCloudSyncState()` →
+// { inFlight, lastPushOk, lastPushAt }) but nothing in the UI showed it, so a
+// push that was merely slow looked exactly like lost data on the other machine.
+// This surfaces that state and NOTHING else: it never starts, retries or alters
+// a push, and it reads the same state the sign-out gate already uses.
+function relSyncTime(ts) {
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 10) return 'just now';
+  if (s < 60) return `${s}s ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `on ${new Date(ts).toLocaleDateString()}`;
+}
+
+function CloudSyncLine() {
+  // Poll while the panel is open — the push state is module-local in saveLoad
+  // and emits no event; a 2s tick is cheap and keeps "Xs ago" honest.
+  const [state, setState] = useState(() => getCloudSyncState());
+  const [risky, setRisky] = useState(() => isCloudSyncRisky());
+  useEffect(() => {
+    const id = setInterval(() => {
+      setState(getCloudSyncState());
+      setRisky(isCloudSyncRisky());
+    }, 2000);
+    return () => clearInterval(id);
+  }, []);
+
+  // `risky` is saveLoad's own predicate (a push in flight OR the last one
+  // failed) — the same one the sign-out gate trusts. Split it for wording.
+  const failed = risky && state.lastPushOk === false;
+  const pending = risky && !failed;
+  const color = failed ? 'var(--mn-danger)' : (pending ? 'var(--mn-text-3)' : 'var(--mn-text-2)');
+  const label = failed
+    ? 'Sync failed — check your connection'
+    : pending
+      ? 'Saving to the cloud…'
+      : state.lastPushAt
+        ? `Synced ${relSyncTime(state.lastPushAt)}`
+        : 'Nothing new to save yet';
+
+  return (
+    <div
+      style={{
+        marginTop: 12, paddingTop: 12,
+        borderTop: '0.5px solid var(--mn-divider)',
+        display: 'flex', alignItems: 'center', gap: 6,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 7, height: 7, borderRadius: 999, flexShrink: 0,
+          background: failed ? 'var(--mn-danger)' : (pending ? 'var(--mn-warn)' : 'var(--mn-success)'),
+        }}
+      />
+      <span className="mn-caption" style={{ color, flex: 1, minWidth: 0 }} aria-live="polite">
+        {label}
+      </span>
+      <HelpTip title="Cloud sync">
+        Your progress uploads to your account a moment after each change, and
+        merges with what's already there — it never overwrites study you did on
+        another device. If a push fails your work is still safe on this device
+        and goes up the next time you're online.
+      </HelpTip>
+    </div>
+  );
 }
 
 export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts }) {
@@ -275,36 +385,46 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         aria-modal="true"
         aria-label="Settings"
       >
-        {!wide && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <div style={{ width: 36, height: 5, borderRadius: 3,
-              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+        <div className={wide ? undefined : 'mn-settings-sheet-chrome'}>
+          {!wide && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+              <div style={{ width: 36, height: 5, borderRadius: 3,
+                background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+            </div>
+          )}
+          <div style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: wide ? '4px 0 16px' : '0',
+          }}>
+            <div className="mn-title-1">Settings</div>
+            <button
+              type="button"
+              onClick={onClose}
+              className={wide ? 'mn-pill' : 'mn-sheet-close mn-pressable'}
+              style={wide ? { background: 'var(--mn-surface-2)' } : undefined}
+              aria-label="Close settings"
+            >{wide ? 'Done' : '✕'}</button>
           </div>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0 16px' }}>
-          <div className="mn-title-1">Settings</div>
-          <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
         </div>
 
+        <div className={wide ? undefined : 'mn-settings-sheet-body'}>
         <div className="mn-settings-grid">
           <div className="mn-settings-col mn-settings-col--account">
 
-        {/* Account */}
+        {/* ── Account & plan ─────────────────────────────────────────────── */}
         {firebaseConfigured && (
-        <>
-        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Account
-          <HelpTip title="Why sign in?">
-            Signing in syncs your vocabulary, streak and progress to the cloud, so you can pick up on your phone where you left off on your laptop — and never lose your history if you clear this browser. It's optional: everything works signed out, stored on this device.
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
+        <Section
+          title="Account"
+          tipTitle="Why sign in?"
+          tip="Signing in syncs your vocabulary, streak and progress to the cloud, so you can pick up on your phone where you left off on your laptop — and never lose your history if you clear this browser. It's optional: everything works signed out, stored on this device."
+        >
+        <div className="mn-card" style={{ padding: 16 }}>
           {!authResolved ? (
             <div className="mn-caption" style={{ textAlign: 'center', padding: '6px 0' }}>
               Checking sign-in…
             </div>
           ) : user ? (
+            <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {user.photoURL ? (
                 <img src={user.photoURL} alt="" referrerPolicy="no-referrer"
@@ -335,12 +455,14 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 Sign out
               </button>
             </div>
+            {/* What the cloud has actually accepted, in plain words. */}
+            <CloudSyncLine />
+            </>
           ) : (
             <>
               <SignInButton onClick={onSignIn} signingIn={signingIn} />
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
-                Sync your progress across devices. Optional — everything works
-                signed out, stored on this device.
+                Optional — syncs your progress across devices.
               </div>
               <TermsPrivacyNote style={{ marginTop: 8 }} />
             </>
@@ -353,19 +475,17 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             )}
           </div>
         </div>
-        </>
+        </Section>
         )}
 
         {/* Plan — only visible once the paywall is live (dormant by default). */}
         {paywallEnabled() && (
-          <>
-            <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
-              Plan
-              <HelpTip title="Free vs Pro">
-                The core study loop — Smart Mix, the six skills, HSK 1, streaks and stats — is free forever. Pro unlocks the AI-powered extras: chat with Yun in the Tea House, grow sentences in Sentence Bloom, and the full HSK 2–3 vocabulary.
-              </HelpTip>
-            </div>
-            <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
+          <Section
+            title="Plan"
+            tipTitle="Free vs Pro"
+            tip="The core study loop — Smart Mix, the six skills, HSK 1, streaks and stats — is free forever. Pro unlocks the AI-powered extras: chat with Yun in the Tea House, grow sentences in Sentence Bloom, and the full HSK 2–3 vocabulary."
+          >
+            <div className="mn-card" style={{ padding: 16 }}>
               {isPro() ? (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -448,14 +568,17 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 </>
               )}
             </div>
-          </>
+          </Section>
         )}
 
         {/* Teacher mode — admin-only. Invisible to everyone else. */}
         {isAdmin && (
-          <>
-            <div className="mn-section-head" style={{ padding: '0 4px' }}>Admin</div>
-            <div className="mn-list" style={{ marginBottom: 24 }}>
+          <Section
+            title="Admin"
+            tip="Owner-only tools: the licence console and the class/roster view. Learners never see this section."
+            defaultOpen={false}
+          >
+            <div className="mn-list">
               <button
                 className="mn-row mn-row-tap mn-pressable"
                 onClick={() => onOpenAdmin?.()}
@@ -479,14 +602,27 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 <span className="mn-caption" aria-hidden="true">›</span>
               </button>
             </div>
-          </>
+          </Section>
         )}
 
         {/* Join a class — student side, visible to ALL signed-in users (the
             admin-only Teacher mode above is the teacher side). */}
-        <JoinClass user={user} onSignIn={onSignIn} signingIn={signingIn} />
+        {firebaseConfigured && (
+          <Section
+            title="Class"
+            tipTitle="Join a class"
+            tip="If you're studying with a teacher, their join code links this account to their class — they can see your progress and set which HSK level you study. Nothing else about the app changes."
+            defaultOpen={false}
+          >
+            <JoinClass user={user} onSignIn={onSignIn} signingIn={signingIn} />
+          </Section>
+        )}
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Appearance</div>
+        {/* ── Appearance ─────────────────────────────────────────────────── */}
+        <Section
+          title="Appearance"
+          tip="Auto follows your device's light/dark setting and switches with it. Light and Dark pin the app to one look whatever your device does."
+        >
         <div className="mn-list">
           {THEME_OPTIONS.map(opt => {
             const on = theme === opt.key;
@@ -517,85 +653,85 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             );
           })}
         </div>
+        </Section>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Tea House · Yun
-          <HelpTip title="Yun’s vibe">
-            Attitude changes how she talks (still Chinese-only). Interests steer topics she brings up. Mood shifts a little each visit.
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 16, marginBottom: 8 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Attitude</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {YUN_ATTITUDES.map((a) => {
-              const on = yunPrefs.attitude === a.id;
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  className="mn-pill"
-                  onClick={() => setYunPrefs(saveYunPrefs({ ...yunPrefs, attitude: a.id }))}
-                  title={a.hint}
-                  aria-pressed={on}
-                  style={on
-                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
-                    : { background: 'var(--mn-surface-2)' }}
-                >{a.label}</button>
-              );
-            })}
-          </div>
-          <div className="mn-caption" style={{ marginTop: 8 }}>
-            {YUN_ATTITUDES.find((a) => a.id === yunPrefs.attitude)?.hint}
-          </div>
-        </div>
-        <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Interests she can lean on</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {YUN_INTERESTS.map((interest) => {
-              const on = yunPrefs.interests.includes(interest.id);
-              return (
-                <button
-                  key={interest.id}
-                  type="button"
-                  className="mn-pill"
-                  onClick={() => {
-                    const next = on
-                      ? yunPrefs.interests.filter((id) => id !== interest.id)
-                      : [...yunPrefs.interests, interest.id];
-                    setYunPrefs(saveYunPrefs({ ...yunPrefs, interests: next }));
-                  }}
-                  aria-pressed={on}
-                  style={on
-                    ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
-                    : { background: 'var(--mn-surface-2)' }}
-                >{interest.label}</button>
-              );
-            })}
-          </div>
-          <div className="mn-caption" style={{ marginTop: 8 }}>
-            Off doesn’t ban a topic — she just won’t start it. You can still bring anything up.
-          </div>
-        </div>
-
-        {/* Keyboard shortcuts — desktop only (a mouse/touch device has none). */}
-        {isDesktop && onShowShortcuts && (
-          <>
-            <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Keyboard</div>
-            <div className="mn-list">
-              <button
-                onClick={onShowShortcuts}
-                className="mn-row mn-row-tap mn-pressable"
-                style={{ width: '100%', textAlign: 'left' }}
-              >
-                <div style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
-                <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
-              </button>
+        {/* ── Yun's vibe ─────────────────────────────────────────────────── */}
+        <Section
+          title="Tea House · Yun"
+          tipTitle="Yun’s vibe"
+          tip="Attitude changes how she talks (still Chinese-only). Interests steer the topics she brings up — switching one off never bans it, she just won't start it. Her mood shifts a little each visit."
+          defaultOpen={false}
+        >
+        <div className="mn-card">
+          <div className="mn-set-block">
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Attitude</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {YUN_ATTITUDES.map((a) => {
+                const on = yunPrefs.attitude === a.id;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className="mn-pill"
+                    onClick={() => setYunPrefs(saveYunPrefs({ ...yunPrefs, attitude: a.id }))}
+                    title={a.hint}
+                    aria-pressed={on}
+                    style={on
+                      ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                      : { background: 'var(--mn-surface-2)' }}
+                  >{a.label}</button>
+                );
+              })}
             </div>
-          </>
-        )}
+            <div className="mn-caption" style={{ marginTop: 8 }}>
+              {YUN_ATTITUDES.find((a) => a.id === yunPrefs.attitude)?.hint}
+            </div>
+          </div>
+          <div className="mn-set-block">
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Interests she can lean on</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {YUN_INTERESTS.map((interest) => {
+                const on = yunPrefs.interests.includes(interest.id);
+                return (
+                  <button
+                    key={interest.id}
+                    type="button"
+                    className="mn-pill"
+                    onClick={() => {
+                      const next = on
+                        ? yunPrefs.interests.filter((id) => id !== interest.id)
+                        : [...yunPrefs.interests, interest.id];
+                      setYunPrefs(saveYunPrefs({ ...yunPrefs, interests: next }));
+                    }}
+                    aria-pressed={on}
+                    style={on
+                      ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                      : { background: 'var(--mn-surface-2)' }}
+                  >{interest.label}</button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        </Section>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>About</div>
-        <div className="mn-list" style={{ marginBottom: wide ? 0 : undefined }}>
+        {/* ── Help & about (shortcuts + the legal pages) ─────────────────── */}
+        <Section title="Help &amp; about" defaultOpen={false}>
+        <div className="mn-list">
+          {/* Keyboard shortcuts — desktop only (a touch device has none). */}
+          {isDesktop && onShowShortcuts && (
+            <button
+              onClick={onShowShortcuts}
+              className="mn-row mn-row-tap mn-pressable"
+              style={{ width: '100%', textAlign: 'left' }}
+            >
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>The full list — or press ? anywhere</div>
+              </div>
+              <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
+            </button>
+          )}
           <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
             <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Terms of Service</div>
             <span className="mn-caption" aria-hidden="true">↗</span>
@@ -605,155 +741,157 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <span className="mn-caption" aria-hidden="true">↗</span>
           </a>
         </div>
+        </Section>
 
           </div>{/* /.mn-settings-col account */}
 
           <div className="mn-settings-col mn-settings-col--study">
 
-        <div className="mn-section-head" style={{ padding: wide ? '0 4px' : '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Daily goal
-          <HelpTip title="Daily goal">
-            How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>Cards per day</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>Drives the ring on Today</div>
+        {/* ── Study — the three things that shape a session ───────────────── */}
+        <Section
+          title="Study"
+          tip="Three dials: how much you aim for in a day, how long one sitting runs, and whether the Meanings shelf shows the status marks you set by hand."
+        >
+        <div className="mn-card">
+
+          {/* Daily goal */}
+          <div className="mn-set-block">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="mn-set-block-head">
+                  Cards per day
+                  <HelpTip title="Daily goal">
+                    How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
+                  </HelpTip>
+                </div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>Fills the ring on Today</div>
+              </div>
+              <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
             </div>
-            <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
-          </div>
-          <input
-            type="range"
-            min={5} max={100} step={5}
-            value={goal}
-            onChange={e => setGoalAndSave(parseInt(e.target.value, 10))}
-            style={{ width: '100%', accentColor: 'var(--mn-tint)' }}
-          />
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span className="mn-caption">5</span>
-            <span className="mn-caption">100</span>
-          </div>
-        </div>
-
-        <DailyLadder goal={goal} />
-
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Session length
-          <HelpTip title="Session length">
-            How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>Cards per session</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>Smart Mix &amp; drills</div>
+            <input
+              type="range"
+              min={5} max={100} step={5}
+              value={goal}
+              onChange={e => setGoalAndSave(parseInt(e.target.value, 10))}
+              aria-label="Cards per day"
+              style={{ width: '100%', accentColor: 'var(--mn-tint)' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span className="mn-caption">5</span>
+              <span className="mn-caption">100</span>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {SESSION_LENGTHS.map(n => {
-                const on = sessionLen === n;
-                return (
-                  <button
-                    key={n}
-                    onClick={() => setSessionAndSave(n)}
-                    className="mn-pill mn-mono mn-pressable"
-                    aria-pressed={on}
-                    style={{
-                      minWidth: 40, justifyContent: 'center',
-                      ...(on ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' } : {}),
-                    }}
-                  >
-                    {n}
-                  </button>
-                );
-              })}
-            </div>
+            <DailyLadder goal={goal} />
           </div>
-        </div>
 
-
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Meanings shelf
-          <HelpTip title="Meanings shelf">
-            Right-click (or long-press) a meaning to set Not yet → Seen → Learning → Mastered. Mastered marks count toward progress and Today&apos;s HSK ring (Study grades are unchanged). Turn &quot;Show marks&quot; off to hide shelf colours only — clear marks below to undo them for progress too.
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>Show manual status marks</div>
-              <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
-                When off, the shelf uses study-derived colours only (progress still honors marks)
+          {/* Session length */}
+          <div className="mn-set-block">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="mn-set-block-head">
+                  Cards per session
+                  <HelpTip title="Session length">
+                    How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.
+                  </HelpTip>
+                </div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>Smart Mix &amp; drills</div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {SESSION_LENGTHS.map(n => {
+                  const on = sessionLen === n;
+                  return (
+                    <button
+                      key={n}
+                      onClick={() => setSessionAndSave(n)}
+                      className="mn-pill mn-mono mn-pressable"
+                      aria-pressed={on}
+                      style={{
+                        minWidth: 40, justifyContent: 'center',
+                        ...(on ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' } : {}),
+                      }}
+                    >
+                      {n}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <button
-              type="button"
-              className="mn-pill mn-pressable"
-              aria-pressed={showMeaningOverrides}
-              onClick={() => {
-                const next = !showMeaningOverrides;
-                setShowMeaningOverrides(next);
-                setShowMeaningOverridesUi(next);
-              }}
-              style={{
-                flexShrink: 0,
-                background: showMeaningOverrides
-                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                  : 'var(--mn-surface-2)',
-                color: showMeaningOverrides ? 'var(--mn-tint)' : 'var(--mn-text)',
-                fontWeight: 600,
-              }}
-            >
-              {showMeaningOverrides ? 'On' : 'Off'}
-            </button>
           </div>
-          {overrideCount > 0 && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '0.5px solid var(--mn-line)' }}>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>Clear manual status marks</div>
-              <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
-                Removes {overrideCount} override{overrideCount === 1 ? '' : 's'}. Progress and the shelf go back to study-derived status. You can also cycle a single meaning back until the mark clears.
+
+          {/* Meanings shelf */}
+          <div className="mn-set-block">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="mn-set-block-head">
+                  Manual status marks
+                  <HelpTip title="Meanings shelf">
+                    Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning → Learned. Green means you know that sense (same idea as Characters). &quot;Mastered&quot; still takes real Study reps — marks never fake that. Turning this off hides the shelf colours only; the marks stay until you clear them.
+                  </HelpTip>
+                </div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>
+                  Off: the shelf shows study-derived colours only
+                </div>
               </div>
               <button
                 type="button"
-                className="mn-pressable"
+                className="mn-pill mn-pressable"
+                aria-pressed={showMeaningOverrides}
+                aria-label="Show manual status marks"
                 onClick={() => {
-                  const { removed } = clearAllMeaningOverrides();
-                  setOverrideCount(countMeaningOverrides());
-                  setOverrideClearMsg(removed
-                    ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
-                    : 'Nothing to clear.');
-                  onChanged?.();
+                  const next = !showMeaningOverrides;
+                  setShowMeaningOverrides(next);
+                  setShowMeaningOverridesUi(next);
                 }}
                 style={{
-                  marginTop: 10, padding: '10px 14px', borderRadius: 12,
-                  fontSize: 14, fontWeight: 600,
-                  background: 'var(--mn-surface-2)',
-                  color: 'var(--mn-text)',
-                  border: '0.5px solid var(--mn-line)',
+                  flexShrink: 0,
+                  background: showMeaningOverrides
+                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                    : 'var(--mn-surface-2)',
+                  color: showMeaningOverrides ? 'var(--mn-tint)' : 'var(--mn-text)',
+                  fontWeight: 600,
                 }}
               >
-                Clear all marks ({overrideCount})
+                {showMeaningOverrides ? 'On' : 'Off'}
               </button>
-              {overrideClearMsg && (
-                <div className="mn-caption" style={{ marginTop: 8, lineHeight: 1.4 }} aria-live="polite">
-                  {overrideClearMsg}
-                </div>
-              )}
             </div>
-          )}
-        </div>
+            {overrideCount > 0 && (
+              <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="mn-pill mn-pressable"
+                  onClick={() => {
+                    const { removed } = clearAllMeaningOverrides();
+                    setOverrideCount(countMeaningOverrides());
+                    setOverrideClearMsg(removed
+                      ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
+                      : 'Nothing to clear.');
+                    onChanged?.();
+                  }}
+                  style={{ background: 'var(--mn-surface-2)', fontWeight: 600 }}
+                >
+                  Clear all marks ({overrideCount})
+                </button>
+                <span className="mn-caption" style={{ flex: 1, minWidth: 140, lineHeight: 1.45 }}>
+                  Sends the shelf and progress back to study-derived status
+                </span>
+                {overrideClearMsg && (
+                  <div className="mn-caption" style={{ width: '100%', lineHeight: 1.4 }} aria-live="polite">
+                    {overrideClearMsg}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
-        {/* Recover — automatic device / cloud copies after a wipe. No manual file backup. */}
+        </div>
+        </Section>
+
+        {/* ── Recover — automatic device / cloud copies after a wipe ──────── */}
         {(resetHint || deviceSnaps.length > 0) && (
-          <>
-            <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-              Recover
-              <HelpTip title="Recover progress">
-                Automatic snapshots on this device survive a wipe. If you're signed in, the account also keeps a cloud copy from just before a clear — use Undo reset when it appears.
-              </HelpTip>
-            </div>
+          <Section
+            title="Recover"
+            tipTitle="Recover progress"
+            tip="Automatic snapshots on this device survive a wipe. If you're signed in, the account also keeps a cloud copy from just before a clear — use Undo reset when it appears."
+          >
             {resetHint && (
               <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>Undo the reset</div>
@@ -800,7 +938,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               </div>
             )}
             {deviceSnaps.length > 0 && (
-              <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
+              <div className="mn-card" style={{ padding: 14 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>On this device</div>
                 <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
                   Automatic snapshots kept in this browser. Merges into what you have now.
@@ -834,25 +972,34 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 )}
               </div>
             )}
-          </>
+          </Section>
         )}
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
-          Danger zone
-          <HelpTip title="Clear all progress">
-            Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you&apos;re signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe.
-          </HelpTip>
-        </div>
+        {/* ── Danger zone ────────────────────────────────────────────────────
+            Folded shut by default and outlined in danger: the wipe controls are
+            never one stray tap away, and the type-to-confirm gate below is
+            unchanged. */}
+        <Section
+          title="Danger zone"
+          tipTitle="Clear all progress"
+          tip="Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe."
+          tone="danger"
+          defaultOpen={false}
+        >
 
         {softBreak.softIntroduced > 0 && (
           <div className="mn-card" style={{ padding: 16, marginBottom: 12 }}>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>
+            <div className="mn-set-block-head" style={{ fontSize: 16 }}>
               Undo recent “I know this” marks
+              <HelpTip title="Soft marks">
+                These are meanings you tapped as known on the shelf without ever
+                drilling them, which inflates Discovered. Removing them only touches
+                soft marks from the last 48 hours — graded study and tale exposure stay.
+              </HelpTip>
             </div>
             <div className="mn-caption" style={{ marginTop: 4, lineHeight: 1.45 }}>
-              {softBreak.softIntroduced} meaning{softBreak.softIntroduced === 1 ? '' : 's'} were marked known
-              without any study reps (Meanings Not yet taps). That inflates Discovered.
-              This removes only those soft marks from the last 48 hours — graded study and tale exposure stay.
+              {softBreak.softIntroduced} meaning{softBreak.softIntroduced === 1 ? '' : 's'} were marked
+              known without any study reps.
             </div>
             <button
               type="button"
@@ -1036,18 +1183,20 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
           </div>
         )}
-
+        </Section>
 
           </div>{/* /.mn-settings-col study */}
         </div>{/* /.mn-settings-grid */}
 
         <button
+          type="button"
           onClick={onClose}
           className="mn-cta"
           style={{ marginTop: 24 }}
         >
           Done
         </button>
+        </div>{/* /.mn-settings-sheet-body */}
 
       </div>
     </div>
@@ -1057,49 +1206,65 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 // The scholar-rank ladder, explained: each tier's emblem + the word count it
 // takes at the user's CURRENT goal. Thresholds come straight from dailyTiers
 // (tierThreshold), so they re-compute whenever `goal` changes — no math here.
+// Folded behind a disclosure: it's a reference table, not a control, and it
+// used to eat half the panel before anyone had touched a setting.
 function DailyLadder({ goal }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   return (
     <div style={{ marginTop: 12 }}>
-      <div className="mn-card" style={{ padding: 16 }}>
-        <div className="mn-caption" style={{ marginBottom: 12, lineHeight: 1.45 }}>
-          Each day you climb a ladder of ranks as you study. Reaching your goal of{' '}
-          {goal} cards makes you the {GOAL_TIER.en} — keep going to ascend toward the Dragon.
+      <button
+        type="button"
+        className="mn-pill mn-pressable"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-controls={listId}
+        style={{ background: 'var(--mn-surface-2)', fontWeight: 500 }}
+      >
+        {open ? 'Hide rank ladder' : 'Show rank ladder'}
+      </button>
+      {open && (
+        <div id={listId} className="mn-set-body" style={{ marginTop: 12 }}>
+          <div className="mn-caption" style={{ marginBottom: 10, lineHeight: 1.45 }}>
+            Each day you climb a ladder of ranks as you study. Reaching your goal of{' '}
+            {goal} cards makes you the {GOAL_TIER.en} — keep going to ascend toward the Dragon.
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {DAILY_TIERS.map(tier => {
+              const need = tierThreshold(tier, goal);
+              const isGoal = tier.id === GOAL_TIER.id;
+              return (
+                <div
+                  key={tier.id}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '6px 8px', borderRadius: 12,
+                    background: isGoal
+                      ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
+                      : 'transparent',
+                  }}
+                >
+                  <div style={{ flexShrink: 0, width: 32, display: 'flex', justifyContent: 'center' }}>
+                    <TierEmblem id={tier.id} size={30} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                    <span className="mn-hanzi" style={{ fontSize: 16 }}>{tier.hanzi}</span>
+                    <span style={{ fontSize: 14, fontWeight: 500 }}>{tier.en}</span>
+                    {isGoal && (
+                      <span className="mn-caption" style={{ color: 'var(--mn-success)', fontWeight: 600 }}>
+                        your goal
+                      </span>
+                    )}
+                  </div>
+                  <div className="mn-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)', flexShrink: 0 }}>
+                    {need === 1 ? '1 word' : `${need} words`}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {DAILY_TIERS.map(tier => {
-            const need = tierThreshold(tier, goal);
-            const isGoal = tier.id === GOAL_TIER.id;
-            return (
-              <div
-                key={tier.id}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '6px 8px', borderRadius: 12,
-                  background: isGoal
-                    ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
-                    : 'transparent',
-                }}
-              >
-                <div style={{ flexShrink: 0, width: 32, display: 'flex', justifyContent: 'center' }}>
-                  <TierEmblem id={tier.id} size={30} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 7 }}>
-                  <span className="mn-hanzi" style={{ fontSize: 16 }}>{tier.hanzi}</span>
-                  <span style={{ fontSize: 14, fontWeight: 500 }}>{tier.en}</span>
-                  {isGoal && (
-                    <span className="mn-caption" style={{ color: 'var(--mn-success)', fontWeight: 600 }}>
-                      your goal
-                    </span>
-                  )}
-                </div>
-                <div className="mn-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)', flexShrink: 0 }}>
-                  {need === 1 ? '1 word' : `${need} words`}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
