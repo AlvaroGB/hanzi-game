@@ -1,16 +1,16 @@
-# Graph Report - hanzi-game  (2026-08-06)
+# Graph Report - hanzi-game  (2026-08-07)
 
 ## Corpus Check
-- 502 files · ~4,001,359 words
+- 530 files · ~4,023,564 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4455 nodes · 10011 edges · 248 communities (224 shown, 24 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 65 edges (avg confidence: 0.7)
+- 4674 nodes · 10636 edges · 250 communities (228 shown, 22 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 68 edges (avg confidence: 0.7)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3121407d`
+- Built from commit: `be3a18b3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,20 +36,20 @@
 - Library.jsx
 - ensure-audio.mjs
 - streak.js
+- Study.discovery-no-repeats.test.jsx
 - speak
-- Settings.jsx
 - ToneGym.jsx
 - pinyinTone.js
 - numberDictation.js
 - sendJson
-- Characters.jsx
+- yunPrefs.js
 - srs.js
 - mockExam.js
 - saveSnapshots.js
 - normalizeAccessProfile
 - audit-audio-onsets.mjs
 - generate-audio.mjs
-- charCoverage.js
+- admin/access.js
 - Home.jsx
 - devDependencies
 - Translation↔Example consistency — HSK3 candidates
@@ -59,32 +59,32 @@
 - MusicEngine
 - SoundMap.jsx
 - modeMix.js
-- isStudied
+- meaningOverrides.js
 - DesktopCommandCenter.jsx
-- TeaHouse.jsx
+- Onboarding.jsx
 - progressSideStores.js
 - build-char-frequency.mjs
 - generate-tale-scene-images.mjs
-- SyllableChart.jsx
+- Sounds.jsx
 - progressReset.js
 - Tales.jsx
 - tales.js
 - helpers.js
 - scripts
-- DrillIntroCurtain.jsx
+- audit-sentence-audio-survival.mjs
 - drills.js
 - account.js
 - generate-sentence-audio.mjs
-- useAccessState.js
+- hskGoalProgress.js
 - dependencies
 - normalize-sentence-audio.mjs
 - audio-quality-suite.mjs
 - audit-translation-compliance.mjs
 - generate-spanish-localizations.mjs
-- App.jsx
-- SentenceBloom.jsx
 - yunMemory.js
-- admin/access.js
+- SentenceBloom.jsx
+- TeaHouse.jsx
+- DrillPicker.jsx
 - useViewport
 - Admin.jsx
 - 漢字俠 Hanzi Samurai — Visual Redesign Specification
@@ -93,14 +93,14 @@
 - _classify_transitivity.mjs
 - generate-syllable-audio.mjs
 - notebookCopy.js
-- VOCAB_BY_ID
+- Settings.jsx
 - progressGuard.js
-- TalesReader.jsx
-- main.jsx
+- srs.test.js
+- microCoach.js
 - pathProgress.js
-- Stats.jsx
+- Study
 - _lib/access.js
-- marketing.js
+- uiSfx.js
 - convert-hsk-vocab.mjs
 - generate-phonetics-audio.mjs
 - Ideas, best ROI first
@@ -109,13 +109,13 @@
 - sentence-audio.mjs
 - StudentDrilldown.jsx
 - Tea House (茶馆) — Design Document
-- Study.smart-mix-variety.test.jsx
+- pickPool
 - append-tales-2.mjs
 - append-tales-3.mjs
 - find-missing-chars.mjs
 - OnboardingFlow.jsx
-- segmentSentence
-- uiSfx.js
+- audit-bound-morphemes.mjs
+- SentenceDiscovery.jsx
 - generate-music.mjs
 - generate-sfx.mjs
 - belts.js
@@ -123,7 +123,7 @@
 - compute-drill-ladder.mjs
 - Study.newcomer.test.jsx
 - classCap.js
-- charStatus
+- chat.js
 - index.js
 - learnerTruth.js
 - VocabSelectors.js
@@ -135,18 +135,18 @@
 - translation-consistency.mjs
 - validate-distractors.mjs
 - validate-stories.mjs
-- postApi
+- ALL_VOCAB
 - audio.exclusivity.test.js
 - uiSfx.test.js
 - sentenceVocab.js
-- taleSceneArt.js
+- Study.new-drills.test.jsx
 - package.json
 - add-conversational-sentences.cjs
 - generate-measure-words.mjs
 - index-sentence-vocab.mjs
 - GuideScreen.jsx
 - SkillRadarHome.jsx
-- collectRustyReads
+- minimal/checkout.js
 - tierEmblemPaths.js
 - AudioSystem.test.js
 - ErrorPatternEngine.js
@@ -156,20 +156,20 @@
 - validate-tale.mjs
 - ListeningCard.jsx
 - Top ~100 Missing High-Frequency Words, By Category
-- segmentSentence
+- GrammarRules.jsx
 - Drill Design
 - split-vocab.mjs
-- FakeCtx
+- sessionPreview.js
 - check-css-braces.mjs
 - tale-prompt-from-story.mjs
-- TeaHouse.unmount.test.jsx
-- charFrontier.js
+- Stats.jsx
+- Study.smart-mix-variety.test.jsx
 - check-api-function-budget.mjs
 - generate-icons.mjs
-- import-session-scenes.mjs
+- crashGuards.import.test.js
 - import-tale-scene.mjs
 - process-icon.mjs
-- minimal/JoinClass.jsx
+- Settings.sections.test.jsx
 - build-char-components.mjs
 - What You Must Do When Invoked
 - vite.config.js
@@ -177,9 +177,9 @@
 - vercel.json
 - deploy.sh
 - fix-git.sh
-- @tailwindcss/vite
-- @types/react
-- vite-plugin-pwa
+- TierEmblem.jsx
+- teaHouseKnown.test.js
+- CommandPalette.jsx
 - What You Must Do When Invoked
 - Ranked roadmap (impact-per-effort)
 - Audio Quality Audit — HanziSamurai ElevenLabs TTS
@@ -196,7 +196,7 @@
 - Hanzi Samurai — Improvement Plan (June 2026)
 - Paywall launch runbook
 - Deployment reliability (Vercel + GitHub CI)
-- phoneticPairs.js
+- MainMenu.jsx
 - SRS Parameter Tuning for Hanzi Samurai
 - Example-sentence level-fit audit (loop)
 - Example Sentences for Hanzi Samurai
@@ -206,7 +206,7 @@
 - Minimal UI — Conveying Unlocks (Tales · Library · Tea House)
 - build-graphify-3d.py
 - useListNav
-- taleVoices.js
+- Study.refresh-pool.test.jsx
 - Orchestration & self-improvement
 - Translation Craft for Hanzi Samurai
 - Hanzi Samurai — Monolith Refactor + Adaptive Features Plan
@@ -216,14 +216,13 @@
 - graphify reference: extra exports and benchmark
 - graphify reference: extra exports and benchmark
 - Bug-hunt loop — iteration 2 report (2026-07-16)
-- __testReactGlobal.js
+- SentenceBuilderCard.test.jsx
 - Pacing — Dual meters, trial windows, Smart Mix
-- SentenceDiscovery.jsx
+- prune-sentence-manifest.mjs
 - Drill Unlock Ladder
-- wordCombinations.js
-- SentenceBloom.unmount.test.jsx
+- crashGuards.mount.test.jsx
+- check-ear-chunk-isolation.mjs
 - TaleSceneImage.jsx
-- teaHouseContext.test.js
 - graphify reference: query, path, explain
 - audio-engineer.md
 - backend-engineer.md
@@ -232,9 +231,8 @@
 - Bug-hunt loop — iteration 1 report (2026-07-07)
 - Product Language
 - LookAlikeMatchCard.test.jsx
-- Study.pool.test.js
+- __testReactGlobal.js
 - highlightWordInSentence
-- ShortcutsOverlay.jsx
 - drill-designer.md
 - frontend-engineer.md
 - llm-engineer.md
@@ -255,68 +253,71 @@
 - .claude/CLAUDE.md
 - .claude/skills/graphify/references/extraction-spec.md
 - reports/README.md
-- bankDistractors.test.js
+- Yun (云) — soul
+- earMilestones.js
+- jsdom
+- tailwindcss
+- @types/react-dom
 
 ## God Nodes (most connected - your core abstractions)
 1. `Translation↔Example consistency — HSK3 candidates` - 130 edges
 2. `HanziSamurai()` - 98 edges
-3. `MinimalApp()` - 91 edges
-4. `t()` - 63 edges
-5. `speak()` - 55 edges
-6. `saveGame()` - 49 edges
-7. `Study()` - 45 edges
-8. `loadGame()` - 44 edges
-9. `MainMenu()` - 39 edges
-10. `VOCAB_BY_ID` - 39 edges
+3. `MinimalApp()` - 92 edges
+4. `t()` - 64 edges
+5. `speak()` - 57 edges
+6. `saveGame()` - 54 edges
+7. `loadGame()` - 50 edges
+8. `Study()` - 46 edges
+9. `VOCAB_BY_ID` - 44 edges
+10. `Settings()` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `assign()` --indirect_call--> `t()`  [INFERRED]
   scripts/assign-topics.mjs → src/utils/i18n.js
+- `jaccard()` --indirect_call--> `t()`  [INFERRED]
+  scripts/audit-bound-morphemes.mjs → src/utils/i18n.js
 - `run()` --indirect_call--> `t()`  [INFERRED]
   .qa-pw.mjs → src/utils/i18n.js
 - `readRawBody()` --indirect_call--> `chunk()`  [INFERRED]
   api/_lib/http.js → scripts/ensure-audio.mjs
 - `splitPinyinSyllables()` --indirect_call--> `chunk()`  [INFERRED]
   src/minimal/pinyinTone.js → scripts/ensure-audio.mjs
-- `candidatePool()` --indirect_call--> `t()`  [INFERRED]
-  scripts/generate-distractors.mjs → src/utils/i18n.js
 
 ## Import Cycles
 - 3-file cycle: `src/minimal/SentenceDiscovery.jsx -> src/minimal/drillCards.jsx -> src/minimal/Study.jsx -> src/minimal/SentenceDiscovery.jsx`
 - 3-file cycle: `src/minimal/DrillIntroCurtain.jsx -> src/minimal/drillCards.jsx -> src/minimal/Study.jsx -> src/minimal/DrillIntroCurtain.jsx`
-- 3-file cycle: `src/minimal/Study.jsx -> src/minimal/notifications.js -> src/minimal/drillContentReady.js -> src/minimal/Study.jsx`
 - 3-file cycle: `src/minimal/charLedger.js -> src/minimal/data.js -> src/utils/saveLoad.js -> src/minimal/charLedger.js`
 - 4-file cycle: `src/minimal/charLedger.js -> src/minimal/data.js -> src/utils/streak.js -> src/utils/saveLoad.js -> src/minimal/charLedger.js`
 
-## Communities (248 total, 24 thin omitted)
+## Communities (250 total, 22 thin omitted)
 
 ### Community 0 - "charLedger.js"
-Cohesion: 0.15
-Nodes (36): getComponentsForChar(), Characters(), RANGES, useLongPress(), buildKnownPartsHintSet(), charProgressCounts(), charStatusInfo(), clearCharLedgerForTests() (+28 more)
+Cohesion: 0.05
+Nodes (81): CHAR_BY_GLYPH, CHAR_LIST, CHAR_TOKEN_TOTAL, CHAR_TOTAL, COVERAGE_CURVE, _RAW, VOCAB_ENTRY_TOTAL, WORD_COVERAGE_CURVE (+73 more)
 
 ### Community 1 - "HanziSamurai.jsx"
-Cohesion: 0.05
-Nodes (74): MeaningPrimer(), THEMES, SlotCounter(), getTranslation(), WritingCard(), MW_DEFS, NOUN_MW, ALL_VOCAB (+66 more)
+Cohesion: 0.07
+Nodes (51): MeaningPrimer(), THEMES, getTranslation(), WritingCard(), loadFromCloud(), saveToCloud(), AMBIENT_TRACKS, _DECO_BG_POOL (+43 more)
 
 ### Community 2 - "TeacherMode.jsx"
-Cohesion: 0.09
-Nodes (37): ClassConfusedPairs(), ClassGapAnalysis(), easeColor(), HardestWordsTable(), SKILL_COLORS, WeakestSkillsChart(), TeacherDashboard(), db (+29 more)
+Cohesion: 0.10
+Nodes (42): ClassGapAnalysis(), StudentDrilldown(), TeacherDashboard(), db, getTeacherClasses(), ClassInsights(), LEVEL_OPTIONS, radarPoly() (+34 more)
 
 ### Community 3 - "ai.js"
-Cohesion: 0.07
-Nodes (45): buildSystemPrompt(), callDeepSeek(), coerceContent(), extractChinese(), finalizeParsed(), GAME_PROMPTS, generateYunReply(), hasChinese() (+37 more)
+Cohesion: 0.17
+Nodes (21): errorResponse(), buildExpandPrompt(), buildSequencePrompt(), cleanNewWords(), generateExpansion(), generateSequence(), learnerContext(), normalizeStep() (+13 more)
 
 ### Community 4 - "drillCards.jsx"
 Cohesion: 0.14
-Nodes (34): CHAR_COMPONENTS_OF, CHAR_TO_RADICALS, getRadicalsForChar(), RADICAL_DEFS, AntonymCard(), CollocationCard(), InContextCard(), ListenChoiceCard() (+26 more)
+Nodes (33): CHAR_COMPONENTS_OF, CHAR_TO_RADICALS, getRadicalsForChar(), RADICAL_DEFS, AntonymCard(), CollocationCard(), InContextCard(), ListenChoiceCard() (+25 more)
 
 ### Community 5 - "saveLoad.js"
-Cohesion: 0.08
-Nodes (51): auth, saveToCloud(), MinimalApp(), getCachedProgressEpoch(), getSaveEpoch(), isProgressTombstone(), isSaveStaleForEpoch(), resetCachedProgressEpoch() (+43 more)
+Cohesion: 0.06
+Nodes (68): auth, clearProgressServer(), MEANING_OVERRIDES_KEY, clearAllProgressSignedIn(), getCachedProgressEpoch(), getSaveEpoch(), isProgressTombstone(), isSaveStaleForEpoch() (+60 more)
 
 ### Community 6 - "audio.js"
-Cohesion: 0.10
-Nodes (20): claimPlayback(), getManifest(), getPhoneticsManifest(), getSyllableManifest(), getTaleManifest(), hasPhoneticsFoil(), hasSyllable(), pickChineseVoice() (+12 more)
+Cohesion: 0.23
+Nodes (11): claimPlayback(), getManifest(), getPhoneticsManifest(), hasPhoneticsFoil(), pickChineseVoice(), playFile(), speakPhoneticsFoil(), stopCurrentAudio() (+3 more)
 
 ### Community 7 - "AudioSystem.js"
 Cohesion: 0.07
@@ -327,96 +328,96 @@ Cohesion: 0.06
 Nodes (50): API_KEY, argv, buildUserPrompt(), callDeepSeek(), cleanTip(), CONFUSABLE_PAIRS, __dirname, DRY (+42 more)
 
 ### Community 9 - "Study.jsx"
-Cohesion: 0.04
-Nodes (85): REGISTER_PAIRS, CARD_AUTOPLAY_MS, drillSkillPrefs(), DRILLS, MAI, vocab, assembleWordChars(), AUDIO_ALWAYS_GATED_MODES (+77 more)
+Cohesion: 0.05
+Nodes (62): getConfusablesForWord(), makeMultiTonePair(), assembleWordChars(), AUDIO_ALWAYS_GATED_MODES, AUDIO_REVEAL_GATED_MODES, audioRevealsAnswer(), buildWordParts(), canPromptFromEnglish() (+54 more)
 
 ### Community 10 - "MinimalApp.jsx"
 Cohesion: 0.06
-Nodes (27): BrandMark(), Admin, Characters, GATE_INDEX, GrammarRules, Library, MOBILE_TAB_KEYS, MockExam (+19 more)
+Nodes (38): ensureFullVocab(), isHskLevelLoaded(), advanceRun(), currentPhase(), phaseLabel(), planDailySession(), getSessionLength(), SESSION_LENGTHS (+30 more)
 
 ### Community 11 - "data.js"
-Cohesion: 0.11
-Nodes (42): HSK_TOTALS, beatenHskLevels(), computeSkillMastery(), creditBloomExposure(), creditChatProduction(), discoveredByHsk(), DRILL_DEMAND_RANK, dueBySkill() (+34 more)
+Cohesion: 0.08
+Nodes (59): VOCAB_BY_ID, beatenHskLevels(), clearKnownMeaning(), computeSkillMastery(), creditBloomExposure(), creditChatProduction(), currentHskTarget(), cycleMeaningStatus() (+51 more)
 
 ### Community 12 - "firebase.js"
-Cohesion: 0.09
-Nodes (17): app, audioFlagId(), AUTH_REDIRECT_FLAG, firebaseConfig, flagAudio(), friendlyAuthError(), googleProvider, hasFirebaseConfig (+9 more)
+Cohesion: 0.05
+Nodes (46): App(), HanziSamurai, MinimalApp, useLegacyUI(), ErrorBoundary, app, audioFlagId(), AUTH_REDIRECT_FLAG (+38 more)
 
 ### Community 13 - "plan.js"
-Cohesion: 0.11
-Nodes (29): ADMIN_EMAILS, isAdmin(), bootstrapAccount(), openCustomerPortal(), postJson(), startCheckout(), subscribeEntitlement(), TrialBanner() (+21 more)
+Cohesion: 0.14
+Nodes (21): TrialBanner(), SyncStep(), Paywall(), PRO_PERKS, FREE_HSK_LEVELS, getPlan(), isHskLevelLocked(), isLocked() (+13 more)
 
 ### Community 14 - "utils/access.js"
-Cohesion: 0.12
-Nodes (34): getCopy(), PricingModal(), planFromProfile(), ACCESS_GRANT_SOURCES, ACCESS_PLANS, ACCESS_STATUSES, ACCESS_TIERS, addDays() (+26 more)
+Cohesion: 0.10
+Nodes (39): getCopy(), PricingModal(), ensureUserProfile(), onDailyUsage(), onUserProfile(), recordSmartTrainingSession(), touchUserActivity(), useAccessState() (+31 more)
 
 ### Community 15 - "notifications.js"
-Cohesion: 0.14
-Nodes (38): unlockedLiveDrills(), addNewDrills(), CHAR_MILESTONES, collectHskBeaten(), collectNewlyUnlockedDrills(), collectStreakMilestone(), collectWelcome(), drillEntry() (+30 more)
+Cohesion: 0.13
+Nodes (41): addNewDrills(), CHAR_MILESTONES, collectHskBeaten(), collectNewlyUnlockedDrills(), collectRustyReads(), collectStreakMilestone(), collectWelcome(), drillEntry() (+33 more)
 
 ### Community 16 - "phoneticsLedger.js"
-Cohesion: 0.09
-Nodes (48): advanceRun(), currentPhase(), phaseLabel(), planDailySession(), aggregateStatus(), allMastered(), allMasteredFrom(), basesForTrial() (+40 more)
+Cohesion: 0.10
+Nodes (44): root, aggregateStatus(), allMastered(), allMasteredFrom(), basesForTrial(), canonSyllableBase(), consumeSuggestion(), elementForTrial() (+36 more)
 
 ### Community 17 - "t"
-Cohesion: 0.10
-Nodes (27): run(), CharDiscCard(), CharMeaningCard(), CollocationCard(), ContextCard(), ClassicPhoneticsDrillCard(), getPhoneticsHeaderLines(), getPhoneticsInstruction() (+19 more)
+Cohesion: 0.08
+Nodes (33): run(), CharDiscCard(), CharMeaningCard(), CollocationCard(), ContextCard(), ClassicPhoneticsDrillCard(), getPhoneticsHeaderLines(), getPhoneticsInstruction() (+25 more)
 
 ### Community 18 - "Library.jsx"
 Cohesion: 0.06
-Nodes (28): charToInventory(), CharBreakdown(), CollocationNotes(), computeConfusedIds(), Confusables(), ExampleSentences(), GrammarPocket(), GROUP_OPTIONS (+20 more)
+Nodes (38): MW_DEFS, NOUN_MW, SEPARABLE_EXAMPLES, SEPARABLE_VERBS, charToInventory(), CharBreakdown(), CollocationNotes(), computeConfusedIds() (+30 more)
 
 ### Community 19 - "ensure-audio.mjs"
 Cohesion: 0.08
 Nodes (36): args, AUDIO_ROOT, chunk(), chunkSize, collectIssues(), describeRefs(), __dirname, ffprobeDurationMs() (+28 more)
 
 ### Community 20 - "streak.js"
-Cohesion: 0.24
-Nodes (17): getActiveSaveKey(), getScopedStorageKey(), addDailyMinutes(), DAILY_GOAL_MINUTES, getCatchUpWords(), getDailyProgress(), getDailyWordProgress(), getHeatmapData() (+9 more)
+Cohesion: 0.22
+Nodes (18): getActiveSaveKey(), getScopedStorageKey(), addDailyMinutes(), DAILY_GOAL_MINUTES, DAILY_WORD_GOAL_DEFAULT, getCatchUpWords(), getDailyProgress(), getDailyWordProgress() (+10 more)
 
-### Community 21 - "speak"
+### Community 21 - "Study.discovery-no-repeats.test.jsx"
 Cohesion: 0.13
-Nodes (30): speak(), speakSentence(), AssembleWordCard(), ComponentBuildCard(), DictationCard(), LookAlikeMatchCard(), NumberTimeCard(), SentenceBuilderCard() (+22 more)
+Nodes (21): buildSentenceDiscovery(), DISCOVERY_COUNT, pickDiscoverySample(), sessionWantsDiscovery(), uniqueSessionWords(), cardExampleSentence(), clozeSample(), grammarInfoFor() (+13 more)
 
-### Community 22 - "Settings.jsx"
-Cohesion: 0.08
-Nodes (42): clearProgressServer(), deleteUserData(), getIdToken(), restoreProgressServer(), SignInButton(), SyncStatus(), TermsPrivacyNote(), getSessionLength() (+34 more)
+### Community 22 - "speak"
+Cohesion: 0.17
+Nodes (26): speak(), speakSentence(), AssembleWordCard(), ComponentBuildCard(), DictationCard(), LookAlikeMatchCard(), NumberTimeCard(), SentenceBuilderCard() (+18 more)
 
 ### Community 23 - "ToneGym.jsx"
-Cohesion: 0.14
-Nodes (30): SOUND_GUIDES, TONE_GUIDES, patternArrows(), biasedTrial(), buildFocusedTrial(), buildNeutralToneTrial(), buildPairTrial(), buildPairTrialForPattern() (+22 more)
+Cohesion: 0.13
+Nodes (32): SOUND_GUIDES, TONE_GUIDES, getSyllableManifest(), hasSyllable(), speakSyllable(), biasedTrial(), buildFocusedTrial(), buildNeutralToneTrial() (+24 more)
 
 ### Community 24 - "pinyinTone.js"
-Cohesion: 0.12
-Nodes (30): base(), vocab, elementStatus(), APPLY, applyTone(), INITIAL_RIMES, INITIALS, isSyllableBase() (+22 more)
+Cohesion: 0.14
+Nodes (25): base(), vocab, elementStatus(), APPLY, applyTone(), INITIAL_RIMES, INITIALS, isSyllableBase() (+17 more)
 
 ### Community 25 - "numberDictation.js"
 Cohesion: 0.19
 Nodes (24): ageItem(), CATEGORY_CORE, dateItem(), DIGIT_HANZI, generateNumberTimeItem(), maskOf(), NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS (+16 more)
 
 ### Community 26 - "sendJson"
-Cohesion: 0.19
-Nodes (23): handler(), handler(), handler(), handler(), claimOrganizationSeat(), getPlanFromLookupKey(), adminAuth, adminDb (+15 more)
+Cohesion: 0.21
+Nodes (25): handler(), handler(), generateJoinCode(), handler(), handler(), handler(), claimOrganizationSeat(), ensureUserProfileServer() (+17 more)
 
-### Community 27 - "Characters.jsx"
-Cohesion: 0.10
-Nodes (17): CoverageBar(), CoverageCard(), CoverageRing(), DetailSheet(), FILTERS, pct(), QUEST_COPY, STATUS_ACCENT (+9 more)
+### Community 27 - "yunPrefs.js"
+Cohesion: 0.19
+Nodes (21): ATTITUDE_BY_ID, buildPersonaBlocks(), DEFAULT_ATTITUDE, DEFAULT_INTERESTS, INTEREST_IDS, pickDayCrumb(), pickYunMood(), resolveAttitude() (+13 more)
 
 ### Community 28 - "srs.js"
-Cohesion: 0.05
-Nodes (75): MainMenu(), deleteCloudSave(), getUserRole(), h, IN_SCOPE, studiedReading(), getGuestDailyUsageKey(), clearSave() (+67 more)
+Cohesion: 0.07
+Nodes (35): KEYS, RICH_IDS, adjustQualityForSpeed(), allocateWeightedReviewCounts(), applyCrossWordBonus(), buildClassifierChunkCard(), CI_TIE_TOLERANCE, collectOrthographicNeighbours() (+27 more)
 
 ### Community 29 - "mockExam.js"
-Cohesion: 0.06
-Nodes (65): ConfirmDialog(), creditMockExamEvidence(), EXAM_SECTION_SKILL, allItems(), arraysEqual(), advance(), { captured }, clickButtonWith() (+57 more)
+Cohesion: 0.05
+Nodes (65): ConfirmDialog(), arraysEqual(), advance(), { captured }, clickButtonWith(), mount(), reachReadingSection(), buildCandidates() (+57 more)
 
 ### Community 30 - "saveSnapshots.js"
 Cohesion: 0.15
-Nodes (26): countSnapshotStudied(), getAdapter(), idbAdapter, isOwnSnapshot(), listProgressSnapshots(), makeId(), memoryAdapter, memoryStore (+18 more)
+Nodes (25): countSnapshotStudied(), getAdapter(), idbAdapter, isOwnSnapshot(), listProgressSnapshots(), makeId(), memoryAdapter, memoryStore (+17 more)
 
 ### Community 31 - "normalizeAccessProfile"
-Cohesion: 0.24
-Nodes (18): canReceiveMarketing(), hasTrialExpired(), markLifecycleFlag(), sendLifecycleEmail(), TEMPLATE_ENV_KEYS, templateIdFor(), ACTIVATION_AT, DORMANT_DAYS (+10 more)
+Cohesion: 0.19
+Nodes (24): buildBrevoAttributes(), brevoEnabled(), brevoFetch(), createDoubleOptInContact(), hasBrevoConfig(), sendTransactionalTemplate(), upsertBrevoContact(), canReceiveMarketing() (+16 more)
 
 ### Community 32 - "audit-audio-onsets.mjs"
 Cohesion: 0.08
@@ -426,9 +427,9 @@ Nodes (23): analyzeRecords(), analyzeSamples(), args, AUDIO_ROOT, buildSentenceR
 Cohesion: 0.10
 Nodes (26): apiRequest(), args, criesOnly, DEFAULT_BATTLE_VOICES, DEFAULT_VOCAB_VOICES, __dirname, dryRun, fixReadings (+18 more)
 
-### Community 34 - "charCoverage.js"
-Cohesion: 0.24
-Nodes (14): CHAR_BY_GLYPH, CHAR_TOKEN_TOTAL, CHAR_TOTAL, COVERAGE_CURVE, _RAW, VOCAB_ENTRY_TOTAL, WORD_COVERAGE_CURVE, computeCoverage() (+6 more)
+### Community 34 - "admin/access.js"
+Cohesion: 0.18
+Nodes (23): ALLOWED_GRANT_VALUES, ALLOWED_RECORDING_TYPES, ALLOWED_ROLE_VALUES, ALLOWED_TIER_VALUES, assertAdminEmail(), buildResponseTarget(), buildSentenceKey(), coerceMillis() (+15 more)
 
 ### Community 35 - "Home.jsx"
 Cohesion: 0.11
@@ -436,23 +437,23 @@ Nodes (29): dueCount(), forgottenIdsInLevels(), drillSkillColor(), getDrill(), g
 
 ### Community 36 - "devDependencies"
 Cohesion: 0.07
-Nodes (27): eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, jsdom, devDependencies, eslint (+19 more)
+Nodes (27): eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, devDependencies, eslint, @eslint/js (+19 more)
 
 ### Community 37 - "Translation↔Example consistency — HSK3 candidates"
 Cohesion: 0.02
 Nodes (130): Translation↔Example consistency — HSK3 candidates, 下面 (adverb) — "following"  (id: 下面_next), 个性 (noun) — "individuality"  (id: 个性), 争 (verb) — "to contend"  (id: 争), 产生 (verb) — "to generate"  (id: 产生), 亲人 (noun) — "relatives"  (id: 亲人), 仅 (adverb) — "merely"  (id: 仅), 代 (verb) — "to substitute"  (id: 代) (+122 more)
 
 ### Community 38 - "i18n.js"
-Cohesion: 0.16
-Nodes (24): clearStoredSourceFileHandle(), ensureWritePermission(), getStoredSourceFileHandle(), openHandleDb(), setStoredSourceFileHandle(), TranslationEditor(), ALL_UI_STRING_KEYS, emitOverridesChanged() (+16 more)
+Cohesion: 0.18
+Nodes (22): clearStoredSourceFileHandle(), ensureWritePermission(), getStoredSourceFileHandle(), openHandleDb(), setStoredSourceFileHandle(), TranslationEditor(), ALL_UI_STRING_KEYS, emitOverridesChanged() (+14 more)
 
 ### Community 39 - "generate-tale-audio.mjs"
-Cohesion: 0.20
-Nodes (13): apiKey(), args, __dirname, dryRun, force, loadManifest(), main(), MANIFEST_PATH (+5 more)
+Cohesion: 0.12
+Nodes (23): apiKey(), args, __dirname, dryRun, force, loadManifest(), main(), MANIFEST_PATH (+15 more)
 
 ### Community 40 - "vocabData.js"
-Cohesion: 0.07
-Nodes (37): COLLOCATION_PAIRS, getConfusablesForWord(), FAMILY_DEFS, PARTICLE_GRAMMAR, PREPOSITION_GRAMMAR, SEPARABLE_EXAMPLES, SEPARABLE_VERBS, TOPIC_DEFS (+29 more)
+Cohesion: 0.12
+Nodes (24): TOPIC_DEFS, ANTONYM_MAP, ANTONYM_PAIRS, FAMILY_MAP, HSK_TOTALS, loadedLevels, MULTI_MEANING, rebuildIndexes() (+16 more)
 
 ### Community 41 - "MusicEngine"
 Cohesion: 0.18
@@ -460,23 +461,23 @@ Nodes (4): getAudioCtx(), loadSfxBuffers(), MusicEngine, stopVoiceRecognition()
 
 ### Community 42 - "SoundMap.jsx"
 Cohesion: 0.09
-Nodes (35): ALL_SYLLABLE_IDS, CONTOUR, INITIALS, patternFromPinyin(), syllableTone(), TONE_MARK, PAIR_PATTERNS, patternLabel() (+27 more)
+Nodes (37): ALL_SYLLABLE_IDS, CONTOUR, INITIALS, patternFromPinyin(), syllableTone(), TONE_MARK, PAIR_PATTERNS, patternArrows() (+29 more)
 
 ### Community 43 - "modeMix.js"
 Cohesion: 0.18
 Nodes (23): getDrillByMode(), COOLDOWN_STUDY_DAYS, emptyMeta(), ensureModeUnlockedMeta(), GUEST_STAR_HITS, GUEST_STAR_MS, isGuestStar(), isOnCooldown() (+15 more)
 
-### Community 44 - "isStudied"
-Cohesion: 0.21
-Nodes (14): buildCompoundExposureSet(), cardSeen(), SKILLS_SEEN, srsStatusForChar(), everStudied(), isStudied(), isWordForgotten(), isWordMastered() (+6 more)
+### Community 44 - "meaningOverrides.js"
+Cohesion: 0.20
+Nodes (30): discoveredByHsk(), everStudiedByHsk(), loadSnapshot(), masteredByHsk(), masteredWordCount(), clearAllMeaningOverrides(), clearMeaningOverride(), clearMeaningOverridesLocal() (+22 more)
 
 ### Community 45 - "DesktopCommandCenter.jsx"
 Cohesion: 0.12
 Nodes (19): colTitleStyle, compareHskLevels(), HEAT_LEVELS, hskLabel(), isDueNow(), MindMapColumn(), panelStyle, polarToXY() (+11 more)
 
-### Community 46 - "TeaHouse.jsx"
-Cohesion: 0.18
-Nodes (15): Bubble(), congratsFor(), fetchYunReply(), glossDict(), GREETING, HSK_CONGRATS, readTapHintSeen(), readVoicePref() (+7 more)
+### Community 46 - "Onboarding.jsx"
+Cohesion: 0.14
+Nodes (7): SignInButton(), SyncStatus(), TermsPrivacyNote(), BrandMark(), MAP_CARDS, START_PATHS, TitleScreen()
 
 ### Community 47 - "progressSideStores.js"
 Cohesion: 0.20
@@ -490,49 +491,49 @@ Nodes (19): all, COVERAGE_CURVE, dest, __dirname, essayFreq, hasToneMark(), hist
 Cohesion: 0.11
 Nodes (20): all, apiKey(), args, __dirname, dryRun, generateImage(), ids, INCOMING (+12 more)
 
-### Community 50 - "SyllableChart.jsx"
-Cohesion: 0.13
-Nodes (22): applyTone(), foldSyllableKey(), LEGAL_SYLLABLE_LIST, LEGAL_SYLLABLES, legalSyllableBakeList(), PINYIN_FINAL_GROUPS, PINYIN_INITIALS, RAW (+14 more)
+### Community 50 - "Sounds.jsx"
+Cohesion: 0.10
+Nodes (23): applyTone(), foldSyllableKey(), LEGAL_SYLLABLE_LIST, LEGAL_SYLLABLES, legalSyllableBakeList(), PINYIN_FINAL_GROUPS, PINYIN_INITIALS, RAW (+15 more)
 
 ### Community 51 - "progressReset.js"
-Cohesion: 0.19
-Nodes (10): ACCOUNT_KEYS, ADAPTIVE, clearKeysWithScopedVariants(), clearOnSignOut(), DAILY_AND_STREAK, DRILLS, FEATURES, NOTIFICATIONS (+2 more)
+Cohesion: 0.20
+Nodes (11): ACCOUNT_KEYS, ADAPTIVE, clearAllProgress(), clearKeysWithScopedVariants(), clearOnSignOut(), DAILY_AND_STREAK, DRILLS, FEATURES (+3 more)
 
 ### Community 52 - "Tales.jsx"
-Cohesion: 0.15
-Nodes (16): logEvent(), stopConversation(), HSK_FILTERS, loadHighlightUnknown(), loadRead(), Reader(), saveHighlightUnknown(), saveRead() (+8 more)
+Cohesion: 0.10
+Nodes (26): getTaleManifest(), playConversation(), speakTale(), stopConversation(), HSK_FILTERS, loadHighlightUnknown(), loadRead(), Reader() (+18 more)
 
 ### Community 53 - "tales.js"
-Cohesion: 0.24
-Nodes (16): collectNewlyUnlocked(), dismissTalesCard(), getAnnounced(), getLastUnlockTs(), getReleasedIds(), getUnseenUnlocked(), isReleased(), markTalesSeen() (+8 more)
+Cohesion: 0.13
+Nodes (28): TalesReader(), TalesLocked(), collectNewlyUnlocked(), dismissTalesCard(), getAnnounced(), getLastUnlockTs(), getPinyinPref(), getReadTaleIds() (+20 more)
 
 ### Community 54 - "helpers.js"
 Cohesion: 0.24
 Nodes (14): advanceStudyCard(), completeOnboarding(), expectHanziBrand(), expectToday(), freshGuest(), goTab(), gradeButton(), grindStudySession() (+6 more)
 
 ### Community 55 - "scripts"
-Cohesion: 0.10
-Nodes (21): scripts, audio:check, audio:qa, audio:repair, audio:reprocess, audit:translations, build, check:api-budget (+13 more)
+Cohesion: 0.09
+Nodes (22): scripts, audio:check, audio:qa, audio:repair, audio:reprocess, audit:translations, build, check:api-budget (+14 more)
 
-### Community 56 - "DrillIntroCurtain.jsx"
-Cohesion: 0.33
-Nodes (8): hapticTap(), CURTAIN_FADE_MS, CURTAIN_HOLD_MS, DrillIntroCurtain(), makeCurtainDrops(), prefersReducedMotion(), sessionWantsDrillIntro(), usePressedKeyFlash()
+### Community 56 - "audit-sentence-audio-survival.mjs"
+Cohesion: 0.09
+Nodes (15): byHsk, counts, __dirname, diskFiles, hanziToHsk, idToHsk, json, man (+7 more)
 
 ### Community 57 - "drills.js"
-Cohesion: 0.14
-Nodes (25): studiedBySkill(), DEFAULT_READY_HINT, drillPickerState(), drillReadyHint(), isDrillContentReady(), vocab, DrillPicker(), SkillDrillGrid() (+17 more)
+Cohesion: 0.17
+Nodes (21): drillPickerState(), drillReady(), DRILLS, drillsForSkill(), drillState(), drillUnlockAt(), isDrillUnlocked(), LAST_UNLOCK (+13 more)
 
 ### Community 58 - "account.js"
 Cohesion: 0.26
-Nodes (19): fetchBackupsForUid(), handleBootstrap(), handleClearProgress(), handleDeleteData(), handleListProgressBackups(), handler(), handleRestoreProgress(), parseListIds() (+11 more)
+Nodes (18): fetchBackupsForUid(), handleBootstrap(), handleClearProgress(), handleDeleteData(), handleListProgressBackups(), handler(), handleRestoreProgress(), parseListIds() (+10 more)
 
 ### Community 59 - "generate-sentence-audio.mjs"
 Cohesion: 0.13
 Nodes (18): allHsk, args, __dirname, dryRun, force, generateAudio(), getOriginalVoice(), loadManifest() (+10 more)
 
-### Community 60 - "useAccessState.js"
-Cohesion: 0.36
-Nodes (8): ensureUserProfile(), onDailyUsage(), onUserProfile(), recordSmartTrainingSession(), touchUserActivity(), useAccessState(), getDailyUsageDocId(), startOfDayKey()
+### Community 60 - "hskGoalProgress.js"
+Cohesion: 0.19
+Nodes (16): addDaysToDateKey(), buildHskGoalForecast(), clampGoalLevel(), computeHskGoalProgress(), diffDays(), getLocalDateKey(), getSimpleMasteryLabelKey(), HSK_GOAL_LEVELS (+8 more)
 
 ### Community 61 - "dependencies"
 Cohesion: 0.11
@@ -554,37 +555,37 @@ Nodes (16): consonantSkeleton(), __dirname, __filename, getGlossVariants(), isMe
 Cohesion: 0.18
 Nodes (18): cachePath, ensureCache(), examplesPath, extractTranslatedText(), main(), normalizeTranslation(), preserveCase, readJson() (+10 more)
 
-### Community 66 - "App.jsx"
-Cohesion: 0.18
-Nodes (8): App(), HanziSamurai, MinimalApp, useLegacyUI(), ErrorBoundary, currentUid(), installCrashReporting(), reportError()
-
-### Community 67 - "SentenceBloom.jsx"
-Cohesion: 0.14
-Nodes (18): creditBloomPractice(), WordBlooms(), FALLBACK_SEED_IDS, glossDict(), panelStyle(), pickSeeds(), SentenceBloom(), TYPE_ABBR (+10 more)
-
-### Community 68 - "yunMemory.js"
+### Community 66 - "yunMemory.js"
 Cohesion: 0.25
 Nodes (21): chatKey(), clearFacts(), clearHistory(), eventId(), eventsKey(), factsKey(), loadFacts(), loadHistory() (+13 more)
 
-### Community 69 - "admin/access.js"
-Cohesion: 0.30
-Nodes (13): ALLOWED_GRANT_VALUES, ALLOWED_RECORDING_TYPES, ALLOWED_ROLE_VALUES, ALLOWED_TIER_VALUES, assertAdminEmail(), buildResponseTarget(), buildSentenceKey(), coerceMillis() (+5 more)
+### Community 67 - "SentenceBloom.jsx"
+Cohesion: 0.09
+Nodes (27): creditBloomPractice(), WordBlooms(), FALLBACK_SEED_IDS, glossDict(), pickSeeds(), SentenceBloom(), TYPE_ABBR, typeLabel() (+19 more)
+
+### Community 68 - "TeaHouse.jsx"
+Cohesion: 0.12
+Nodes (22): authHeaders(), logEvent(), speakYun(), Bubble(), congratsFor(), fetchYunReply(), glossDict(), GREETING (+14 more)
+
+### Community 69 - "DrillPicker.jsx"
+Cohesion: 0.18
+Nodes (11): studiedBySkill(), weakCount(), DEFAULT_READY_HINT, drillPickerState(), drillReadyHint(), isDrillContentReady(), vocab, warmDrillContentGates() (+3 more)
 
 ### Community 70 - "useViewport"
-Cohesion: 0.09
-Nodes (17): TYPE_STYLES, CARD_REVEAL_EXPAND_MS, DrillHeading(), HskPill(), LEVEL_COLOR, looseMatches(), ProductionCard(), prefersReducedMotion() (+9 more)
+Cohesion: 0.17
+Nodes (10): TYPE_STYLES, HskPill(), LEVEL_COLOR, mqMatches(), subscribeMq(), useViewport(), WordMeta(), WordTypePill() (+2 more)
 
 ### Community 71 - "Admin.jsx"
-Cohesion: 0.18
-Nodes (14): Admin(), badgeAccent(), DURATION_OPTIONS, durationLabel(), expiresLabel(), GRANT_PRO, isGiftOrPaid(), LicenseBadge() (+6 more)
+Cohesion: 0.12
+Nodes (20): AudioDebugFlagButton(), enrollByCode(), JoinClass(), StudentPortal(), Admin(), badgeAccent(), DURATION_OPTIONS, durationLabel() (+12 more)
 
 ### Community 72 - "漢字俠 Hanzi Samurai — Visual Redesign Specification"
 Cohesion: 0.04
 Nodes (48): 1. Color Palette, 2. Typography System, 3.1 Flashcard, 3.2 Buttons, 3.3 Progress Indicators, 3.4 Navigation / Menu, 3.5 Modals / Overlays, 3.6 Toast Notifications (+40 more)
 
 ### Community 73 - "teaHouseContext.js"
-Cohesion: 0.47
-Nodes (9): buildVocabContext(), card(), isMature(), isProductionReady(), isWeak(), SPEAK_SKILLS, startOfToday(), studied() (+1 more)
+Cohesion: 0.22
+Nodes (15): buildVocabContext(), card(), detectProducedWords(), isMature(), isProductionReady(), isWeak(), SPEAK_SKILLS, startOfToday() (+7 more)
 
 ### Community 74 - "audit-audio-boundaries.mjs"
 Cohesion: 0.17
@@ -600,39 +601,39 @@ Nodes (14): args, buildJobs(), chartOnly, __dirname, dryRun, gymOnly, incrementa
 
 ### Community 77 - "notebookCopy.js"
 Cohesion: 0.09
-Nodes (40): allHanziKnown(), applyPace(), BASE_MS, buildNotebookSession(), CHAR_COUNT, CHAR_GATE, displayDurationMs(), eligibleGlyphs() (+32 more)
+Nodes (41): allHanziKnown(), applyPace(), BASE_MS, buildNotebookSession(), CHAR_COUNT, CHAR_GATE, displayDurationMs(), eligibleGlyphs() (+33 more)
 
-### Community 78 - "VOCAB_BY_ID"
-Cohesion: 0.35
-Nodes (9): VOCAB_BY_ID, buildSentenceDiscovery(), DISCOVERY_COUNT, pickDiscoverySample(), sessionWantsDiscovery(), uniqueSessionWords(), pickSessionPayoff(), orderComprehensibleSentences() (+1 more)
+### Community 78 - "Settings.jsx"
+Cohesion: 0.18
+Nodes (15): YUN_ATTITUDES, setSessionLength(), countMeaningOverrides(), trialDaysLeft(), CloudSyncLine(), DailyLadder(), readGoal(), relSyncTime() (+7 more)
 
 ### Community 79 - "progressGuard.js"
 Cohesion: 0.27
 Nodes (15): assertDestructiveAllowed(), evaluateProgressShrink(), guardCloudPush(), hwmStorageKey(), isAutomatedDestructiveBlocked(), isLocalHostname(), LOCAL_HOSTNAMES, nextProgressMark() (+7 more)
 
-### Community 80 - "TalesReader.jsx"
-Cohesion: 0.29
-Nodes (8): TalesReader(), WORD_BREAKDOWN, TalesLocked(), getPinyinPref(), isKnown(), isUnlocked(), knownShare(), setPinyinPref()
+### Community 80 - "srs.test.js"
+Cohesion: 0.10
+Nodes (20): h, IN_SCOPE, studiedReading(), studyMasteredEntry(), DISCOVERY_PRIORITY_IDS, EXPOSURE_MAX_BONUS_DAYS, getSentenceVarietySalt(), MAX_INTERVAL_DAYS (+12 more)
 
-### Community 81 - "main.jsx"
-Cohesion: 0.42
-Nodes (6): bootstrapStandaloneLaunch(), initSentry(), isStandaloneShell(), scheduleFullscreenRecovery(), screenFade, tryFullscreen()
+### Community 81 - "microCoach.js"
+Cohesion: 0.21
+Nodes (13): buildUserPrompt(), fmtWord(), generateCoachLine(), getAdminDb(), getOrCreateCoachLine(), MODE_HINT, sanitizeLine(), coachCacheKey() (+5 more)
 
 ### Community 82 - "pathProgress.js"
-Cohesion: 0.29
-Nodes (13): clearPathDone(), getPathDone(), markPathStepDone(), PATH_CHAR_MARKS, PATH_MIN_STUDY_CARDS, progressKey(), read(), readProgress() (+5 more)
+Cohesion: 0.25
+Nodes (16): clearPathDone(), daySuffix(), getPathDone(), getStickyDailyCount(), markPathStepDone(), PATH_CHAR_MARKS, PATH_MIN_STUDY_CARDS, progressKey() (+8 more)
 
-### Community 83 - "Stats.jsx"
-Cohesion: 0.06
-Nodes (34): DAILY_TIERS, FIRST_TIER, getDailyTier(), GOAL_TIER, tierThreshold(), getDailyGoal(), SKILLS, topConfusedPairs() (+26 more)
+### Community 83 - "Study"
+Cohesion: 0.11
+Nodes (20): ensureHskLevels(), DAILY_TIERS, FIRST_TIER, getDailyTier(), GOAL_TIER, tierThreshold(), getDailyGoal(), LINES (+12 more)
 
 ### Community 84 - "_lib/access.js"
-Cohesion: 0.21
-Nodes (20): lookupTargetByEmail(), generateJoinCode(), handler(), buildAccessGrantUpdates(), consumePendingAccessGrant(), DEFAULT_ADMIN_EMAILS, ensureOrganizationForTeacher(), ensureUserProfileServer() (+12 more)
+Cohesion: 0.18
+Nodes (19): buildAccessGrantUpdates(), DEFAULT_ADMIN_EMAILS, ensureOrganizationForTeacher(), getAdminEmails(), getPlanFromLookupKey(), getSeatLimitForPlan(), isAdminEmail(), PRICE_LOOKUP_TO_PLAN (+11 more)
 
-### Community 85 - "marketing.js"
-Cohesion: 0.31
-Nodes (13): buildBrevoAttributes(), brevoEnabled(), brevoFetch(), createDoubleOptInContact(), hasBrevoConfig(), sendTransactionalTemplate(), upsertBrevoContact(), handleConfirm() (+5 more)
+### Community 85 - "uiSfx.js"
+Cohesion: 0.28
+Nodes (13): DECORATIVE, getCtx(), noiseBuffer(), playUiSfx(), prefersReducedMotion(), synth(), synthCurtain(), synthFinale() (+5 more)
 
 ### Community 86 - "convert-hsk-vocab.mjs"
 Cohesion: 0.14
@@ -659,16 +660,16 @@ Cohesion: 0.14
 Nodes (11): args, __dirname, exact, limit, manifest, MANIFEST_PATH, normalizedQuery, play (+3 more)
 
 ### Community 92 - "StudentDrilldown.jsx"
-Cohesion: 0.16
-Nodes (20): COLORS, HskReadinessBar(), ConfusablePairsList(), hexPoints(), polarToXY(), ReceptiveVsProductive(), SKILL_COLORS, SKILL_HANZI (+12 more)
+Cohesion: 0.19
+Nodes (10): COLORS, HskReadinessBar(), ConfusablePairsList(), hexPoints(), polarToXY(), ReceptiveVsProductive(), SKILL_COLORS, SKILL_HANZI (+2 more)
 
 ### Community 93 - "Tea House (茶馆) — Design Document"
 Cohesion: 0.06
 Nodes (34): API contract (existing, no changes needed), Conversation phases, Conversation state machine, Conversational Mechanics, Data persistence, Error pair detection in conversation, Game modes (extended from existing API), How chat updates SRS (+26 more)
 
-### Community 94 - "Study.smart-mix-variety.test.jsx"
-Cohesion: 0.13
-Nodes (7): forgottenIds(), forgottenCard(), hsk1, makeForgottenSrsMap(), hsk1, NOW, VOCAB_BY_ID
+### Community 94 - "pickPool"
+Cohesion: 0.20
+Nodes (6): isFocusDrillEligible(), NEWCOMER_MODES, pickPool(), hsk1, now, weightedShuffle()
 
 ### Community 95 - "append-tales-2.mjs"
 Cohesion: 0.15
@@ -686,17 +687,17 @@ Nodes (12): additions, bdBlock, bdStart, charMeanings, charToWords, __dirname, j
 Cohesion: 0.19
 Nodes (9): FAKE_PROFILE, FAKE_SKILL_COLORS, fakePolyStr, OnboardingFlow(), rHexPoints(), rPolarToXY(), s, Screen3() (+1 more)
 
-### Community 99 - "segmentSentence"
-Cohesion: 0.36
-Nodes (6): analyzeSentence(), isCjk(), maxLenCache, maxWordLen(), segmentSentence(), studyEverything()
+### Community 99 - "audit-bound-morphemes.mjs"
+Cohesion: 0.13
+Nodes (15): compounds, compoundsByChar, __dirname, firstSense(), jaccard(), normGloss(), outDir, outPath (+7 more)
 
-### Community 100 - "uiSfx.js"
-Cohesion: 0.28
-Nodes (13): DECORATIVE, getCtx(), noiseBuffer(), playUiSfx(), prefersReducedMotion(), synth(), synthCurtain(), synthFinale() (+5 more)
+### Community 100 - "SentenceDiscovery.jsx"
+Cohesion: 0.19
+Nodes (15): stopSpeaking(), hapticTap(), CURTAIN_FADE_MS, CURTAIN_HOLD_MS, DrillIntroCurtain(), makeCurtainDrops(), prefersReducedMotion(), sessionWantsDrillIntro() (+7 more)
 
 ### Community 101 - "generate-music.mjs"
-Cohesion: 0.12
-Nodes (16): args, __dirname, generateAll, generateTrack(), main(), OUTPUT_DIR, promptOverride, ROOT (+8 more)
+Cohesion: 0.18
+Nodes (10): args, __dirname, generateAll, generateTrack(), main(), OUTPUT_DIR, promptOverride, ROOT (+2 more)
 
 ### Community 102 - "generate-sfx.mjs"
 Cohesion: 0.18
@@ -722,17 +723,17 @@ Nodes (5): STARTER_WORD_IDS, byId, hsk1, hsk1Ids, NOW
 Cohesion: 0.38
 Nodes (9): applyClassLevel(), clearClassState(), effectiveStudyLevels(), getClassLevel(), hasClassLevelOverride(), markClassLevelOverride(), readInt(), resetClassCap() (+1 more)
 
-### Community 108 - "charStatus"
-Cohesion: 0.57
-Nodes (6): statusOf(), charStatus(), annotateTaleLine(), isHanzi(), taleCharKnownShare(), taleCharStats()
+### Community 108 - "chat.js"
+Cohesion: 0.30
+Nodes (11): buildSystemPrompt(), callDeepSeek(), coerceContent(), extractChinese(), finalizeParsed(), GAME_PROMPTS, generateYunReply(), hasChinese() (+3 more)
 
 ### Community 109 - "index.js"
 Cohesion: 0.22
 Nodes (4): useGameStore, usePlayerStore, useSrsStore, useUiStore
 
 ### Community 110 - "learnerTruth.js"
-Cohesion: 0.11
-Nodes (39): HSK_GRAMMAR_ES, HSK_GRAMMAR, RATING_QUALITY, GrammarRules(), RuleDetail(), countDueGrammarPatterns(), featuredPatternIdsForRule(), GRAMMAR_MASTERY_EARLY_SLACK (+31 more)
+Cohesion: 0.14
+Nodes (31): RATING_QUALITY, creditMockExamEvidence(), EXAM_SECTION_SKILL, countDueGrammarPatterns(), featuredPatternIdsForRule(), GRAMMAR_MASTERY_EARLY_SLACK, GRAMMAR_MASTERY_REPS, GRAMMAR_SESSION_CAP (+23 more)
 
 ### Community 111 - "VocabSelectors.js"
 Cohesion: 0.27
@@ -770,21 +771,21 @@ Nodes (9): ALL_VOCAB, BANK, BY_ID, __dirname, errors, isSynonym(), primaryMeanin
 Cohesion: 0.22
 Nodes (8): HANZI_TO_IDS, isCjk(), MAX_LEN, root, segment(), STORIES, VOCAB, VOCAB_BY_ID
 
-### Community 120 - "postApi"
-Cohesion: 0.38
-Nodes (6): AudioDebugFlagButton(), enrollByCode(), JoinClass(), StudentPortal(), buildHeaders(), postApi()
+### Community 120 - "ALL_VOCAB"
+Cohesion: 0.14
+Nodes (16): PARTICLE_GRAMMAR, ALL_VOCAB, HANZI_TO_IDS, hasWordGrammar(), HSK_BY_ID, resolveWordGrammar(), splitTeachingTip(), wordGrammarKind() (+8 more)
 
 ### Community 122 - "uiSfx.test.js"
-Cohesion: 0.10
-Nodes (5): FakeBufSrc, FakeFilter, FakeGain, FakeOsc, getState
+Cohesion: 0.07
+Nodes (6): FakeBufSrc, FakeCtx, FakeFilter, FakeGain, FakeOsc, getState
 
 ### Community 123 - "sentenceVocab.js"
 Cohesion: 0.40
 Nodes (8): getLoadedSentenceVocab(), getSentenceVocab(), getSentenceVocabIndex(), isSentenceVocabLoaded(), loadSentenceVocabRaw(), preloadSentenceVocab(), sentenceKey(), __setLoadedSentenceVocabForTest()
 
-### Community 124 - "taleSceneArt.js"
-Cohesion: 0.33
-Nodes (9): topicMeta(), buildTaleSceneArt(), scoreLine(), taleSceneBackground(), taleSceneCaption(), taleSceneProps(), taleSpeakers(), TOPIC_BG (+1 more)
+### Community 124 - "Study.new-drills.test.jsx"
+Cohesion: 0.19
+Nodes (11): REGISTER_PAIRS, gradeSentenceBuilder(), MODE_LABEL, focusPool(), NEW_MODES, srsFrom(), studiedCard(), vocab (+3 more)
 
 ### Community 125 - "package.json"
 Cohesion: 0.22
@@ -803,12 +804,12 @@ Cohesion: 0.33
 Nodes (8): buildHanziToIds(), __dirname, __filename, indexSentence(), isCjk(), loadJson(), main(), rootDir
 
 ### Community 130 - "SkillRadarHome.jsx"
-Cohesion: 0.36
-Nodes (8): dataPoints(), hexPoints(), polarToXY(), SKILL_COLORS, SKILL_HANZI, SKILL_LABELS, SkillRadarHome(), SKILLS
-
-### Community 131 - "collectRustyReads"
 Cohesion: 0.29
-Nodes (8): collectRustyReads(), readObj(), rustyEntry(), writeObj(), getReadTaleIds(), getTaleReadAt(), seedTaleReadBaseline(), storiesByIds()
+Nodes (9): dataPoints(), hexPoints(), polarToXY(), SKILL_COLORS, SKILL_HANZI, SKILL_LABELS, SkillRadarHome(), SKILLS (+1 more)
+
+### Community 131 - "minimal/checkout.js"
+Cohesion: 0.27
+Nodes (11): ADMIN_EMAILS, isAdmin(), bootstrapAccount(), openCustomerPortal(), postJson(), startCheckout(), subscribeEntitlement(), markEntitlementVerified() (+3 more)
 
 ### Community 132 - "tierEmblemPaths.js"
 Cohesion: 0.22
@@ -842,9 +843,9 @@ Nodes (6): getToneNum(), getToneNumber(), PinyinWithToneColors(), splitPinyin(),
 Cohesion: 0.07
 Nodes (27): 1. Spoken discourse markers and interjections, 2. Compound demonstratives and determiner phrases, 3. Informal kinship and address forms, 4. Classical/formal function words that appear in subtitled speech, 5. Colloquial expressive vocabulary, 6. Negation and modality combinations, 7. The 之 group of literary locatives, 8. Ordinal numbers and sequence markers (+19 more)
 
-### Community 141 - "segmentSentence"
-Cohesion: 0.52
-Nodes (5): isHanzi(), isPunct(), readingStats(), segmentSentence(), dict
+### Community 141 - "GrammarRules.jsx"
+Cohesion: 0.28
+Nodes (9): HSK_GRAMMAR_ES, GrammarRules(), RuleDetail(), getUiLanguage(), grammarUiLabels(), localizeGrammarRule(), normalizeUiLanguage(), UI_LABELS (+1 more)
 
 ### Community 142 - "Drill Design"
 Cohesion: 0.07
@@ -854,17 +855,21 @@ Nodes (26): A. Design decisions (before code), A. Reveal-then-rate (self-assesse
 Cohesion: 0.29
 Nodes (6): all, hsk1, hsk2, hsk3, outDir, root
 
+### Community 145 - "sessionPreview.js"
+Cohesion: 0.36
+Nodes (6): dueScore(), PREVIEW_SKILLS, previewSessionWords(), entry(), idsByHsk, track()
+
 ### Community 147 - "tale-prompt-from-story.mjs"
 Cohesion: 0.60
 Nodes (5): buildTalePrompt(), formatCast(), inferSetting(), pickVisualBeats(), visualScore()
 
-### Community 148 - "TeaHouse.unmount.test.jsx"
-Cohesion: 0.33
-Nodes (3): saveHistory, speakYun, stopSpeaking
+### Community 148 - "Stats.jsx"
+Cohesion: 0.16
+Nodes (13): computeCoverage(), SKILLS, topConfusedPairs(), HelpTip(), easeRadius(), ringPoints(), SkillRadar(), vertex() (+5 more)
 
-### Community 149 - "charFrontier.js"
-Cohesion: 0.52
-Nodes (5): CHAR_LIST, countCharFrontier(), pickCharFrontierWords(), singleCharWordFor(), CHAR_LEDGER_KEY
+### Community 149 - "Study.smart-mix-variety.test.jsx"
+Cohesion: 0.25
+Nodes (3): hsk1, NOW, VOCAB_BY_ID
 
 ### Community 150 - "check-api-function-budget.mjs"
 Cohesion: 0.40
@@ -874,9 +879,9 @@ Nodes (3): API, files, rel
 Cohesion: 0.40
 Nodes (3): configs, __dirname, outDir
 
-### Community 152 - "import-session-scenes.mjs"
-Cohesion: 0.40
-Nodes (4): args, importArgs, pairs, ROOT
+### Community 152 - "crashGuards.import.test.js"
+Cohesion: 0.20
+Nodes (10): args, importArgs, pairs, ROOT, codeOnly(), dynamicImports(), FORBIDDEN_IN_EAR, root (+2 more)
 
 ### Community 153 - "import-tale-scene.mjs"
 Cohesion: 0.40
@@ -886,10 +891,6 @@ Nodes (4): args, __dirname, incoming, root
 Cohesion: 0.40
 Nodes (4): __dirname, maskBuf, outDir, stdBuf
 
-### Community 155 - "minimal/JoinClass.jsx"
-Cohesion: 0.48
-Nodes (6): firebaseConfigured, getMyClasses(), updateUserProfilePreferences(), friendlyJoinError(), JoinClass(), studyingLabel()
-
 ### Community 156 - "build-char-components.mjs"
 Cohesion: 0.50
 Nodes (3): __dirname, r, root
@@ -897,6 +898,14 @@ Nodes (3): __dirname, r, root
 ### Community 157 - "What You Must Do When Invoked"
 Cohesion: 0.08
 Nodes (24): For /graphify add and --watch, For /graphify query, For the commit hook and native AGENTS.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+16 more)
+
+### Community 164 - "TierEmblem.jsx"
+Cohesion: 0.17
+Nodes (10): BIG, CHINA_RED, FLAG_BIG_STAR, FLAG_SMALL_STARS, RANK_ICON_SRC, RANK_IDS, SMALL, STAR_GOLD (+2 more)
+
+### Community 165 - "teaHouseKnown.test.js"
+Cohesion: 0.50
+Nodes (3): now, skill(), studiedCard()
 
 ### Community 172 - "What You Must Do When Invoked"
 Cohesion: 0.08
@@ -927,16 +936,16 @@ Cohesion: 0.41
 Nodes (11): addFlag(), flagKey(), flagList(), getFlags(), isAudioAdmin(), isFlagged(), readLocal(), removeFlag() (+3 more)
 
 ### Community 179 - "Audio Generation for Hanzi Samurai"
-Cohesion: 0.12
-Nodes (16): Audio Generation for Hanzi Samurai, Common issues, File naming and storage, Generation pipeline, Legacy: ElevenLabs (reference / alternate), Manifests, Minimal Grok synthesis call, Provider: Grok (xAI TTS) — primary (+8 more)
+Cohesion: 0.09
+Nodes (22): A. Identity (must — automated), Audio Generation for Hanzi Samurai, B. Signal (must — automated), C. Provider & voice (must — policy), Common issues, D. Pedagogy (must — human ear sample), File naming and storage, Generation pipeline (+14 more)
 
 ### Community 180 - "漢字俠 Hanzi Samurai — UI Architecture Proposal: "Study Is the Home""
 Cohesion: 0.12
 Nodes (16): 0. What this keeps — untouched, 10. Migration path (incremental, shippable at every phase), 11. Open questions, 1. Diagnosis — what the current UI costs us, 2. The new model — three claims, 3. Information architecture — three panes, one gesture language, 4.1 Study — the stream (default pane), 4.2 Mind Map — the living map (+8 more)
 
 ### Community 181 - "CardSwap.test.jsx"
-Cohesion: 0.20
-Nodes (7): CardSwap(), prefersReducedMotion(), playUiSfx, CARD_ENTER_MS, CARD_HOLD_MS, CARD_LEAVE_MS, CARD_REVEAL_AUTOPLAY_MS
+Cohesion: 0.10
+Nodes (14): CardSwap(), prefersReducedMotion(), playUiSfx, CARD_AUTOPLAY_MS, CARD_ENTER_MS, CARD_HOLD_MS, CARD_LEAVE_MS, CARD_REVEAL_AUTOPLAY_MS (+6 more)
 
 ### Community 182 - "Music generation"
 Cohesion: 0.12
@@ -962,9 +971,9 @@ Nodes (14): 1. Stripe products & prices, 2. Stripe webhook, 3. Vercel env vars (
 Cohesion: 0.14
 Nodes (13): 1. Vercel: build OK → **Error at "Deploying outputs"**, 2. Vercel / CI: **Vite build fails** (CSS / syntax), 3. GitHub CI: **`check` fails** (unit tests), 4. GitHub CI: **`e2e` fails** (Playwright), 5. Vercel: **Canceled** or missing Production alias, Branch rules, Deployment reliability (Vercel + GitHub CI), Failure classes (diagnose in this order) (+5 more)
 
-### Community 188 - "phoneticPairs.js"
-Cohesion: 0.32
-Nodes (13): applySandhiToString(), CONFUSION_PAIRS, getSandhiPairs(), getSandhiRules(), getSoundConfusionPairs(), getToneNum(), getTonePairs(), INITIAL_PATTERNS (+5 more)
+### Community 188 - "MainMenu.jsx"
+Cohesion: 0.11
+Nodes (34): MainMenu(), COLLOCATION_PAIRS, FAMILY_DEFS, HSK_GRAMMAR, PREPOSITION_GRAMMAR, getUserRole(), getGuestDailyUsageKey(), UI_LANGUAGE_OPTIONS (+26 more)
 
 ### Community 189 - "SRS Parameter Tuning for Hanzi Samurai"
 Cohesion: 0.15
@@ -999,12 +1008,12 @@ Cohesion: 0.31
 Nodes (10): build_payload(), enrich_community_names(), hsl_color(), main(), patch_2d_html(), Spread communities around the hue wheel; keep saturation/lightness readable on…, Map community id → readable label (hub name, with file context when needed)., Update colors + legend labels inside stock graph.html if present. (+2 more)
 
 ### Community 197 - "useListNav"
-Cohesion: 0.18
-Nodes (12): isActivatable(), isKeyboardFocused(), isModifierChord(), isTextTarget(), SHORTCUT_GROUPS, SHORTCUTS, mount(), TABS (+4 more)
+Cohesion: 0.13
+Nodes (13): isActivatable(), isKeyboardFocused(), isModifierChord(), isTextTarget(), SHORTCUT_GROUPS, SHORTCUTS, mount(), TABS (+5 more)
 
-### Community 198 - "taleVoices.js"
-Cohesion: 0.29
-Nodes (10): assignStoryVoices(), FEMALE_CUES, FEMALE_VOICES, genderOf(), hashStr(), isYoung(), MALE_CUES, MALE_VOICES (+2 more)
+### Community 198 - "Study.refresh-pool.test.jsx"
+Cohesion: 0.67
+Nodes (3): forgottenCard(), hsk1, makeForgottenSrsMap()
 
 ### Community 199 - "Orchestration & self-improvement"
 Cohesion: 0.20
@@ -1042,37 +1051,33 @@ Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only
 Cohesion: 0.22
 Nodes (8): Bug-hunt loop — iteration 2 report (2026-07-16), Carry-over iter-1 findings — adversarial re-verification, Cleared on inspection (suspected, not bugs), Confirmed bugs, HIGH — none this iteration., LOW / by-design (verified, noted for completeness), MEDIUM, Next iteration
 
-### Community 208 - "__testReactGlobal.js"
-Cohesion: 0.11
-Nodes (5): { getLiveRec }, WORD, SAMPLE, sentenceBuilderSample, word
+### Community 208 - "SentenceBuilderCard.test.jsx"
+Cohesion: 0.22
+Nodes (3): SAMPLE, sentenceBuilderSample, word
 
 ### Community 209 - "Pacing — Dual meters, trial windows, Smart Mix"
 Cohesion: 0.25
 Nodes (7): Design persona, Marketing windows, Pacing — Dual meters, trial windows, Smart Mix, Ranks (cards), Smart Mix policy, Two meters (do not unify), Unlock ladder (meanings)
 
-### Community 210 - "SentenceDiscovery.jsx"
-Cohesion: 0.17
-Nodes (7): stopSpeaking(), KbdBar(), ITEMS, makeFinaleDrops(), prefersReducedMotion(), SentenceDiscovery(), playGradeSfx()
+### Community 210 - "prune-sentence-manifest.mjs"
+Cohesion: 0.20
+Nodes (8): bank, before, __dirname, dryRun, kept, MANIFEST, ROOT, SENTENCES
 
 ### Community 211 - "Drill Unlock Ladder"
 Cohesion: 0.29
 Nodes (6): Drill Unlock Ladder, Files, How a drill flows from "soon" to a real unlock, Regenerating the ladder when drills change, Related, The three rules
 
-### Community 212 - "wordCombinations.js"
-Cohesion: 0.53
-Nodes (4): WordCombinations(), combinationsFor(), primaryForHanzi(), rebuild()
+### Community 212 - "crashGuards.mount.test.jsx"
+Cohesion: 0.28
+Nodes (4): consoleErrors, fatalConsole(), mount(), Trap
 
-### Community 213 - "SentenceBloom.unmount.test.jsx"
-Cohesion: 0.40
-Nodes (3): SEED, speak, stopSpeaking
+### Community 213 - "check-ear-chunk-isolation.mjs"
+Cohesion: 0.25
+Nodes (7): banned, dist, ear, earBody, files, hits, sounds
 
 ### Community 214 - "TaleSceneImage.jsx"
 Cohesion: 0.48
 Nodes (4): TaleSceneImage(), TALE_SCENE_VERSION, taleSceneAlt(), taleSceneSrc()
-
-### Community 215 - "teaHouseContext.test.js"
-Cohesion: 0.43
-Nodes (5): matureEntry(), now, recognizeOnly(), skill(), weakEntry()
 
 ### Community 216 - "graphify reference: query, path, explain"
 Cohesion: 0.33
@@ -1105,6 +1110,10 @@ Nodes (5): Avoid, Prefer, Product Language, Translation Rule, Writing Principle
 ### Community 223 - "LookAlikeMatchCard.test.jsx"
 Cohesion: 0.40
 Nodes (3): buttonsWith(), readGrid(), WORD
+
+### Community 224 - "__testReactGlobal.js"
+Cohesion: 0.09
+Nodes (4): { getLiveRec }, WORD, ITEMS, vocab
 
 ### Community 225 - "highlightWordInSentence"
 Cohesion: 0.70
@@ -1158,25 +1167,33 @@ Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify refer
 Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
+### Community 250 - "Yun (云) — soul"
+Cohesion: 0.40
+Nodes (4): Boundaries (never break these), How you show up, Voice (unchained), Yun (云) — soul
+
+### Community 251 - "earMilestones.js"
+Cohesion: 0.90
+Nodes (4): logEarMilestones(), pushLog(), readArr(), writeArr()
+
 ## Knowledge Gaps
-- **1501 isolated node(s):** `GAME_PROMPTS`, `MODE_HINT`, `_hits`, `PRICE_LOOKUP_TO_PLAN`, `DEFAULT_ADMIN_EMAILS` (+1496 more)
+- **1563 isolated node(s):** `GAME_PROMPTS`, `MODE_HINT`, `ATTITUDE_BY_ID`, `YUN_DAY_CRUMBS`, `_hits` (+1558 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **22 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `hanzi-writer` connect `dependencies` to `HanziSamurai.jsx`, `notebookCopy.js`, `useViewport`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `package.json`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
-- **Why does `WritingCard()` connect `useViewport` to `Study.jsx`, `speak`, `dependencies`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `hanzi-writer` connect `dependencies` to `HanziSamurai.jsx`, `notebookCopy.js`, `useViewport`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `WritingCard()` connect `useViewport` to `Study.jsx`, `dependencies`, `speak`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `HanziSamurai()` (e.g. with `getRadicalsForChar()` and `t()`) actually correct?**
   _`HanziSamurai()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 10 inferred relationships involving `t()` (e.g. with `run()` and `assign()`) actually correct?**
-  _`t()` has 10 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `GAME_PROMPTS`, `MODE_HINT`, `_hits` to the rest of the system?**
-  _1501 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Are the 11 inferred relationships involving `t()` (e.g. with `run()` and `assign()`) actually correct?**
+  _`t()` has 11 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `GAME_PROMPTS`, `MODE_HINT`, `ATTITUDE_BY_ID` to the rest of the system?**
+  _1563 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `charLedger.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.14793741109530584 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05405940594059406 - nodes in this community are weakly interconnected._

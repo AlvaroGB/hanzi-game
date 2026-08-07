@@ -25,9 +25,9 @@
     "semantic_hash": "d096c575cbaeeba6efd126209efbc328"
   },
   "api/_ai/chat.js": {
-    "mtime": 1785839155.832166,
-    "ast_hash": "b37ebd2b1544e6f273c3fe90e1a59fb6",
-    "semantic_hash": "b37ebd2b1544e6f273c3fe90e1a59fb6"
+    "mtime": 1786028886.1484716,
+    "ast_hash": "20b99075f9dc065943fd1b09f439bd46",
+    "semantic_hash": ""
   },
   "api/_ai/coach.js": {
     "mtime": 1785845803.5738587,
@@ -40,9 +40,9 @@
     "semantic_hash": "c927fce1f8b3b4ec97496502b331f836"
   },
   "api/_ai/expand.js": {
-    "mtime": 1783681273.7275615,
-    "ast_hash": "708259999e0b5483ac589972ea95f19a",
-    "semantic_hash": "708259999e0b5483ac589972ea95f19a"
+    "mtime": 1786047870.1321535,
+    "ast_hash": "4c80d1087d436e4222a8bffaff1d6df5",
+    "semantic_hash": ""
   },
   "api/_ai/tts.js": {
     "mtime": 1781872633.3341846,
@@ -165,9 +165,9 @@
     "semantic_hash": "ead4c7ee15ae5737d4d9a252665b3706"
   },
   "e2e/helpers.js": {
-    "mtime": 1785851056.8019521,
-    "ast_hash": "3978771467ca6aca5c5cf932de1ddafc",
-    "semantic_hash": "3978771467ca6aca5c5cf932de1ddafc"
+    "mtime": 1786028886.151704,
+    "ast_hash": "7f1415ad4cc78f8cccfc93e0650e8d15",
+    "semantic_hash": ""
   },
   "e2e/library-tales.spec.js": {
     "mtime": 1785939904.9752243,
@@ -175,9 +175,9 @@
     "semantic_hash": ""
   },
   "e2e/onboarding.spec.js": {
-    "mtime": 1784972295.4458377,
-    "ast_hash": "2d06d50b96a4296bd0af4a6155ef858e",
-    "semantic_hash": "2d06d50b96a4296bd0af4a6155ef858e"
+    "mtime": 1786028886.1519005,
+    "ast_hash": "9510909af83720e97d74e4c1de13b56c",
+    "semantic_hash": ""
   },
   "e2e/paywall-legal.spec.js": {
     "mtime": 1784972295.4459207,
@@ -195,8 +195,8 @@
     "semantic_hash": "ed0f983caee1bbe5d13568802c600f0f"
   },
   "e2e/study.spec.js": {
-    "mtime": 1785934962.9281652,
-    "ast_hash": "96a691d4ffebf3eb64069e6657baec50",
+    "mtime": 1786028885.5341918,
+    "ast_hash": "a4b9d4ecdbf5b6dc297532301217f747",
     "semantic_hash": ""
   },
   "e2e/today-nav.spec.js": {
@@ -210,14 +210,14 @@
     "semantic_hash": "4e27a44cbb697a0e94a571ea43eb4752"
   },
   "firebase.json": {
-    "mtime": 1775685389.6183522,
-    "ast_hash": "9cfd44d4aeb4b24cd709af3e42a6fc12",
-    "semantic_hash": "9cfd44d4aeb4b24cd709af3e42a6fc12"
+    "mtime": 1786099542.5396101,
+    "ast_hash": "6a7e94c3124e3d2552ee4ec011ae7b1d",
+    "semantic_hash": ""
   },
   "firestore.indexes.json": {
-    "mtime": 1781860878.130996,
-    "ast_hash": "d7d8701fb98778a03d933a105fcf16ed",
-    "semantic_hash": "d7d8701fb98778a03d933a105fcf16ed"
+    "mtime": 1786099542.539992,
+    "ast_hash": "f454a5dc75288cedcf8bea9749a144ea",
+    "semantic_hash": ""
   },
   "fix-git.sh": {
     "mtime": 1775685389.6184702,
@@ -225,9 +225,9 @@
     "semantic_hash": "b871bdffc79a055bef3e288f5421d5a6"
   },
   "package.json": {
-    "mtime": 1785933294.5721104,
-    "ast_hash": "186b8fff2405d08d6931e8243aa1866f",
-    "semantic_hash": "186b8fff2405d08d6931e8243aa1866f"
+    "mtime": 1786028886.152055,
+    "ast_hash": "005b53b49d6b5dd05390104591e469a1",
+    "semantic_hash": ""
   },
   "playwright.config.js": {
     "mtime": 1784972295.4471335,
@@ -400,7 +400,7 @@
     "semantic_hash": "87e248057acc2eaa30993171f01175fc"
   },
   "scripts/generate-sfx.mjs": {
-    "mtime": 1785969068.6380522,
+    "mtime": 1786028885.5771377,
     "ast_hash": "44d8893d8fb68f57150953eecf09e69c",
     "semantic_hash": ""
   },
@@ -665,9 +665,9 @@
     "semantic_hash": "05812b58e6990e3db71dcf1f3b8358bb"
   },
   "src/constants/charFrequency.js": {
-    "mtime": 1785825340.4662712,
-    "ast_hash": "58d14f02bed1a1aeb0ab885a87593da2",
-    "semantic_hash": "58d14f02bed1a1aeb0ab885a87593da2"
+    "mtime": 1786028886.153899,
+    "ast_hash": "c75bcedd9fac89cea5ef6ec82bf7e8e1",
+    "semantic_hash": ""
   },
   "src/constants/collocations.js": {
     "mtime": 1781966528.2652588,
@@ -700,7 +700,7 @@
     "semantic_hash": "19d727e9694ba9db1d1bb765e3b9bdf0"
   },
   "src/constants/hskGrammar.js": {
-    "mtime": 1785961953.7558112,
+    "mtime": 1786028885.5786145,
     "ast_hash": "5f217910d05965c1552746c82778fb82",
     "semantic_hash": ""
   },
@@ -710,9 +710,9 @@
     "semantic_hash": "ad3be9ac3c9e568e476400965a8ad9d8"
   },
   "src/constants/particleGrammar.js": {
-    "mtime": 1774002273.5490375,
-    "ast_hash": "688443d46aa198ac22a1474f3f4cc43b",
-    "semantic_hash": "688443d46aa198ac22a1474f3f4cc43b"
+    "mtime": 1786039123.5508585,
+    "ast_hash": "a4d73b6a24c4b5f8a2250372d2316d5c",
+    "semantic_hash": ""
   },
   "src/constants/pinyinSyllables.js": {
     "mtime": 1785838392.8138967,
@@ -720,9 +720,9 @@
     "semantic_hash": "2de6f424827fa4dfab2bc5dc3f59e5e3"
   },
   "src/constants/prepositionGrammar.js": {
-    "mtime": 1774002273.5491085,
-    "ast_hash": "8d3978382bcfeda36649146c13b47fb5",
-    "semantic_hash": "8d3978382bcfeda36649146c13b47fb5"
+    "mtime": 1786039123.5510097,
+    "ast_hash": "3622ea0c3b2e1857ccf5b86eb6002ad6",
+    "semantic_hash": ""
   },
   "src/constants/radicals.js": {
     "mtime": 1785827470.933556,
@@ -765,12 +765,12 @@
     "semantic_hash": "09b8f7c93416799b5eedfe85022fe8d8"
   },
   "src/constants/toneDrills.data.test.js": {
-    "mtime": 1785942130.5268915,
+    "mtime": 1786028885.5790827,
     "ast_hash": "f11421423b787ee0723a696f293bb7e2",
     "semantic_hash": ""
   },
   "src/constants/toneDrills.js": {
-    "mtime": 1785942087.4177804,
+    "mtime": 1786028885.579489,
     "ast_hash": "6d6f607d7ad9cfb939fa39be6261ba1d",
     "semantic_hash": ""
   },
@@ -785,7 +785,7 @@
     "semantic_hash": "9bcce5d45c9751976016c6f204126a0e"
   },
   "src/constants/vocabData.js": {
-    "mtime": 1785998643.7697592,
+    "mtime": 1786028885.5798824,
     "ast_hash": "322fcd0ccd624a6ec13a341e48aecc11",
     "semantic_hash": ""
   },
@@ -795,19 +795,19 @@
     "semantic_hash": "b342c9b89e1c6f22345779d1f4d2d797"
   },
   "src/data/vocab-hsk1.json": {
-    "mtime": 1784972295.449392,
-    "ast_hash": "e8fb108e478ec3f1afe9e948766ad070",
-    "semantic_hash": "e8fb108e478ec3f1afe9e948766ad070"
+    "mtime": 1786028886.156669,
+    "ast_hash": "55447c2aeaa3a133bf13ff96560a5a82",
+    "semantic_hash": ""
   },
   "src/data/vocab-hsk2.json": {
-    "mtime": 1784972295.449647,
-    "ast_hash": "af84ce744283bc5cb677583bfcdd3c28",
-    "semantic_hash": "af84ce744283bc5cb677583bfcdd3c28"
+    "mtime": 1786028886.1576176,
+    "ast_hash": "094e519bb82590c3f699e5d31892e53d",
+    "semantic_hash": ""
   },
   "src/data/vocab-hsk3.json": {
-    "mtime": 1784972295.4499395,
-    "ast_hash": "40c1a2981e9d33c16794a6c410442145",
-    "semantic_hash": "40c1a2981e9d33c16794a6c410442145"
+    "mtime": 1786028886.158973,
+    "ast_hash": "209d431009ca26006c24e76d4cfd3f59",
+    "semantic_hash": ""
   },
   "src/example-sentences.json": {
     "mtime": 1785830651.622841,
@@ -835,9 +835,9 @@
     "semantic_hash": "d6250f56c70ca658450b82e3b01f4124"
   },
   "src/hsk-vocabulary.json": {
-    "mtime": 1781904117.0966249,
-    "ast_hash": "59f8e983a660e143ed67696666c51003",
-    "semantic_hash": "59f8e983a660e143ed67696666c51003"
+    "mtime": 1786028886.1603858,
+    "ast_hash": "3f55e4a81b0dc810cef674adafbb8c6d",
+    "semantic_hash": ""
   },
   "src/main.jsx": {
     "mtime": 1784972295.450077,
@@ -865,13 +865,13 @@
     "semantic_hash": "8a329d0579d974bce9abf470e28f6945"
   },
   "src/minimal/CardSwap.jsx": {
-    "mtime": 1785968740.6231823,
+    "mtime": 1786028885.580565,
     "ast_hash": "f630c5a94221435c24fa4f5cb700b739",
     "semantic_hash": ""
   },
   "src/minimal/Characters.jsx": {
-    "mtime": 1785944006.5639184,
-    "ast_hash": "2942f402a009a5da0079f5238deeff7c",
+    "mtime": 1786099542.5569024,
+    "ast_hash": "223d6b3b34978ca5f6d059b126c78a9f",
     "semantic_hash": ""
   },
   "src/minimal/CommandPalette.highlight.test.jsx": {
@@ -890,13 +890,13 @@
     "semantic_hash": "09fbf4f67e4895b9e1376fdd93092402"
   },
   "src/minimal/DrillHeading.jsx": {
-    "mtime": 1785969167.782725,
+    "mtime": 1786028885.5814717,
     "ast_hash": "6012c1b81a9b3f81fae95c988eb14e79",
     "semantic_hash": ""
   },
   "src/minimal/DrillPicker.jsx": {
-    "mtime": 1785999556.662409,
-    "ast_hash": "dfa3eb8d8bb0d36bd29fc809db68bd71",
+    "mtime": 1786099542.5572214,
+    "ast_hash": "2eb7ac5a0981d0a2080214802009894b",
     "semantic_hash": ""
   },
   "src/minimal/DrillTile.jsx": {
@@ -905,8 +905,8 @@
     "semantic_hash": "4552de7757d26f9f8795592bdb9e6712"
   },
   "src/minimal/GrammarRules.jsx": {
-    "mtime": 1785961981.0223076,
-    "ast_hash": "2d7c97c6450896463687f700dc0ad81f",
+    "mtime": 1786099542.557382,
+    "ast_hash": "feaeb36688ca95dca8538eedb0ef8199",
     "semantic_hash": ""
   },
   "src/minimal/HelpTip.jsx": {
@@ -915,33 +915,33 @@
     "semantic_hash": "6a9b15f43617bf40bf116ce2809693ff"
   },
   "src/minimal/Home.hero-swap.test.jsx": {
-    "mtime": 1785998994.0069032,
-    "ast_hash": "31a13fe096e6bb6a462e7e1276d1cb1a",
+    "mtime": 1786099542.557587,
+    "ast_hash": "0ad2e35c8ad678dd8909667edbeb23a4",
     "semantic_hash": ""
   },
   "src/minimal/Home.jsx": {
-    "mtime": 1785998637.903271,
-    "ast_hash": "9405644d0c9884a1260b659535729c4e",
+    "mtime": 1786099542.5581884,
+    "ast_hash": "f09db81e5d27531e9b1199edec61f8b2",
     "semantic_hash": ""
   },
   "src/minimal/HskPill.jsx": {
-    "mtime": 1785969165.8441179,
+    "mtime": 1786028885.5831058,
     "ast_hash": "249c15ee4c386425f9dc12b5ca08679b",
     "semantic_hash": ""
   },
   "src/minimal/InventoryLegend.jsx": {
-    "mtime": 1785791006.9223685,
-    "ast_hash": "64a37bc7abe159e71eaa915b403ce832",
-    "semantic_hash": "64a37bc7abe159e71eaa915b403ce832"
+    "mtime": 1786028886.1611207,
+    "ast_hash": "e97912c4d7fdc77dda316150b4370f01",
+    "semantic_hash": ""
   },
   "src/minimal/JoinClass.jsx": {
-    "mtime": 1783456622.35818,
-    "ast_hash": "043cd927beaaded58cdf6d192fb5b10e",
-    "semantic_hash": "043cd927beaaded58cdf6d192fb5b10e"
+    "mtime": 1786099542.5586598,
+    "ast_hash": "cdc3f6d0eaedb9392a3ecdeb466ac870",
+    "semantic_hash": ""
   },
   "src/minimal/Library.jsx": {
-    "mtime": 1785944161.2081773,
-    "ast_hash": "7a6772f2041307270c1831a301f799c6",
+    "mtime": 1786099542.5594234,
+    "ast_hash": "e72eec5cad14017afdd8a6670b12549a",
     "semantic_hash": ""
   },
   "src/minimal/LookAlikeMatchCard.test.jsx": {
@@ -950,8 +950,8 @@
     "semantic_hash": "145609c1f481fd7c58b33812085e6696"
   },
   "src/minimal/MinimalApp.jsx": {
-    "mtime": 1785998637.9035952,
-    "ast_hash": "a1025af866a54ef9c592f9b9cab4f5aa",
+    "mtime": 1786099542.5601525,
+    "ast_hash": "fa3d17e951723bc53d632c45ecff2085",
     "semantic_hash": ""
   },
   "src/minimal/MockExam.autosubmit.test.jsx": {
@@ -965,14 +965,14 @@
     "semantic_hash": ""
   },
   "src/minimal/Onboarding.jsx": {
-    "mtime": 1784152196.5364966,
-    "ast_hash": "d674e06948c99636c40128686b6f1a08",
-    "semantic_hash": "d674e06948c99636c40128686b6f1a08"
+    "mtime": 1786099542.5604095,
+    "ast_hash": "98f517835183d77ebfc664fd6c5afb68",
+    "semantic_hash": ""
   },
   "src/minimal/Paywall.jsx": {
-    "mtime": 1784972295.4517765,
-    "ast_hash": "9c07bdfda37360941fcb3dc7e9a6797c",
-    "semantic_hash": "9c07bdfda37360941fcb3dc7e9a6797c"
+    "mtime": 1786099542.5607374,
+    "ast_hash": "4583e395c5881484afd702c50d45e0ef",
+    "semantic_hash": ""
   },
   "src/minimal/ProductionCard.autograde.test.jsx": {
     "mtime": 1783681273.734692,
@@ -1005,18 +1005,18 @@
     "semantic_hash": "a96458c3b66e7bb3a427b51f6282bb9b"
   },
   "src/minimal/SentenceBloom.jsx": {
-    "mtime": 1785969195.3392353,
-    "ast_hash": "7344afce102051f77c1c8d8d6cedb7a0",
+    "mtime": 1786099542.5611517,
+    "ast_hash": "7a2884cf038e073c1bd5c53895b9f240",
     "semantic_hash": ""
   },
   "src/minimal/SentenceBloom.unmount.test.jsx": {
-    "mtime": 1785967316.3113594,
+    "mtime": 1786028885.586624,
     "ast_hash": "b5b9bf3821c8334e9e1fae3047d2d767",
     "semantic_hash": ""
   },
   "src/minimal/Settings.jsx": {
-    "mtime": 1785999579.9855042,
-    "ast_hash": "212db01b75bcfb782e66d049a8a67ad6",
+    "mtime": 1786099542.5616453,
+    "ast_hash": "21f8c348ba67a207a33fedea428ee8fd",
     "semantic_hash": ""
   },
   "src/minimal/ShortcutsOverlay.jsx": {
@@ -1030,7 +1030,7 @@
     "semantic_hash": "f5f679d3122bb7c2d23e6a1e7147f78d"
   },
   "src/minimal/SoundMap.jsx": {
-    "mtime": 1785969176.3242683,
+    "mtime": 1786028885.5889149,
     "ast_hash": "f4733e82e308ccd9149a5215e2b21afb",
     "semantic_hash": ""
   },
@@ -1040,9 +1040,9 @@
     "semantic_hash": "ffab3dd07a9802b15dca64c47d8336da"
   },
   "src/minimal/Sounds.jsx": {
-    "mtime": 1785934487.1460478,
-    "ast_hash": "3bba81763c2c51ddb0bcc4cab358098f",
-    "semantic_hash": "3bba81763c2c51ddb0bcc4cab358098f"
+    "mtime": 1786099542.562007,
+    "ast_hash": "8634bc326ea43a0049ca514e3e94c52a",
+    "semantic_hash": ""
   },
   "src/minimal/Sounds.layout.test.jsx": {
     "mtime": 1785934487.1464555,
@@ -1050,23 +1050,23 @@
     "semantic_hash": "4b7c11b19c882a9824ce440da3ca3b34"
   },
   "src/minimal/Stats.jsx": {
-    "mtime": 1785998637.9037616,
-    "ast_hash": "d080149956b9eccdf3310a2a8ba5f5be",
+    "mtime": 1786028886.1642404,
+    "ast_hash": "22800ba90a9999f8bfc3a7bb68936b54",
     "semantic_hash": ""
   },
   "src/minimal/Study.audio-gate.test.jsx": {
-    "mtime": 1785967912.4037132,
-    "ast_hash": "22bc00024fa1b2e30b468d6071e34684",
+    "mtime": 1786028886.164426,
+    "ast_hash": "405267308ea1b424e23e567fab61c3e6",
     "semantic_hash": ""
   },
   "src/minimal/Study.hint-presence.test.jsx": {
-    "mtime": 1785967903.505365,
-    "ast_hash": "b7f37cf5bdd17475ffc6d00290cc625d",
+    "mtime": 1786028886.1646059,
+    "ast_hash": "b246f738e6986582a7ce8e46ecc65e62",
     "semantic_hash": ""
   },
   "src/minimal/Study.jsx": {
-    "mtime": 1785969181.9710739,
-    "ast_hash": "bfdc8d29c508fafaca429b168bfffeb2",
+    "mtime": 1786099542.5629935,
+    "ast_hash": "59791bbf8d4555e74ba7c276d4dbb86e",
     "semantic_hash": ""
   },
   "src/minimal/Study.new-drills.test.jsx": {
@@ -1085,9 +1085,9 @@
     "semantic_hash": "94c1f828e1786e412063997972251a4f"
   },
   "src/minimal/Study.rating-question.test.jsx": {
-    "mtime": 1783681273.7365148,
-    "ast_hash": "078c39d54a09ba3e3d419065f19e690a",
-    "semantic_hash": "078c39d54a09ba3e3d419065f19e690a"
+    "mtime": 1786039123.5526102,
+    "ast_hash": "a22c25e6b58d7b8e274e9cc1621d954e",
+    "semantic_hash": ""
   },
   "src/minimal/Study.refresh-pool.test.jsx": {
     "mtime": 1783681273.7366066,
@@ -1125,9 +1125,9 @@
     "semantic_hash": "4a90c5911f7e6b709d25fd8d6079cc4c"
   },
   "src/minimal/TeaHouse.jsx": {
-    "mtime": 1785839775.0500982,
-    "ast_hash": "0ca4cf5520bfc21cd702f14c02eb4238",
-    "semantic_hash": "0ca4cf5520bfc21cd702f14c02eb4238"
+    "mtime": 1786039777.4839368,
+    "ast_hash": "fec9324baa459b8056e326f198b488a5",
+    "semantic_hash": ""
   },
   "src/minimal/TeaHouse.unmount.test.jsx": {
     "mtime": 1783681273.737147,
@@ -1160,7 +1160,7 @@
     "semantic_hash": "ad41de0d68f8dda04c916e88362340fc"
   },
   "src/minimal/ToneGym.jsx": {
-    "mtime": 1785969175.1787975,
+    "mtime": 1786028885.5914235,
     "ast_hash": "907898d5f41875d46ce7242438857332",
     "semantic_hash": ""
   },
@@ -1170,7 +1170,7 @@
     "semantic_hash": "5f74fdccedd3d06162fbaf5466baf47d"
   },
   "src/minimal/WordTypePill.jsx": {
-    "mtime": 1785969166.7885695,
+    "mtime": 1786028885.5916204,
     "ast_hash": "2cca37c0c71981c36e9b08b0089fe679",
     "semantic_hash": ""
   },
@@ -1200,9 +1200,9 @@
     "semantic_hash": "2c4ec1fd3dfae57fcffe857d237d7029"
   },
   "src/minimal/audio.js": {
-    "mtime": 1783958800.0141358,
-    "ast_hash": "1de9b872fd538b8840370715ada4dfb7",
-    "semantic_hash": "1de9b872fd538b8840370715ada4dfb7"
+    "mtime": 1786039123.5529308,
+    "ast_hash": "c6b2255fbc3018ce60f83a48b003a68c",
+    "semantic_hash": ""
   },
   "src/minimal/audioFlags.js": {
     "mtime": 1783456622.3610544,
@@ -1220,7 +1220,7 @@
     "semantic_hash": "0227f374458931ef7edd0dc83a549ede"
   },
   "src/minimal/cardTiming.js": {
-    "mtime": 1785968680.7108805,
+    "mtime": 1786028885.5928316,
     "ast_hash": "1f9754cd907228813efab8b80fa369f9",
     "semantic_hash": ""
   },
@@ -1255,8 +1255,8 @@
     "semantic_hash": "35e1ab49da9091a40716bb87973dc381"
   },
   "src/minimal/charLedger.js": {
-    "mtime": 1785967915.8794997,
-    "ast_hash": "0cd81315decfba60ae74be9cc2d8ff4f",
+    "mtime": 1786028886.1672568,
+    "ast_hash": "0b58d1fc32225e7995f1a223035db929",
     "semantic_hash": ""
   },
   "src/minimal/charLedger.test.js": {
@@ -1280,7 +1280,7 @@
     "semantic_hash": "51a3d12e62184ef566c66b13fdaa5e03"
   },
   "src/minimal/dailySession.js": {
-    "mtime": 1785957113.1616876,
+    "mtime": 1786028885.5931218,
     "ast_hash": "2d9ab6c3578160785fe46c4e5b90481a",
     "semantic_hash": ""
   },
@@ -1290,14 +1290,14 @@
     "semantic_hash": "c479af6af6e661aa996749c88cd0cf5a"
   },
   "src/minimal/dailyTiers.js": {
-    "mtime": 1784972295.453248,
-    "ast_hash": "2fab02bb4094a57f212055c7b97037d6",
-    "semantic_hash": "2fab02bb4094a57f212055c7b97037d6"
+    "mtime": 1786028886.1685638,
+    "ast_hash": "2243ddbd2e8fbcf9a8d168ff5e9ac2d1",
+    "semantic_hash": ""
   },
   "src/minimal/dailyTiers.test.js": {
-    "mtime": 1784972295.4533474,
-    "ast_hash": "e8799bebd59f6e40bc77829830beab81",
-    "semantic_hash": "e8799bebd59f6e40bc77829830beab81"
+    "mtime": 1786028886.1689684,
+    "ast_hash": "f88f2195b093152eb8480d7d27aba730",
+    "semantic_hash": ""
   },
   "src/minimal/data.bloom.test.js": {
     "mtime": 1784972295.4534206,
@@ -1310,8 +1310,8 @@
     "semantic_hash": "7ed28a16da3b20cc5c13ee4dee5545f6"
   },
   "src/minimal/data.js": {
-    "mtime": 1785998637.9041107,
-    "ast_hash": "874e6b861ae9b5bec6fd9ecea3b759fa",
+    "mtime": 1786099542.5635402,
+    "ast_hash": "c2250935cfcaae411ceaeb062ca28e37",
     "semantic_hash": ""
   },
   "src/minimal/data.rankRecords.test.js": {
@@ -1320,7 +1320,7 @@
     "semantic_hash": "5236cd87e1b1cb2bc85fb20acc494d9f"
   },
   "src/minimal/data.test.js": {
-    "mtime": 1785942041.0231688,
+    "mtime": 1786028885.593497,
     "ast_hash": "5011487eab9adc75106c14d09a6e2642",
     "semantic_hash": ""
   },
@@ -1330,37 +1330,37 @@
     "semantic_hash": "f50e3efcbaf3f928a0f6e6f65d987588"
   },
   "src/minimal/drillCards.jsx": {
-    "mtime": 1785997573.24836,
-    "ast_hash": "6ce38e9c66ef331a09a42c7b3df004fb",
+    "mtime": 1786028886.1701028,
+    "ast_hash": "c222747d0282cf02953e89921d8471ba",
     "semantic_hash": ""
   },
   "src/minimal/drillContentReady.js": {
-    "mtime": 1785934487.1506546,
-    "ast_hash": "7baa52d8d1b961653020abb6d131296b",
-    "semantic_hash": "7baa52d8d1b961653020abb6d131296b"
+    "mtime": 1786028886.1705055,
+    "ast_hash": "1ad9af35eb8d714e463b31a31d0b860d",
+    "semantic_hash": ""
   },
   "src/minimal/drillContentReady.test.js": {
-    "mtime": 1785934487.1512287,
-    "ast_hash": "3545b44a4c90c33e2e272d31fe0097e0",
-    "semantic_hash": "3545b44a4c90c33e2e272d31fe0097e0"
+    "mtime": 1786028886.1708894,
+    "ast_hash": "c68e94d6d640efdcef3f2476c3d33db8",
+    "semantic_hash": ""
   },
   "src/minimal/drills.js": {
-    "mtime": 1785967855.8758066,
-    "ast_hash": "4dabd257ec12b5a5e715f899d014fbd2",
+    "mtime": 1786028886.1713321,
+    "ast_hash": "b6f850b2bbaafcdcb0073b12efc237bd",
     "semantic_hash": ""
   },
   "src/minimal/drills.test.js": {
-    "mtime": 1785967923.385972,
+    "mtime": 1786028885.594613,
     "ast_hash": "e7cce9395b97e0a1631c976423de09e4",
     "semantic_hash": ""
   },
   "src/minimal/inventoryStatus.js": {
-    "mtime": 1785825421.2907858,
-    "ast_hash": "64bf7585f19ec36adda3cdc74fc6cc02",
-    "semantic_hash": "64bf7585f19ec36adda3cdc74fc6cc02"
+    "mtime": 1786099542.5640287,
+    "ast_hash": "6f37433e24390e5b2af056c6d2454494",
+    "semantic_hash": ""
   },
   "src/minimal/keyboard/Kbd.jsx": {
-    "mtime": 1785969189.5262299,
+    "mtime": 1786028885.5948617,
     "ast_hash": "7513bbb7bb4125aebcb81645869aabd7",
     "semantic_hash": ""
   },
@@ -1400,14 +1400,14 @@
     "semantic_hash": "2972e3a12c38606d190913923513713d"
   },
   "src/minimal/lookAlikeMatch.test.js": {
-    "mtime": 1785958381.6468115,
+    "mtime": 1786028885.5967374,
     "ast_hash": "90f1ca2287c82efb28eaf067c56cf249",
     "semantic_hash": ""
   },
   "src/minimal/mockExam.js": {
-    "mtime": 1784972295.4542933,
-    "ast_hash": "c687be68026ae4652382e3b7dfa035e7",
-    "semantic_hash": "c687be68026ae4652382e3b7dfa035e7"
+    "mtime": 1786028886.1737413,
+    "ast_hash": "a2abe970bf520777bb9fee34336f5f6f",
+    "semantic_hash": ""
   },
   "src/minimal/mockExam.test.js": {
     "mtime": 1784972295.4544072,
@@ -1415,19 +1415,19 @@
     "semantic_hash": "42d73e4aa70b81209b71afc03267660d"
   },
   "src/minimal/modeMix.js": {
-    "mtime": 1785967861.1256049,
+    "mtime": 1786028885.5971098,
     "ast_hash": "0db4ea70d9d837028a3cda75adeb6031",
     "semantic_hash": ""
   },
   "src/minimal/modeMix.test.js": {
-    "mtime": 1785967925.5880065,
+    "mtime": 1786028885.597489,
     "ast_hash": "3fe73d8bc38be0497d006549f4e67f71",
     "semantic_hash": ""
   },
   "src/minimal/notifications.js": {
-    "mtime": 1785934487.1542578,
-    "ast_hash": "dfe2b3d53d133cc4b1c247584472e384",
-    "semantic_hash": "dfe2b3d53d133cc4b1c247584472e384"
+    "mtime": 1786028886.173978,
+    "ast_hash": "1a3abe293219c426dff4c1bedd137baf",
+    "semantic_hash": ""
   },
   "src/minimal/notifications.test.js": {
     "mtime": 1784972295.4547207,
@@ -1445,22 +1445,22 @@
     "semantic_hash": "e8149edf557ff4a98ace243c4aef9a3a"
   },
   "src/minimal/pathProgress.js": {
-    "mtime": 1785957131.6018908,
-    "ast_hash": "6daa6314d04ac8ab5c3d0fdf1c214dbf",
+    "mtime": 1786099542.5648115,
+    "ast_hash": "044b7a44deb2554cf04a8a71932d5f02",
     "semantic_hash": ""
   },
   "src/minimal/pathProgress.test.js": {
-    "mtime": 1785846638.6603374,
-    "ast_hash": "fbb5ef0aed7c8c7a987a1a5c7feae415",
-    "semantic_hash": "fbb5ef0aed7c8c7a987a1a5c7feae415"
+    "mtime": 1786099542.5654373,
+    "ast_hash": "8b64f356e50e018fc0eaa8362e7893af",
+    "semantic_hash": ""
   },
   "src/minimal/phoneticsLedger.js": {
-    "mtime": 1785967054.6446304,
-    "ast_hash": "9c4d9d951f33b74b671e89ba88a816c3",
+    "mtime": 1786028886.174122,
+    "ast_hash": "968c992a8e321d66e5899d88ab130735",
     "semantic_hash": ""
   },
   "src/minimal/phoneticsLedger.test.js": {
-    "mtime": 1785967060.0882123,
+    "mtime": 1786028885.599059,
     "ast_hash": "926eb91b3f062cf45710122daac19bc8",
     "semantic_hash": ""
   },
@@ -1530,13 +1530,13 @@
     "semantic_hash": "be2efc27831ae586e7e68f3345900a24"
   },
   "src/minimal/todayPath.js": {
-    "mtime": 1785967312.8760118,
-    "ast_hash": "d80923f15b7cd02b6fe1910dc1058fb3",
+    "mtime": 1786099542.5667121,
+    "ast_hash": "99f8cce1e81e166e6ec15315209a8660",
     "semantic_hash": ""
   },
   "src/minimal/todayPath.test.js": {
-    "mtime": 1785966876.6033404,
-    "ast_hash": "bb51bc9fd03de11420c3f22bcb7d2f37",
+    "mtime": 1786099542.566931,
+    "ast_hash": "c8d39ec0767750f134090a333f8f8057",
     "semantic_hash": ""
   },
   "src/minimal/toneGym.trial.test.js": {
@@ -1550,7 +1550,7 @@
     "semantic_hash": "6bb491fab73f556410dec7cb5693a8a9"
   },
   "src/minimal/useViewport.js": {
-    "mtime": 1785999410.944791,
+    "mtime": 1786028885.6012237,
     "ast_hash": "30487be464f08ef39235953e456ef3f1",
     "semantic_hash": ""
   },
@@ -1720,7 +1720,7 @@
     "semantic_hash": "bc8ff7b192d2241dc16b6ff21024b0cc"
   },
   "src/utils/grammarLocale.js": {
-    "mtime": 1785961943.45119,
+    "mtime": 1786028885.6013632,
     "ast_hash": "47239963cdeb979d5b4d2b438f7235c4",
     "semantic_hash": ""
   },
@@ -1785,9 +1785,9 @@
     "semantic_hash": "599513eb1df4aacc0a96e9070c9e22c1"
   },
   "src/utils/progressExport.js": {
-    "mtime": 1785933294.5736456,
-    "ast_hash": "e15c70d3d8f052a27d0f06139b331d4d",
-    "semantic_hash": "e15c70d3d8f052a27d0f06139b331d4d"
+    "mtime": 1786028886.175038,
+    "ast_hash": "17ae0834dde6adfaa0d9d84b522fda3b",
+    "semantic_hash": ""
   },
   "src/utils/progressExport.test.js": {
     "mtime": 1785933294.5737298,
@@ -1805,14 +1805,14 @@
     "semantic_hash": "9576e09f1ce0124c78da79a13aa2a972"
   },
   "src/utils/progressReset.js": {
-    "mtime": 1785933294.5740075,
-    "ast_hash": "2142866c87562d6ce57df6bfe90e57d6",
-    "semantic_hash": "2142866c87562d6ce57df6bfe90e57d6"
+    "mtime": 1786028886.1751554,
+    "ast_hash": "a2db4336dba8ffaa59815c9887a635d4",
+    "semantic_hash": ""
   },
   "src/utils/progressReset.test.js": {
-    "mtime": 1785848942.2294793,
-    "ast_hash": "191b830d9766d59c00a6f549093a9cde",
-    "semantic_hash": "191b830d9766d59c00a6f549093a9cde"
+    "mtime": 1786028886.1752868,
+    "ast_hash": "a3e6dc2bb4c2637fac30635a2e66b0c7",
+    "semantic_hash": ""
   },
   "src/utils/progressSideStores.js": {
     "mtime": 1785937523.299452,
@@ -1850,8 +1850,8 @@
     "semantic_hash": "775ba440fb64cb671410978cd5e2cec1"
   },
   "src/utils/saveLoad.js": {
-    "mtime": 1785942041.0167055,
-    "ast_hash": "0b3bb6d1ad8d7238057d761006271c6b",
+    "mtime": 1786028886.1754618,
+    "ast_hash": "065070a0b2f11cb23e335f8bd4a2c899",
     "semantic_hash": ""
   },
   "src/utils/saveLoad.shrinkGuard.test.js": {
@@ -1880,7 +1880,7 @@
     "semantic_hash": "6f4af3cdaa889f2946e8bc7b2744cb64"
   },
   "src/utils/saveVersion.js": {
-    "mtime": 1785942041.0109212,
+    "mtime": 1786028885.601698,
     "ast_hash": "c8ac0dcdc53c7217a82ade633b3a4d31",
     "semantic_hash": ""
   },
@@ -1965,9 +1965,9 @@
     "semantic_hash": "0bc1eef7d22b44769008f391e0dadba7"
   },
   "src/utils/teaHouseContext.js": {
-    "mtime": 1783681273.7432806,
-    "ast_hash": "1884a9be8d3187dbd04440fc44a221aa",
-    "semantic_hash": "1884a9be8d3187dbd04440fc44a221aa"
+    "mtime": 1786028886.1755998,
+    "ast_hash": "f20e921e5047a68b6b5a0ab7c333d6d8",
+    "semantic_hash": ""
   },
   "src/utils/teaHouseContext.test.js": {
     "mtime": 1783681273.7435293,
@@ -1975,9 +1975,9 @@
     "semantic_hash": "c3f4d1cc2eb0910d44126ea657d84d84"
   },
   "src/utils/teaHousePrompt.test.js": {
-    "mtime": 1785839198.0201867,
-    "ast_hash": "c7055a3c69f521e13104673dde1e6bec",
-    "semantic_hash": "c7055a3c69f521e13104673dde1e6bec"
+    "mtime": 1786028886.1759408,
+    "ast_hash": "5eaa3ef3e2bb937b4936aee6b2d3651e",
+    "semantic_hash": ""
   },
   "src/utils/teacherAnalytics.js": {
     "mtime": 1783456622.369557,
@@ -2020,8 +2020,8 @@
     "semantic_hash": "a8f6632bf2b671bb0d2827cc7659dea7"
   },
   "vite.config.js": {
-    "mtime": 1785939405.3180285,
-    "ast_hash": "42b8da24bed11a620e2ffd50ee942499",
+    "mtime": 1786028886.176201,
+    "ast_hash": "e0ddbacb04dc1da09d94d74cb5c1176d",
     "semantic_hash": ""
   },
   "vitest.config.js": {
@@ -2040,57 +2040,57 @@
     "semantic_hash": ""
   },
   "src/minimal/CardSwap.test.jsx": {
-    "mtime": 1785968848.065899,
+    "mtime": 1786028885.5809133,
     "ast_hash": "5ecc3c5985145c62399e7170129b5124",
     "semantic_hash": ""
   },
   "src/minimal/DrillIntroCurtain.jsx": {
-    "mtime": 1785968776.23216,
+    "mtime": 1786028885.5815809,
     "ast_hash": "874d1396ce1456307545a72ba9ba88b6",
     "semantic_hash": ""
   },
   "src/minimal/DrillIntroCurtain.test.jsx": {
-    "mtime": 1785968804.1151786,
+    "mtime": 1786028885.581665,
     "ast_hash": "3caf5af7cf67ccde9a82663e3dfefd22",
     "semantic_hash": ""
   },
   "src/minimal/NotebookCopy.jsx": {
-    "mtime": 1785969190.0858,
+    "mtime": 1786028885.5849168,
     "ast_hash": "480855d23d978b1fb544bee7aa0c450d",
     "semantic_hash": ""
   },
   "src/minimal/NotebookCopy.test.jsx": {
-    "mtime": 1785944102.5105114,
+    "mtime": 1786028885.5851426,
     "ast_hash": "dacfb7365f30f032e33a9214e1d737cf",
     "semantic_hash": ""
   },
   "src/minimal/SentenceBloom.surprise.test.jsx": {
-    "mtime": 1785967324.2306364,
+    "mtime": 1786028885.5861983,
     "ast_hash": "62a9be34909ee5508242a7bb0c0fa1c7",
     "semantic_hash": ""
   },
   "src/minimal/SentenceBuilderCard.test.jsx": {
-    "mtime": 1785966034.7598042,
+    "mtime": 1786028885.586915,
     "ast_hash": "eb877db3cf6ff75f7f50adef14dc142e",
     "semantic_hash": ""
   },
   "src/minimal/SentenceDiscovery.jsx": {
-    "mtime": 1785969082.7610972,
+    "mtime": 1786028885.5873122,
     "ast_hash": "9e1473905511e112e37ebec6acb6b787",
     "semantic_hash": ""
   },
   "src/minimal/SentenceDiscovery.keys.test.jsx": {
-    "mtime": 1785968804.2384524,
+    "mtime": 1786028885.5876362,
     "ast_hash": "9e72bddfb3adb8b5f430741f335d02a3",
     "semantic_hash": ""
   },
   "src/minimal/SessionResults.jsx": {
-    "mtime": 1785966869.9866214,
+    "mtime": 1786028885.5878844,
     "ast_hash": "4a08601e8f3081401f3f48f255583736",
     "semantic_hash": ""
   },
   "src/minimal/SessionResults.test.jsx": {
-    "mtime": 1785966878.1407807,
+    "mtime": 1786028885.5881085,
     "ast_hash": "78ec694364889c6d86a363933957bcd9",
     "semantic_hash": ""
   },
@@ -2100,13 +2100,13 @@
     "semantic_hash": ""
   },
   "src/minimal/assembleWord.test.js": {
-    "mtime": 1785968225.8472536,
+    "mtime": 1786028885.592182,
     "ast_hash": "9d819327a72cffbbfd0a4023eedb278d",
     "semantic_hash": ""
   },
   "src/minimal/canPromptFromEnglish.test.js": {
-    "mtime": 1785968192.3562374,
-    "ast_hash": "0bec8021a95cef5c6dc1dd6e61a6b835",
+    "mtime": 1786028886.166949,
+    "ast_hash": "957e96fe12f48d992a618ac9219fe629",
     "semantic_hash": ""
   },
   "src/minimal/drillCards.graded-advance.test.jsx": {
@@ -2120,57 +2120,57 @@
     "semantic_hash": ""
   },
   "src/minimal/grammarTruth.js": {
-    "mtime": 1785961910.0703332,
-    "ast_hash": "5c130a89a70d204320559b9f401ac465",
+    "mtime": 1786099542.5638547,
+    "ast_hash": "56a3529eb0c462faac6e6148c4278b4b",
     "semantic_hash": ""
   },
   "src/minimal/keyboard/KbdBar.jsx": {
-    "mtime": 1785965607.2545314,
+    "mtime": 1786028885.5950146,
     "ast_hash": "fcac9dcc2a9c7cc2627d16eaafe11476",
     "semantic_hash": ""
   },
   "src/minimal/keyboard/usePressedKeyFlash.js": {
-    "mtime": 1785965608.933863,
+    "mtime": 1786028885.5957108,
     "ast_hash": "cc38bb41be836e88090b40c7e92fe36d",
     "semantic_hash": ""
   },
   "src/minimal/learnerTruth.js": {
-    "mtime": 1785957002.8638847,
+    "mtime": 1786028885.5960317,
     "ast_hash": "a7b5d81274430d6ce67f66f9c47c1bd8",
     "semantic_hash": ""
   },
   "src/minimal/learnerTruth.test.js": {
-    "mtime": 1785961957.700844,
+    "mtime": 1786028885.5963633,
     "ast_hash": "6c23d6ae77fef6b80b01c2e86e581358",
     "semantic_hash": ""
   },
   "src/minimal/notebookCopy.js": {
-    "mtime": 1785947611.6764243,
+    "mtime": 1786028885.5977647,
     "ast_hash": "327a0edcad6f0d81b7ee1463e2d74810",
     "semantic_hash": ""
   },
   "src/minimal/notebookCopy.test.js": {
-    "mtime": 1785947651.4384487,
+    "mtime": 1786028885.5979865,
     "ast_hash": "eeeeef1973de7464387dea32a2d870e7",
     "semantic_hash": ""
   },
   "src/minimal/sentenceDiscovery.js": {
-    "mtime": 1785957001.9277685,
-    "ast_hash": "e12870cf13b19e0c17f82cc6426d213e",
+    "mtime": 1786099542.566189,
+    "ast_hash": "a86f32c7281625d52a517c7fbc17c9cc",
     "semantic_hash": ""
   },
   "src/minimal/sentenceDiscovery.test.js": {
-    "mtime": 1785957103.3648756,
+    "mtime": 1786028885.5992706,
     "ast_hash": "9437b4188da780076540d8821cb4da4e",
     "semantic_hash": ""
   },
   "src/minimal/uiSfx.js": {
-    "mtime": 1785969066.9791071,
+    "mtime": 1786028885.6008065,
     "ast_hash": "e09438888bb87868544a85d381727740",
     "semantic_hash": ""
   },
   "src/minimal/uiSfx.test.js": {
-    "mtime": 1785969084.6461983,
+    "mtime": 1786028885.6010556,
     "ast_hash": "37c08b03ab59d2580e17df92eedb9a6a",
     "semantic_hash": ""
   },
@@ -2280,8 +2280,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/audio-generation/SKILL.md": {
-    "mtime": 1782066047.3770368,
-    "ast_hash": "78f317475c0e73caeb4b06f4c6f45283",
+    "mtime": 1786039123.550111,
+    "ast_hash": "9c52b52b140cfe379d1bfe4f253fdb1b",
     "semantic_hash": ""
   },
   ".claude/skills/deployment/SKILL.md": {
@@ -2290,8 +2290,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/drill-design/SKILL.md": {
-    "mtime": 1785997573.248269,
-    "ast_hash": "aeb39d63456d84bdee70d4b3c7275066",
+    "mtime": 1786099542.5391562,
+    "ast_hash": "e135d3496730e183a515741cf69dd014",
     "semantic_hash": ""
   },
   ".claude/skills/drill-unlock-ladder/SKILL.md": {
@@ -2350,7 +2350,7 @@
     "semantic_hash": ""
   },
   ".claude/skills/music-sfx-prompts/SKILL.md": {
-    "mtime": 1785969083.7753963,
+    "mtime": 1786028885.5331988,
     "ast_hash": "813cfc727d98847fb97da18bc3083d8b",
     "semantic_hash": ""
   },
@@ -2365,7 +2365,7 @@
     "semantic_hash": ""
   },
   ".claude/skills/translation-craft/SKILL.md": {
-    "mtime": 1785968216.7811353,
+    "mtime": 1786028885.5334933,
     "ast_hash": "67f3eaab9af066d1c431779681b19a78",
     "semantic_hash": ""
   },
@@ -2380,8 +2380,8 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1785850460.3327184,
-    "ast_hash": "18b7fe1cf96a40aba4db22b465ae3b29",
+    "mtime": 1786028886.1479037,
+    "ast_hash": "a41e95eaa04b54b6046fc7873e04ee55",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -2560,8 +2560,8 @@
     "semantic_hash": ""
   },
   "src/minimal/README.md": {
-    "mtime": 1785866630.6701014,
-    "ast_hash": "2d4a7c5e6b5bf0399a43b529b34ee9c8",
+    "mtime": 1786028886.1637895,
+    "ast_hash": "df8c517bccec23528a058a8f4b7f1470",
     "semantic_hash": ""
   },
   "vocab-gap-analysis.md": {
@@ -2977,6 +2977,146 @@
   "src/assets/react.svg": {
     "mtime": 1774002273.546531,
     "ast_hash": "f0402b67b6ce880f65666bb49e841696",
+    "semantic_hash": ""
+  },
+  "api/_ai/yunPersona.js": {
+    "mtime": 1786039123.5502887,
+    "ast_hash": "3c206d5f54c82b607518528ee9878254",
+    "semantic_hash": ""
+  },
+  "api/_ai/yunSoul.js": {
+    "mtime": 1786039123.5504038,
+    "ast_hash": "abacde746497f2a65500ecadb3f1a61e",
+    "semantic_hash": ""
+  },
+  "scripts/audit-bound-morphemes.mjs": {
+    "mtime": 1786028886.152231,
+    "ast_hash": "119bd649ac051d43b875078b80b8d2dd",
+    "semantic_hash": ""
+  },
+  "scripts/audit-sentence-audio-survival.mjs": {
+    "mtime": 1786039123.5506394,
+    "ast_hash": "9a064c6081ff3aba2106541ca09793b1",
+    "semantic_hash": ""
+  },
+  "scripts/check-ear-chunk-isolation.mjs": {
+    "mtime": 1786028886.1523275,
+    "ast_hash": "c34237101445d0a2112d97b6fd5da0a2",
+    "semantic_hash": ""
+  },
+  "scripts/prune-sentence-manifest.mjs": {
+    "mtime": 1786039123.5507138,
+    "ast_hash": "41e05177b4646d3d9f2d834c86650db6",
+    "semantic_hash": ""
+  },
+  "src/constants/wordGrammarResolve.js": {
+    "mtime": 1786039123.5511136,
+    "ast_hash": "d73012985bdbd6e6d3560ad1f9a8ca24",
+    "semantic_hash": ""
+  },
+  "src/constants/wordGrammarResolve.test.js": {
+    "mtime": 1786039123.551198,
+    "ast_hash": "4c010641f6584f4f1aa2246ab3f9ecfd",
+    "semantic_hash": ""
+  },
+  "src/minimal/Library.notyet.test.jsx": {
+    "mtime": 1786028886.162411,
+    "ast_hash": "ddab0aa91412b794099759b68e0549b6",
+    "semantic_hash": ""
+  },
+  "src/minimal/Onboarding.test.jsx": {
+    "mtime": 1786028886.1631577,
+    "ast_hash": "22a924a389c2652b664cc649ea8458b7",
+    "semantic_hash": ""
+  },
+  "src/minimal/Study.discovery-no-repeats.test.jsx": {
+    "mtime": 1786098795.3804624,
+    "ast_hash": "864a562593a41ebf8b3d3f1c823a6e3c",
+    "semantic_hash": ""
+  },
+  "src/minimal/Study.grammar-cap.test.js": {
+    "mtime": 1786098443.5977314,
+    "ast_hash": "22281358865712d4a0e916b0b3be7cd4",
+    "semantic_hash": ""
+  },
+  "src/minimal/crashGuards.import.test.js": {
+    "mtime": 1786028886.1676736,
+    "ast_hash": "33225e9c4e88a86be3203d96367d81f8",
+    "semantic_hash": ""
+  },
+  "src/minimal/crashGuards.mount.test.jsx": {
+    "mtime": 1786028886.168038,
+    "ast_hash": "fcd56b303bcecd87bbb8a22ba1f912e4",
+    "semantic_hash": ""
+  },
+  "src/minimal/earMilestones.js": {
+    "mtime": 1786028886.1717322,
+    "ast_hash": "967dd0f58ca0bdce92deb349c961c16d",
+    "semantic_hash": ""
+  },
+  "src/minimal/earMilestones.test.js": {
+    "mtime": 1786028886.1718645,
+    "ast_hash": "31eceb7741c50e3bd1013d9fcb382a68",
+    "semantic_hash": ""
+  },
+  "src/minimal/inventoryChrome.layout.test.jsx": {
+    "mtime": 1786039777.484132,
+    "ast_hash": "58df2a2c67603884a7376579a5e42930",
+    "semantic_hash": ""
+  },
+  "src/minimal/markKnownMeaning.test.js": {
+    "mtime": 1786028886.172153,
+    "ast_hash": "98e9eb4438270b52629db06b946c65a9",
+    "semantic_hash": ""
+  },
+  "src/minimal/meaningInventory.test.js": {
+    "mtime": 1786099542.5641587,
+    "ast_hash": "dd9485401d920c031fe50c58f3f5699f",
+    "semantic_hash": ""
+  },
+  "src/minimal/meaningOverrides.js": {
+    "mtime": 1786099542.5642846,
+    "ast_hash": "f807b6d4ca8fdc635ba5010d5a8159d0",
+    "semantic_hash": ""
+  },
+  "src/minimal/meaningOverrides.test.js": {
+    "mtime": 1786099542.5644052,
+    "ast_hash": "aab4c620bf9af83505d48fe3627c1284",
+    "semantic_hash": ""
+  },
+  "src/minimal/scrubSoftKnown.test.js": {
+    "mtime": 1786028886.17422,
+    "ast_hash": "4b0ffd37c7561272fbde7d0b6590e6c4",
+    "semantic_hash": ""
+  },
+  "src/minimal/speedReading.test.js": {
+    "mtime": 1786028886.1743028,
+    "ast_hash": "5e874f59555a894287375065e7844927",
+    "semantic_hash": ""
+  },
+  "src/minimal/yunPersona.test.js": {
+    "mtime": 1786039123.553562,
+    "ast_hash": "6cfeed7a96cad358dc5d9169457c72eb",
+    "semantic_hash": ""
+  },
+  "src/minimal/yunPrefs.js": {
+    "mtime": 1786039123.5536733,
+    "ast_hash": "a837bcc09c72847bdeee172c4be739f0",
+    "semantic_hash": ""
+  },
+  "src/utils/sentenceVoices.js": {
+    "mtime": 1786039123.5537722,
+    "ast_hash": "8ed6ea5cd7d42c452b855aca0b1ab890",
+    "semantic_hash": ""
+  },
+  "api/_ai/yunSoul.md": {
+    "mtime": 1786039123.5504982,
+    "ast_hash": "27a3c038fbd9a0e62600481956052c78",
+    "semantic_hash": ""
+  },
+  "src/minimal/Settings.sections.test.jsx": {
+    "mtime": 1786099089.4730937,
+    "ast_hash": "d42b1a9a867608a0506cd0bcd72b50b9",
     "semantic_hash": ""
   }
 }
