@@ -64,6 +64,13 @@ service cloud.firestore {
       function srsSize(data) {
         return ('srsMap' in data && data.srsMap is map) ? data.srsMap.keys().size() : 0;
       }
+      function studiedHighWater(data) {
+        return ('studiedHighWater' in data && data.studiedHighWater is number)
+          ? data.studiedHighWater : 0;
+      }
+      function isShardedSave(data) {
+        return ('storageFormat' in data && data.storageFormat == 'sharded-v1');
+      }
       function epochOf(data) {
         return ('progressEpoch' in data && data.progressEpoch is number) ? data.progressEpoch : 0;
       }
@@ -78,9 +85,16 @@ service cloud.firestore {
       // hatch below. Client-side guards exist too (src/utils/progressGuard.js);
       // this is the layer no client bug can talk its way past.
       function notAProgressWipe() {
-        return srsSize(resource.data) < 25
-               || srsSize(request.resource.data) > 0
-               || epochOf(request.resource.data) > epochOf(resource.data);
+        // A sharded manifest intentionally has no `srsMap`; its monotonic
+        // studied high-water mark is therefore the equivalent backstop while
+        // individual SRS shards below retain their own non-empty wipe guard.
+        return isShardedSave(request.resource.data)
+          ? (studiedHighWater(request.resource.data) >= srsSize(resource.data)
+             && studiedHighWater(request.resource.data) >= studiedHighWater(resource.data))
+            || epochOf(request.resource.data) > epochOf(resource.data)
+          : srsSize(resource.data) < 25
+            || srsSize(request.resource.data) > 0
+            || epochOf(request.resource.data) > epochOf(resource.data);
       }
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == userId;
@@ -98,12 +112,28 @@ service cloud.firestore {
                     )
                     && notAProgressWipe();
     }
+    // Curriculum-sized portions of a sharded save. These are owner-only and
+    // cannot be deleted from a browser. A client also cannot replace a rich
+    // shard with an empty map; server-side clear/delete bypasses this rule.
+    match /saves/{userId}/{bucket}/{shardId} {
+      function entriesSize(data) {
+        return ('entries' in data && data.entries is map) ? data.entries.keys().size() : 0;
+      }
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && (entriesSize(resource.data) < 25 || entriesSize(request.resource.data) > 0);
+    }
     // Pre-clear save backups (api/_lib/saveBackups.js). Written by the server
     // inside the clear-progress transaction and read back only through
     // /api/account/restore-progress, both owner-gated by the ID token there.
     // Fully closed to clients: this is the last copy of a wiped account's study
     // history, so nothing in a browser should be able to read or destroy it.
     match /saveBackups/{docId} {
+      allow read, write: if false;
+    }
+    match /saveBackups/{docId}/{bucket}/{shardId} {
       allow read, write: if false;
     }
     // Per-user, per-day free-tier usage counter. The docId encodes ownership as

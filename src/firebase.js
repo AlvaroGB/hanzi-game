@@ -23,6 +23,7 @@ import {
   onSnapshot,
   increment,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   getDailyUsageDocId,
@@ -32,6 +33,13 @@ import { isStandaloneShell } from './utils/screenFade.js';
 // Static import is safe: progressGuard only reaches back into this module via a
 // lazy dynamic import (for logEvent), so there is no import cycle at load time.
 import { assertDestructiveAllowed } from './utils/progressGuard.js';
+import {
+  CLOUD_SAVE_SHARDS,
+  hydrateSaveFromCloudShards,
+  isShardedSaveManifest,
+  shardId,
+  splitSaveForCloud,
+} from './utils/cloudSaveShards.js';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -145,13 +153,80 @@ export const onAuthChange = (callback) => {
   return onAuthStateChanged(authInstance, callback);
 };
 
-export const saveToCloud = (uid, data) =>
-  dbInstance ? setDoc(doc(dbInstance, 'saves', uid), data) : Promise.resolve();
+// A complete save is still the API seen by the app, but Firestore persists its
+// curriculum-sized maps as deterministic child documents. Keeping the transport
+// boundary here makes the migration transparent to the merge/epoch safeguards.
+const cloudSaveCache = new Map();
+const cloudSaveQueues = new Map();
+
+const sameJson = (a, b) => {
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+};
+
+const readShardGroups = async (saveRef) => {
+  const groups = await Promise.all(CLOUD_SAVE_SHARDS.map(async (descriptor) => {
+    const snap = await getDocs(collection(saveRef, descriptor.collection));
+    const byId = new Map(snap.docs.map((item) => [item.id, item.data()?.entries || {}]));
+    return [descriptor.collection, Array.from(
+      { length: descriptor.count },
+      (_, index) => byId.get(shardId(index)) || {},
+    )];
+  }));
+  return Object.fromEntries(groups);
+};
+
+const writeShardedSave = async (uid, data) => {
+  const saveRef = doc(dbInstance, 'saves', uid);
+  const next = splitSaveForCloud(data);
+  const cached = cloudSaveCache.get(uid);
+  const previous = cached?.sharded ? splitSaveForCloud(cached.save) : null;
+  const batch = writeBatch(dbInstance);
+
+  // The manifest is deliberately a full replace: it retains the epoch fence
+  // while never carrying srsMap/character/meaning maps close to 1 MiB.
+  batch.set(saveRef, next.manifest);
+  for (const descriptor of CLOUD_SAVE_SHARDS) {
+    const before = previous?.shards?.[descriptor.collection];
+    const after = next.shards[descriptor.collection];
+    for (let index = 0; index < descriptor.count; index += 1) {
+      // On migration (or after an uncertain failed push), write every shard.
+      // Afterwards a grade normally touches one deterministic document.
+      if (!before || !sameJson(before[index], after[index])) {
+        batch.set(
+          doc(saveRef, descriptor.collection, shardId(index)),
+          { entries: after[index] },
+        );
+      }
+    }
+  }
+  await batch.commit();
+  cloudSaveCache.set(uid, { save: data, sharded: true });
+};
+
+export const saveToCloud = (uid, data) => {
+  if (!dbInstance) return Promise.resolve();
+  // Serialise rapid grades per account. Without this, two non-awaited browser
+  // writes can complete out of order and let an older shard overwrite a newer
+  // one. A failed write does not poison the queue: the richer next save retries.
+  const previous = cloudSaveQueues.get(uid) || Promise.resolve();
+  const next = previous.catch(() => {}).then(() => writeShardedSave(uid, data));
+  cloudSaveQueues.set(uid, next);
+  return next.finally(() => {
+    if (cloudSaveQueues.get(uid) === next) cloudSaveQueues.delete(uid);
+  });
+};
 
 export const loadFromCloud = async (uid) => {
   if (!dbInstance) return null;
-  const snap = await getDoc(doc(dbInstance, 'saves', uid));
-  return snap.exists() ? snap.data() : null;
+  const saveRef = doc(dbInstance, 'saves', uid);
+  const snap = await getDoc(saveRef);
+  if (!snap.exists()) return null;
+  const manifest = snap.data();
+  const data = isShardedSaveManifest(manifest)
+    ? hydrateSaveFromCloudShards(manifest, await readShardGroups(saveRef))
+    : manifest;
+  cloudSaveCache.set(uid, { save: data, sharded: isShardedSaveManifest(manifest) });
+  return data;
 };
 
 export const deleteCloudSave = (uid) =>

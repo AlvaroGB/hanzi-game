@@ -23,6 +23,24 @@
       "indexes": []
     },
     {
+      "collectionGroup": "srs",
+      "fieldPath": "*",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "characters",
+      "fieldPath": "*",
+      "ttl": false,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "meanings",
+      "fieldPath": "*",
+      "ttl": false,
+      "indexes": []
+    },
+    {
       "collectionGroup": "saves",
       "fieldPath": "srsMap",
       "ttl": false,

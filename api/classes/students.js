@@ -2,6 +2,7 @@
 import { requireUser } from '../_lib/auth.js';
 import { sendJson, assertMethod, readJson } from '../_lib/http.js';
 import { adminDb } from '../_lib/firebaseAdmin.js';
+import { readStoredSave } from '../_lib/shardedSaves.js';
 
 export default async function handler(req, res) {
   if (!assertMethod(req, res, 'POST')) return;
@@ -30,13 +31,13 @@ export default async function handler(req, res) {
 
     const students = await Promise.all(membersSnap.docs.map(async (memberDoc) => {
       const member = memberDoc.data();
-      const saveSnap = await adminDb.collection('saves').doc(member.userId).get();
+      const save = await readStoredSave(adminDb.collection('saves').doc(member.userId));
       return {
         uid: member.userId,
         displayName: member.displayName || 'Unknown',
         email: member.email || '',
         joinedAt: member.joinedAt || null,
-        srsData: saveSnap.exists ? (saveSnap.data().srsMap || null) : null,
+        srsData: save?.srsMap || null,
       };
     }));
 

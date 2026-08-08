@@ -15,13 +15,21 @@ import { sendJson, assertMethod, readJson } from './_lib/http.js';
 import {
   SAVE_BACKUPS_COLLECTION,
   backupDocId,
-  buildBackupDoc,
   countStudiedMeanings,
   pickBackup,
   saveHasStudiedProgress,
   stampRestoredSave,
   summarizeBackup,
 } from './_lib/saveBackups.js';
+import {
+  deleteSaveShards,
+  hydrateStoredSave,
+  readStoredBackup,
+  readStoredSave,
+  shardRefsForSave,
+  writeShardedBackup,
+  writeShardedSave,
+} from './_lib/shardedSaves.js';
 import { syncBrevoProfile, sendLifecycleEmail } from './_lib/lifecycle.js';
 import { upsertBrevoContact } from './_lib/brevo.js';
 import { ACCESS_STATUSES, MARKETING_CONSENT_STATUSES } from '../src/utils/access.js';
@@ -93,13 +101,29 @@ async function fetchBackupsForUid(uid, { includeSave = false } = {}) {
     .where('uid', '==', uid)
     .limit(50)
     .get();
-  return snap.docs.map((doc) => {
+  const entries = snap.docs.map((doc) => {
     const data = doc.data() || {};
     // Defence in depth: the docId prefix AND the stored uid must both match, so
     // a mis-keyed doc can never be handed to the wrong account.
     if (data.uid !== uid) return null;
-    return includeSave ? { id: doc.id, ...data } : summarizeBackup(doc.id, data);
+    return { id: doc.id, ref: doc.ref, data };
   }).filter(Boolean);
+  if (!includeSave) return entries.map(({ id, data }) => summarizeBackup(id, data));
+  return Promise.all(entries.map(async ({ id, ref, data }) => ({
+    id,
+    ...(await readStoredBackup(ref, data)),
+  })));
+}
+
+// Firestore does not cascade a parent-document delete into subcollections.
+// Keep permanent account deletion complete for both live saves and backups.
+async function deleteStoredSaveTree(saveRef) {
+  const refs = [saveRef, ...shardRefsForSave(saveRef)];
+  for (let start = 0; start < refs.length; start += 400) {
+    const batch = adminDb.batch();
+    refs.slice(start, start + 400).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
 }
 
 async function handleDeleteData(req, res) {
@@ -111,14 +135,13 @@ async function handleDeleteData(req, res) {
     // session can wipe an account's progress. Permanent erasure therefore has
     // to happen here — including the pre-clear backups, which would otherwise
     // outlive the account they belong to.
-    await adminDb.collection('saves').doc(userRecord.uid).delete().catch((err) => {
+    await deleteStoredSaveTree(adminDb.collection('saves').doc(userRecord.uid)).catch((err) => {
       console.warn('Cloud save delete failed:', err.message);
     });
     try {
-      const backups = await fetchBackupsForUid(userRecord.uid);
-      await Promise.all(backups.map((b) => (
-        adminDb.collection(SAVE_BACKUPS_COLLECTION).doc(b.id).delete().catch(() => {})
-      )));
+      const backupDocs = await adminDb.collection(SAVE_BACKUPS_COLLECTION)
+        .where('uid', '==', userRecord.uid).limit(50).get();
+      await Promise.all(backupDocs.docs.map((backup) => deleteStoredSaveTree(backup.ref).catch(() => {})));
     } catch (err) {
       console.warn('Save-backup purge failed:', err.message);
     }
@@ -191,27 +214,28 @@ async function handleClearProgress(req, res) {
     // so a clear can never destroy study history without first preserving it
     // (see api/_lib/saveBackups.js + op=restore-progress).
     const { nextEpoch, backedUp } = await adminDb.runTransaction(async (tx) => {
-      const snap = await tx.get(userRef);
+      const refs = shardRefsForSave(saveRef);
+      const snaps = await tx.getAll(userRef, saveRef, ...refs);
+      const snap = snaps[0];
       const current = Number(snap.data()?.progressEpoch) || 0;
       const next = current + 1;
-      const saveSnap = await tx.get(saveRef);
-      const existingSave = saveSnap.exists ? saveSnap.data() : null;
+      const saveSnap = snaps[1];
+      const existingSave = saveSnap.exists ? hydrateStoredSave(saveSnap.data(), snaps.slice(2)) : null;
       let wroteBackup = false;
       if (saveHasStudiedProgress(existingSave)) {
-        tx.set(
-          adminDb.collection(SAVE_BACKUPS_COLLECTION).doc(backupDocId(userRecord.uid, next)),
-          buildBackupDoc({
-            uid: userRecord.uid,
-            epoch: next,
-            clearedAt,
-            reason: 'clear-progress',
-            save: existingSave,
-          }),
-        );
+        const backupRef = adminDb.collection(SAVE_BACKUPS_COLLECTION).doc(backupDocId(userRecord.uid, next));
+        writeShardedBackup(tx, backupRef, {
+          uid: userRecord.uid,
+          epoch: next,
+          clearedAt,
+          reason: 'clear-progress',
+          save: existingSave,
+        });
         wroteBackup = true;
       }
       tx.set(userRef, { progressEpoch: next, progressClearedAt: clearedAt }, { merge: true });
       tx.set(saveRef, tombstonePayload(next, clearedAt)); // full replace, not merge
+      deleteSaveShards(tx, saveRef);
       return { nextEpoch: next, backedUp: wroteBackup };
     });
     sendJson(res, 200, { ok: true, progressEpoch: nextEpoch, clearedAt, backedUp });
@@ -248,8 +272,7 @@ async function handleRestoreProgress(req, res) {
     // few words → undo must not discard the post-clear study. A tombstone
     // contributes nothing, so a plain set is fine there.
     const saveRef = adminDb.collection('saves').doc(userRecord.uid);
-    const liveSnap = await saveRef.get();
-    const live = liveSnap.exists ? liveSnap.data() : null;
+    const live = await readStoredSave(saveRef);
     let toWrite = restored;
     if (live && !live._tombstone && saveHasStudiedProgress(live)) {
       // Lightweight server-side union: prefer richer cards (higher lastSeen /
@@ -273,7 +296,9 @@ async function handleRestoreProgress(req, res) {
       toWrite = union;
     }
 
-    await saveRef.set(toWrite);
+    const batch = adminDb.batch();
+    writeShardedSave(batch, saveRef, toWrite);
+    await batch.commit();
     sendJson(res, 200, {
       ok: true,
       restoredFromEpoch: backup.epoch,
