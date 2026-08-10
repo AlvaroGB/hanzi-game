@@ -593,8 +593,9 @@ function IntroScreen({ isDesktop, selectedLevel, onSelectLevel, onStart }) {
                   className="mn-pressable"
                   style={{
                     flex: 1, padding: '12px 8px', borderRadius: 14,
-                    border: `2px solid ${active ? 'var(--mn-tint)' : 'transparent'}`,
-                    background: active ? 'color-mix(in oklab, var(--mn-tint) 12%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
+                    border: `1px solid ${active ? 'var(--mn-selection-border)' : 'transparent'}`,
+                    background: active ? 'var(--mn-selection-bg)' : 'var(--mn-surface-2)',
+                    boxShadow: 'none',
                     color: 'var(--mn-text)', cursor: 'pointer',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                   }}>

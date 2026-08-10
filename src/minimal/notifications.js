@@ -219,8 +219,8 @@ export function logTaleUnlocks(stories) {
 }
 
 // ── Character-map milestones ─────────────────────────────────────────────────
-// Manual marks + study credit raise learned count; celebrate meaningful thresholds
-// so progress on the Characters map shows up on Today (not only inside that tab).
+// SRS-earned character mastery raises the learned count; celebrate meaningful
+// thresholds so progress on the Characters map shows up on Today.
 const CHAR_MILESTONES = [10, 25, 50, 100, 150, 200, 300, 400, 500, 650, 800, 923];
 const CHAR_ANNOUNCED_KEY = 'hanzi_char_milestones_announced';
 
@@ -243,8 +243,8 @@ export function logCharMilestones(learnedCount) {
       accent: 'var(--mn-skill-writing)',
       title: m >= 923 ? 'Character map complete' : `${m} characters learned`,
       body: m >= 923
-        ? 'Every HSK 1–3 glyph on the map is marked learned. Outstanding.'
-        : `You’ve marked ${m} hanzi learned — open Characters to keep painting the map.`,
+        ? 'Every HSK 1–3 glyph has reached SRS mastery. Outstanding.'
+        : `${m} hanzi have reached SRS mastery — keep practising to grow the map.`,
       nav: { type: 'characters' },
     });
   }
@@ -360,17 +360,17 @@ export function seedStreakBaseline(streakCount) {
   if (readArr(STREAK_ANNOUNCED_KEY).length === 0) collectStreakMilestone(streakCount, { seedOnly: true });
 }
 
-// ── HSK level beaten ─────────────────────────────────────────────────────────
-// The headline progress milestone: mastering a whole HSK level (detected in
-// data.js — beatenHskLevels). Worth a celebratory Today entry AND a personal
-// note from Yun next time the learner opens the Tea House.
+// ── HSK focus ready ─────────────────────────────────────────────────────────
+// The 90% SRS threshold (data.js — beatenHskLevels) starts the next study band;
+// it is deliberately not called completion. Only a fully learned ring earns
+// that claim.
 const HSK_BLURB = {
-  1: 'You\'ve mastered HSK 1 — the foundation everything else is built on.',
-  2: 'HSK 2 mastered. You can hold real everyday conversations now.',
-  3: 'HSK 3 mastered — the full beginner span, conquered. Remarkable.',
+  1: 'Your HSK 1 foundation is strong. Ready for HSK 2.',
+  2: 'Your everyday foundation is strong. Ready for HSK 3.',
+  3: 'HSK 3 is 90% learned. Finish the remaining meanings for full completion.',
 };
 export function hskBeatBlurb(level) {
-  return HSK_BLURB[level] || `You've mastered HSK ${level}.`;
+  return HSK_BLURB[level] || `HSK ${level} is ready for its final stretch.`;
 }
 
 // Detect HSK levels newly beaten since last check, log each once, and return the
@@ -391,7 +391,7 @@ export function collectHskBeaten(beatenLevels, { seedOnly = false } = {}) {
     glyph: '级',
     glyphHanzi: true,
     accent: 'var(--mn-gold)',
-    title: `HSK ${level} mastered`,
+    title: level < 3 ? `Ready for HSK ${level + 1}` : 'HSK 3: final stretch',
     body: hskBeatBlurb(level),
     nav: { type: 'tab', id: 'stats' },
   })));

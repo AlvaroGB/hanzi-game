@@ -25,14 +25,14 @@ const MAP_CARDS = [
     glyph: '字',
     title: 'Characters',
     accent: 'var(--mn-skill-writing)',
-    body: 'A frequency map of HSK glyphs. Tap to mark Learning / Learned — same colours as Meanings.',
+    body: 'A frequency map of HSK glyphs. Review moves between Exposed and Learning; green Learned is earned through SRS practice.',
   },
   {
     key: 'meanings',
     glyph: '意',
     title: 'Meanings',
     accent: 'var(--mn-skill-recall)',
-    body: 'Every sense you’ve met — and Not yet to mark words you already know (right-click / hold), scoped to your HSK.',
+    body: 'Every sense you’ve met. Mark Seen or Learning yourself; green Learned is earned through Study.',
   },
 ];
 
@@ -41,7 +41,7 @@ const START_PATHS = [
     key: 'study',
     glyph: '学',
     title: 'Start studying',
-    body: 'Jump into Today — short drills across the six skills, beginning with HSK 1.',
+    body: 'Jump into Today — short drills across the six skills, beginning at your chosen HSK focus.',
     accent: 'var(--mn-tint)',
     toTones: false,
   },
@@ -59,24 +59,22 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
   const [step, setStep] = useState(0);
   // Chosen on the Begin step — hand off to Tone Gym after Sync if ear path selected.
   const [toTones, setToTones] = useState(false);
+  const [startHsk, setStartHsk] = useState(1);
   const { isDesktop } = useViewport();
 
-  // Every solo learner starts on HSK 1 and earns higher levels by beating them
-  // (see nextUnlockedHskLevels in data.js) — there's no level choice to make here.
-  // We still persist [1] before the (optional) sign-in step, so that if signing in
+  // Persist the chosen focus before the (optional) sign-in step, so that if signing in
   // triggers a cloud-merge reload mid-onboarding, the "has levels" signal that
   // suppresses re-onboarding already survives.
-  const commitDefaultLevel = () => {
+  const commitStartingFocus = () => {
     const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
-    saveGame(save.srsMap, save.stats, [1]);
+    saveGame(save.srsMap, save.stats, [startHsk], { hskFocusLevel: startHsk });
   };
 
   const advance = () => {
-    // Persist [1] before Sync so a mid-flow sign-in merge still sees levels.
-    if (step === LAST_STEP - 1) commitDefaultLevel();
+    if (step === LAST_STEP - 1) commitStartingFocus();
     if (step < LAST_STEP) setStep(step + 1);
     else {
-      commitDefaultLevel();
+      commitStartingFocus();
       if (toTones && onDoneToTones) onDoneToTones();
       else onDone?.();
     }
@@ -117,7 +115,7 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
         {step === 0 && <WelcomeStep />}
         {step === 1 && <SkillsStep />}
         {step === 2 && <MapsStep />}
-        {step === 3 && <BeginStep toTones={toTones} onPick={setToTones} />}
+        {step === 3 && <BeginStep toTones={toTones} onPick={setToTones} startHsk={startHsk} onPickHsk={setStartHsk} />}
         {step === 4 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} cloudSettled={cloudSettled} />}
       </div>
 
@@ -282,12 +280,12 @@ function MapsStep() {
   );
 }
 
-function BeginStep({ toTones, onPick }) {
+function BeginStep({ toTones, onPick, startHsk, onPickHsk }) {
   return (
     <div className="mn-enter">
       <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Where to begin</div>
       <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 24, maxWidth: 320, margin: '0 auto 24px', lineHeight: 1.45 }}>
-        Most people start with words. Prefer tones first? Warm the ear, then study.
+        Choose the HSK band you want to work on. Earlier bands stay available to browse and review, but nothing is pre-marked as learned.
       </div>
       <div role="radiogroup" aria-label="Starting path" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {START_PATHS.map((p) => {
@@ -307,10 +305,10 @@ function BeginStep({ toTones, onPick }) {
                 display: 'flex', gap: 12, alignItems: 'flex-start',
                 cursor: 'pointer',
                 background: on
-                  ? `color-mix(in oklab, ${p.accent} 14%, var(--mn-surface))`
+                  ? 'var(--mn-selection-bg)'
                   : 'var(--mn-surface)',
-                border: `1.5px solid color-mix(in oklab, ${p.accent} ${on ? 50 : 22}%, transparent)`,
-                boxShadow: on ? `0 0 0 1px color-mix(in oklab, ${p.accent} 25%, transparent)` : 'none',
+                border: `1.5px solid ${on ? 'var(--mn-selection-border)' : `color-mix(in oklab, ${p.accent} 22%, transparent)`}`,
+                boxShadow: 'none',
               }}
             >
               <div className="mn-hanzi" style={{
@@ -321,7 +319,7 @@ function BeginStep({ toTones, onPick }) {
                 fontSize: 20, fontWeight: 500,
               }}>{p.glyph}</div>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 650, color: on ? p.accent : 'var(--mn-text)' }}>
+                <div style={{ fontSize: 15, fontWeight: 650, color: on ? 'var(--mn-tint)' : 'var(--mn-text)' }}>
                   {p.title}
                   {on && <span style={{ marginLeft: 6, fontSize: 12, opacity: 0.85 }}>✓</span>}
                 </div>
@@ -332,6 +330,31 @@ function BeginStep({ toTones, onPick }) {
             </button>
           );
         })}
+      </div>
+      <div style={{ marginTop: 18 }}>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Starting HSK focus</div>
+        <div role="radiogroup" aria-label="Starting HSK focus" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          {[1, 2, 3].map((level) => {
+            const on = startHsk === level;
+            return (
+              <button
+                key={level}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onPickHsk(level)}
+                className="mn-pill mn-pressable"
+                style={{
+                  minHeight: 42, justifyContent: 'center', cursor: 'pointer',
+                  color: on ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                  background: on ? 'var(--mn-selection-bg)' : 'var(--mn-surface)',
+                  border: `1px solid ${on ? 'var(--mn-selection-border)' : 'color-mix(in oklab, var(--mn-tint) 20%, transparent)'}`,
+                  boxShadow: 'none',
+                }}
+              >HSK {level}</button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

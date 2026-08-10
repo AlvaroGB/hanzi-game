@@ -31,7 +31,7 @@ describe('NotebookCopy screen', () => {
 
     const text = host.textContent || '';
     expect(
-      text.includes('Grab a notebook') || text.includes('Mark a few characters'),
+      text.includes('Grab a pen and paper') || text.includes('Mark a few characters'),
     ).toBe(true);
   });
 });

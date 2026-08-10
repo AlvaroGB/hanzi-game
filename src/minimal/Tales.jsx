@@ -221,7 +221,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
   const readCount = stories.reduce((n, s) => n + (read.has(s.id) ? 1 : 0), 0);
 
   return (
-    <div className="mn-enter">
+    <div className="mn-enter" data-tour="tales-grid">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Tales
@@ -340,8 +340,9 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                 cursor: openable ? 'pointer' : 'default',
                 opacity: proLocked ? 0.88 : unlocked ? 1 : 0.6,
                 ...(unlocked && !proLocked && newIds.has(s.id) ? {
-                  borderColor: 'var(--mn-tint)',
-                  boxShadow: '0 0 0 1px var(--mn-tint)',
+                  borderColor: 'var(--mn-selection-border)',
+                  background: 'var(--mn-selection-bg)',
+                  boxShadow: 'none',
                 } : {}),
                 // Keyboard highlight — a tint outline that layers over (not
                 // replaces) the card's own border/new-badge styling.
@@ -508,7 +509,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
   const voices = useMemo(() => assignStoryVoices(sentences), [story]);
   const rate = slow ? 0.75 : 1;
 
-  // Character-map coverage for this tale (unique glyphs marked learned).
+  // Character-map coverage for this tale (unique glyphs earned through SRS mastery).
   const charStats = useMemo(() => taleCharStats(story, srsMap), [story, srsMap]);
 
   // Mark every word in this tale as SEEN once — on FINISH or CLOSE, never on open
@@ -594,7 +595,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
               ? { background: 'color-mix(in oklab, var(--mn-skill-writing) 16%, transparent)', color: 'var(--mn-skill-writing)' }
               : {}}
             aria-pressed={highlightUnknown}
-            title="Underline characters not yet marked Learned on your Characters map"
+            title="Underline characters not yet SRS-mastered on your Characters map"
           >
             Unknown chars {highlightUnknown ? 'on' : 'off'}
           </button>
@@ -607,11 +608,11 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
           marginTop: 4,
           color: 'var(--mn-text-3)',
         }}>
-          {Math.round(charStats.learnedShare * 100)}% of characters in this tale are marked learned
+          {Math.round(charStats.learnedShare * 100)}% of characters in this tale are SRS-mastered
           {' · '}
           {charStats.unknown + charStats.learning} still unmarked
           <HelpTip title="Unknown characters">
-            Underlines use your Characters map (not word SRS). Only glyphs marked Learned stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on words studied, not this map.
+            Underlines use your Characters map. Only SRS-mastered glyphs stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on words studied, not this map.
           </HelpTip>
         </div>
       )}
@@ -661,13 +662,15 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
                 transition: 'border-color 120ms ease, background 120ms ease, box-shadow 120ms ease',
                 ...(activeLine === i ? {
                   // Currently sounding — the firmer of the two states.
-                  borderColor: 'var(--mn-tint)',
-                  background: 'color-mix(in oklab, var(--mn-tint) 7%, transparent)',
+                  borderColor: 'var(--mn-selection-border)',
+                  background: 'var(--mn-selection-bg)',
+                  boxShadow: 'none',
                 } : readingLine === i ? {
                   // Reading position — a quiet left accent + faint wash that
                   // lingers after audio stops so you don't lose your place.
-                  background: 'color-mix(in oklab, var(--mn-tint) 4%, transparent)',
-                  boxShadow: 'inset 3px 0 0 var(--mn-tint)',
+                  borderColor: 'var(--mn-selection-border)',
+                  background: 'var(--mn-selection-bg)',
+                  boxShadow: 'none',
                 } : {}),
               }}
             >

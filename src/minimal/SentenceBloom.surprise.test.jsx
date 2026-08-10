@@ -1,18 +1,22 @@
 /* @vitest-environment jsdom */
-// Regression: "Surprise me" must pick a valid seed and start generateArc without
-// throwing (white-screen) on the seed-picker → drill transition.
+// Regression: Sentence Bloom auto-starts from a valid seed and starts
+// generateArc without throwing (white-screen) on the intro → drill transition.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
-vi.mock('./audio.js', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('./audio.js', () => ({ speak: vi.fn(), speakSentence: vi.fn(), stopSpeaking: vi.fn() }));
 vi.mock('../utils/saveLoad.js', () => ({ loadGame: () => ({ srsMap: {} }) }));
 vi.mock('../utils/blooms.js', () => ({ saveBloom: vi.fn(), loadBlooms: () => ({}) }));
 vi.mock('./data.js', () => ({
   creditBloomPractice: vi.fn(),
   creditBloomExposure: vi.fn(() => []),
-  isStudied: () => false,
+  isStudied: (entry) => entry?.studied === true,
+  isWordSeen: (entry) => entry?.studied === true || entry?.lastSeen > 0,
+  isWordLearned: () => false,
+  everStudied: (entry) => entry?.studied === true,
+  isWordForgotten: () => false,
 }));
 vi.mock('../firebase', () => ({ authHeaders: async () => ({ 'Content-Type': 'application/json' }) }));
 vi.mock('./belts.js', () => ({ recordBeltWin: vi.fn() }));
@@ -52,41 +56,81 @@ async function dismissCurtain() {
   await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
 }
 
-describe('SentenceBloom Surprise me', () => {
-  it('starts an arc without crashing', async () => {
+const DAY = 86400000;
+function studiedEntry({ lastSeen = Date.now(), struggling = false, productionDue = false } = {}) {
+  const now = Date.now();
+  const track = (repetitions = 0, easeFactor = 2.5, nextReview = 0) => ({
+    interval: repetitions ? 3 : 0,
+    repetitions,
+    easeFactor,
+    nextReview,
+    lastSeen: repetitions ? lastSeen : 0,
+  });
+  return {
+    studied: true,
+    introduced: true,
+    everCorrect: true,
+    recall: track(struggling ? 4 : 1, struggling ? 1.3 : 2.5, now + DAY),
+    reading: track(1, 2.5, now + DAY),
+    listening: track(1, 2.5, now + DAY),
+    production: track(productionDue ? 2 : 0, 2.2, productionDue ? now - DAY : 0),
+    phonetics: track(0),
+    writing: track(0),
+    context: {},
+    speed: {},
+    confusedWith: {},
+    lastSeen,
+  };
+}
+
+async function renderBloom(props = {}) {
+  await act(async () => {
+    root.render(
+      <SentenceBloom
+        snapshot={{ srsMap: {} }}
+        onExit={() => {}}
+        user={{ uid: 't' }}
+        onUpgrade={() => {}}
+        {...props}
+      />,
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+describe('SentenceBloom auto-start', () => {
+  it('starts an arc without crashing before the intro is dismissed', async () => {
     const reactErrors = [];
     const errSpy = vi.spyOn(console, 'error').mockImplementation((...a) => {
       reactErrors.push(a.map(String).join(' '));
     });
 
-    await act(async () => {
-      root.render(
-        <SentenceBloom
-          snapshot={{ srsMap: {} }}
-          onExit={() => {}}
-          user={{ uid: 't' }}
-          onUpgrade={() => {}}
-        />,
-      );
-    });
-
-    await dismissCurtain();
-
-    const btn = [...container.querySelectorAll('button')].find((b) => /Surprise me/i.test(b.textContent || ''));
-    expect(btn).toBeTruthy();
-
-    await act(async () => {
-      btn.click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+    await renderBloom();
 
     expect(global.fetch).toHaveBeenCalled();
+    expect(container.textContent).toMatch(/Sentence Bloom/);
+    await dismissCurtain();
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+
     expect(container.textContent).toMatch(/Planting|Growing|Level|喝茶|Sentence Bloom/);
     const fatal = reactErrors.filter((m) => /Cannot read|undefined|TypeError|Minified React/i.test(m));
     expect(fatal).toEqual([]);
     errSpy.mockRestore();
+  });
+
+  it('chooses a struggling studied word ahead of recent comfortable words', async () => {
+    await renderBloom({
+      snapshot: {
+        srsMap: {
+          老师: studiedEntry({ lastSeen: Date.now() }),
+          茶: studiedEntry({ lastSeen: Date.now() - DAY, struggling: true }),
+        },
+      },
+    });
+
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.seed.hanzi).toBe('茶');
   });
 
   it('does not white-screen when the API returns a step without hanzi', async () => {
@@ -100,23 +144,8 @@ describe('SentenceBloom Surprise me', () => {
       }),
     }));
 
-    await act(async () => {
-      root.render(
-        <SentenceBloom
-          snapshot={{ srsMap: {} }}
-          onExit={() => {}}
-          user={{ uid: 't' }}
-          onUpgrade={() => {}}
-        />,
-      );
-    });
+    await renderBloom();
     await dismissCurtain();
-    const btn = [...container.querySelectorAll('button')].find((b) => /Surprise me/i.test(b.textContent || ''));
-    await act(async () => {
-      btn.click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
     await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
 
     expect(container.textContent).toMatch(/喝茶|Level/);
@@ -125,22 +154,17 @@ describe('SentenceBloom Surprise me', () => {
 
   it('opens the upgrade path instead of an empty drill when signed out', async () => {
     const onUpgrade = vi.fn();
-    await act(async () => {
-      root.render(
-        <SentenceBloom
-          snapshot={{ srsMap: {} }}
-          onExit={() => {}}
-          user={null}
-          onUpgrade={onUpgrade}
-        />,
-      );
-    });
+    await renderBloom({ user: null, onUpgrade });
     await dismissCurtain();
-    const btn = [...container.querySelectorAll('button')].find((b) => /Surprise me/i.test(b.textContent || ''));
-    await act(async () => { btn.click(); });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
     expect(onUpgrade).toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
-    // Still on the picker — no blank drill shell.
-    expect(container.textContent).toMatch(/Pick a word|Surprise me|Start here/);
+    // Still on an intentional non-drill state — no blank drill shell.
+    expect(container.textContent).toMatch(/Sign in to grow sentences/);
+    expect(container.textContent).not.toMatch(/Pick a word|Surprise me|Start here/);
   });
 });

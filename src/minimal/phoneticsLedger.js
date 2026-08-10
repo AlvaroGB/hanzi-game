@@ -332,20 +332,33 @@ export function recordSyllablesFromTrial(trial, correct) {
 }
 
 /**
- * unseen | learning | weak | passed — same shape as elementStatus.
+ * unseen | heard | learning | weak | passed — same shape as elementStatus.
  * Only drill trials count; chart preview never changes this.
  */
-export function syllableStatus(base) {
+function syllableStatusFromLedger(base, ledger) {
   const canon = canonSyllableBase(base);
   if (!canon) return 'unseen';
-  const e = syllableEntry(readLedger().syllables?.[canon]);
+  const e = syllableEntry(ledger?.syllables?.[canon]);
   if (!e || !Array.isArray(e.window) || e.window.length === 0) {
     return e && e.passedAt ? 'passed' : 'unseen';
   }
   if (e.passedAt) return 'passed';
   const trials = e.window.length;
   if (trials >= 3 && onesIn(e.window) / trials < 0.6) return 'weak';
+  if (onesIn(e.window) === 0) return 'heard';
   return 'learning';
+}
+
+export function syllableStatus(base) {
+  return syllableStatusFromLedger(base, readLedger());
+}
+
+/** Read several syllable states from one ledger snapshot (for level summaries). */
+export function syllableStatuses(bases) {
+  const ledger = readLedger();
+  const out = new Map();
+  for (const base of bases || []) out.set(base, syllableStatusFromLedger(base, ledger));
+  return out;
 }
 
 export function syllableProgress() {
@@ -361,13 +374,15 @@ export function recordSyllableHeard() {
 //   unseen   — never trialled
 //   passed   — sticky mastered
 //   weak     — ≥3 trials and <60% window accuracy (a reinforcement candidate)
-//   learning — trialled, not yet weak or passed
+//   heard    — played in a structured trial, but no correct discrimination yet
+//   learning — at least one correct discrimination, not yet weak or passed
 export function elementStatus(key) {
   const el = readLedger().elements[key];
   if (!el || !Array.isArray(el.window) || el.window.length === 0) return el && el.passedAt ? 'passed' : 'unseen';
   if (el.passedAt) return 'passed';
   const trials = el.window.length;
   if (trials >= 3 && onesIn(el.window) / trials < 0.6) return 'weak';
+  if (onesIn(el.window) === 0) return 'heard';
   return 'learning';
 }
 
@@ -431,12 +446,13 @@ function setInitials(set) {
   return out;
 }
 
-// Combine a group of element statuses into one tile status: weak beats
-// learning beats passed; all-unseen stays unseen.
+// Combine a group of element statuses into one tile status: refresh beats
+// learning beats heard; all-unheard stays unseen.
 function aggregateStatus(statuses) {
   if (statuses.length === 0) return 'unseen';
   if (statuses.includes('weak')) return 'weak';
   if (statuses.includes('learning')) return 'learning';
+  if (statuses.includes('heard')) return 'heard';
   if (statuses.every(s => s === 'unseen')) return 'unseen';
   if (statuses.every(s => s === 'passed')) return 'passed';
   return 'learning';
@@ -450,6 +466,7 @@ export function soundMapModel() {
     if (!el || !Array.isArray(el.window) || el.window.length === 0) return 'unseen';
     const trials = el.window.length;
     if (trials >= 3 && onesIn(el.window) / trials < 0.6) return 'weak';
+    if (onesIn(el.window) === 0) return 'heard';
     return 'learning';
   };
 

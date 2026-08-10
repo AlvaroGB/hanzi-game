@@ -6,7 +6,8 @@
 // IDENTICAL to the answer and differ ONLY by tone (马 mǎ vs 吗 ma, 门 mén vs
 // 们 men, 那些 nàxiē vs 哪些 nǎxiē). The drill plays one isolated word with no
 // reference to judge tone against, so a tone-only foil makes the item literally
-// unsolvable. Foils must now differ SEGMENTALLY (base edit distance 1–2).
+// unsolvable. Foils must now differ SEGMENTALLY (base edit distance 1–2), and
+// the final alternatives must be unique by displayed hanzi.
 
 import { describe, it, expect } from 'vitest';
 import vocabAll from '../hsk-vocabulary.json';
@@ -58,6 +59,30 @@ describe('soundAlikeFoils — tone-only twins are excluded', () => {
       }
     }
   });
+});
+
+describe('soundAlikeFoils — displayed hanzi are unique', () => {
+  it('never returns a foil with the same hanzi as the target', () => {
+    const word = byId('想_think');
+    const twin = byId('想_miss');
+    expect(word, 'missing 想_think fixture').toBeTruthy();
+    expect(twin, 'missing 想_miss fixture').toBeTruthy();
+    expect(word.hanzi).toBe(twin.hanzi);
+
+    const foils = soundAlikeFoils(word);
+    expect(foils.some(f => f.id === twin.id)).toBe(false);
+    expect(foils.some(f => f.hanzi === word.hanzi)).toBe(false);
+  });
+
+  it('never repeats a hanzi form among returned foils', () => {
+    for (const w of vocab) {
+      const seen = new Set([w.hanzi]);
+      for (const f of soundAlikeFoils(w)) {
+        expect(seen.has(f.hanzi), `${w.id} received duplicate option ${f.hanzi}`).toBe(false);
+        seen.add(f.hanzi);
+      }
+    }
+  }, 15000);
 });
 
 describe('soundAlikeFoils — the drill still has material to work with', () => {

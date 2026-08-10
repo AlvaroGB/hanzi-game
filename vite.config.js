@@ -56,10 +56,10 @@ function teaHouseDevApi() {
       server.middlewares.use('/api/tts', async (req, res) => {
         if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
         if (!ensureEnv('XAI_API_KEY')) { res.statusCode = 204; res.end(); return; }
-        const { text, speed = 1.0 } = await readJson(req);
+        const { text, speed = 1.0, voice } = await readJson(req);
         if (!text) { res.statusCode = 400; res.end(); return; }
         try {
-          const audio = await synthesizeYun(text, speed);
+          const audio = await synthesizeYun(text, speed, voice);
           res.statusCode = 200;
           res.setHeader('content-type', 'audio/mpeg');
           res.end(audio);

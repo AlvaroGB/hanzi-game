@@ -1,0 +1,8303 @@
+{
+  "totals": {
+    "vocab": 2503,
+    "singles": 703,
+    "compounds": 1800,
+    "glyphs": 923,
+    "glyphsWithSingleIds": 548,
+    "glyphsWithoutSingleIds": 375
+  },
+  "glyphGlossNoBank": [
+    {
+      "char": "可",
+      "rank": 16,
+      "hskMin": 2,
+      "gloss": "can",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "可能 (possibly)",
+        "可怕 (scary)",
+        "可爱 (cute)",
+        "可是 (but)",
+        "可以 (can)",
+        "可乐 (cola)",
+        "可靠 (reliable)",
+        "认可 (approve)"
+      ]
+    },
+    {
+      "char": "自",
+      "rank": 28,
+      "hskMin": 2,
+      "gloss": "self",
+      "wordCount": 13,
+      "sampleCompounds": [
+        "来自 (come from)",
+        "大自然 (nature)",
+        "自行车 (bicycle)",
+        "自己 (oneself)",
+        "自由 (free)",
+        "各自 (each)",
+        "亲自 (personally)",
+        "自身 (oneself)"
+      ]
+    },
+    {
+      "char": "如",
+      "rank": 33,
+      "hskMin": 2,
+      "gloss": "like",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "不如 (not as good as)",
+        "比如说 (for example)",
+        "比如 (such as)",
+        "如果 (if)",
+        "例如 (for example)",
+        "如何 (how)"
+      ]
+    },
+    {
+      "char": "作",
+      "rank": 34,
+      "hskMin": 1,
+      "gloss": "make",
+      "wordCount": 18,
+      "sampleCompounds": [
+        "动作 (movement)",
+        "动作 (move (gesture)",
+        "工作 (work)",
+        "工作 (job)",
+        "叫作 (be called)",
+        "作业 (homework)",
+        "作文 (composition)",
+        "作用 (effect)"
+      ]
+    },
+    {
+      "char": "然",
+      "rank": 47,
+      "hskMin": 2,
+      "gloss": "so",
+      "wordCount": 14,
+      "sampleCompounds": [
+        "大自然 (nature)",
+        "然后 (afterward)",
+        "忽然 (suddenly)",
+        "虽然 (although)",
+        "仍然 (still)",
+        "果然 (sure enough)",
+        "显然 (obviously)",
+        "突然 (all of a sudden)"
+      ]
+    },
+    {
+      "char": "理",
+      "rank": 49,
+      "hskMin": 2,
+      "gloss": "reason",
+      "wordCount": 13,
+      "sampleCompounds": [
+        "经理 (manager)",
+        "理想 (ideal)",
+        "道理 (reason)",
+        "管理 (manage)",
+        "管理 (management)",
+        "合理 (reasonable)",
+        "办理 (handle)",
+        "处理 (handle)"
+      ]
+    },
+    {
+      "char": "方",
+      "rank": 50,
+      "hskMin": 1,
+      "gloss": "direction",
+      "wordCount": 15,
+      "sampleCompounds": [
+        "地方 (place)",
+        "方面 (aspect)",
+        "方向 (direction)",
+        "方便面 (instant noodles)",
+        "方法 (method)",
+        "方便 (convenient)",
+        "西方 (the west)",
+        "南方 (south)"
+      ]
+    },
+    {
+      "char": "法",
+      "rank": 52,
+      "hskMin": 2,
+      "gloss": "law",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "方法 (method)",
+        "办法 (solution)",
+        "想法 (idea)",
+        "做法 (approach)",
+        "看法 (opinion)",
+        "合法 (legal)"
+      ]
+    },
+    {
+      "char": "定",
+      "rank": 55,
+      "hskMin": 2,
+      "gloss": "settle",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "不一定 (not necessarily)",
+        "一定 (definitely)",
+        "制定 (formulate)",
+        "定期 (regularly)",
+        "否定 (negate)",
+        "确定 (determine)",
+        "规定 (regulation)",
+        "决定 (decide)"
+      ]
+    },
+    {
+      "char": "工",
+      "rank": 59,
+      "hskMin": 1,
+      "gloss": "work",
+      "wordCount": 14,
+      "sampleCompounds": [
+        "工作 (work)",
+        "工作 (job)",
+        "工人 (worker)",
+        "打工 (work (part-time)",
+        "员工 (employee)",
+        "工业 (industry)",
+        "工具 (tool)",
+        "工资 (salary)"
+      ]
+    },
+    {
+      "char": "文",
+      "rank": 62,
+      "hskMin": 1,
+      "gloss": "writing",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "课文 (lesson text)",
+        "中文 (chinese)",
+        "作文 (composition)",
+        "英文 (english (written)",
+        "外文 (foreign language)",
+        "文字 (writing (script)",
+        "文学 (literature)",
+        "文件 (document)"
+      ]
+    },
+    {
+      "char": "主",
+      "rank": 63,
+      "hskMin": 2,
+      "gloss": "main",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "主要 (main)",
+        "主人 (owner)",
+        "自主 (independent)",
+        "主动 (proactive)",
+        "主任 (director)",
+        "主持 (host)",
+        "主意 (idea)",
+        "主张 (advocate)"
+      ]
+    },
+    {
+      "char": "公",
+      "rank": 65,
+      "hskMin": 2,
+      "gloss": "public",
+      "wordCount": 15,
+      "sampleCompounds": [
+        "公交车 (bus)",
+        "办公室 (office)",
+        "公园 (park)",
+        "公平 (fair)",
+        "公司 (company)",
+        "公斤 (kilogram)",
+        "公路 (highway)",
+        "公里 (kilometer)"
+      ]
+    },
+    {
+      "char": "些",
+      "rank": 67,
+      "hskMin": 1,
+      "gloss": "some",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "哪些 (which ones)",
+        "有些 (some (of them)",
+        "这些 (these)",
+        "一些 (some)",
+        "那些 (those)"
+      ]
+    },
+    {
+      "char": "其",
+      "rank": 76,
+      "hskMin": 2,
+      "gloss": "its",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "其中 (among)",
+        "其他 (other)",
+        "其实 (actually)",
+        "其次 (secondly)"
+      ]
+    },
+    {
+      "char": "因",
+      "rank": 77,
+      "hskMin": 2,
+      "gloss": "because",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "原因 (reason)",
+        "因为 (because)",
+        "因此 (therefore)"
+      ]
+    },
+    {
+      "char": "果",
+      "rank": 82,
+      "hskMin": 1,
+      "gloss": "fruit",
+      "wordCount": 10,
+      "sampleCompounds": [
+        "水果 (fruit)",
+        "结果 (result)",
+        "结果 (as a result)",
+        "如果 (if)",
+        "果汁 (fruit juice)",
+        "果然 (sure enough)",
+        "效果 (effect)",
+        "成果 (achievement)"
+      ]
+    },
+    {
+      "char": "什",
+      "rank": 85,
+      "hskMin": 1,
+      "gloss": "what",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "没什么 (it s nothing)",
+        "什么 (what)",
+        "干什么 (do what)",
+        "为什么 (why)",
+        "什么样 (what kind)"
+      ]
+    },
+    {
+      "char": "知",
+      "rank": 86,
+      "hskMin": 1,
+      "gloss": "know",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "知识 (knowledge)",
+        "知道 (know (fact)",
+        "通知 (notify)",
+        "通知 (notice)"
+      ]
+    },
+    {
+      "char": "情",
+      "rank": 92,
+      "hskMin": 2,
+      "gloss": "feeling",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "事情 (matter)",
+        "爱情 (love)",
+        "热情 (enthusiastic)",
+        "心情 (mood)",
+        "情况 (situation)",
+        "情感 (emotion (inner)",
+        "感情 (feelings)"
+      ]
+    },
+    {
+      "char": "意",
+      "rank": 93,
+      "hskMin": 2,
+      "gloss": "meaning",
+      "wordCount": 13,
+      "sampleCompounds": [
+        "愿意 (willing)",
+        "意思 (meaning)",
+        "意见 (opinion)",
+        "不好意思 (sorry (embarrassed)",
+        "有意思 (interesting)",
+        "满意 (satisfied)",
+        "故意 (deliberately)",
+        "注意 (pay attention)"
+      ]
+    },
+    {
+      "char": "明",
+      "rank": 94,
+      "hskMin": 1,
+      "gloss": "bright",
+      "wordCount": 18,
+      "sampleCompounds": [
+        "明年 (next year)",
+        "明白 (understand)",
+        "明天 (tomorrow)",
+        "说明 (explain)",
+        "说明 (explanation)",
+        "明星 (celebrity)",
+        "光明 (bright)",
+        "声明 (declare)"
+      ]
+    },
+    {
+      "char": "相",
+      "rank": 97,
+      "hskMin": 2,
+      "gloss": "mutual",
+      "wordCount": 10,
+      "sampleCompounds": [
+        "相机 (camera)",
+        "相信 (believe)",
+        "相同 (identical)",
+        "照相 (take a photo)",
+        "互相 (each other)",
+        "相关 (related)",
+        "相当 (quite)",
+        "相比 (compared to)"
+      ]
+    },
+    {
+      "char": "品",
+      "rank": 106,
+      "hskMin": 3,
+      "gloss": "product",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "作品 (work (of art)",
+        "食品 (food product)",
+        "商品 (goods)"
+      ]
+    },
+    {
+      "char": "量",
+      "rank": 107,
+      "hskMin": 2,
+      "gloss": "measure",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "大量 (a large amount)",
+        "商量 (discuss)",
+        "力量 (strength)",
+        "数量 (quantity)",
+        "尽量 (as much as possible)"
+      ]
+    },
+    {
+      "char": "物",
+      "rank": 112,
+      "hskMin": 2,
+      "gloss": "thing",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "动物园 (zoo)",
+        "动物 (animal)",
+        "礼物 (gift)",
+        "食物 (food)"
+      ]
+    },
+    {
+      "char": "己",
+      "rank": 114,
+      "hskMin": 2,
+      "gloss": "self",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "自己 (oneself)"
+      ]
+    },
+    {
+      "char": "入",
+      "rank": 115,
+      "hskMin": 2,
+      "gloss": "enter",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "收入 (income)",
+        "入口 (entrance)",
+        "进入 (enter)",
+        "输入 (input)",
+        "深入 (in-depth)"
+      ]
+    },
+    {
+      "char": "解",
+      "rank": 116,
+      "hskMin": 3,
+      "gloss": "untie",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "解决 (solve)",
+        "解开 (untie)",
+        "理解 (understand)"
+      ]
+    },
+    {
+      "char": "候",
+      "rank": 119,
+      "hskMin": 1,
+      "gloss": "time",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "有时候 (sometimes)",
+        "时候 (time (when)",
+        "那时候 (at that time)",
+        "小时候 (childhood)",
+        "这时候 (at this moment)",
+        "气候 (climate)"
+      ]
+    },
+    {
+      "char": "身",
+      "rank": 121,
+      "hskMin": 1,
+      "gloss": "body",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "身体 (health)",
+        "身上 (on one s body)",
+        "身边 (by one s side)",
+        "全身 (whole body)",
+        "身份证 (id card)",
+        "自身 (oneself)"
+      ]
+    },
+    {
+      "char": "基",
+      "rank": 124,
+      "hskMin": 3,
+      "gloss": "base",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "基础 (foundation)",
+        "基本上 (basically)",
+        "基本 (basic)"
+      ]
+    },
+    {
+      "char": "利",
+      "rank": 125,
+      "hskMin": 2,
+      "gloss": "sharp",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "顺利 (smooth)",
+        "流利 (fluent)",
+        "胜利 (victory)",
+        "有利 (beneficial)",
+        "利用 (utilize)"
+      ]
+    },
+    {
+      "char": "特",
+      "rank": 127,
+      "hskMin": 2,
+      "gloss": "special",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "特点 (characteristic)",
+        "特别 (especially)",
+        "特色 (special feature)"
+      ]
+    },
+    {
+      "char": "目",
+      "rank": 132,
+      "hskMin": 2,
+      "gloss": "eye",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "目的 (purpose)",
+        "节目 (program)",
+        "目前 (currently)",
+        "目标 (goal)",
+        "题目 (topic)"
+      ]
+    },
+    {
+      "char": "程",
+      "rank": 139,
+      "hskMin": 3,
+      "gloss": "process",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "过程 (process)",
+        "工程师 (engineer)",
+        "程度 (degree)",
+        "课程 (course)"
+      ]
+    },
+    {
+      "char": "安",
+      "rank": 141,
+      "hskMin": 2,
+      "gloss": "safe",
+      "wordCount": 9,
+      "sampleCompounds": [
+        "平安 (safe and sound)",
+        "一路平安 (safe journey)",
+        "安静 (quiet)",
+        "安全 (safe)",
+        "晚安 (good night)",
+        "不安 (uneasy)",
+        "安装 (install)",
+        "安排 (arrange)"
+      ]
+    },
+    {
+      "char": "感",
+      "rank": 142,
+      "hskMin": 2,
+      "gloss": "sense",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "感觉 (feel)",
+        "感觉 (feeling)",
+        "感谢 (thank)",
+        "感谢 (gratitude)",
+        "感动 (move (emotionally)",
+        "感动 (touched)",
+        "感到 (feel)",
+        "情感 (emotion (inner)"
+      ]
+    },
+    {
+      "char": "式",
+      "rank": 147,
+      "hskMin": 3,
+      "gloss": "style",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "形式 (form (type)",
+        "方式 (way)",
+        "正式 (formal)"
+      ]
+    },
+    {
+      "char": "需",
+      "rank": 151,
+      "hskMin": 3,
+      "gloss": "need",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "需要 (need)",
+        "需求 (require)",
+        "需求 (demand)"
+      ]
+    },
+    {
+      "char": "非",
+      "rank": 159,
+      "hskMin": 1,
+      "gloss": "not",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "非常 (very)"
+      ]
+    },
+    {
+      "char": "原",
+      "rank": 163,
+      "hskMin": 2,
+      "gloss": "original",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "原因 (reason)",
+        "原来 (turns out)"
+      ]
+    },
+    {
+      "char": "格",
+      "rank": 164,
+      "hskMin": 3,
+      "gloss": "grid",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "合格 (qualified)",
+        "表格 (form (document)",
+        "性格 (personality)",
+        "资格 (qualification)",
+        "价格 (price)"
+      ]
+    },
+    {
+      "char": "何",
+      "rank": 167,
+      "hskMin": 3,
+      "gloss": "what",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "如何 (how)",
+        "任何 (any)"
+      ]
+    },
+    {
+      "char": "民",
+      "rank": 168,
+      "hskMin": 3,
+      "gloss": "people",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "中华民族 (chinese nation)",
+        "农民 (farmer)",
+        "民族 (ethnic group)",
+        "民间 (folk)",
+        "公民 (citizen)",
+        "人民 (people)",
+        "人民币 (rmb)"
+      ]
+    },
+    {
+      "char": "司",
+      "rank": 170,
+      "hskMin": 2,
+      "gloss": "department",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "司机 (driver)",
+        "公司 (company)"
+      ]
+    },
+    {
+      "char": "影",
+      "rank": 171,
+      "hskMin": 1,
+      "gloss": "shadow",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "电影院 (cinema)",
+        "电影 (movie)",
+        "影响 (affect)",
+        "影响 (influence)",
+        "影片 (film)",
+        "影视 (film and tv)"
+      ]
+    },
+    {
+      "char": "色",
+      "rank": 173,
+      "hskMin": 2,
+      "gloss": "color",
+      "wordCount": 10,
+      "sampleCompounds": [
+        "绿色 (green (color)",
+        "黑色 (black (color)",
+        "红色 (red (color)",
+        "蓝色 (blue (color)",
+        "黄色 (yellow (color)",
+        "颜色 (color)",
+        "白色 (white (color)",
+        "特色 (special feature)"
+      ]
+    },
+    {
+      "char": "世",
+      "rank": 177,
+      "hskMin": 3,
+      "gloss": "world",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "世界杯 (world cup)",
+        "世纪 (century)",
+        "去世 (pass away)",
+        "世界 (world)"
+      ]
+    },
+    {
+      "char": "反",
+      "rank": 178,
+      "hskMin": 3,
+      "gloss": "opposite",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "反正 (anyway)",
+        "反应 (react)",
+        "反应 (reaction)",
+        "反复 (repeatedly)",
+        "反对 (oppose)"
+      ]
+    },
+    {
+      "char": "制",
+      "rank": 180,
+      "hskMin": 3,
+      "gloss": "make",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "制度 (system)",
+        "制造 (manufacture)",
+        "制作 (produce)",
+        "制定 (formulate)"
+      ]
+    },
+    {
+      "char": "此",
+      "rank": 181,
+      "hskMin": 3,
+      "gloss": "this",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "因此 (therefore)"
+      ]
+    },
+    {
+      "char": "神",
+      "rank": 190,
+      "hskMin": 3,
+      "gloss": "spirit",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "精神 (spirit)"
+      ]
+    },
+    {
+      "char": "商",
+      "rank": 191,
+      "hskMin": 1,
+      "gloss": "merchant",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "商店 (shop)",
+        "商场 (mall)",
+        "商量 (discuss)",
+        "商人 (businessman)",
+        "商业 (business)",
+        "商品 (goods)"
+      ]
+    },
+    {
+      "char": "容",
+      "rank": 192,
+      "hskMin": 3,
+      "gloss": "contain",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "内容 (content)",
+        "容易 (easy)"
+      ]
+    },
+    {
+      "char": "音",
+      "rank": 196,
+      "hskMin": 2,
+      "gloss": "sound",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "音乐会 (concert (classical)",
+        "音节 (syllable)",
+        "音乐 (music)",
+        "声音 (sound)",
+        "读音 (pronunciation)",
+        "录音 (recording)",
+        "收音机 (radio)"
+      ]
+    },
+    {
+      "char": "器",
+      "rank": 201,
+      "hskMin": 3,
+      "gloss": "device",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "武器 (weapon)",
+        "机器 (machine)"
+      ]
+    },
+    {
+      "char": "哈",
+      "rank": 205,
+      "hskMin": 3,
+      "gloss": "ha",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "哈哈 (haha)",
+        "哈哈 (haha)"
+      ]
+    },
+    {
+      "char": "至",
+      "rank": 206,
+      "hskMin": 3,
+      "gloss": "reach",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "至少 (at least)",
+        "至今 (until now)"
+      ]
+    },
+    {
+      "char": "清",
+      "rank": 207,
+      "hskMin": 2,
+      "gloss": "clear",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "清楚 (clear)"
+      ]
+    },
+    {
+      "char": "技",
+      "rank": 208,
+      "hskMin": 3,
+      "gloss": "skill",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "科技 (technology)",
+        "技术 (technique)"
+      ]
+    },
+    {
+      "char": "言",
+      "rank": 209,
+      "hskMin": 2,
+      "gloss": "speech",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "语言 (language)",
+        "发言 (speak)",
+        "发言 (speech)"
+      ]
+    },
+    {
+      "char": "怎",
+      "rank": 212,
+      "hskMin": 1,
+      "gloss": "how",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "怎么 (how)",
+        "怎么样 (how about)",
+        "怎么办 (what to do)",
+        "怎样 (in what way)"
+      ]
+    },
+    {
+      "char": "思",
+      "rank": 215,
+      "hskMin": 2,
+      "gloss": "thought",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "意思 (meaning)",
+        "不好意思 (sorry (embarrassed)",
+        "有意思 (interesting)",
+        "思想 (thinking)"
+      ]
+    },
+    {
+      "char": "始",
+      "rank": 216,
+      "hskMin": 3,
+      "gloss": "begin",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "开始 (start)",
+        "开始 (beginning)",
+        "始终 (throughout)"
+      ]
+    },
+    {
+      "char": "界",
+      "rank": 220,
+      "hskMin": 3,
+      "gloss": "boundary",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "世界杯 (world cup)",
+        "世界 (world)"
+      ]
+    },
+    {
+      "char": "形",
+      "rank": 222,
+      "hskMin": 3,
+      "gloss": "shape",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "形式 (form (type)",
+        "形象 (image)",
+        "形状 (shape)",
+        "形成 (form (develop)"
+      ]
+    },
+    {
+      "char": "及",
+      "rank": 224,
+      "hskMin": 3,
+      "gloss": "reach",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "普及 (popularize)",
+        "及时 (timely)",
+        "以及 (as well as)"
+      ]
+    },
+    {
+      "char": "服",
+      "rank": 228,
+      "hskMin": 1,
+      "gloss": "clothing",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "衣服 (clothes)",
+        "服务 (serve)",
+        "服务 (service)",
+        "舒服 (comfortable)",
+        "克服 (overcome)",
+        "服装 (clothing)"
+      ]
+    },
+    {
+      "char": "展",
+      "rank": 231,
+      "hskMin": 3,
+      "gloss": "unfold",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "进展 (progress)",
+        "开展 (roll out)",
+        "展开 (launch)",
+        "发展 (develop (grow)",
+        "发展 (development)"
+      ]
+    },
+    {
+      "char": "易",
+      "rank": 234,
+      "hskMin": 3,
+      "gloss": "easy",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "交易 (trade)",
+        "交易 (transaction)",
+        "容易 (easy)"
+      ]
+    },
+    {
+      "char": "立",
+      "rank": 235,
+      "hskMin": 3,
+      "gloss": "stand",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "成立 (found)",
+        "立刻 (immediately)",
+        "建立 (establish)",
+        "设立 (establish)"
+      ]
+    },
+    {
+      "char": "且",
+      "rank": 239,
+      "hskMin": 2,
+      "gloss": "moreover",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "而且 (moreover)",
+        "并且 (and also)"
+      ]
+    },
+    {
+      "char": "友",
+      "rank": 244,
+      "hskMin": 1,
+      "gloss": "friend",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "小朋友 (child)",
+        "网友 (online friend)",
+        "女朋友 (girlfriend)",
+        "男朋友 (boyfriend)",
+        "朋友 (friend)",
+        "交朋友 (make friends)",
+        "老朋友 (old friend)",
+        "友好 (friendly)"
+      ]
+    },
+    {
+      "char": "功",
+      "rank": 245,
+      "hskMin": 3,
+      "gloss": "merit",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "成功 (succeed)",
+        "成功 (success)",
+        "功能 (function)",
+        "功课 (homework)",
+        "功夫 (kung fu)"
+      ]
+    },
+    {
+      "char": "星",
+      "rank": 246,
+      "hskMin": 1,
+      "gloss": "star",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "星期日 (sunday)",
+        "星期 (week)",
+        "星期天 (sunday)",
+        "星星 (star)",
+        "星星 (star)",
+        "明星 (celebrity)"
+      ]
+    },
+    {
+      "char": "持",
+      "rank": 248,
+      "hskMin": 3,
+      "gloss": "hold",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "持续 (continue)",
+        "支持 (support)",
+        "支持 (support)",
+        "主持 (host)",
+        "保持 (maintain)",
+        "坚持 (persist)"
+      ]
+    },
+    {
+      "char": "具",
+      "rank": 251,
+      "hskMin": 3,
+      "gloss": "tool",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "具体 (specific)",
+        "具有 (possess)",
+        "工具 (tool)",
+        "玩具 (toy)",
+        "家具 (furniture)"
+      ]
+    },
+    {
+      "char": "精",
+      "rank": 253,
+      "hskMin": 3,
+      "gloss": "essence",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "精神 (spirit)",
+        "精彩 (brilliant)"
+      ]
+    },
+    {
+      "char": "答",
+      "rank": 259,
+      "hskMin": 1,
+      "gloss": "answer",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "回答 (answer)",
+        "回答 (answer)",
+        "答应 (promise)",
+        "答应 (respond)"
+      ]
+    },
+    {
+      "char": "玩",
+      "rank": 260,
+      "hskMin": 1,
+      "gloss": "play",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "玩儿 (play)",
+        "好玩儿 (fun)",
+        "开玩笑 (joke)",
+        "好玩 (fun)",
+        "玩具 (toy)"
+      ]
+    },
+    {
+      "char": "首",
+      "rank": 261,
+      "hskMin": 3,
+      "gloss": "head",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "首都 (capital city)",
+        "首先 (first of all)"
+      ]
+    },
+    {
+      "char": "客",
+      "rank": 262,
+      "hskMin": 1,
+      "gloss": "guest",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "不客气 (you re welcome)",
+        "顾客 (customer)",
+        "客人 (guest)",
+        "旅客 (passenger)",
+        "请客 (treat (meal)",
+        "游客 (tourist)",
+        "做客 (be a guest)",
+        "客观 (objective)"
+      ]
+    },
+    {
+      "char": "社",
+      "rank": 264,
+      "hskMin": 3,
+      "gloss": "society",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "旅行社 (travel agency)",
+        "社会 (society)"
+      ]
+    },
+    {
+      "char": "英",
+      "rank": 265,
+      "hskMin": 2,
+      "gloss": "brave",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "英语 (english (spoken)",
+        "英文 (english (written)"
+      ]
+    },
+    {
+      "char": "石",
+      "rank": 266,
+      "hskMin": 3,
+      "gloss": "stone",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "石油 (petroleum)",
+        "石头 (stone)"
+      ]
+    },
+    {
+      "char": "喜",
+      "rank": 267,
+      "hskMin": 1,
+      "gloss": "happy",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "喜欢 (like)"
+      ]
+    },
+    {
+      "char": "望",
+      "rank": 269,
+      "hskMin": 3,
+      "gloss": "hope",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "愿望 (wish)",
+        "希望 (hope)",
+        "希望 (hope)"
+      ]
+    },
+    {
+      "char": "校",
+      "rank": 270,
+      "hskMin": 1,
+      "gloss": "school",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "学校 (school)",
+        "校长 (principal)",
+        "校园 (campus)"
+      ]
+    },
+    {
+      "char": "集",
+      "rank": 271,
+      "hskMin": 3,
+      "gloss": "gather",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "集中 (focus)",
+        "集体 (collective)"
+      ]
+    },
+    {
+      "char": "息",
+      "rank": 273,
+      "hskMin": 1,
+      "gloss": "breath",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "休息 (rest)",
+        "休息 (rest)",
+        "信息 (information)",
+        "消息 (news)"
+      ]
+    },
+    {
+      "char": "足",
+      "rank": 275,
+      "hskMin": 3,
+      "gloss": "foot",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "满足 (satisfy)",
+        "足球 (soccer)",
+        "足够 (enough)"
+      ]
+    },
+    {
+      "char": "效",
+      "rank": 276,
+      "hskMin": 3,
+      "gloss": "effect",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "效果 (effect)",
+        "有效 (effective)"
+      ]
+    },
+    {
+      "char": "今",
+      "rank": 283,
+      "hskMin": 1,
+      "gloss": "today",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "今天 (today)",
+        "今年 (this year)",
+        "今后 (from now on)",
+        "至今 (until now)"
+      ]
+    },
+    {
+      "char": "命",
+      "rank": 284,
+      "hskMin": 3,
+      "gloss": "life",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "命运 (fate)",
+        "生命 (life (biological)"
+      ]
+    },
+    {
+      "char": "告",
+      "rank": 285,
+      "hskMin": 1,
+      "gloss": "tell",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "告诉 (tell)",
+        "广告 (advertisement)",
+        "告别 (say goodbye)",
+        "报告 (report (inform)",
+        "报告 (report)"
+      ]
+    },
+    {
+      "char": "房",
+      "rank": 286,
+      "hskMin": 1,
+      "gloss": "room",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "房间 (room)",
+        "房子 (house)",
+        "住房 (housing)",
+        "房屋 (building)",
+        "房东 (landlord)",
+        "房租 (rent)"
+      ]
+    },
+    {
+      "char": "失",
+      "rank": 289,
+      "hskMin": 3,
+      "gloss": "lose",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "失去 (lose (sth)",
+        "消失 (disappear)"
+      ]
+    },
+    {
+      "char": "料",
+      "rank": 290,
+      "hskMin": 3,
+      "gloss": "material",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "饮料 (drink)"
+      ]
+    },
+    {
+      "char": "便",
+      "rank": 292,
+      "hskMin": 2,
+      "gloss": "convenient",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "便宜 (cheap)",
+        "方便面 (instant noodles)",
+        "方便 (convenient)",
+        "随便 (casual)"
+      ]
+    },
+    {
+      "char": "除",
+      "rank": 293,
+      "hskMin": 3,
+      "gloss": "divide",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "除了 (except)"
+      ]
+    },
+    {
+      "char": "根",
+      "rank": 298,
+      "hskMin": 3,
+      "gloss": "root",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "根本 (at all)",
+        "根据 (according to)"
+      ]
+    },
+    {
+      "char": "食",
+      "rank": 301,
+      "hskMin": 2,
+      "gloss": "food",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "食物 (food)",
+        "食品 (food product)",
+        "美食 (gourmet food)"
+      ]
+    },
+    {
+      "char": "必",
+      "rank": 303,
+      "hskMin": 2,
+      "gloss": "must",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "必须 (must)",
+        "不必 (need not)",
+        "必要 (necessary)",
+        "必然 (inevitable)"
+      ]
+    },
+    {
+      "char": "底",
+      "rank": 305,
+      "hskMin": 3,
+      "gloss": "bottom",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "年底 (end of year)",
+        "到底 (on earth)",
+        "底下 (underneath)"
+      ]
+    },
+    {
+      "char": "超",
+      "rank": 307,
+      "hskMin": 2,
+      "gloss": "exceed",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "超过 (exceed)",
+        "超市 (supermarket)",
+        "超级 (super)"
+      ]
+    },
+    {
+      "char": "象",
+      "rank": 308,
+      "hskMin": 3,
+      "gloss": "image",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "印象 (impression)",
+        "形象 (image)",
+        "对象 (target)",
+        "现象 (phenomenon)"
+      ]
+    },
+    {
+      "char": "注",
+      "rank": 309,
+      "hskMin": 3,
+      "gloss": "pour",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "注意 (pay attention)",
+        "关注 (pay attention to)"
+      ]
+    },
+    {
+      "char": "速",
+      "rank": 311,
+      "hskMin": 3,
+      "gloss": "speed",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "快速 (rapid)",
+        "高速公路 (highway)",
+        "高速 (high-speed)",
+        "速度 (speed)"
+      ]
+    },
+    {
+      "char": "族",
+      "rank": 312,
+      "hskMin": 3,
+      "gloss": "clan",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "中华民族 (chinese nation)",
+        "民族 (ethnic group)"
+      ]
+    },
+    {
+      "char": "消",
+      "rank": 313,
+      "hskMin": 3,
+      "gloss": "vanish",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "取消 (cancel)",
+        "消息 (news)",
+        "消费 (spend)",
+        "消费 (consumption)",
+        "消失 (disappear)"
+      ]
+    },
+    {
+      "char": "共",
+      "rank": 317,
+      "hskMin": 2,
+      "gloss": "common",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "一共 (altogether)",
+        "公共汽车 (bus)",
+        "共有 (have in total)",
+        "共同 (common)",
+        "公共 (public)"
+      ]
+    },
+    {
+      "char": "普",
+      "rank": 329,
+      "hskMin": 2,
+      "gloss": "common",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "普通话 (mandarin)",
+        "普通 (ordinary)",
+        "普及 (popularize)",
+        "普遍 (common)"
+      ]
+    },
+    {
+      "char": "例",
+      "rank": 331,
+      "hskMin": 2,
+      "gloss": "example",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "例子 (example)",
+        "例如 (for example)",
+        "比例 (ratio)"
+      ]
+    },
+    {
+      "char": "落",
+      "rank": 333,
+      "hskMin": 3,
+      "gloss": "fall",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "落后 (fall behind)"
+      ]
+    },
+    {
+      "char": "助",
+      "rank": 334,
+      "hskMin": 2,
+      "gloss": "aid",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "帮助 (help)",
+        "帮助 (help)"
+      ]
+    },
+    {
+      "char": "示",
+      "rank": 335,
+      "hskMin": 2,
+      "gloss": "show",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "表示 (indicate)",
+        "表示 (expression)",
+        "显示 (display)"
+      ]
+    },
+    {
+      "char": "青",
+      "rank": 336,
+      "hskMin": 2,
+      "gloss": "youth",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "青少年 (teenager)",
+        "青年 (young adult)"
+      ]
+    },
+    {
+      "char": "武",
+      "rank": 337,
+      "hskMin": 3,
+      "gloss": "martial",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "武器 (weapon)",
+        "武术 (martial arts)"
+      ]
+    },
+    {
+      "char": "待",
+      "rank": 343,
+      "hskMin": 3,
+      "gloss": "wait",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "接待 (receive guests)",
+        "等待 (wait for)",
+        "对待 (treat)"
+      ]
+    },
+    {
+      "char": "木",
+      "rank": 344,
+      "hskMin": 3,
+      "gloss": "wood",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "木头 (wood)"
+      ]
+    },
+    {
+      "char": "育",
+      "rank": 348,
+      "hskMin": 2,
+      "gloss": "educate",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "体育馆 (gymnasium)",
+        "教育 (educate)",
+        "教育 (education)",
+        "体育 (physical education)",
+        "体育场 (stadium)"
+      ]
+    },
+    {
+      "char": "增",
+      "rank": 349,
+      "hskMin": 3,
+      "gloss": "increase",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "增长 (increase)",
+        "增加 (increase)"
+      ]
+    },
+    {
+      "char": "般",
+      "rank": 351,
+      "hskMin": 2,
+      "gloss": "sort",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "一般 (generally)",
+        "一般 (ordinary)"
+      ]
+    },
+    {
+      "char": "切",
+      "rank": 352,
+      "hskMin": 3,
+      "gloss": "cut",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "亲切 (warm (friendly)",
+        "一切 (everything)"
+      ]
+    },
+    {
+      "char": "牌",
+      "rank": 353,
+      "hskMin": 3,
+      "gloss": "card",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "金牌 (gold medal)",
+        "银牌 (silver medal)",
+        "牌子 (brand)"
+      ]
+    },
+    {
+      "char": "景",
+      "rank": 355,
+      "hskMin": 3,
+      "gloss": "scene",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "景色 (scenery)"
+      ]
+    },
+    {
+      "char": "另",
+      "rank": 357,
+      "hskMin": 3,
+      "gloss": "another",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "另一方面 (on the other hand)",
+        "另外 (in addition)"
+      ]
+    },
+    {
+      "char": "章",
+      "rank": 360,
+      "hskMin": 3,
+      "gloss": "chapter",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "文章 (article)"
+      ]
+    },
+    {
+      "char": "孩",
+      "rank": 361,
+      "hskMin": 1,
+      "gloss": "child",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "女孩儿 (girl)",
+        "男孩儿 (boy)",
+        "孩子 (child)",
+        "小孩儿 (child)"
+      ]
+    },
+    {
+      "char": "夫",
+      "rank": 364,
+      "hskMin": 3,
+      "gloss": "husband",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "工夫 (time spent)",
+        "大夫 (doctor (spoken)",
+        "功夫 (kung fu)"
+      ]
+    },
+    {
+      "char": "母",
+      "rank": 368,
+      "hskMin": 3,
+      "gloss": "mother",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "母亲 (mother)",
+        "父母 (parents)"
+      ]
+    },
+    {
+      "char": "味",
+      "rank": 369,
+      "hskMin": 2,
+      "gloss": "flavor",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "味道 (taste)"
+      ]
+    },
+    {
+      "char": "境",
+      "rank": 370,
+      "hskMin": 3,
+      "gloss": "boundary",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "环境 (environment)"
+      ]
+    },
+    {
+      "char": "京",
+      "rank": 372,
+      "hskMin": 1,
+      "gloss": "capital",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "北京 (beijing)",
+        "京剧 (beijing opera)"
+      ]
+    },
+    {
+      "char": "材",
+      "rank": 373,
+      "hskMin": 3,
+      "gloss": "material",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "教材 (textbook)"
+      ]
+    },
+    {
+      "char": "志",
+      "rank": 376,
+      "hskMin": 3,
+      "gloss": "aspire",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "志愿者 (volunteer)",
+        "杂志 (magazine)",
+        "志愿 (volunteer)"
+      ]
+    },
+    {
+      "char": "奇",
+      "rank": 380,
+      "hskMin": 3,
+      "gloss": "strange",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "奇怪 (strange)",
+        "好奇 (curious)"
+      ]
+    },
+    {
+      "char": "衣",
+      "rank": 381,
+      "hskMin": 1,
+      "gloss": "clothes",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "衣服 (clothes)",
+        "大衣 (overcoat)",
+        "洗衣机 (washing machine)",
+        "衬衣 (shirt)",
+        "上衣 (jacket)",
+        "衣架 (hanger)"
+      ]
+    },
+    {
+      "char": "似",
+      "rank": 382,
+      "hskMin": 3,
+      "gloss": "resemble",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "相似 (similar)",
+        "类似 (similar)"
+      ]
+    },
+    {
+      "char": "印",
+      "rank": 385,
+      "hskMin": 2,
+      "gloss": "print",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "打印 (print)",
+        "印象 (impression)",
+        "复印 (photocopy)"
+      ]
+    },
+    {
+      "char": "概",
+      "rank": 387,
+      "hskMin": 3,
+      "gloss": "general",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "大概 (probably)",
+        "概念 (concept)"
+      ]
+    },
+    {
+      "char": "故",
+      "rank": 394,
+      "hskMin": 2,
+      "gloss": "old",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "故事 (story)",
+        "故意 (deliberately)",
+        "故乡 (hometown)",
+        "事故 (accident)"
+      ]
+    },
+    {
+      "char": "充",
+      "rank": 395,
+      "hskMin": 3,
+      "gloss": "fill",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "充满 (be full of)",
+        "补充 (supplement)"
+      ]
+    },
+    {
+      "char": "李",
+      "rank": 397,
+      "hskMin": 3,
+      "gloss": "plum",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "行李 (luggage)"
+      ]
+    },
+    {
+      "char": "朋",
+      "rank": 399,
+      "hskMin": 1,
+      "gloss": "friend",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "小朋友 (child)",
+        "女朋友 (girlfriend)",
+        "男朋友 (boyfriend)",
+        "朋友 (friend)",
+        "交朋友 (make friends)",
+        "老朋友 (old friend)"
+      ]
+    },
+    {
+      "char": "苦",
+      "rank": 400,
+      "hskMin": 3,
+      "gloss": "bitter",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "痛苦 (suffering)"
+      ]
+    },
+    {
+      "char": "互",
+      "rank": 402,
+      "hskMin": 3,
+      "gloss": "mutual",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "互相 (each other)",
+        "互联网 (internet)",
+        "相互 (each other)"
+      ]
+    },
+    {
+      "char": "希",
+      "rank": 403,
+      "hskMin": 3,
+      "gloss": "hope",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "希望 (hope)",
+        "希望 (hope)"
+      ]
+    },
+    {
+      "char": "春",
+      "rank": 407,
+      "hskMin": 2,
+      "gloss": "spring",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "春天 (spring)",
+        "春节 (spring festival)"
+      ]
+    },
+    {
+      "char": "害",
+      "rank": 411,
+      "hskMin": 3,
+      "gloss": "harm",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "害怕 (be scared)",
+        "危害 (harm)",
+        "厉害 (amazing)"
+      ]
+    },
+    {
+      "char": "突",
+      "rank": 416,
+      "hskMin": 3,
+      "gloss": "sudden",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "突出 (outstanding)",
+        "突然 (all of a sudden)"
+      ]
+    },
+    {
+      "char": "否",
+      "rank": 417,
+      "hskMin": 3,
+      "gloss": "deny",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "否认 (deny)",
+        "否定 (negate)",
+        "否则 (otherwise)"
+      ]
+    },
+    {
+      "char": "沙",
+      "rank": 425,
+      "hskMin": 3,
+      "gloss": "sand",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "沙子 (sand)",
+        "沙发 (sofa)"
+      ]
+    },
+    {
+      "char": "典",
+      "rank": 429,
+      "hskMin": 2,
+      "gloss": "canon",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "字典 (character dictionary)",
+        "词典 (word dictionary)"
+      ]
+    },
+    {
+      "char": "彩",
+      "rank": 433,
+      "hskMin": 3,
+      "gloss": "colorful",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "彩色 (colorful)",
+        "精彩 (brilliant)"
+      ]
+    },
+    {
+      "char": "止",
+      "rank": 435,
+      "hskMin": 3,
+      "gloss": "stop",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "停止 (stop)",
+        "防止 (prevent)"
+      ]
+    },
+    {
+      "char": "善",
+      "rank": 436,
+      "hskMin": 3,
+      "gloss": "kind",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "完善 (improve)"
+      ]
+    },
+    {
+      "char": "父",
+      "rank": 438,
+      "hskMin": 3,
+      "gloss": "father",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "父亲 (father)",
+        "父母 (parents)"
+      ]
+    },
+    {
+      "char": "散",
+      "rank": 446,
+      "hskMin": 3,
+      "gloss": "scatter",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "散步 (take a walk)"
+      ]
+    },
+    {
+      "char": "播",
+      "rank": 448,
+      "hskMin": 3,
+      "gloss": "broadcast",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "直播 (livestream)",
+        "广播 (broadcast (radio)",
+        "广播 (broadcast)",
+        "传播 (spread)",
+        "传播 (spread)",
+        "播放 (play)",
+        "播出 (broadcast)"
+      ]
+    },
+    {
+      "char": "哥",
+      "rank": 450,
+      "hskMin": 1,
+      "gloss": "older brother",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "哥哥 (older brother)",
+        "哥哥 (older brother)"
+      ]
+    },
+    {
+      "char": "察",
+      "rank": 451,
+      "hskMin": 3,
+      "gloss": "inspect",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "观察 (observe)",
+        "警察 (police)"
+      ]
+    },
+    {
+      "char": "堂",
+      "rank": 453,
+      "hskMin": 2,
+      "gloss": "hall",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "课堂 (classroom (lesson)"
+      ]
+    },
+    {
+      "char": "永",
+      "rank": 456,
+      "hskMin": 2,
+      "gloss": "eternal",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "永远 (forever)"
+      ]
+    },
+    {
+      "char": "警",
+      "rank": 458,
+      "hskMin": 3,
+      "gloss": "alert",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "交警 (traffic police)",
+        "警察 (police)"
+      ]
+    },
+    {
+      "char": "秋",
+      "rank": 460,
+      "hskMin": 2,
+      "gloss": "autumn",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "秋天 (autumn)"
+      ]
+    },
+    {
+      "char": "康",
+      "rank": 461,
+      "hskMin": 2,
+      "gloss": "well",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "健康 (healthy)"
+      ]
+    },
+    {
+      "char": "健",
+      "rank": 464,
+      "hskMin": 2,
+      "gloss": "healthy",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "健康 (healthy)"
+      ]
+    },
+    {
+      "char": "麻",
+      "rank": 465,
+      "hskMin": 3,
+      "gloss": "hemp",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "麻烦 (trouble)"
+      ]
+    },
+    {
+      "char": "怪",
+      "rank": 466,
+      "hskMin": 3,
+      "gloss": "weird",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "奇怪 (strange)"
+      ]
+    },
+    {
+      "char": "激",
+      "rank": 467,
+      "hskMin": 3,
+      "gloss": "stir",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "激动 (excited)"
+      ]
+    },
+    {
+      "char": "批",
+      "rank": 471,
+      "hskMin": 3,
+      "gloss": "criticize",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "批评 (criticize)",
+        "批评 (criticism)",
+        "批准 (approve)"
+      ]
+    },
+    {
+      "char": "判",
+      "rank": 473,
+      "hskMin": 3,
+      "gloss": "judge",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "判断 (judge)",
+        "判断 (judgment)",
+        "谈判 (negotiate)",
+        "谈判 (negotiation)"
+      ]
+    },
+    {
+      "char": "介",
+      "rank": 474,
+      "hskMin": 1,
+      "gloss": "introduce",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "介绍 (introduce)",
+        "介绍 (introduction)"
+      ]
+    },
+    {
+      "char": "舞",
+      "rank": 478,
+      "hskMin": 3,
+      "gloss": "dance",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "跳舞 (dance)",
+        "舞台 (stage)"
+      ]
+    },
+    {
+      "char": "于",
+      "rank": 479,
+      "hskMin": 2,
+      "gloss": "at",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "等于 (equal to)",
+        "属于 (belong to)",
+        "由于 (due to)",
+        "终于 (finally)",
+        "于是 (and so)",
+        "关于 (about)",
+        "对于 (with respect to)"
+      ]
+    },
+    {
+      "char": "婚",
+      "rank": 481,
+      "hskMin": 3,
+      "gloss": "marry",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "结婚 (get married)",
+        "离婚 (divorce)"
+      ]
+    },
+    {
+      "char": "宣",
+      "rank": 485,
+      "hskMin": 3,
+      "gloss": "declare",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "宣传 (promote)",
+        "宣传 (publicity)",
+        "宣布 (announce)"
+      ]
+    },
+    {
+      "char": "弟",
+      "rank": 489,
+      "hskMin": 1,
+      "gloss": "younger brother",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "弟弟 (younger brother)",
+        "弟弟 (younger brother)"
+      ]
+    },
+    {
+      "char": "楚",
+      "rank": 490,
+      "hskMin": 2,
+      "gloss": "clear",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "清楚 (clear)"
+      ]
+    },
+    {
+      "char": "箱",
+      "rank": 491,
+      "hskMin": 3,
+      "gloss": "box",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "邮箱 (mailbox)"
+      ]
+    },
+    {
+      "char": "浪",
+      "rank": 492,
+      "hskMin": 3,
+      "gloss": "wave",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "浪费 (waste)"
+      ]
+    },
+    {
+      "char": "休",
+      "rank": 494,
+      "hskMin": 1,
+      "gloss": "rest",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "休息 (rest)",
+        "休息 (rest)",
+        "休假 (take a vacation)",
+        "退休 (retire)"
+      ]
+    },
+    {
+      "char": "庭",
+      "rank": 497,
+      "hskMin": 2,
+      "gloss": "court",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "家庭 (family)"
+      ]
+    },
+    {
+      "char": "姐",
+      "rank": 499,
+      "hskMin": 1,
+      "gloss": "older sister",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "姐姐 (older sister)",
+        "姐姐 (older sister)",
+        "小姐 (miss)"
+      ]
+    },
+    {
+      "char": "旅",
+      "rank": 500,
+      "hskMin": 2,
+      "gloss": "travel",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "旅行 (travel)",
+        "旅客 (passenger)",
+        "旅游 (travel)",
+        "旅行社 (travel agency)",
+        "旅馆 (hotel)"
+      ]
+    },
+    {
+      "char": "夏",
+      "rank": 505,
+      "hskMin": 2,
+      "gloss": "summer",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "夏天 (summer)"
+      ]
+    },
+    {
+      "char": "餐",
+      "rank": 508,
+      "hskMin": 2,
+      "gloss": "meal",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "快餐 (fast food)",
+        "早餐 (breakfast)",
+        "午餐 (lunch)",
+        "晚餐 (dinner)",
+        "西餐 (western food)",
+        "中餐 (chinese food)"
+      ]
+    },
+    {
+      "char": "迎",
+      "rank": 510,
+      "hskMin": 2,
+      "gloss": "welcome",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "欢迎 (welcome)",
+        "迎接 (welcome)"
+      ]
+    },
+    {
+      "char": "聊",
+      "rank": 511,
+      "hskMin": 2,
+      "gloss": "chat",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "聊天 (chat)",
+        "无聊 (boring)"
+      ]
+    },
+    {
+      "char": "幸",
+      "rank": 512,
+      "hskMin": 3,
+      "gloss": "fortune",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "幸福 (blessed)",
+        "幸运 (lucky)"
+      ]
+    },
+    {
+      "char": "宜",
+      "rank": 515,
+      "hskMin": 2,
+      "gloss": "suitable",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "便宜 (cheap)"
+      ]
+    },
+    {
+      "char": "汽",
+      "rank": 516,
+      "hskMin": 1,
+      "gloss": "steam",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "汽车 (car)",
+        "公共汽车 (bus)"
+      ]
+    },
+    {
+      "char": "寒",
+      "rank": 517,
+      "hskMin": 3,
+      "gloss": "cold",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "寒假 (winter vacation)"
+      ]
+    },
+    {
+      "char": "危",
+      "rank": 518,
+      "hskMin": 3,
+      "gloss": "danger",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "危险 (dangerous)",
+        "危害 (harm)"
+      ]
+    },
+    {
+      "char": "末",
+      "rank": 521,
+      "hskMin": 2,
+      "gloss": "end",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "周末 (weekend)"
+      ]
+    },
+    {
+      "char": "妹",
+      "rank": 522,
+      "hskMin": 1,
+      "gloss": "younger sister",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "妹妹 (younger sister)",
+        "妹妹 (younger sister)"
+      ]
+    },
+    {
+      "char": "烈",
+      "rank": 523,
+      "hskMin": 3,
+      "gloss": "intense",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "强烈 (intense)",
+        "热烈 (enthusiastic)"
+      ]
+    },
+    {
+      "char": "握",
+      "rank": 524,
+      "hskMin": 3,
+      "gloss": "grip",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "握手 (shake hands)",
+        "把握 (seize)"
+      ]
+    },
+    {
+      "char": "午",
+      "rank": 525,
+      "hskMin": 1,
+      "gloss": "noon",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "下午 (afternoon)",
+        "中午 (noon)",
+        "午饭 (lunch)",
+        "上午 (morning (am)",
+        "午睡 (nap)",
+        "午餐 (lunch)"
+      ]
+    },
+    {
+      "char": "媒",
+      "rank": 526,
+      "hskMin": 3,
+      "gloss": "media",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "媒体 (media)"
+      ]
+    },
+    {
+      "char": "恐",
+      "rank": 530,
+      "hskMin": 3,
+      "gloss": "fear",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "恐怕 (i m afraid)"
+      ]
+    },
+    {
+      "char": "娘",
+      "rank": 531,
+      "hskMin": 3,
+      "gloss": "lady",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "姑娘 (girl)"
+      ]
+    },
+    {
+      "char": "努",
+      "rank": 535,
+      "hskMin": 2,
+      "gloss": "exert",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "努力 (work hard)"
+      ]
+    },
+    {
+      "char": "冬",
+      "rank": 536,
+      "hskMin": 2,
+      "gloss": "winter",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "冬天 (winter)"
+      ]
+    },
+    {
+      "char": "爸",
+      "rank": 539,
+      "hskMin": 1,
+      "gloss": "dad",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "爸爸 (dad)",
+        "爸爸 (dad)"
+      ]
+    },
+    {
+      "char": "忽",
+      "rank": 540,
+      "hskMin": 2,
+      "gloss": "sudden",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "忽然 (suddenly)"
+      ]
+    },
+    {
+      "char": "屋",
+      "rank": 541,
+      "hskMin": 3,
+      "gloss": "house",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "屋子 (room (house)",
+        "房屋 (building)"
+      ]
+    },
+    {
+      "char": "瓜",
+      "rank": 544,
+      "hskMin": 3,
+      "gloss": "melon",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "西瓜 (watermelon)"
+      ]
+    },
+    {
+      "char": "冒",
+      "rank": 548,
+      "hskMin": 3,
+      "gloss": "risk",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "感冒 (cold (illness)"
+      ]
+    },
+    {
+      "char": "旁",
+      "rank": 549,
+      "hskMin": 1,
+      "gloss": "beside",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "旁边 (beside)"
+      ]
+    },
+    {
+      "char": "舒",
+      "rank": 550,
+      "hskMin": 2,
+      "gloss": "comfortable",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "舒服 (comfortable)"
+      ]
+    },
+    {
+      "char": "暖",
+      "rank": 551,
+      "hskMin": 3,
+      "gloss": "warm",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "暖和 (warm (weather)",
+        "温暖 (warm (cozy)"
+      ]
+    },
+    {
+      "char": "咖",
+      "rank": 552,
+      "hskMin": 3,
+      "gloss": "coffee",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "咖啡 (coffee)"
+      ]
+    },
+    {
+      "char": "姑",
+      "rank": 553,
+      "hskMin": 3,
+      "gloss": "aunt",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "姑娘 (girl)"
+      ]
+    },
+    {
+      "char": "桌",
+      "rank": 557,
+      "hskMin": 1,
+      "gloss": "table",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "桌子 (table)"
+      ]
+    },
+    {
+      "char": "昨",
+      "rank": 558,
+      "hskMin": 1,
+      "gloss": "yesterday",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "昨天 (yesterday)"
+      ]
+    },
+    {
+      "char": "漂",
+      "rank": 560,
+      "hskMin": 2,
+      "gloss": "float",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "漂亮 (pretty)"
+      ]
+    },
+    {
+      "char": "啡",
+      "rank": 562,
+      "hskMin": 3,
+      "gloss": "coffee",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "咖啡 (coffee)"
+      ]
+    },
+    {
+      "char": "睛",
+      "rank": 569,
+      "hskMin": 2,
+      "gloss": "eye",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "眼睛 (eye)"
+      ]
+    },
+    {
+      "char": "汁",
+      "rank": 570,
+      "hskMin": 3,
+      "gloss": "juice",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "果汁 (fruit juice)"
+      ]
+    },
+    {
+      "char": "糕",
+      "rank": 574,
+      "hskMin": 3,
+      "gloss": "cake",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "蛋糕 (cake)"
+      ]
+    },
+    {
+      "char": "晨",
+      "rank": 575,
+      "hskMin": 2,
+      "gloss": "morning",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "早晨 (morning)"
+      ]
+    },
+    {
+      "char": "采",
+      "rank": 576,
+      "hskMin": 3,
+      "gloss": "pick",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "采用 (adopt)",
+        "采取 (take measures)"
+      ]
+    },
+    {
+      "char": "椅",
+      "rank": 577,
+      "hskMin": 2,
+      "gloss": "chair",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "椅子 (chair)"
+      ]
+    },
+    {
+      "char": "暑",
+      "rank": 581,
+      "hskMin": 3,
+      "gloss": "heat",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "暑假 (summer vacation)"
+      ]
+    },
+    {
+      "char": "范",
+      "rank": 584,
+      "hskMin": 3,
+      "gloss": "model",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "规范 (standard)",
+        "范围 (scope)"
+      ]
+    },
+    {
+      "char": "泳",
+      "rank": 585,
+      "hskMin": 3,
+      "gloss": "swim",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "游泳 (swim)"
+      ]
+    },
+    {
+      "char": "裙",
+      "rank": 588,
+      "hskMin": 3,
+      "gloss": "skirt",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "裙子 (skirt)"
+      ]
+    },
+    {
+      "char": "划",
+      "rank": 589,
+      "hskMin": 2,
+      "gloss": "plan",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "计划 (plan (organize)",
+        "计划 (plan (organized)",
+        "划船 (row a boat)"
+      ]
+    },
+    {
+      "char": "衫",
+      "rank": 590,
+      "hskMin": 3,
+      "gloss": "shirt",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "衬衫 (dress shirt)"
+      ]
+    },
+    {
+      "char": "啤",
+      "rank": 591,
+      "hskMin": 3,
+      "gloss": "beer",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "啤酒 (beer)"
+      ]
+    },
+    {
+      "char": "澡",
+      "rank": 594,
+      "hskMin": 2,
+      "gloss": "bathe",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "洗澡 (take a shower)"
+      ]
+    },
+    {
+      "char": "蔬",
+      "rank": 597,
+      "hskMin": 3,
+      "gloss": "vegetable",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "蔬菜 (vegetables)"
+      ]
+    },
+    {
+      "char": "蕉",
+      "rank": 599,
+      "hskMin": 3,
+      "gloss": "banana",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "香蕉 (banana)"
+      ]
+    },
+    {
+      "char": "么",
+      "rank": 600,
+      "hskMin": 1,
+      "gloss": "(particle)",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "没什么 (it s nothing)",
+        "怎么 (how)",
+        "什么 (what)",
+        "干什么 (do what)",
+        "怎么样 (how about)",
+        "多么 (how (exclamatory)",
+        "为什么 (why)",
+        "什么样 (what kind)"
+      ]
+    },
+    {
+      "char": "丰",
+      "rank": 602,
+      "hskMin": 3,
+      "gloss": "abundant",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "丰富 (rich (abundant)"
+      ]
+    },
+    {
+      "char": "筷",
+      "rank": 604,
+      "hskMin": 2,
+      "gloss": "chopstick",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "筷子 (chopsticks)"
+      ]
+    },
+    {
+      "char": "愿",
+      "rank": 607,
+      "hskMin": 2,
+      "gloss": "wish",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "愿意 (willing)",
+        "志愿者 (volunteer)",
+        "愿望 (wish)",
+        "志愿 (volunteer)"
+      ]
+    },
+    {
+      "char": "价",
+      "rank": 609,
+      "hskMin": 3,
+      "gloss": "price",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "价钱 (price)",
+        "票价 (ticket price)",
+        "价值 (value)",
+        "评价 (evaluate)",
+        "评价 (evaluation)",
+        "价格 (price)"
+      ]
+    },
+    {
+      "char": "据",
+      "rank": 611,
+      "hskMin": 3,
+      "gloss": "according to",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "证据 (evidence)",
+        "据说 (allegedly)",
+        "根据 (according to)"
+      ]
+    },
+    {
+      "char": "确",
+      "rank": 612,
+      "hskMin": 2,
+      "gloss": "certain",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "正确 (correct)",
+        "准确 (accurate)",
+        "确定 (determine)",
+        "确保 (ensure)",
+        "确实 (indeed)",
+        "明确 (clear)",
+        "的确 (indeed)"
+      ]
+    },
+    {
+      "char": "适",
+      "rank": 613,
+      "hskMin": 2,
+      "gloss": "suitable",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "合适 (suitable)",
+        "适应 (adapt to)",
+        "适合 (suit)",
+        "适用 (applicable)"
+      ]
+    },
+    {
+      "char": "苹",
+      "rank": 616,
+      "hskMin": 3,
+      "gloss": "apple",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "苹果 (apple)"
+      ]
+    },
+    {
+      "char": "广",
+      "rank": 617,
+      "hskMin": 2,
+      "gloss": "wide",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "广告 (advertisement)",
+        "广场 (square)",
+        "推广 (promote)",
+        "广播 (broadcast (radio)",
+        "广播 (broadcast)",
+        "广大 (vast)"
+      ]
+    },
+    {
+      "char": "达",
+      "rank": 622,
+      "hskMin": 3,
+      "gloss": "reach",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "到达 (arrive)",
+        "表达 (express)",
+        "表达 (expression)",
+        "达到 (reach)",
+        "发达 (developed)"
+      ]
+    },
+    {
+      "char": "况",
+      "rank": 623,
+      "hskMin": 3,
+      "gloss": "condition",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "情况 (situation)",
+        "状况 (situation)"
+      ]
+    },
+    {
+      "char": "儿",
+      "rank": 624,
+      "hskMin": 1,
+      "gloss": "(suffix)",
+      "wordCount": 26,
+      "sampleCompounds": [
+        "这儿 (here)",
+        "一点儿 (a little (amount)",
+        "女孩儿 (girl)",
+        "男孩儿 (boy)",
+        "儿子 (son)",
+        "玩儿 (play)",
+        "好玩儿 (fun)",
+        "面条儿 (noodles)"
+      ]
+    },
+    {
+      "char": "极",
+      "rank": 627,
+      "hskMin": 3,
+      "gloss": "extreme",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "极了 (extremely)",
+        "积极 (active)",
+        "积极 (active)"
+      ]
+    },
+    {
+      "char": "机",
+      "rank": 630,
+      "hskMin": 1,
+      "gloss": "machine",
+      "wordCount": 14,
+      "sampleCompounds": [
+        "机场 (airport)",
+        "机票 (plane ticket)",
+        "飞机 (airplane)",
+        "手机 (phone)",
+        "电视机 (television)",
+        "机会 (opportunity)",
+        "关机 (power off)",
+        "司机 (driver)"
+      ]
+    },
+    {
+      "char": "无",
+      "rank": 633,
+      "hskMin": 3,
+      "gloss": "without",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "无聊 (boring)"
+      ]
+    },
+    {
+      "char": "戏",
+      "rank": 634,
+      "hskMin": 3,
+      "gloss": "play",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "游戏 (game)"
+      ]
+    },
+    {
+      "char": "样",
+      "rank": 638,
+      "hskMin": 1,
+      "gloss": "kind",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "一样 (same)",
+        "怎么样 (how about)",
+        "同样 (same)",
+        "那样 (like that)",
+        "这样 (like this)",
+        "什么样 (what kind)",
+        "样子 (appearance)",
+        "怎样 (in what way)"
+      ]
+    },
+    {
+      "char": "复",
+      "rank": 640,
+      "hskMin": 2,
+      "gloss": "repeat",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "重复 (repeat)",
+        "复习 (review)",
+        "复习 (review)",
+        "复印 (photocopy)",
+        "复杂 (complex)",
+        "反复 (repeatedly)"
+      ]
+    },
+    {
+      "char": "决",
+      "rank": 641,
+      "hskMin": 3,
+      "gloss": "decide",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "解决 (solve)",
+        "决赛 (final (match)",
+        "决心 (determination)",
+        "决定 (decide)",
+        "决定 (decision)",
+        "坚决 (firm)"
+      ]
+    },
+    {
+      "char": "医",
+      "rank": 642,
+      "hskMin": 1,
+      "gloss": "doctor",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "医院 (hospital)",
+        "医生 (doctor)",
+        "西医 (western medicine)",
+        "中医 (chinese medicine)"
+      ]
+    },
+    {
+      "char": "众",
+      "rank": 644,
+      "hskMin": 3,
+      "gloss": "crowd",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "观众 (audience)",
+        "听众 (audience)"
+      ]
+    },
+    {
+      "char": "体",
+      "rank": 648,
+      "hskMin": 1,
+      "gloss": "body",
+      "wordCount": 13,
+      "sampleCompounds": [
+        "身体 (health)",
+        "全体 (everyone)",
+        "体育馆 (gymnasium)",
+        "体育 (physical education)",
+        "体育场 (stadium)",
+        "团体 (organization)",
+        "体验 (experience)",
+        "媒体 (media)"
+      ]
+    },
+    {
+      "char": "邮",
+      "rank": 649,
+      "hskMin": 3,
+      "gloss": "mail",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "邮箱 (mailbox)",
+        "邮件 (mail)",
+        "邮票 (stamp)",
+        "电子邮件 (email)"
+      ]
+    },
+    {
+      "char": "优",
+      "rank": 650,
+      "hskMin": 3,
+      "gloss": "excellent",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "优势 (advantage (edge)",
+        "优点 (advantage)"
+      ]
+    },
+    {
+      "char": "园",
+      "rank": 655,
+      "hskMin": 2,
+      "gloss": "garden",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "动物园 (zoo)",
+        "校园 (campus)",
+        "公园 (park)",
+        "花园 (garden)"
+      ]
+    },
+    {
+      "char": "杂",
+      "rank": 657,
+      "hskMin": 3,
+      "gloss": "mixed",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "复杂 (complex)",
+        "杂志 (magazine)"
+      ]
+    },
+    {
+      "char": "币",
+      "rank": 658,
+      "hskMin": 3,
+      "gloss": "currency",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "人民币 (rmb)"
+      ]
+    },
+    {
+      "char": "丽",
+      "rank": 659,
+      "hskMin": 3,
+      "gloss": "beautiful",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "美丽 (beautiful)"
+      ]
+    },
+    {
+      "char": "积",
+      "rank": 660,
+      "hskMin": 3,
+      "gloss": "accumulate",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "面积 (area)",
+        "积极 (active)",
+        "积极 (active)"
+      ]
+    },
+    {
+      "char": "备",
+      "rank": 664,
+      "hskMin": 1,
+      "gloss": "prepare",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "准备 (prepare)",
+        "准备 (preparation)",
+        "设备 (equipment)"
+      ]
+    },
+    {
+      "char": "习",
+      "rank": 665,
+      "hskMin": 1,
+      "gloss": "practice",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "学习 (study)",
+        "学习 (studies)",
+        "练习 (practice)",
+        "练习 (exercise)",
+        "习惯 (get used to)",
+        "习惯 (habit)",
+        "复习 (review)",
+        "复习 (review)"
+      ]
+    },
+    {
+      "char": "业",
+      "rank": 666,
+      "hskMin": 2,
+      "gloss": "business",
+      "wordCount": 11,
+      "sampleCompounds": [
+        "作业 (homework)",
+        "专业 (major)",
+        "专业 (professional)",
+        "工业 (industry)",
+        "农业 (agriculture)",
+        "事业 (career)",
+        "商业 (business)",
+        "就业 (find employment)"
+      ]
+    },
+    {
+      "char": "处",
+      "rank": 667,
+      "hskMin": 2,
+      "gloss": "handle",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "到处 (everywhere)",
+        "坏处 (disadvantage)",
+        "好处 (benefit)",
+        "处理 (handle)",
+        "长处 (strength)",
+        "短处 (weakness)",
+        "处处 (everywhere)",
+        "处处 (everywhere)"
+      ]
+    },
+    {
+      "char": "运",
+      "rank": 668,
+      "hskMin": 2,
+      "gloss": "transport",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "运动 (exercise)",
+        "运动 (sports)",
+        "运输 (transport)",
+        "幸运 (lucky)",
+        "命运 (fate)"
+      ]
+    },
+    {
+      "char": "汉",
+      "rank": 671,
+      "hskMin": 1,
+      "gloss": "Chinese",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "汉字 (chinese character)",
+        "汉语 (chinese (spoken)"
+      ]
+    },
+    {
+      "char": "乡",
+      "rank": 672,
+      "hskMin": 3,
+      "gloss": "village",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "家乡 (hometown)",
+        "故乡 (hometown)"
+      ]
+    },
+    {
+      "char": "义",
+      "rank": 674,
+      "hskMin": 3,
+      "gloss": "justice",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "意义 (significance)"
+      ]
+    },
+    {
+      "char": "实",
+      "rank": 683,
+      "hskMin": 2,
+      "gloss": "real",
+      "wordCount": 17,
+      "sampleCompounds": [
+        "实在 (really)",
+        "实习 (intern)",
+        "实习 (internship)",
+        "实现 (fulfill)",
+        "实际 (actual)",
+        "事实上 (in fact)",
+        "结实 (sturdy)",
+        "确实 (indeed)"
+      ]
+    },
+    {
+      "char": "经",
+      "rank": 693,
+      "hskMin": 2,
+      "gloss": "pass",
+      "wordCount": 12,
+      "sampleCompounds": [
+        "已经 (already)",
+        "经理 (manager)",
+        "经常 (often)",
+        "经过 (pass by)",
+        "经过 (after)",
+        "经历 (go through)",
+        "经历 (experience (event)",
+        "曾经 (once)"
+      ]
+    },
+    {
+      "char": "现",
+      "rank": 695,
+      "hskMin": 1,
+      "gloss": "appear",
+      "wordCount": 12,
+      "sampleCompounds": [
+        "现在 (now)",
+        "发现 (discover)",
+        "出现 (appear)",
+        "实现 (fulfill)",
+        "体现 (embody)",
+        "表现 (behave)",
+        "表现 (performance)",
+        "现金 (cash)"
+      ]
+    },
+    {
+      "char": "结",
+      "rank": 697,
+      "hskMin": 2,
+      "gloss": "tie",
+      "wordCount": 10,
+      "sampleCompounds": [
+        "结果 (result)",
+        "结果 (as a result)",
+        "结合 (combine)",
+        "结婚 (get married)",
+        "结束 (end)",
+        "结束 (end)",
+        "结实 (sturdy)",
+        "总结 (summarize)"
+      ]
+    },
+    {
+      "char": "应",
+      "rank": 709,
+      "hskMin": 2,
+      "gloss": "should",
+      "wordCount": 9,
+      "sampleCompounds": [
+        "应该 (should)",
+        "答应 (promise)",
+        "答应 (respond)",
+        "适应 (adapt to)",
+        "应用 (apply)",
+        "应用 (application)",
+        "应当 (should)",
+        "反应 (react)"
+      ]
+    },
+    {
+      "char": "观",
+      "rank": 713,
+      "hskMin": 2,
+      "gloss": "view",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "观点 (viewpoint)",
+        "参观 (visit)",
+        "观看 (watch)",
+        "观众 (audience)",
+        "观察 (observe)",
+        "客观 (objective)",
+        "观念 (idea)",
+        "乐观 (optimistic)"
+      ]
+    },
+    {
+      "char": "验",
+      "rank": 719,
+      "hskMin": 3,
+      "gloss": "test",
+      "wordCount": 8,
+      "sampleCompounds": [
+        "体验 (experience)",
+        "试验 (test)",
+        "试验 (experiment)",
+        "实验 (experiment)",
+        "实验室 (laboratory)",
+        "考验 (test)",
+        "经验 (gain experience)",
+        "经验 (experience (know-how)"
+      ]
+    },
+    {
+      "char": "创",
+      "rank": 725,
+      "hskMin": 3,
+      "gloss": "create",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "创作 (compose)",
+        "创作 (creative work)",
+        "创业 (start a business)",
+        "创新 (innovate)",
+        "创新 (innovation)",
+        "创造 (create)",
+        "创造 (creation)"
+      ]
+    },
+    {
+      "char": "计",
+      "rank": 728,
+      "hskMin": 2,
+      "gloss": "count",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "计算机 (computer)",
+        "计划 (plan (organize)",
+        "计划 (plan (organized)",
+        "计算 (calculate)",
+        "预计 (estimate)",
+        "设计 (design)",
+        "设计 (design)"
+      ]
+    },
+    {
+      "char": "认",
+      "rank": 733,
+      "hskMin": 1,
+      "gloss": "recognize",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "认真 (serious)",
+        "认识 (know (person)",
+        "认为 (think)",
+        "认得 (recognize)",
+        "否认 (deny)",
+        "认可 (approve)",
+        "认出 (recognize)"
+      ]
+    },
+    {
+      "char": "视",
+      "rank": 734,
+      "hskMin": 1,
+      "gloss": "view",
+      "wordCount": 7,
+      "sampleCompounds": [
+        "电视 (television)",
+        "电视机 (television)",
+        "重视 (value)",
+        "电视台 (tv station)",
+        "影视 (film and tv)",
+        "电视剧 (tv series)",
+        "视频 (video)"
+      ]
+    },
+    {
+      "char": "单",
+      "rank": 736,
+      "hskMin": 2,
+      "gloss": "single",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "单位 (workplace)",
+        "单位 (unit (of measurement)",
+        "名单 (list)",
+        "菜单 (menu)",
+        "单元 (unit)",
+        "简单 (simple)"
+      ]
+    },
+    {
+      "char": "馆",
+      "rank": 737,
+      "hskMin": 1,
+      "gloss": "hall",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "图书馆 (library)",
+        "体育馆 (gymnasium)",
+        "饭馆 (restaurant)",
+        "旅馆 (hotel)",
+        "大使馆 (embassy)",
+        "茶馆 (tea house)"
+      ]
+    },
+    {
+      "char": "设",
+      "rank": 741,
+      "hskMin": 3,
+      "gloss": "set up",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "建设 (build)",
+        "建设 (construction)",
+        "设计 (design)",
+        "设计 (design)",
+        "设备 (equipment)",
+        "设立 (establish)"
+      ]
+    },
+    {
+      "char": "声",
+      "rank": 742,
+      "hskMin": 2,
+      "gloss": "sound",
+      "wordCount": 6,
+      "sampleCompounds": [
+        "声音 (sound)",
+        "大声 (loudly)",
+        "小声 (quietly)",
+        "歌声 (singing voice)",
+        "声明 (declare)",
+        "声明 (statement)"
+      ]
+    },
+    {
+      "char": "纪",
+      "rank": 750,
+      "hskMin": 3,
+      "gloss": "record",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "世纪 (century)",
+        "年纪 (age)",
+        "纪念 (commemorate)",
+        "纪念 (memorial)",
+        "纪录 (record (achievement)"
+      ]
+    },
+    {
+      "char": "剧",
+      "rank": 752,
+      "hskMin": 3,
+      "gloss": "drama",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "连续剧 (tv series)",
+        "剧场 (theater)",
+        "京剧 (beijing opera)",
+        "话剧 (drama)",
+        "电视剧 (tv series)"
+      ]
+    },
+    {
+      "char": "觉",
+      "rank": 753,
+      "hskMin": 1,
+      "gloss": "feel",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "睡觉 (sleep)",
+        "觉得 (think)",
+        "感觉 (feel)",
+        "感觉 (feeling)",
+        "自觉 (consciously)"
+      ]
+    },
+    {
+      "char": "联",
+      "rank": 755,
+      "hskMin": 3,
+      "gloss": "connect",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "互联网 (internet)",
+        "联合国 (united nations)",
+        "联系 (contact)",
+        "联系 (connection)",
+        "联合 (unite)"
+      ]
+    },
+    {
+      "char": "续",
+      "rank": 756,
+      "hskMin": 3,
+      "gloss": "continue",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "持续 (continue)",
+        "连续剧 (tv series)",
+        "连续 (continuous)",
+        "手续 (procedure)",
+        "继续 (continue)"
+      ]
+    },
+    {
+      "char": "语",
+      "rank": 757,
+      "hskMin": 1,
+      "gloss": "language",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "外语 (foreign language)",
+        "汉语 (chinese (spoken)",
+        "英语 (english (spoken)",
+        "词语 (word)",
+        "语言 (language)"
+      ]
+    },
+    {
+      "char": "专",
+      "rank": 758,
+      "hskMin": 3,
+      "gloss": "special",
+      "wordCount": 5,
+      "sampleCompounds": [
+        "专门 (specially)",
+        "专题 (special topic)",
+        "专业 (major)",
+        "专业 (professional)",
+        "专家 (expert)"
+      ]
+    },
+    {
+      "char": "论",
+      "rank": 772,
+      "hskMin": 2,
+      "gloss": "theory",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "讨论 (discuss)",
+        "讨论 (discussion)",
+        "不论 (regardless of)",
+        "理论 (theory)"
+      ]
+    },
+    {
+      "char": "评",
+      "rank": 774,
+      "hskMin": 3,
+      "gloss": "comment",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "评价 (evaluate)",
+        "评价 (evaluation)",
+        "批评 (criticize)",
+        "批评 (criticism)"
+      ]
+    },
+    {
+      "char": "术",
+      "rank": 776,
+      "hskMin": 3,
+      "gloss": "skill",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "武术 (martial arts)",
+        "艺术 (art)",
+        "技术 (technique)",
+        "美术 (fine arts)"
+      ]
+    },
+    {
+      "char": "务",
+      "rank": 780,
+      "hskMin": 2,
+      "gloss": "affairs",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "服务 (serve)",
+        "服务 (service)",
+        "公务员 (civil servant)",
+        "任务 (task)"
+      ]
+    },
+    {
+      "char": "显",
+      "rank": 781,
+      "hskMin": 3,
+      "gloss": "show",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "显然 (obviously)",
+        "显示 (display)",
+        "显得 (seem)",
+        "明显 (obvious)"
+      ]
+    },
+    {
+      "char": "谢",
+      "rank": 783,
+      "hskMin": 1,
+      "gloss": "thank",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "谢谢 (thank you)",
+        "谢谢 (thank you)",
+        "感谢 (thank)",
+        "感谢 (gratitude)"
+      ]
+    },
+    {
+      "char": "预",
+      "rank": 786,
+      "hskMin": 3,
+      "gloss": "advance",
+      "wordCount": 4,
+      "sampleCompounds": [
+        "预计 (estimate)",
+        "预习 (preview (study)",
+        "预防 (prevent)",
+        "预报 (forecast)"
+      ]
+    },
+    {
+      "char": "标",
+      "rank": 791,
+      "hskMin": 3,
+      "gloss": "mark",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "目标 (goal)",
+        "标准 (standard)",
+        "标题 (title)"
+      ]
+    },
+    {
+      "char": "导",
+      "rank": 793,
+      "hskMin": 3,
+      "gloss": "guide",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "导演 (film director)",
+        "指导 (guide)",
+        "领导 (leader)"
+      ]
+    },
+    {
+      "char": "访",
+      "rank": 794,
+      "hskMin": 3,
+      "gloss": "visit",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "访问 (visit)",
+        "访问 (interview)",
+        "访问 (visit)"
+      ]
+    },
+    {
+      "char": "护",
+      "rank": 797,
+      "hskMin": 2,
+      "gloss": "guard",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "护照 (passport)",
+        "保护 (protect)",
+        "保护 (protection)"
+      ]
+    },
+    {
+      "char": "欢",
+      "rank": 798,
+      "hskMin": 1,
+      "gloss": "joy",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "喜欢 (like)",
+        "欢迎 (welcome)",
+        "欢乐 (joyful)"
+      ]
+    },
+    {
+      "char": "际",
+      "rank": 800,
+      "hskMin": 2,
+      "gloss": "border",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "国际 (international)",
+        "实际 (actual)",
+        "实际上 (actually)"
+      ]
+    },
+    {
+      "char": "坚",
+      "rank": 801,
+      "hskMin": 3,
+      "gloss": "firm",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "坚强 (strong-willed)",
+        "坚持 (persist)",
+        "坚决 (firm)"
+      ]
+    },
+    {
+      "char": "农",
+      "rank": 807,
+      "hskMin": 3,
+      "gloss": "farmer",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "农民 (farmer)",
+        "农村 (countryside)",
+        "农业 (agriculture)"
+      ]
+    },
+    {
+      "char": "庆",
+      "rank": 809,
+      "hskMin": 3,
+      "gloss": "celebrate",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "国庆 (national day)",
+        "庆祝 (celebrate)",
+        "庆祝 (celebration)"
+      ]
+    },
+    {
+      "char": "赛",
+      "rank": 811,
+      "hskMin": 3,
+      "gloss": "race",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "比赛 (compete)",
+        "比赛 (competition)",
+        "决赛 (final (match)"
+      ]
+    },
+    {
+      "char": "师",
+      "rank": 813,
+      "hskMin": 1,
+      "gloss": "teacher",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "老师 (teacher)",
+        "教师 (teacher)",
+        "工程师 (engineer)"
+      ]
+    },
+    {
+      "char": "温",
+      "rank": 817,
+      "hskMin": 2,
+      "gloss": "warm",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "气温 (air temperature)",
+        "温度 (temperature)",
+        "温暖 (warm (cozy)"
+      ]
+    },
+    {
+      "char": "险",
+      "rank": 818,
+      "hskMin": 3,
+      "gloss": "danger",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "风险 (risk)",
+        "保险 (insurance)",
+        "危险 (dangerous)"
+      ]
+    },
+    {
+      "char": "许",
+      "rank": 820,
+      "hskMin": 2,
+      "gloss": "allow",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "许多 (many)",
+        "也许 (perhaps)",
+        "或许 (perhaps)"
+      ]
+    },
+    {
+      "char": "议",
+      "rank": 822,
+      "hskMin": 3,
+      "gloss": "discuss",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "建议 (suggest)",
+        "建议 (suggestion)",
+        "会议 (meeting)"
+      ]
+    },
+    {
+      "char": "状",
+      "rank": 827,
+      "hskMin": 3,
+      "gloss": "state",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "形状 (shape)",
+        "状况 (situation)",
+        "状态 (state)"
+      ]
+    },
+    {
+      "char": "资",
+      "rank": 828,
+      "hskMin": 3,
+      "gloss": "resource",
+      "wordCount": 3,
+      "sampleCompounds": [
+        "工资 (salary)",
+        "资格 (qualification)",
+        "资金 (capital)"
+      ]
+    },
+    {
+      "char": "参",
+      "rank": 830,
+      "hskMin": 2,
+      "gloss": "participate",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "参观 (visit)",
+        "参加 (participate in)"
+      ]
+    },
+    {
+      "char": "产",
+      "rank": 832,
+      "hskMin": 3,
+      "gloss": "produce",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "生产 (produce)",
+        "产生 (arise)"
+      ]
+    },
+    {
+      "char": "衬",
+      "rank": 833,
+      "hskMin": 3,
+      "gloss": "lining",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "衬衣 (shirt)",
+        "衬衫 (dress shirt)"
+      ]
+    },
+    {
+      "char": "顾",
+      "rank": 835,
+      "hskMin": 2,
+      "gloss": "look after",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "顾客 (customer)",
+        "照顾 (look after)"
+      ]
+    },
+    {
+      "char": "惯",
+      "rank": 836,
+      "hskMin": 2,
+      "gloss": "accustom",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "习惯 (get used to)",
+        "习惯 (habit)"
+      ]
+    },
+    {
+      "char": "规",
+      "rank": 837,
+      "hskMin": 3,
+      "gloss": "rule",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "规范 (standard)",
+        "规定 (regulation)"
+      ]
+    },
+    {
+      "char": "华",
+      "rank": 838,
+      "hskMin": 3,
+      "gloss": "splendid",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "中华民族 (chinese nation)",
+        "华人 (ethnic chinese)"
+      ]
+    },
+    {
+      "char": "简",
+      "rank": 840,
+      "hskMin": 3,
+      "gloss": "simple",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "简直 (simply)",
+        "简单 (simple)"
+      ]
+    },
+    {
+      "char": "裤",
+      "rank": 842,
+      "hskMin": 3,
+      "gloss": "pants",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "裤子 (pants)",
+        "短裤 (shorts)"
+      ]
+    },
+    {
+      "char": "历",
+      "rank": 844,
+      "hskMin": 3,
+      "gloss": "experience",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "经历 (go through)",
+        "经历 (experience (event)"
+      ]
+    },
+    {
+      "char": "妈",
+      "rank": 846,
+      "hskMin": 1,
+      "gloss": "mom",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "妈妈 (mom)",
+        "妈妈 (mom)"
+      ]
+    },
+    {
+      "char": "脑",
+      "rank": 849,
+      "hskMin": 1,
+      "gloss": "brain",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "电脑 (computer)",
+        "头脑 (mind)"
+      ]
+    },
+    {
+      "char": "绍",
+      "rank": 854,
+      "hskMin": 1,
+      "gloss": "continue",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "介绍 (introduce)",
+        "介绍 (introduction)"
+      ]
+    },
+    {
+      "char": "识",
+      "rank": 855,
+      "hskMin": 1,
+      "gloss": "knowledge",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "认识 (know (person)",
+        "知识 (knowledge)"
+      ]
+    },
+    {
+      "char": "顺",
+      "rank": 857,
+      "hskMin": 2,
+      "gloss": "smooth",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "顺利 (smooth)",
+        "一路顺风 (bon voyage)"
+      ]
+    },
+    {
+      "char": "态",
+      "rank": 858,
+      "hskMin": 2,
+      "gloss": "state",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "态度 (attitude)",
+        "状态 (state)"
+      ]
+    },
+    {
+      "char": "讨",
+      "rank": 859,
+      "hskMin": 2,
+      "gloss": "discuss",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "讨论 (discuss)",
+        "讨论 (discussion)"
+      ]
+    },
+    {
+      "char": "卫",
+      "rank": 860,
+      "hskMin": 3,
+      "gloss": "guard",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "卫生间 (bathroom)",
+        "卫生 (hygiene)"
+      ]
+    },
+    {
+      "char": "训",
+      "rank": 863,
+      "hskMin": 3,
+      "gloss": "train",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "训练 (train)",
+        "训练 (training)"
+      ]
+    },
+    {
+      "char": "阳",
+      "rank": 865,
+      "hskMin": 2,
+      "gloss": "sun",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "太阳 (sun)",
+        "阳光 (sunshine)"
+      ]
+    },
+    {
+      "char": "爷",
+      "rank": 866,
+      "hskMin": 1,
+      "gloss": "grandpa",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "爷爷 (grandpa)",
+        "爷爷 (grandpa)"
+      ]
+    },
+    {
+      "char": "营",
+      "rank": 869,
+      "hskMin": 3,
+      "gloss": "camp",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "营养 (nutrition)",
+        "经营 (run)"
+      ]
+    },
+    {
+      "char": "责",
+      "rank": 870,
+      "hskMin": 3,
+      "gloss": "duty",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "责任 (responsibility)",
+        "负责 (be responsible for)"
+      ]
+    },
+    {
+      "char": "职",
+      "rank": 871,
+      "hskMin": 3,
+      "gloss": "duty",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "职业 (occupation)",
+        "职工 (employee)"
+      ]
+    },
+    {
+      "char": "终",
+      "rank": 873,
+      "hskMin": 3,
+      "gloss": "end",
+      "wordCount": 2,
+      "sampleCompounds": [
+        "始终 (throughout)",
+        "终于 (finally)"
+      ]
+    },
+    {
+      "char": "础",
+      "rank": 876,
+      "hskMin": 3,
+      "gloss": "foundation",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "基础 (foundation)"
+      ]
+    },
+    {
+      "char": "烦",
+      "rank": 879,
+      "hskMin": 3,
+      "gloss": "annoyed",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "麻烦 (trouble)"
+      ]
+    },
+    {
+      "char": "负",
+      "rank": 880,
+      "hskMin": 3,
+      "gloss": "carry",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "负责 (be responsible for)"
+      ]
+    },
+    {
+      "char": "锅",
+      "rank": 882,
+      "hskMin": 3,
+      "gloss": "pot",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "火锅 (hot pot)"
+      ]
+    },
+    {
+      "char": "济",
+      "rank": 884,
+      "hskMin": 3,
+      "gloss": "aid",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "经济 (economy)"
+      ]
+    },
+    {
+      "char": "继",
+      "rank": 885,
+      "hskMin": 3,
+      "gloss": "continue",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "继续 (continue)"
+      ]
+    },
+    {
+      "char": "绩",
+      "rank": 886,
+      "hskMin": 2,
+      "gloss": "achievement",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "成绩 (grade (result)"
+      ]
+    },
+    {
+      "char": "检",
+      "rank": 887,
+      "hskMin": 2,
+      "gloss": "inspect",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "检查 (check)"
+      ]
+    },
+    {
+      "char": "饺",
+      "rank": 888,
+      "hskMin": 2,
+      "gloss": "dumpling",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "饺子 (dumplings)"
+      ]
+    },
+    {
+      "char": "尽",
+      "rank": 889,
+      "hskMin": 3,
+      "gloss": "exhaust",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "尽量 (as much as possible)"
+      ]
+    },
+    {
+      "char": "净",
+      "rank": 890,
+      "hskMin": 1,
+      "gloss": "clean",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "干净 (clean)"
+      ]
+    },
+    {
+      "char": "绝",
+      "rank": 892,
+      "hskMin": 3,
+      "gloss": "absolute",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "绝对 (absolutely)"
+      ]
+    },
+    {
+      "char": "篮",
+      "rank": 893,
+      "hskMin": 2,
+      "gloss": "basket",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "篮球 (basketball)"
+      ]
+    },
+    {
+      "char": "礼",
+      "rank": 894,
+      "hskMin": 2,
+      "gloss": "courtesy",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "礼物 (gift)"
+      ]
+    },
+    {
+      "char": "厉",
+      "rank": 895,
+      "hskMin": 3,
+      "gloss": "stern",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "厉害 (amazing)"
+      ]
+    },
+    {
+      "char": "频",
+      "rank": 902,
+      "hskMin": 3,
+      "gloss": "frequency",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "视频 (video)"
+      ]
+    },
+    {
+      "char": "势",
+      "rank": 906,
+      "hskMin": 3,
+      "gloss": "trend",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "优势 (advantage (edge)"
+      ]
+    },
+    {
+      "char": "诉",
+      "rank": 908,
+      "hskMin": 1,
+      "gloss": "complain",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "告诉 (tell)"
+      ]
+    },
+    {
+      "char": "虽",
+      "rank": 909,
+      "hskMin": 2,
+      "gloss": "although",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "虽然 (although)"
+      ]
+    },
+    {
+      "char": "伟",
+      "rank": 912,
+      "hskMin": 3,
+      "gloss": "great",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "伟大 (great)"
+      ]
+    },
+    {
+      "char": "误",
+      "rank": 913,
+      "hskMin": 3,
+      "gloss": "mistake",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "错误 (error)"
+      ]
+    },
+    {
+      "char": "兴",
+      "rank": 914,
+      "hskMin": 1,
+      "gloss": "joy",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "高兴 (glad)"
+      ]
+    },
+    {
+      "char": "须",
+      "rank": 915,
+      "hskMin": 2,
+      "gloss": "must",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "必须 (must)"
+      ]
+    },
+    {
+      "char": "颜",
+      "rank": 916,
+      "hskMin": 2,
+      "gloss": "face",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "颜色 (color)"
+      ]
+    },
+    {
+      "char": "艺",
+      "rank": 918,
+      "hskMin": 3,
+      "gloss": "art",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "艺术 (art)"
+      ]
+    },
+    {
+      "char": "饮",
+      "rank": 919,
+      "hskMin": 3,
+      "gloss": "drink",
+      "wordCount": 1,
+      "sampleCompounds": [
+        "饮料 (drink)"
+      ]
+    }
+  ],
+  "singleGlossMatchesCompound": [
+    {
+      "id": "爱",
+      "hanzi": "爱",
+      "english": "to love",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "爱情",
+      "compound": "爱情",
+      "compoundEnglish": "love",
+      "otherCompounds": 6
+    },
+    {
+      "id": "按_according_to",
+      "hanzi": "按",
+      "english": "according to",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "按照",
+      "compound": "按照",
+      "compoundEnglish": "according to",
+      "otherCompounds": 1
+    },
+    {
+      "id": "白",
+      "hanzi": "白",
+      "english": "white",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "白色",
+      "compound": "白色",
+      "compoundEnglish": "white (color)",
+      "otherCompounds": 4
+    },
+    {
+      "id": "板",
+      "hanzi": "板",
+      "english": "board",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "黑板",
+      "compound": "黑板",
+      "compoundEnglish": "blackboard",
+      "otherCompounds": 2
+    },
+    {
+      "id": "办",
+      "hanzi": "办",
+      "english": "to handle",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "办理",
+      "compound": "办理",
+      "compoundEnglish": "to handle",
+      "otherCompounds": 5
+    },
+    {
+      "id": "半",
+      "hanzi": "半",
+      "english": "half",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "半年",
+      "compound": "半年",
+      "compoundEnglish": "half a year",
+      "otherCompounds": 5
+    },
+    {
+      "id": "帮",
+      "hanzi": "帮",
+      "english": "to help",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "帮忙",
+      "compound": "帮忙",
+      "compoundEnglish": "to help out",
+      "otherCompounds": 3
+    },
+    {
+      "id": "包",
+      "hanzi": "包",
+      "english": "bag",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "书包",
+      "compound": "书包",
+      "compoundEnglish": "school bag",
+      "otherCompounds": 5
+    },
+    {
+      "id": "报_newspaper",
+      "hanzi": "报",
+      "english": "newspaper",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "报纸",
+      "compound": "报纸",
+      "compoundEnglish": "newspaper",
+      "otherCompounds": 10
+    },
+    {
+      "id": "报_report",
+      "hanzi": "报",
+      "english": "to report",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "报道_report_v",
+      "compound": "报道",
+      "compoundEnglish": "to report (news)",
+      "otherCompounds": 10
+    },
+    {
+      "id": "杯",
+      "hanzi": "杯",
+      "english": "cup",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "杯子",
+      "compound": "杯子",
+      "compoundEnglish": "cup",
+      "otherCompounds": 3
+    },
+    {
+      "id": "杯_mw",
+      "hanzi": "杯",
+      "english": "measure word (cups of liquid)",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "杯子",
+      "compound": "杯子",
+      "compoundEnglish": "cup",
+      "otherCompounds": 3
+    },
+    {
+      "id": "北",
+      "hanzi": "北",
+      "english": "north",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "北边",
+      "compound": "北边",
+      "compoundEnglish": "north side",
+      "otherCompounds": 6
+    },
+    {
+      "id": "被_quilt",
+      "hanzi": "被",
+      "english": "quilt",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "被子",
+      "compound": "被子",
+      "compoundEnglish": "quilt",
+      "otherCompounds": 1
+    },
+    {
+      "id": "比_compare",
+      "hanzi": "比",
+      "english": "to compare",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "比较_compare",
+      "compound": "比较",
+      "compoundEnglish": "to compare",
+      "otherCompounds": 8
+    },
+    {
+      "id": "边",
+      "hanzi": "边",
+      "english": "side",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "西边",
+      "compound": "西边",
+      "compoundEnglish": "west side",
+      "otherCompounds": 19
+    },
+    {
+      "id": "变",
+      "hanzi": "变",
+      "english": "to change",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "改变",
+      "compound": "改变",
+      "compoundEnglish": "to change",
+      "otherCompounds": 6
+    },
+    {
+      "id": "表",
+      "hanzi": "表",
+      "english": "watch",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "手表",
+      "compound": "手表",
+      "compoundEnglish": "wristwatch",
+      "otherCompounds": 16
+    },
+    {
+      "id": "表_express",
+      "hanzi": "表",
+      "english": "to express",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "表示_expression",
+      "compound": "表示",
+      "compoundEnglish": "expression",
+      "otherCompounds": 16
+    },
+    {
+      "id": "别_other",
+      "hanzi": "别",
+      "english": "other",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "别的",
+      "compound": "别的",
+      "compoundEnglish": "other (things)",
+      "otherCompounds": 7
+    },
+    {
+      "id": "并_and",
+      "hanzi": "并",
+      "english": "and",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "并且",
+      "compound": "并且",
+      "compoundEnglish": "and also",
+      "otherCompounds": 1
+    },
+    {
+      "id": "不",
+      "hanzi": "不",
+      "english": "not",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "不大",
+      "compound": "不大",
+      "compoundEnglish": "not very",
+      "otherCompounds": 35
+    },
+    {
+      "id": "部",
+      "hanzi": "部",
+      "english": "part",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "部分",
+      "compound": "部分",
+      "compoundEnglish": "part",
+      "otherCompounds": 11
+    },
+    {
+      "id": "才_talent",
+      "hanzi": "才",
+      "english": "talent",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "才能",
+      "compound": "才能",
+      "compoundEnglish": "talent",
+      "otherCompounds": 3
+    },
+    {
+      "id": "茶",
+      "hanzi": "茶",
+      "english": "tea",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "绿茶",
+      "compound": "绿茶",
+      "compoundEnglish": "green tea",
+      "otherCompounds": 4
+    },
+    {
+      "id": "常",
+      "hanzi": "常",
+      "english": "often",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "常常",
+      "compound": "常常",
+      "compoundEnglish": "often",
+      "otherCompounds": 10
+    },
+    {
+      "id": "厂",
+      "hanzi": "厂",
+      "english": "factory",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "工厂",
+      "compound": "工厂",
+      "compoundEnglish": "factory",
+      "otherCompounds": 1
+    },
+    {
+      "id": "唱",
+      "hanzi": "唱",
+      "english": "to sing",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "唱歌",
+      "compound": "唱歌",
+      "compoundEnglish": "to sing",
+      "otherCompounds": 3
+    },
+    {
+      "id": "车",
+      "hanzi": "车",
+      "english": "car",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "车上",
+      "compound": "车上",
+      "compoundEnglish": "in the car",
+      "otherCompounds": 17
+    },
+    {
+      "id": "称_call",
+      "hanzi": "称",
+      "english": "to call",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "称为",
+      "compound": "称为",
+      "compoundEnglish": "to be called",
+      "otherCompounds": 2
+    },
+    {
+      "id": "成_become",
+      "hanzi": "成",
+      "english": "to become",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "成为",
+      "compound": "成为",
+      "compoundEnglish": "to become",
+      "otherCompounds": 16
+    },
+    {
+      "id": "城",
+      "hanzi": "城",
+      "english": "city",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "城市",
+      "compound": "城市",
+      "compoundEnglish": "city",
+      "otherCompounds": 2
+    },
+    {
+      "id": "吃",
+      "hanzi": "吃",
+      "english": "to eat",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "吃饭",
+      "compound": "吃饭",
+      "compoundEnglish": "to eat",
+      "otherCompounds": 2
+    },
+    {
+      "id": "出",
+      "hanzi": "出",
+      "english": "to go out",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "出去",
+      "compound": "出去",
+      "compoundEnglish": "to go out",
+      "otherCompounds": 24
+    },
+    {
+      "id": "初",
+      "hanzi": "初",
+      "english": "beginning",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "年初",
+      "compound": "年初",
+      "compoundEnglish": "beginning of year",
+      "otherCompounds": 5
+    },
+    {
+      "id": "船",
+      "hanzi": "船",
+      "english": "boat",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "划船",
+      "compound": "划船",
+      "compoundEnglish": "to row a boat",
+      "otherCompounds": 1
+    },
+    {
+      "id": "床",
+      "hanzi": "床",
+      "english": "bed",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "起床",
+      "compound": "起床",
+      "compoundEnglish": "to get out of bed",
+      "otherCompounds": 1
+    },
+    {
+      "id": "词",
+      "hanzi": "词",
+      "english": "word",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "词语",
+      "compound": "词语",
+      "compoundEnglish": "word",
+      "otherCompounds": 3
+    },
+    {
+      "id": "带",
+      "hanzi": "带",
+      "english": "to bring",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "带来",
+      "compound": "带来",
+      "compoundEnglish": "to bring (here)",
+      "otherCompounds": 3
+    },
+    {
+      "id": "但",
+      "hanzi": "但",
+      "english": "but",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "但是",
+      "compound": "但是",
+      "compoundEnglish": "but",
+      "otherCompounds": 2
+    },
+    {
+      "id": "蛋",
+      "hanzi": "蛋",
+      "english": "egg",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "鸡蛋",
+      "compound": "鸡蛋",
+      "compoundEnglish": "egg",
+      "otherCompounds": 2
+    },
+    {
+      "id": "到_arrive",
+      "hanzi": "到",
+      "english": "to arrive",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "来到",
+      "compound": "来到",
+      "compoundEnglish": "to arrive (here)",
+      "otherCompounds": 26
+    },
+    {
+      "id": "到_to",
+      "hanzi": "到",
+      "english": "to",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "回到",
+      "compound": "回到",
+      "compoundEnglish": "to return to",
+      "otherCompounds": 26
+    },
+    {
+      "id": "得_get",
+      "hanzi": "得",
+      "english": "to get",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "得到",
+      "compound": "得到",
+      "compoundEnglish": "to get",
+      "otherCompounds": 11
+    },
+    {
+      "id": "地_ground",
+      "hanzi": "地",
+      "english": "ground",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "地上",
+      "compound": "地上",
+      "compoundEnglish": "on the ground",
+      "otherCompounds": 12
+    },
+    {
+      "id": "等",
+      "hanzi": "等",
+      "english": "to wait",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "等到",
+      "compound": "等到",
+      "compoundEnglish": "to wait until",
+      "otherCompounds": 4
+    },
+    {
+      "id": "店",
+      "hanzi": "店",
+      "english": "shop",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "商店",
+      "compound": "商店",
+      "compoundEnglish": "shop",
+      "otherCompounds": 5
+    },
+    {
+      "id": "调_adjust",
+      "hanzi": "调",
+      "english": "to adjust",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "调整",
+      "compound": "调整",
+      "compoundEnglish": "to adjust",
+      "otherCompounds": 5
+    },
+    {
+      "id": "东",
+      "hanzi": "东",
+      "english": "east",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "东边",
+      "compound": "东边",
+      "compoundEnglish": "east side",
+      "otherCompounds": 7
+    },
+    {
+      "id": "动",
+      "hanzi": "动",
+      "english": "to move",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "动作_action",
+      "compound": "动作",
+      "compoundEnglish": "movement",
+      "otherCompounds": 21
+    },
+    {
+      "id": "读",
+      "hanzi": "读",
+      "english": "to read",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "读书",
+      "compound": "读书",
+      "compoundEnglish": "to study (read)",
+      "otherCompounds": 3
+    },
+    {
+      "id": "度_degree",
+      "hanzi": "度",
+      "english": "degree",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "程度",
+      "compound": "程度",
+      "compoundEnglish": "degree",
+      "otherCompounds": 7
+    },
+    {
+      "id": "短",
+      "hanzi": "短",
+      "english": "short",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "短裤",
+      "compound": "短裤",
+      "compoundEnglish": "shorts",
+      "otherCompounds": 4
+    },
+    {
+      "id": "队",
+      "hanzi": "队",
+      "english": "team",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "球队",
+      "compound": "球队",
+      "compoundEnglish": "team",
+      "otherCompounds": 5
+    },
+    {
+      "id": "多",
+      "hanzi": "多",
+      "english": "many",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "许多",
+      "compound": "许多",
+      "compoundEnglish": "many",
+      "otherCompounds": 9
+    },
+    {
+      "id": "发",
+      "hanzi": "发",
+      "english": "to send",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "发送",
+      "compound": "发送",
+      "compoundEnglish": "to send (message)",
+      "otherCompounds": 18
+    },
+    {
+      "id": "发_hair",
+      "hanzi": "发",
+      "english": "hair",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "头发",
+      "compound": "头发",
+      "compoundEnglish": "hair (head)",
+      "otherCompounds": 18
+    },
+    {
+      "id": "放",
+      "hanzi": "放",
+      "english": "to put",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "放下",
+      "compound": "放下",
+      "compoundEnglish": "to put down",
+      "otherCompounds": 7
+    },
+    {
+      "id": "飞",
+      "hanzi": "飞",
+      "english": "to fly",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "飞行",
+      "compound": "飞行",
+      "compoundEnglish": "to fly",
+      "otherCompounds": 3
+    },
+    {
+      "id": "费",
+      "hanzi": "费",
+      "english": "fee",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "交费",
+      "compound": "交费",
+      "compoundEnglish": "to pay a fee",
+      "otherCompounds": 7
+    },
+    {
+      "id": "分_minute",
+      "hanzi": "分",
+      "english": "minute",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "分钟",
+      "compound": "分钟",
+      "compoundEnglish": "minute (duration)",
+      "otherCompounds": 11
+    },
+    {
+      "id": "分_part",
+      "hanzi": "分",
+      "english": "part",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "部分",
+      "compound": "部分",
+      "compoundEnglish": "part",
+      "otherCompounds": 11
+    },
+    {
+      "id": "付",
+      "hanzi": "付",
+      "english": "to pay",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "支付",
+      "compound": "支付",
+      "compoundEnglish": "to pay",
+      "otherCompounds": 1
+    },
+    {
+      "id": "富",
+      "hanzi": "富",
+      "english": "rich",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "丰富",
+      "compound": "丰富",
+      "compoundEnglish": "rich (abundant)",
+      "otherCompounds": 1
+    },
+    {
+      "id": "该_should",
+      "hanzi": "该",
+      "english": "should",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "应该",
+      "compound": "应该",
+      "compoundEnglish": "should",
+      "otherCompounds": 1
+    },
+    {
+      "id": "刚",
+      "hanzi": "刚",
+      "english": "just",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "刚刚",
+      "compound": "刚刚",
+      "compoundEnglish": "just now",
+      "otherCompounds": 3
+    },
+    {
+      "id": "各",
+      "hanzi": "各",
+      "english": "each",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "各自",
+      "compound": "各自",
+      "compoundEnglish": "each",
+      "otherCompounds": 4
+    },
+    {
+      "id": "给_give",
+      "hanzi": "给",
+      "english": "to give",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "送给",
+      "compound": "送给",
+      "compoundEnglish": "to give to",
+      "otherCompounds": 2
+    },
+    {
+      "id": "更",
+      "hanzi": "更",
+      "english": "even more",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "更加",
+      "compound": "更加",
+      "compoundEnglish": "even more so",
+      "otherCompounds": 1
+    },
+    {
+      "id": "够",
+      "hanzi": "够",
+      "english": "enough",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "不够",
+      "compound": "不够",
+      "compoundEnglish": "not enough",
+      "otherCompounds": 3
+    },
+    {
+      "id": "古",
+      "hanzi": "古",
+      "english": "ancient",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "古代",
+      "compound": "古代",
+      "compoundEnglish": "ancient times",
+      "otherCompounds": 1
+    },
+    {
+      "id": "关_about",
+      "hanzi": "关",
+      "english": "about",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "关心",
+      "compound": "关心",
+      "compoundEnglish": "care about",
+      "otherCompounds": 9
+    },
+    {
+      "id": "管_manage",
+      "hanzi": "管",
+      "english": "to manage",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "管理_manage",
+      "compound": "管理",
+      "compoundEnglish": "to manage",
+      "otherCompounds": 3
+    },
+    {
+      "id": "光_only",
+      "hanzi": "光",
+      "english": "just",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "不光",
+      "compound": "不光",
+      "compoundEnglish": "not just",
+      "otherCompounds": 3
+    },
+    {
+      "id": "国",
+      "hanzi": "国",
+      "english": "country",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "国家",
+      "compound": "国家",
+      "compoundEnglish": "country",
+      "otherCompounds": 11
+    },
+    {
+      "id": "海",
+      "hanzi": "海",
+      "english": "sea",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "大海",
+      "compound": "大海",
+      "compoundEnglish": "the sea",
+      "otherCompounds": 3
+    },
+    {
+      "id": "好",
+      "hanzi": "好",
+      "english": "good",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "好看",
+      "compound": "好看",
+      "compoundEnglish": "good-looking",
+      "otherCompounds": 22
+    },
+    {
+      "id": "黑",
+      "hanzi": "黑",
+      "english": "black",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "黑色",
+      "compound": "黑色",
+      "compoundEnglish": "black (color)",
+      "otherCompounds": 2
+    },
+    {
+      "id": "红",
+      "hanzi": "红",
+      "english": "red",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "红色",
+      "compound": "红色",
+      "compoundEnglish": "red (color)",
+      "otherCompounds": 3
+    },
+    {
+      "id": "后",
+      "hanzi": "后",
+      "english": "after",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "后天",
+      "compound": "后天",
+      "compoundEnglish": "day after tomorrow",
+      "otherCompounds": 13
+    },
+    {
+      "id": "画_draw",
+      "hanzi": "画",
+      "english": "to draw",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "图画",
+      "compound": "图画",
+      "compoundEnglish": "drawing",
+      "otherCompounds": 3
+    },
+    {
+      "id": "画",
+      "hanzi": "画",
+      "english": "painting",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "画儿",
+      "compound": "画儿",
+      "compoundEnglish": "painting",
+      "otherCompounds": 3
+    },
+    {
+      "id": "坏",
+      "hanzi": "坏",
+      "english": "bad",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "坏人",
+      "compound": "坏人",
+      "compoundEnglish": "bad person",
+      "otherCompounds": 3
+    },
+    {
+      "id": "黄",
+      "hanzi": "黄",
+      "english": "yellow",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "黄色",
+      "compound": "黄色",
+      "compoundEnglish": "yellow (color)",
+      "otherCompounds": 1
+    },
+    {
+      "id": "回_return",
+      "hanzi": "回",
+      "english": "to go back",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "回去",
+      "compound": "回去",
+      "compoundEnglish": "to go back",
+      "otherCompounds": 7
+    },
+    {
+      "id": "会_meet",
+      "hanzi": "会",
+      "english": "to meet",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "开会",
+      "compound": "开会",
+      "compoundEnglish": "to have a meeting",
+      "otherCompounds": 12
+    },
+    {
+      "id": "活_work",
+      "hanzi": "活",
+      "english": "work",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "干活儿",
+      "compound": "干活儿",
+      "compoundEnglish": "to do manual work",
+      "otherCompounds": 4
+    },
+    {
+      "id": "或",
+      "hanzi": "或",
+      "english": "or",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "或者",
+      "compound": "或者",
+      "compoundEnglish": "or (statement)",
+      "otherCompounds": 2
+    },
+    {
+      "id": "级",
+      "hanzi": "级",
+      "english": "grade",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "年级",
+      "compound": "年级",
+      "compoundEnglish": "grade (year)",
+      "otherCompounds": 6
+    },
+    {
+      "id": "急_urgent",
+      "hanzi": "急",
+      "english": "urgent",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "紧急",
+      "compound": "紧急",
+      "compoundEnglish": "urgent",
+      "otherCompounds": 1
+    },
+    {
+      "id": "记",
+      "hanzi": "记",
+      "english": "to remember",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "记得",
+      "compound": "记得",
+      "compoundEnglish": "to remember",
+      "otherCompounds": 8
+    },
+    {
+      "id": "家",
+      "hanzi": "家",
+      "english": "home",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "家里",
+      "compound": "家里",
+      "compoundEnglish": "at home",
+      "otherCompounds": 16
+    },
+    {
+      "id": "假_vacation",
+      "hanzi": "假",
+      "english": "vacation",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "休假",
+      "compound": "休假",
+      "compoundEnglish": "to take a vacation",
+      "otherCompounds": 6
+    },
+    {
+      "id": "架_shelf",
+      "hanzi": "架",
+      "english": "shelf",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "书架",
+      "compound": "书架",
+      "compoundEnglish": "bookshelf",
+      "otherCompounds": 3
+    },
+    {
+      "id": "间",
+      "hanzi": "间",
+      "english": "measure word (rooms)",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "房间",
+      "compound": "房间",
+      "compoundEnglish": "room",
+      "otherCompounds": 6
+    },
+    {
+      "id": "见",
+      "hanzi": "见",
+      "english": "to see",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "看见",
+      "compound": "看见",
+      "compoundEnglish": "to see",
+      "otherCompounds": 9
+    },
+    {
+      "id": "建",
+      "hanzi": "建",
+      "english": "to build",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "建设_build",
+      "compound": "建设",
+      "compoundEnglish": "to build",
+      "otherCompounds": 6
+    },
+    {
+      "id": "叫",
+      "hanzi": "叫",
+      "english": "to call",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "叫作",
+      "compound": "叫作",
+      "compoundEnglish": "to be called",
+      "otherCompounds": 1
+    },
+    {
+      "id": "教",
+      "hanzi": "教",
+      "english": "to teach",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "教学",
+      "compound": "教学",
+      "compoundEnglish": "teaching",
+      "otherCompounds": 9
+    },
+    {
+      "id": "节_festival",
+      "hanzi": "节",
+      "english": "festival",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "节日",
+      "compound": "节日",
+      "compoundEnglish": "festival",
+      "otherCompounds": 5
+    },
+    {
+      "id": "金",
+      "hanzi": "金",
+      "english": "gold",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "金牌",
+      "compound": "金牌",
+      "compoundEnglish": "gold medal",
+      "otherCompounds": 3
+    },
+    {
+      "id": "仅",
+      "hanzi": "仅",
+      "english": "only",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "不仅",
+      "compound": "不仅",
+      "compoundEnglish": "not only",
+      "otherCompounds": 3
+    },
+    {
+      "id": "近",
+      "hanzi": "近",
+      "english": "near",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "将近",
+      "compound": "将近",
+      "compoundEnglish": "nearly",
+      "otherCompounds": 4
+    },
+    {
+      "id": "进",
+      "hanzi": "进",
+      "english": "to enter",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "进入",
+      "compound": "进入",
+      "compoundEnglish": "to enter",
+      "otherCompounds": 15
+    },
+    {
+      "id": "静",
+      "hanzi": "静",
+      "english": "quiet",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "安静",
+      "compound": "安静",
+      "compoundEnglish": "quiet",
+      "otherCompounds": 1
+    },
+    {
+      "id": "句",
+      "hanzi": "句",
+      "english": "measure word (sentences)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "句子",
+      "compound": "句子",
+      "compoundEnglish": "sentence",
+      "otherCompounds": 1
+    },
+    {
+      "id": "卡",
+      "hanzi": "卡",
+      "english": "card",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "银行卡",
+      "compound": "银行卡",
+      "compoundEnglish": "bank card",
+      "otherCompounds": 2
+    },
+    {
+      "id": "开_open",
+      "hanzi": "开",
+      "english": "to open",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "打开",
+      "compound": "打开",
+      "compoundEnglish": "to open",
+      "otherCompounds": 20
+    },
+    {
+      "id": "开_drive",
+      "hanzi": "开",
+      "english": "to drive",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "开车",
+      "compound": "开车",
+      "compoundEnglish": "to drive",
+      "otherCompounds": 20
+    },
+    {
+      "id": "看",
+      "hanzi": "看",
+      "english": "to look",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "好看",
+      "compound": "好看",
+      "compoundEnglish": "good-looking",
+      "otherCompounds": 10
+    },
+    {
+      "id": "考",
+      "hanzi": "考",
+      "english": "to test",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "考验",
+      "compound": "考验",
+      "compoundEnglish": "test",
+      "otherCompounds": 4
+    },
+    {
+      "id": "课",
+      "hanzi": "课",
+      "english": "class",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "下课",
+      "compound": "下课",
+      "compoundEnglish": "to finish class",
+      "otherCompounds": 7
+    },
+    {
+      "id": "空_free_time",
+      "hanzi": "空",
+      "english": "free time",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "有空儿",
+      "compound": "有空儿",
+      "compoundEnglish": "have free time",
+      "otherCompounds": 5
+    },
+    {
+      "id": "快",
+      "hanzi": "快",
+      "english": "fast",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "快餐",
+      "compound": "快餐",
+      "compoundEnglish": "fast food",
+      "otherCompounds": 8
+    },
+    {
+      "id": "来",
+      "hanzi": "来",
+      "english": "to come",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "出来",
+      "compound": "出来",
+      "compoundEnglish": "to come out",
+      "otherCompounds": 20
+    },
+    {
+      "id": "蓝",
+      "hanzi": "蓝",
+      "english": "blue",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "蓝色",
+      "compound": "蓝色",
+      "compoundEnglish": "blue (color)",
+      "otherCompounds": 1
+    },
+    {
+      "id": "老",
+      "hanzi": "老",
+      "english": "old",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "老朋友",
+      "compound": "老朋友",
+      "compoundEnglish": "old friend",
+      "otherCompounds": 9
+    },
+    {
+      "id": "乐_music",
+      "hanzi": "乐",
+      "english": "music",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "音乐",
+      "compound": "音乐",
+      "compoundEnglish": "music",
+      "otherCompounds": 7
+    },
+    {
+      "id": "里",
+      "hanzi": "里",
+      "english": "inside",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "里边",
+      "compound": "里边",
+      "compoundEnglish": "inside",
+      "otherCompounds": 10
+    },
+    {
+      "id": "力",
+      "hanzi": "力",
+      "english": "strength",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "力量",
+      "compound": "力量",
+      "compoundEnglish": "strength",
+      "otherCompounds": 8
+    },
+    {
+      "id": "练",
+      "hanzi": "练",
+      "english": "to practice",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "练习_practice_v",
+      "compound": "练习",
+      "compoundEnglish": "to practice",
+      "otherCompounds": 5
+    },
+    {
+      "id": "凉",
+      "hanzi": "凉",
+      "english": "cool",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "凉快",
+      "compound": "凉快",
+      "compoundEnglish": "pleasantly cool",
+      "otherCompounds": 2
+    },
+    {
+      "id": "辆",
+      "hanzi": "辆",
+      "english": "measure word (vehicles)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "车辆",
+      "compound": "车辆",
+      "compoundEnglish": "vehicle",
+      "otherCompounds": 1
+    },
+    {
+      "id": "零",
+      "hanzi": "零",
+      "english": "zero",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "零下",
+      "compound": "零下",
+      "compoundEnglish": "below zero",
+      "otherCompounds": 1
+    },
+    {
+      "id": "领_lead",
+      "hanzi": "领",
+      "english": "to lead",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "领先",
+      "compound": "领先",
+      "compoundEnglish": "to lead (ahead)",
+      "otherCompounds": 4
+    },
+    {
+      "id": "留_stay",
+      "hanzi": "留",
+      "english": "to stay",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "留下",
+      "compound": "留下",
+      "compoundEnglish": "to stay behind",
+      "otherCompounds": 4
+    },
+    {
+      "id": "楼",
+      "hanzi": "楼",
+      "english": "building",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "教学楼",
+      "compound": "教学楼",
+      "compoundEnglish": "classroom building",
+      "otherCompounds": 3
+    },
+    {
+      "id": "录_record_n",
+      "hanzi": "录",
+      "english": "recording",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "录音",
+      "compound": "录音",
+      "compoundEnglish": "recording",
+      "otherCompounds": 4
+    },
+    {
+      "id": "路",
+      "hanzi": "路",
+      "english": "way",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "公路",
+      "compound": "公路",
+      "compoundEnglish": "highway",
+      "otherCompounds": 13
+    },
+    {
+      "id": "绿",
+      "hanzi": "绿",
+      "english": "green",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "绿色",
+      "compound": "绿色",
+      "compoundEnglish": "green (color)",
+      "otherCompounds": 2
+    },
+    {
+      "id": "满_full",
+      "hanzi": "满",
+      "english": "full",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "充满",
+      "compound": "充满",
+      "compoundEnglish": "to be full of",
+      "otherCompounds": 4
+    },
+    {
+      "id": "慢",
+      "hanzi": "慢",
+      "english": "slow",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "慢慢",
+      "compound": "慢慢",
+      "compoundEnglish": "slowly",
+      "otherCompounds": 2
+    },
+    {
+      "id": "没",
+      "hanzi": "没",
+      "english": "not have",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "没有",
+      "compound": "没有",
+      "compoundEnglish": "not have",
+      "otherCompounds": 6
+    },
+    {
+      "id": "美",
+      "hanzi": "美",
+      "english": "beautiful",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "美丽",
+      "compound": "美丽",
+      "compoundEnglish": "beautiful",
+      "otherCompounds": 6
+    },
+    {
+      "id": "门",
+      "hanzi": "门",
+      "english": "door",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "门口",
+      "compound": "门口",
+      "compoundEnglish": "doorway",
+      "otherCompounds": 6
+    },
+    {
+      "id": "迷_fan",
+      "hanzi": "迷",
+      "english": "fan",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "歌迷",
+      "compound": "歌迷",
+      "compoundEnglish": "fan (music)",
+      "otherCompounds": 2
+    },
+    {
+      "id": "面_mw",
+      "hanzi": "面",
+      "english": "measure word for flat surfaces",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "表面",
+      "compound": "表面",
+      "compoundEnglish": "surface",
+      "otherCompounds": 20
+    },
+    {
+      "id": "面_noodles",
+      "hanzi": "面",
+      "english": "noodles",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "面条儿",
+      "compound": "面条儿",
+      "compoundEnglish": "noodles",
+      "otherCompounds": 20
+    },
+    {
+      "id": "名",
+      "hanzi": "名",
+      "english": "name",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "名字",
+      "compound": "名字",
+      "compoundEnglish": "name",
+      "otherCompounds": 7
+    },
+    {
+      "id": "拿",
+      "hanzi": "拿",
+      "english": "to take",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "拿出",
+      "compound": "拿出",
+      "compoundEnglish": "to take out",
+      "otherCompounds": 2
+    },
+    {
+      "id": "哪",
+      "hanzi": "哪",
+      "english": "which",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "哪些",
+      "compound": "哪些",
+      "compoundEnglish": "which ones",
+      "otherCompounds": 3
+    },
+    {
+      "id": "那",
+      "hanzi": "那",
+      "english": "that",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "那时候",
+      "compound": "那时候",
+      "compoundEnglish": "at that time",
+      "otherCompounds": 8
+    },
+    {
+      "id": "奶",
+      "hanzi": "奶",
+      "english": "milk",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "牛奶",
+      "compound": "牛奶",
+      "compoundEnglish": "milk",
+      "otherCompounds": 4
+    },
+    {
+      "id": "南",
+      "hanzi": "南",
+      "english": "south",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "南边",
+      "compound": "南边",
+      "compoundEnglish": "south side",
+      "otherCompounds": 5
+    },
+    {
+      "id": "难",
+      "hanzi": "难",
+      "english": "difficult",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "难题",
+      "compound": "难题",
+      "compoundEnglish": "difficult problem",
+      "otherCompounds": 8
+    },
+    {
+      "id": "你",
+      "hanzi": "你",
+      "english": "you",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "你们",
+      "compound": "你们",
+      "compoundEnglish": "you (plural)",
+      "otherCompounds": 1
+    },
+    {
+      "id": "年",
+      "hanzi": "年",
+      "english": "year",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "半年",
+      "compound": "半年",
+      "compoundEnglish": "half a year",
+      "otherCompounds": 21
+    },
+    {
+      "id": "跑",
+      "hanzi": "跑",
+      "english": "to run",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "跑步",
+      "compound": "跑步",
+      "compoundEnglish": "to run",
+      "otherCompounds": 1
+    },
+    {
+      "id": "票",
+      "hanzi": "票",
+      "english": "ticket",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "机票",
+      "compound": "机票",
+      "compoundEnglish": "plane ticket",
+      "otherCompounds": 5
+    },
+    {
+      "id": "瓶",
+      "hanzi": "瓶",
+      "english": "bottle",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "瓶子",
+      "compound": "瓶子",
+      "compoundEnglish": "bottle",
+      "otherCompounds": 1
+    },
+    {
+      "id": "瓶_mw",
+      "hanzi": "瓶",
+      "english": "measure word (bottled things)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "瓶子",
+      "compound": "瓶子",
+      "compoundEnglish": "bottle",
+      "otherCompounds": 1
+    },
+    {
+      "id": "破_break",
+      "hanzi": "破",
+      "english": "to break",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "打破",
+      "compound": "打破",
+      "compoundEnglish": "to break",
+      "otherCompounds": 2
+    },
+    {
+      "id": "骑",
+      "hanzi": "骑",
+      "english": "to ride",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "骑车",
+      "compound": "骑车",
+      "compoundEnglish": "to ride a bike",
+      "otherCompounds": 1
+    },
+    {
+      "id": "气_air",
+      "hanzi": "气",
+      "english": "air",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "气温",
+      "compound": "气温",
+      "compoundEnglish": "air temperature",
+      "otherCompounds": 6
+    },
+    {
+      "id": "气_angry",
+      "hanzi": "气",
+      "english": "angry",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "生气",
+      "compound": "生气",
+      "compoundEnglish": "angry",
+      "otherCompounds": 6
+    },
+    {
+      "id": "前",
+      "hanzi": "前",
+      "english": "front",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "前边",
+      "compound": "前边",
+      "compoundEnglish": "in front",
+      "otherCompounds": 14
+    },
+    {
+      "id": "强",
+      "hanzi": "强",
+      "english": "strong",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "坚强",
+      "compound": "坚强",
+      "compoundEnglish": "strong-willed",
+      "otherCompounds": 5
+    },
+    {
+      "id": "晴",
+      "hanzi": "晴",
+      "english": "sunny",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "晴天",
+      "compound": "晴天",
+      "compoundEnglish": "sunny day",
+      "otherCompounds": 1
+    },
+    {
+      "id": "请",
+      "hanzi": "请",
+      "english": "please",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "请坐",
+      "compound": "请坐",
+      "compoundEnglish": "please sit",
+      "otherCompounds": 7
+    },
+    {
+      "id": "球",
+      "hanzi": "球",
+      "english": "ball",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "打球",
+      "compound": "打球",
+      "compoundEnglish": "to play ball",
+      "otherCompounds": 11
+    },
+    {
+      "id": "去",
+      "hanzi": "去",
+      "english": "to go",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "回去",
+      "compound": "回去",
+      "compoundEnglish": "to go back",
+      "otherCompounds": 11
+    },
+    {
+      "id": "全",
+      "hanzi": "全",
+      "english": "whole",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "全家",
+      "compound": "全家",
+      "compoundEnglish": "whole family",
+      "otherCompounds": 11
+    },
+    {
+      "id": "缺",
+      "hanzi": "缺",
+      "english": "to lack",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "缺少",
+      "compound": "缺少",
+      "compoundEnglish": "to lack",
+      "otherCompounds": 2
+    },
+    {
+      "id": "人",
+      "hanzi": "人",
+      "english": "person",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "老人",
+      "compound": "老人",
+      "compoundEnglish": "elderly person",
+      "otherCompounds": 32
+    },
+    {
+      "id": "仍",
+      "hanzi": "仍",
+      "english": "still",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "仍然",
+      "compound": "仍然",
+      "compoundEnglish": "still",
+      "otherCompounds": 1
+    },
+    {
+      "id": "伤",
+      "hanzi": "伤",
+      "english": "to injure",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "受伤",
+      "compound": "受伤",
+      "compoundEnglish": "to get injured",
+      "otherCompounds": 2
+    },
+    {
+      "id": "上",
+      "hanzi": "上",
+      "english": "to go up",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "上去",
+      "compound": "上去",
+      "compoundEnglish": "to go up",
+      "otherCompounds": 30
+    },
+    {
+      "id": "升",
+      "hanzi": "升",
+      "english": "to rise",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "上升",
+      "compound": "上升",
+      "compoundEnglish": "to rise",
+      "otherCompounds": 1
+    },
+    {
+      "id": "时",
+      "hanzi": "时",
+      "english": "time",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "时间",
+      "compound": "时间",
+      "compoundEnglish": "time (duration)",
+      "otherCompounds": 15
+    },
+    {
+      "id": "市",
+      "hanzi": "市",
+      "english": "city (suffix)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "城市",
+      "compound": "城市",
+      "compoundEnglish": "city",
+      "otherCompounds": 4
+    },
+    {
+      "id": "事",
+      "hanzi": "事",
+      "english": "matter",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "事情",
+      "compound": "事情",
+      "compoundEnglish": "matter",
+      "otherCompounds": 12
+    },
+    {
+      "id": "收_receive",
+      "hanzi": "收",
+      "english": "to receive",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "收到",
+      "compound": "收到",
+      "compoundEnglish": "to receive (a delivery)",
+      "otherCompounds": 6
+    },
+    {
+      "id": "手",
+      "hanzi": "手",
+      "english": "hand",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "举手",
+      "compound": "举手",
+      "compoundEnglish": "to raise hand",
+      "otherCompounds": 10
+    },
+    {
+      "id": "受_receive",
+      "hanzi": "受",
+      "english": "to receive",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "受到",
+      "compound": "受到",
+      "compoundEnglish": "receive",
+      "otherCompounds": 5
+    },
+    {
+      "id": "书",
+      "hanzi": "书",
+      "english": "book",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "书店",
+      "compound": "书店",
+      "compoundEnglish": "bookstore",
+      "otherCompounds": 5
+    },
+    {
+      "id": "数_number",
+      "hanzi": "数",
+      "english": "number (amount)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "数字",
+      "compound": "数字",
+      "compoundEnglish": "number",
+      "otherCompounds": 7
+    },
+    {
+      "id": "水",
+      "hanzi": "水",
+      "english": "water",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "凉水",
+      "compound": "凉水",
+      "compoundEnglish": "cold water",
+      "otherCompounds": 4
+    },
+    {
+      "id": "睡",
+      "hanzi": "睡",
+      "english": "to sleep",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "睡觉",
+      "compound": "睡觉",
+      "compoundEnglish": "to sleep",
+      "otherCompounds": 2
+    },
+    {
+      "id": "送_deliver",
+      "hanzi": "送",
+      "english": "to deliver",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "送到",
+      "compound": "送到",
+      "compoundEnglish": "to deliver to",
+      "otherCompounds": 3
+    },
+    {
+      "id": "算",
+      "hanzi": "算",
+      "english": "to calculate",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "计算",
+      "compound": "计算",
+      "compoundEnglish": "to calculate",
+      "otherCompounds": 4
+    },
+    {
+      "id": "他",
+      "hanzi": "他",
+      "english": "he",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "他们",
+      "compound": "他们",
+      "compoundEnglish": "they",
+      "otherCompounds": 2
+    },
+    {
+      "id": "台_platform",
+      "hanzi": "台",
+      "english": "stage",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "舞台",
+      "compound": "舞台",
+      "compoundEnglish": "stage",
+      "otherCompounds": 3
+    },
+    {
+      "id": "提_mention",
+      "hanzi": "提",
+      "english": "to mention",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "提到",
+      "compound": "提到",
+      "compoundEnglish": "to mention",
+      "otherCompounds": 5
+    },
+    {
+      "id": "题_question",
+      "hanzi": "题",
+      "english": "question",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "试题",
+      "compound": "试题",
+      "compoundEnglish": "exam question",
+      "otherCompounds": 7
+    },
+    {
+      "id": "题_topic",
+      "hanzi": "题",
+      "english": "topic",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "专题",
+      "compound": "专题",
+      "compoundEnglish": "special topic",
+      "otherCompounds": 7
+    },
+    {
+      "id": "天",
+      "hanzi": "天",
+      "english": "day",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "后天",
+      "compound": "后天",
+      "compoundEnglish": "day after tomorrow",
+      "otherCompounds": 20
+    },
+    {
+      "id": "跳",
+      "hanzi": "跳",
+      "english": "to jump",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "跳远",
+      "compound": "跳远",
+      "compoundEnglish": "to do long jump",
+      "otherCompounds": 3
+    },
+    {
+      "id": "听",
+      "hanzi": "听",
+      "english": "to listen",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "听讲",
+      "compound": "听讲",
+      "compoundEnglish": "to listen in class",
+      "otherCompounds": 11
+    },
+    {
+      "id": "停",
+      "hanzi": "停",
+      "english": "to stop",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "停止",
+      "compound": "停止",
+      "compoundEnglish": "to stop",
+      "otherCompounds": 3
+    },
+    {
+      "id": "通_pass_through",
+      "hanzi": "通",
+      "english": "to go through",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "通过_through",
+      "compound": "通过",
+      "compoundEnglish": "through",
+      "otherCompounds": 10
+    },
+    {
+      "id": "头_head",
+      "hanzi": "头",
+      "english": "head",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "头发",
+      "compound": "头发",
+      "compoundEnglish": "hair (head)",
+      "otherCompounds": 7
+    },
+    {
+      "id": "图_picture",
+      "hanzi": "图",
+      "english": "picture",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "图片",
+      "compound": "图片",
+      "compoundEnglish": "picture",
+      "otherCompounds": 4
+    },
+    {
+      "id": "推",
+      "hanzi": "推",
+      "english": "to push",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "推开",
+      "compound": "推开",
+      "compoundEnglish": "to push open",
+      "otherCompounds": 4
+    },
+    {
+      "id": "外",
+      "hanzi": "外",
+      "english": "outside",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "外边",
+      "compound": "外边",
+      "compoundEnglish": "outside",
+      "otherCompounds": 12
+    },
+    {
+      "id": "网",
+      "hanzi": "网",
+      "english": "the internet",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "互联网",
+      "compound": "互联网",
+      "compoundEnglish": "internet",
+      "otherCompounds": 6
+    },
+    {
+      "id": "忘",
+      "hanzi": "忘",
+      "english": "to forget",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "忘记",
+      "compound": "忘记",
+      "compoundEnglish": "to forget",
+      "otherCompounds": 1
+    },
+    {
+      "id": "问",
+      "hanzi": "问",
+      "english": "to ask",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "问路",
+      "compound": "问路",
+      "compoundEnglish": "to ask for directions",
+      "otherCompounds": 7
+    },
+    {
+      "id": "西",
+      "hanzi": "西",
+      "english": "west",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "西边",
+      "compound": "西边",
+      "compoundEnglish": "west side",
+      "otherCompounds": 9
+    },
+    {
+      "id": "洗",
+      "hanzi": "洗",
+      "english": "to wash",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "洗衣机",
+      "compound": "洗衣机",
+      "compoundEnglish": "washing machine",
+      "otherCompounds": 3
+    },
+    {
+      "id": "下_below",
+      "hanzi": "下",
+      "english": "under",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "底下",
+      "compound": "底下",
+      "compoundEnglish": "underneath",
+      "otherCompounds": 22
+    },
+    {
+      "id": "下_next",
+      "hanzi": "下",
+      "english": "next",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "下次",
+      "compound": "下次",
+      "compoundEnglish": "next time",
+      "otherCompounds": 22
+    },
+    {
+      "id": "先",
+      "hanzi": "先",
+      "english": "first",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "首先",
+      "compound": "首先",
+      "compoundEnglish": "first of all",
+      "otherCompounds": 4
+    },
+    {
+      "id": "想_think",
+      "hanzi": "想",
+      "english": "to think",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "想到",
+      "compound": "想到",
+      "compoundEnglish": "to think of",
+      "otherCompounds": 5
+    },
+    {
+      "id": "向_face",
+      "hanzi": "向",
+      "english": "to face (direction)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "方向",
+      "compound": "方向",
+      "compoundEnglish": "direction",
+      "otherCompounds": 1
+    },
+    {
+      "id": "写",
+      "hanzi": "写",
+      "english": "to write",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "写作_write_v",
+      "compound": "写作",
+      "compoundEnglish": "to write",
+      "otherCompounds": 3
+    },
+    {
+      "id": "心",
+      "hanzi": "心",
+      "english": "heart",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "心中",
+      "compound": "心中",
+      "compoundEnglish": "in one's heart",
+      "otherCompounds": 13
+    },
+    {
+      "id": "新",
+      "hanzi": "新",
+      "english": "new",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "新年",
+      "compound": "新年",
+      "compoundEnglish": "New Year",
+      "otherCompounds": 5
+    },
+    {
+      "id": "信_believe",
+      "hanzi": "信",
+      "english": "to believe",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "相信",
+      "compound": "相信",
+      "compoundEnglish": "to believe",
+      "otherCompounds": 10
+    },
+    {
+      "id": "行_travel",
+      "hanzi": "行",
+      "english": "to travel",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "旅行",
+      "compound": "旅行",
+      "compoundEnglish": "to travel",
+      "otherCompounds": 16
+    },
+    {
+      "id": "雪",
+      "hanzi": "雪",
+      "english": "snow",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "下雪",
+      "compound": "下雪",
+      "compoundEnglish": "to snow",
+      "otherCompounds": 1
+    },
+    {
+      "id": "眼",
+      "hanzi": "眼",
+      "english": "eye",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "眼睛",
+      "compound": "眼睛",
+      "compoundEnglish": "eye",
+      "otherCompounds": 3
+    },
+    {
+      "id": "演",
+      "hanzi": "演",
+      "english": "to perform",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "演唱",
+      "compound": "演唱",
+      "compoundEnglish": "to sing (perform)",
+      "otherCompounds": 8
+    },
+    {
+      "id": "药",
+      "hanzi": "药",
+      "english": "medicine",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "药水",
+      "compound": "药水",
+      "compoundEnglish": "liquid medicine",
+      "otherCompounds": 3
+    },
+    {
+      "id": "夜",
+      "hanzi": "夜",
+      "english": "night",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "夜里",
+      "compound": "夜里",
+      "compoundEnglish": "at night",
+      "otherCompounds": 2
+    },
+    {
+      "id": "一",
+      "hanzi": "一",
+      "english": "one",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "一边",
+      "compound": "一边",
+      "compoundEnglish": "one side",
+      "otherCompounds": 25
+    },
+    {
+      "id": "已",
+      "hanzi": "已",
+      "english": "already",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "已经",
+      "compound": "已经",
+      "compoundEnglish": "already",
+      "otherCompounds": 2
+    },
+    {
+      "id": "银",
+      "hanzi": "银",
+      "english": "silver",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "银牌",
+      "compound": "银牌",
+      "compoundEnglish": "silver medal",
+      "otherCompounds": 3
+    },
+    {
+      "id": "用_use",
+      "hanzi": "用",
+      "english": "to use",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "有用",
+      "compound": "有用",
+      "compoundEnglish": "useful",
+      "otherCompounds": 13
+    },
+    {
+      "id": "游",
+      "hanzi": "游",
+      "english": "to swim",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "游泳",
+      "compound": "游泳",
+      "compoundEnglish": "to swim",
+      "otherCompounds": 4
+    },
+    {
+      "id": "有",
+      "hanzi": "有",
+      "english": "to have",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "没有",
+      "compound": "没有",
+      "compoundEnglish": "not have",
+      "otherCompounds": 20
+    },
+    {
+      "id": "右",
+      "hanzi": "右",
+      "english": "right",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "右边",
+      "compound": "右边",
+      "compoundEnglish": "right side",
+      "otherCompounds": 2
+    },
+    {
+      "id": "雨",
+      "hanzi": "雨",
+      "english": "rain",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "下雨",
+      "compound": "下雨",
+      "compoundEnglish": "to rain",
+      "otherCompounds": 1
+    },
+    {
+      "id": "院_courtyard",
+      "hanzi": "院",
+      "english": "courtyard",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "院子",
+      "compound": "院子",
+      "compoundEnglish": "courtyard",
+      "otherCompounds": 7
+    },
+    {
+      "id": "月",
+      "hanzi": "月",
+      "english": "month",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "月份",
+      "compound": "月份",
+      "compoundEnglish": "month",
+      "otherCompounds": 2
+    },
+    {
+      "id": "云",
+      "hanzi": "云",
+      "english": "cloud",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "多云",
+      "compound": "多云",
+      "compoundEnglish": "cloudy",
+      "otherCompounds": 1
+    },
+    {
+      "id": "在_at",
+      "hanzi": "在",
+      "english": "at",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "在家",
+      "compound": "在家",
+      "compoundEnglish": "at home",
+      "otherCompounds": 5
+    },
+    {
+      "id": "咱",
+      "hanzi": "咱",
+      "english": "we (inclusive)",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "咱们",
+      "compound": "咱们",
+      "compoundEnglish": "we (inclusive)",
+      "otherCompounds": 1
+    },
+    {
+      "id": "早",
+      "hanzi": "早",
+      "english": "early",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "早上",
+      "compound": "早上",
+      "compoundEnglish": "early morning",
+      "otherCompounds": 6
+    },
+    {
+      "id": "站",
+      "hanzi": "站",
+      "english": "station",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "车站",
+      "compound": "车站",
+      "compoundEnglish": "station",
+      "otherCompounds": 4
+    },
+    {
+      "id": "长_long",
+      "hanzi": "长",
+      "english": "long",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "长期",
+      "compound": "长期",
+      "compoundEnglish": "long-term",
+      "otherCompounds": 16
+    },
+    {
+      "id": "长_grow",
+      "hanzi": "长",
+      "english": "to grow",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "长大",
+      "compound": "长大",
+      "compoundEnglish": "to grow up",
+      "otherCompounds": 16
+    },
+    {
+      "id": "照_photograph",
+      "hanzi": "照",
+      "english": "to photograph",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "照片",
+      "compound": "照片",
+      "compoundEnglish": "photo",
+      "otherCompounds": 5
+    },
+    {
+      "id": "这",
+      "hanzi": "这",
+      "english": "this",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "这边",
+      "compound": "这边",
+      "compoundEnglish": "this side",
+      "otherCompounds": 7
+    },
+    {
+      "id": "真",
+      "hanzi": "真",
+      "english": "really",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "真的",
+      "compound": "真的",
+      "compoundEnglish": "really",
+      "otherCompounds": 5
+    },
+    {
+      "id": "正",
+      "hanzi": "正",
+      "english": "just",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "正好",
+      "compound": "正好",
+      "compoundEnglish": "just right",
+      "otherCompounds": 8
+    },
+    {
+      "id": "证",
+      "hanzi": "证",
+      "english": "certificate",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "证明_certificate",
+      "compound": "证明",
+      "compoundEnglish": "certificate",
+      "otherCompounds": 7
+    },
+    {
+      "id": "值",
+      "hanzi": "值",
+      "english": "worth",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "值得",
+      "compound": "值得",
+      "compoundEnglish": "to be worth",
+      "otherCompounds": 2
+    },
+    {
+      "id": "只",
+      "hanzi": "只",
+      "english": "only",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "只能",
+      "compound": "只能",
+      "compoundEnglish": "can only",
+      "otherCompounds": 5
+    },
+    {
+      "id": "纸",
+      "hanzi": "纸",
+      "english": "paper",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "报纸",
+      "compound": "报纸",
+      "compoundEnglish": "newspaper",
+      "otherCompounds": 1
+    },
+    {
+      "id": "指_finger",
+      "hanzi": "指",
+      "english": "finger",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "手指",
+      "compound": "手指",
+      "compoundEnglish": "finger",
+      "otherCompounds": 3
+    },
+    {
+      "id": "中",
+      "hanzi": "中",
+      "english": "middle",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "中学生",
+      "compound": "中学生",
+      "compoundEnglish": "middle school student",
+      "otherCompounds": 20
+    },
+    {
+      "id": "重_again",
+      "hanzi": "重",
+      "english": "again",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "重新",
+      "compound": "重新",
+      "compoundEnglish": "all over again",
+      "otherCompounds": 6
+    },
+    {
+      "id": "周",
+      "hanzi": "周",
+      "english": "week",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "周末",
+      "compound": "周末",
+      "compoundEnglish": "weekend",
+      "otherCompounds": 5
+    },
+    {
+      "id": "抓",
+      "hanzi": "抓",
+      "english": "to grab",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "抓住",
+      "compound": "抓住",
+      "compoundEnglish": "to grab hold of",
+      "otherCompounds": 1
+    },
+    {
+      "id": "装_install",
+      "hanzi": "装",
+      "english": "to install",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "安装",
+      "compound": "安装",
+      "compoundEnglish": "to install",
+      "otherCompounds": 2
+    },
+    {
+      "id": "准_accurate",
+      "hanzi": "准",
+      "english": "accurate",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "准确",
+      "compound": "准确",
+      "compoundEnglish": "accurate",
+      "otherCompounds": 5
+    },
+    {
+      "id": "字",
+      "hanzi": "字",
+      "english": "character",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "汉字",
+      "compound": "汉字",
+      "compoundEnglish": "Chinese character",
+      "otherCompounds": 5
+    },
+    {
+      "id": "总",
+      "hanzi": "总",
+      "english": "always",
+      "hsk": 3,
+      "score": 1,
+      "compoundId": "总是",
+      "compound": "总是",
+      "compoundEnglish": "always",
+      "otherCompounds": 3
+    },
+    {
+      "id": "租",
+      "hanzi": "租",
+      "english": "to rent",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "出租",
+      "compound": "出租",
+      "compoundEnglish": "to rent out",
+      "otherCompounds": 3
+    },
+    {
+      "id": "组",
+      "hanzi": "组",
+      "english": "group",
+      "hsk": 2,
+      "score": 1,
+      "compoundId": "组长",
+      "compound": "组长",
+      "compoundEnglish": "group leader",
+      "otherCompounds": 5
+    },
+    {
+      "id": "左",
+      "hanzi": "左",
+      "english": "left",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "左边",
+      "compound": "左边",
+      "compoundEnglish": "left side",
+      "otherCompounds": 2
+    },
+    {
+      "id": "坐",
+      "hanzi": "坐",
+      "english": "to sit",
+      "hsk": 1,
+      "score": 1,
+      "compoundId": "请坐",
+      "compound": "请坐",
+      "compoundEnglish": "please sit",
+      "otherCompounds": 2
+    }
+  ],
+  "likelyBoundBankEntries": [
+    {
+      "id": "吧",
+      "hanzi": "吧",
+      "english": "(suggestion particle)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 0
+    },
+    {
+      "id": "杯_mw",
+      "hanzi": "杯",
+      "english": "measure word (cups of liquid)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 3
+    },
+    {
+      "id": "本",
+      "hanzi": "本",
+      "english": "measure word for books",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 9
+    },
+    {
+      "id": "次",
+      "hanzi": "次",
+      "english": "measure word (occurrences)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 4
+    },
+    {
+      "id": "地_de",
+      "hanzi": "地",
+      "english": "(adverbial marker)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 12
+    },
+    {
+      "id": "的",
+      "hanzi": "的",
+      "english": "possessive particle",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 7
+    },
+    {
+      "id": "第",
+      "hanzi": "第",
+      "english": "(ordinal prefix)",
+      "type": "number",
+      "hsk": 1,
+      "compoundCount": 0
+    },
+    {
+      "id": "个",
+      "hanzi": "个",
+      "english": "general measure word",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 4
+    },
+    {
+      "id": "过_exp",
+      "hanzi": "过",
+      "english": "(experiential aspect marker)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 14
+    },
+    {
+      "id": "号_number",
+      "hanzi": "号",
+      "english": "number (ordinal)",
+      "type": "noun",
+      "hsk": 1,
+      "compoundCount": 1
+    },
+    {
+      "id": "回_time",
+      "hanzi": "回",
+      "english": "measure word (occurrences)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 7
+    },
+    {
+      "id": "间",
+      "hanzi": "间",
+      "english": "measure word (rooms)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 6
+    },
+    {
+      "id": "口_mw",
+      "hanzi": "口",
+      "english": "measure word for people",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 6
+    },
+    {
+      "id": "块_mw",
+      "hanzi": "块",
+      "english": "measure word for pieces",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 1
+    },
+    {
+      "id": "了",
+      "hanzi": "了",
+      "english": "(past tense)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 3
+    },
+    {
+      "id": "吗",
+      "hanzi": "吗",
+      "english": "question particle",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 1
+    },
+    {
+      "id": "毛_mw",
+      "hanzi": "毛",
+      "english": "mao",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 1
+    },
+    {
+      "id": "们",
+      "hanzi": "们",
+      "english": "(plural marker)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 7
+    },
+    {
+      "id": "呢",
+      "hanzi": "呢",
+      "english": "and you?",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 0
+    },
+    {
+      "id": "岁",
+      "hanzi": "岁",
+      "english": "measure word (years of age)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 0
+    },
+    {
+      "id": "页_mw",
+      "hanzi": "页",
+      "english": "measure word (pages)",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 0
+    },
+    {
+      "id": "元",
+      "hanzi": "元",
+      "english": "yuan",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 2
+    },
+    {
+      "id": "着",
+      "hanzi": "着",
+      "english": "(ongoing state)",
+      "type": "particle",
+      "hsk": 1,
+      "compoundCount": 1
+    },
+    {
+      "id": "只_mw",
+      "hanzi": "只",
+      "english": "MW: animals",
+      "type": "measure word",
+      "hsk": 1,
+      "compoundCount": 5
+    },
+    {
+      "id": "子",
+      "hanzi": "子",
+      "english": "noun suffix",
+      "type": "noun",
+      "hsk": 1,
+      "compoundCount": 28
+    },
+    {
+      "id": "啊",
+      "hanzi": "啊",
+      "english": "(particle)",
+      "type": "particle",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "遍",
+      "hanzi": "遍",
+      "english": "measure word (complete actions)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "层_mw",
+      "hanzi": "层",
+      "english": "measure word for floors",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "场_mw",
+      "hanzi": "场",
+      "english": "measure word for matches",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 12
+    },
+    {
+      "id": "道_mw",
+      "hanzi": "道",
+      "english": "measure word for questions",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 7
+    },
+    {
+      "id": "得_de",
+      "hanzi": "得",
+      "english": "(complement marker)",
+      "type": "particle",
+      "hsk": 2,
+      "compoundCount": 11
+    },
+    {
+      "id": "掉_away",
+      "hanzi": "掉",
+      "english": "away (complement)",
+      "type": "particle",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "度_measure",
+      "hanzi": "度",
+      "english": "measure word for times",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 7
+    },
+    {
+      "id": "段_mw",
+      "hanzi": "段",
+      "english": "measure word for sections",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "份_mw",
+      "hanzi": "份",
+      "english": "measure word for copies",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 2
+    },
+    {
+      "id": "封",
+      "hanzi": "封",
+      "english": "measure word for letters",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "好_easy_to",
+      "hanzi": "好",
+      "english": "easy to (prefix)",
+      "type": "adverb",
+      "hsk": 2,
+      "compoundCount": 22
+    },
+    {
+      "id": "级_mw",
+      "hanzi": "级",
+      "english": "measure word for levels",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 6
+    },
+    {
+      "id": "件",
+      "hanzi": "件",
+      "english": "measure word for items",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 6
+    },
+    {
+      "id": "角_jiao",
+      "hanzi": "角",
+      "english": "jiao",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "节_measure",
+      "hanzi": "节",
+      "english": "measure word for classes",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 5
+    },
+    {
+      "id": "斤",
+      "hanzi": "斤",
+      "english": "jin",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "句",
+      "hanzi": "句",
+      "english": "measure word (sentences)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "克",
+      "hanzi": "克",
+      "english": "measure word (grams)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 2
+    },
+    {
+      "id": "刻_mw",
+      "hanzi": "刻",
+      "english": "measure word (quarter hours)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 3
+    },
+    {
+      "id": "辆",
+      "hanzi": "辆",
+      "english": "measure word (vehicles)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "面_mw",
+      "hanzi": "面",
+      "english": "measure word for flat surfaces",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 20
+    },
+    {
+      "id": "名_mw",
+      "hanzi": "名",
+      "english": "measure word (people)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 7
+    },
+    {
+      "id": "排_mw",
+      "hanzi": "排",
+      "english": "measure word (rows)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 4
+    },
+    {
+      "id": "篇",
+      "hanzi": "篇",
+      "english": "measure word for texts",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "片_mw",
+      "hanzi": "片",
+      "english": "measure word for slices",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 4
+    },
+    {
+      "id": "瓶_mw",
+      "hanzi": "瓶",
+      "english": "measure word (bottled things)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "市",
+      "hanzi": "市",
+      "english": "city (suffix)",
+      "type": "noun",
+      "hsk": 2,
+      "compoundCount": 4
+    },
+    {
+      "id": "套_mw",
+      "hanzi": "套",
+      "english": "measure word for sets",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 0
+    },
+    {
+      "id": "条",
+      "hanzi": "条",
+      "english": "measure word (long thin things)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 2
+    },
+    {
+      "id": "头_measure",
+      "hanzi": "头",
+      "english": "measure word (large animals)",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 7
+    },
+    {
+      "id": "位",
+      "hanzi": "位",
+      "english": "polite measure word",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 4
+    },
+    {
+      "id": "座",
+      "hanzi": "座",
+      "english": "measure word for mountains",
+      "type": "measure word",
+      "hsk": 2,
+      "compoundCount": 1
+    },
+    {
+      "id": "把_ba",
+      "hanzi": "把",
+      "english": "(BA construction marker)",
+      "type": "preposition",
+      "hsk": 3,
+      "compoundCount": 1
+    },
+    {
+      "id": "被_by",
+      "hanzi": "被",
+      "english": "by (passive voice marker)",
+      "type": "preposition",
+      "hsk": 3,
+      "compoundCount": 1
+    },
+    {
+      "id": "步_mw",
+      "hanzi": "步",
+      "english": "measure word (steps)",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 6
+    },
+    {
+      "id": "部_mw",
+      "hanzi": "部",
+      "english": "measure word for films",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 11
+    },
+    {
+      "id": "顿_mw",
+      "hanzi": "顿",
+      "english": "measure word (meals)",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 0
+    },
+    {
+      "id": "化_change",
+      "hanzi": "化",
+      "english": "to -ify (suffix)",
+      "type": "verb",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "化_ize",
+      "hanzi": "化",
+      "english": "-ize (suffix)",
+      "type": "noun",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "架_measure",
+      "hanzi": "架",
+      "english": "measure word for airplanes",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "类_mw",
+      "hanzi": "类",
+      "english": "measure word for categories",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 2
+    },
+    {
+      "id": "期_mw",
+      "hanzi": "期",
+      "english": "measure word for issues",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 10
+    },
+    {
+      "id": "群_mw",
+      "hanzi": "群",
+      "english": "measure word for groups",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 1
+    },
+    {
+      "id": "室",
+      "hanzi": "室",
+      "english": "room (suffix)",
+      "type": "noun",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "束_mw",
+      "hanzi": "束",
+      "english": "measure word for bouquets",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 2
+    },
+    {
+      "id": "所",
+      "hanzi": "所",
+      "english": "measure word for institutions",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 4
+    },
+    {
+      "id": "台_measure",
+      "hanzi": "台",
+      "english": "measure word for machines",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "性",
+      "hanzi": "性",
+      "english": "-ness (suffix)",
+      "type": "noun",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "员",
+      "hanzi": "员",
+      "english": "member (suffix)",
+      "type": "noun",
+      "hsk": 3,
+      "compoundCount": 7
+    },
+    {
+      "id": "张",
+      "hanzi": "张",
+      "english": "measure word for sheets",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 2
+    },
+    {
+      "id": "者",
+      "hanzi": "者",
+      "english": "-er (suffix)",
+      "type": "noun",
+      "hsk": 3,
+      "compoundCount": 5
+    },
+    {
+      "id": "支",
+      "hanzi": "支",
+      "english": "measure word for pens",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 3
+    },
+    {
+      "id": "种_kind",
+      "hanzi": "种",
+      "english": "kind",
+      "type": "measure word",
+      "hsk": 3,
+      "compoundCount": 2
+    }
+  ],
+  "glossEchoesOneCompound": [
+    {
+      "id": "白",
+      "hanzi": "白",
+      "english": "white",
+      "compound": "白色",
+      "compoundEnglish": "white (color)",
+      "otherCompounds": 3
+    },
+    {
+      "id": "板",
+      "hanzi": "板",
+      "english": "board",
+      "compound": "黑板",
+      "compoundEnglish": "blackboard",
+      "otherCompounds": 1
+    },
+    {
+      "id": "表",
+      "hanzi": "表",
+      "english": "watch",
+      "compound": "手表",
+      "compoundEnglish": "wristwatch",
+      "otherCompounds": 15
+    },
+    {
+      "id": "称_call",
+      "hanzi": "称",
+      "english": "to call",
+      "compound": "称为",
+      "compoundEnglish": "to be called",
+      "otherCompounds": 1
+    },
+    {
+      "id": "初",
+      "hanzi": "初",
+      "english": "beginning",
+      "compound": "年初",
+      "compoundEnglish": "beginning of year",
+      "otherCompounds": 4
+    },
+    {
+      "id": "带",
+      "hanzi": "带",
+      "english": "to bring",
+      "compound": "带来",
+      "compoundEnglish": "to bring (here)",
+      "otherCompounds": 2
+    },
+    {
+      "id": "地_ground",
+      "hanzi": "地",
+      "english": "ground",
+      "compound": "地上",
+      "compoundEnglish": "on the ground",
+      "otherCompounds": 11
+    },
+    {
+      "id": "发",
+      "hanzi": "发",
+      "english": "to send",
+      "compound": "发送",
+      "compoundEnglish": "to send (message)",
+      "otherCompounds": 17
+    },
+    {
+      "id": "分_minute",
+      "hanzi": "分",
+      "english": "minute",
+      "compound": "分钟",
+      "compoundEnglish": "minute (duration)",
+      "otherCompounds": 10
+    },
+    {
+      "id": "给_give",
+      "hanzi": "给",
+      "english": "to give",
+      "compound": "送给",
+      "compoundEnglish": "to give to",
+      "otherCompounds": 1
+    },
+    {
+      "id": "光_only",
+      "hanzi": "光",
+      "english": "just",
+      "compound": "不光",
+      "compoundEnglish": "not just",
+      "otherCompounds": 2
+    },
+    {
+      "id": "画_draw",
+      "hanzi": "画",
+      "english": "to draw",
+      "compound": "图画",
+      "compoundEnglish": "drawing",
+      "otherCompounds": 2
+    },
+    {
+      "id": "坏",
+      "hanzi": "坏",
+      "english": "bad",
+      "compound": "坏人",
+      "compoundEnglish": "bad person",
+      "otherCompounds": 2
+    },
+    {
+      "id": "活_work",
+      "hanzi": "活",
+      "english": "work",
+      "compound": "干活儿",
+      "compoundEnglish": "to do manual work",
+      "otherCompounds": 3
+    },
+    {
+      "id": "级",
+      "hanzi": "级",
+      "english": "grade",
+      "compound": "年级",
+      "compoundEnglish": "grade (year)",
+      "otherCompounds": 5
+    },
+    {
+      "id": "架_shelf",
+      "hanzi": "架",
+      "english": "shelf",
+      "compound": "书架",
+      "compoundEnglish": "bookshelf",
+      "otherCompounds": 2
+    },
+    {
+      "id": "金",
+      "hanzi": "金",
+      "english": "gold",
+      "compound": "金牌",
+      "compoundEnglish": "gold medal",
+      "otherCompounds": 2
+    },
+    {
+      "id": "仅",
+      "hanzi": "仅",
+      "english": "only",
+      "compound": "不仅",
+      "compoundEnglish": "not only",
+      "otherCompounds": 2
+    },
+    {
+      "id": "快",
+      "hanzi": "快",
+      "english": "fast",
+      "compound": "快餐",
+      "compoundEnglish": "fast food",
+      "otherCompounds": 7
+    },
+    {
+      "id": "凉",
+      "hanzi": "凉",
+      "english": "cool",
+      "compound": "凉快",
+      "compoundEnglish": "pleasantly cool",
+      "otherCompounds": 1
+    },
+    {
+      "id": "留_stay",
+      "hanzi": "留",
+      "english": "to stay",
+      "compound": "留下",
+      "compoundEnglish": "to stay behind",
+      "otherCompounds": 3
+    },
+    {
+      "id": "楼",
+      "hanzi": "楼",
+      "english": "building",
+      "compound": "教学楼",
+      "compoundEnglish": "classroom building",
+      "otherCompounds": 2
+    },
+    {
+      "id": "满_full",
+      "hanzi": "满",
+      "english": "full",
+      "compound": "充满",
+      "compoundEnglish": "to be full of",
+      "otherCompounds": 3
+    },
+    {
+      "id": "拿",
+      "hanzi": "拿",
+      "english": "to take",
+      "compound": "拿出",
+      "compoundEnglish": "to take out",
+      "otherCompounds": 1
+    },
+    {
+      "id": "哪",
+      "hanzi": "哪",
+      "english": "which",
+      "compound": "哪些",
+      "compoundEnglish": "which ones",
+      "otherCompounds": 2
+    },
+    {
+      "id": "强",
+      "hanzi": "强",
+      "english": "strong",
+      "compound": "坚强",
+      "compoundEnglish": "strong-willed",
+      "otherCompounds": 4
+    },
+    {
+      "id": "伤",
+      "hanzi": "伤",
+      "english": "to injure",
+      "compound": "受伤",
+      "compoundEnglish": "to get injured",
+      "otherCompounds": 1
+    },
+    {
+      "id": "收_receive",
+      "hanzi": "收",
+      "english": "to receive",
+      "compound": "收到",
+      "compoundEnglish": "to receive (a delivery)",
+      "otherCompounds": 5
+    },
+    {
+      "id": "水",
+      "hanzi": "水",
+      "english": "water",
+      "compound": "凉水",
+      "compoundEnglish": "cold water",
+      "otherCompounds": 3
+    },
+    {
+      "id": "送_deliver",
+      "hanzi": "送",
+      "english": "to deliver",
+      "compound": "送到",
+      "compoundEnglish": "to deliver to",
+      "otherCompounds": 2
+    },
+    {
+      "id": "题_question",
+      "hanzi": "题",
+      "english": "question",
+      "compound": "试题",
+      "compoundEnglish": "exam question",
+      "otherCompounds": 6
+    },
+    {
+      "id": "头_head",
+      "hanzi": "头",
+      "english": "head",
+      "compound": "头发",
+      "compoundEnglish": "hair (head)",
+      "otherCompounds": 6
+    },
+    {
+      "id": "洗",
+      "hanzi": "洗",
+      "english": "to wash",
+      "compound": "洗衣机",
+      "compoundEnglish": "washing machine",
+      "otherCompounds": 2
+    },
+    {
+      "id": "下_below",
+      "hanzi": "下",
+      "english": "under",
+      "compound": "底下",
+      "compoundEnglish": "underneath",
+      "otherCompounds": 21
+    },
+    {
+      "id": "先",
+      "hanzi": "先",
+      "english": "first",
+      "compound": "首先",
+      "compoundEnglish": "first of all",
+      "otherCompounds": 3
+    },
+    {
+      "id": "药",
+      "hanzi": "药",
+      "english": "medicine",
+      "compound": "药水",
+      "compoundEnglish": "liquid medicine",
+      "otherCompounds": 2
+    },
+    {
+      "id": "银",
+      "hanzi": "银",
+      "english": "silver",
+      "compound": "银牌",
+      "compoundEnglish": "silver medal",
+      "otherCompounds": 2
+    },
+    {
+      "id": "右",
+      "hanzi": "右",
+      "english": "right",
+      "compound": "右边",
+      "compoundEnglish": "right side",
+      "otherCompounds": 1
+    },
+    {
+      "id": "早",
+      "hanzi": "早",
+      "english": "early",
+      "compound": "早上",
+      "compoundEnglish": "early morning",
+      "otherCompounds": 5
+    },
+    {
+      "id": "长_long",
+      "hanzi": "长",
+      "english": "long",
+      "compound": "长期",
+      "compoundEnglish": "long-term",
+      "otherCompounds": 15
+    },
+    {
+      "id": "正",
+      "hanzi": "正",
+      "english": "just",
+      "compound": "正好",
+      "compoundEnglish": "just right",
+      "otherCompounds": 7
+    },
+    {
+      "id": "值",
+      "hanzi": "值",
+      "english": "worth",
+      "compound": "值得",
+      "compoundEnglish": "to be worth",
+      "otherCompounds": 1
+    },
+    {
+      "id": "重_again",
+      "hanzi": "重",
+      "english": "again",
+      "compound": "重新",
+      "compoundEnglish": "all over again",
+      "otherCompounds": 5
+    },
+    {
+      "id": "左",
+      "hanzi": "左",
+      "english": "left",
+      "compound": "左边",
+      "compoundEnglish": "left side",
+      "otherCompounds": 1
+    }
+  ]
+}

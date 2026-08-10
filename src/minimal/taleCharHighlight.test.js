@@ -1,6 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { annotateTaleLine, taleCharKnownShare, taleCharStats } from './taleCharHighlight.js';
-import { setCharStatus, clearCharLedgerForTests } from './charLedger.js';
+import { clearCharLedgerForTests } from './charLedger.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
+
+const idFor = (char) => Object.keys(VOCAB_BY_ID).find((id) => VOCAB_BY_ID[id]?.hanzi === char);
+const masteredCard = () => ({
+  everCorrect: true,
+  recall: { repetitions: 8, lastSeen: 1 },
+  reading: { repetitions: 7, lastSeen: 1 },
+  listening: { repetitions: 7, lastSeen: 1 },
+});
 
 beforeEach(() => {
   const store = new Map();
@@ -30,12 +39,11 @@ describe('annotateTaleLine', () => {
     expect(a.every((t) => t.status === 'unknown')).toBe(true);
   });
 
-  it('respects learned and learning marks', () => {
-    setCharStatus('你', 'learned', { source: 'manual' });
-    setCharStatus('好', 'learning', { source: 'manual' });
-    const a = annotateTaleLine('你好');
+  it('derives learned from SRS and respects a learning review mark', () => {
+    const ni = idFor('你');
+    const a = annotateTaleLine('你好', { [ni]: masteredCard() });
     expect(a[0]).toMatchObject({ ch: '你', status: 'learned' });
-    expect(a[1]).toMatchObject({ ch: '好', status: 'learning' });
+    expect(a[1]).toMatchObject({ ch: '好', status: 'unknown' });
   });
 });
 
@@ -56,13 +64,11 @@ describe('taleCharKnownShare / taleCharStats', () => {
     expect(taleCharKnownShare(story, {})).toBe(0);
   });
 
-  it('raises share when chars are learned', () => {
-    setCharStatus('你', 'learned', { source: 'manual' });
-    setCharStatus('好', 'learned', { source: 'manual' });
-    setCharStatus('我', 'learned', { source: 'manual' });
-    const s = taleCharStats(story, {});
+  it('raises share when chars reach SRS mastery', () => {
+    const srsMap = Object.fromEntries(['你', '好', '我'].map((char) => [idFor(char), masteredCard()]));
+    const s = taleCharStats(story, srsMap);
     expect(s.learned).toBe(3);
     expect(s.learnedShare).toBeCloseTo(3 / 5, 5);
-    expect(taleCharKnownShare(story, {})).toBeCloseTo(3 / 5, 5);
+    expect(taleCharKnownShare(story, srsMap)).toBeCloseTo(3 / 5, 5);
   });
 });

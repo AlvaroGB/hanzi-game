@@ -1,7 +1,16 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { dueCount, forgottenIdsInLevels, HSK_TOTALS } from './data.js';
+import {
+  dueCount,
+  refreshIdsInLevels,
+  HSK_BEAT_RATIO,
+  HSK_TOTALS,
+  currentHskTarget,
+  everStudied,
+  isWordLearned,
+  isWordSeen,
+} from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
@@ -18,118 +27,119 @@ import RankMedallion from './RankMedallion.jsx';
 import HelpTip from './HelpTip.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
-import { masterySummary, takeSuggestions, consumeSuggestion } from './phoneticsLedger.js';
-import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { charProgressCounts } from './charLedger.js';
-import { computeCoverage } from './charCoverage.js';
-import { buildTodayPathSteps } from './todayPath.js';
+import {
+  masterySummary,
+  takeSuggestions,
+  consumeSuggestion,
+  syllableStatuses,
+} from './phoneticsLedger.js';
+import { ALL_VOCAB, VOCAB_BY_ID, ensureHskLevels } from '../constants/vocabData.js';
+import { buildCompoundExposureSet, charStatus, readLedger as readCharLedger } from './charLedger.js';
+import { splitPinyinSyllables, stripTones } from './pinyinTone.js';
+import { getTodayPathSteps } from './todayPath.js';
 
-// Human-readable label for a phonetics ledger element key, for the "Reinforce"
-// row: `c:<setId>` → the contrast note ("zh vs z"), `tone:N` → the contour name,
-// `pair:<pattern>` → the contour-pair label.
-function reinforceLabel(key) {
-  if (!key) return 'sounds';
-  if (key.startsWith('c:')) {
-    const set = SOUND_SETS.find(s => s.id === key.slice(2));
-    return set ? set.note : key.slice(2);
-  }
-  if (key.startsWith('tone:')) {
-    const n = key.slice(5);
-    return `${CONTOUR[n] || n} tone`;
-  }
-  if (key.startsWith('pair:')) return patternLabel(key.slice(5));
-  return key;
+
+function blankBreakdown() {
+  return { learned: 0, learning: 0, linedUp: 0, unseen: 0 };
 }
 
-/** Quiet always-on strip: meanings · glyphs · ear → open the right surface. */
+// These three inventories deliberately share the same four stages, but each
+// has an honest unit: meanings are focus-level words, Characters are its unique
+// glyphs, and Sounds are its distinct pinyin syllables. A word that has lapsed
+// is still "learning" here; the dashboard should reflect its durable progress,
+// while Today's Path carries the actionable refresh work.
+function focusBreakdowns(vocab, srsMap) {
+  const meanings = blankBreakdown();
+  for (const word of vocab) {
+    const card = srsMap?.[word.id];
+    if (isWordLearned(card)) meanings.learned += 1;
+    else if (everStudied(card)) meanings.learning += 1;
+    else if (isWordSeen(card)) meanings.linedUp += 1;
+    else meanings.unseen += 1;
+  }
+
+  const characters = blankBreakdown();
+  const glyphs = new Set(vocab.flatMap((word) => (
+    [...String(word.hanzi || '')].filter((char) => /[\u4e00-\u9fff]/.test(char))
+  )));
+  const charLedger = readCharLedger();
+  const compoundExposure = buildCompoundExposureSet(srsMap);
+  for (const char of glyphs) {
+    const status = charStatus(char, srsMap, charLedger, compoundExposure);
+    if (status === 'learned') characters.learned += 1;
+    else if (status === 'learning') characters.learning += 1;
+    else if (status === 'exposed') characters.linedUp += 1;
+    else characters.unseen += 1;
+  }
+
+  // A sound is "lined up" once it occurs in a focus-level meaning the learner
+  // has met, even if they have not trained that syllable in Tone Gym yet. That
+  // gives Sounds a genuine next frontier instead of borrowing a global percent.
+  const soundWords = new Map();
+  for (const word of vocab) {
+    for (const raw of splitPinyinSyllables(word.pinyin)) {
+      const base = stripTones(raw);
+      if (!base) continue;
+      if (!soundWords.has(base)) soundWords.set(base, []);
+      soundWords.get(base).push(word);
+    }
+  }
+  const sounds = blankBreakdown();
+  const statuses = syllableStatuses(soundWords.keys());
+  for (const [base, words] of soundWords) {
+    const status = statuses.get(base);
+    if (status === 'passed') sounds.learned += 1;
+    else if (status === 'learning' || status === 'weak') sounds.learning += 1;
+    else if (words.some((word) => isWordSeen(srsMap?.[word.id]))) sounds.linedUp += 1;
+    else sounds.unseen += 1;
+  }
+
+  return { meanings, characters, sounds };
+}
+
+/** Compact, level-scoped progress measures: meanings · glyphs · ear. */
 function TerritoryStrip({
-  due = 0,
-  forgottenCount,
-  charProg,
-  charCovPct,
-  gym,
-  onStudy,
+  breakdowns,
+  hskLevel,
   onOpenLibrary,
   onOpenCharacters,
   onOpenSounds,
 }) {
-  // One short, scannable line per territory — actionable when something needs
-  // work, a compact status otherwise. No long “· open map” clutter; labels name
-  // the place, values say the number that matters.
-  const known = (charProg.learned || 0) + (charProg.learning || 0);
-  const textPct = Math.round((charCovPct || 0) * 100);
-  const chips = [
-    {
-      key: 'meanings',
-      label: 'Meanings',
-      value: forgottenCount > 0
-        ? `${forgottenCount} refresh`
-        : due > 0
-          ? `${due} due`
-          : 'Shelf',
-      accent: forgottenCount > 0 ? 'var(--mn-warn)' : due > 0 ? 'var(--mn-tint)' : 'var(--mn-tint)',
-      onClick: forgottenCount > 0
-        ? () => onStudy?.(null, { refreshOnly: true })
-        : due > 0
-          ? () => onStudy?.()
-          : () => onOpenLibrary?.(),
-    },
-    {
-      key: 'hanzi',
-      label: 'Characters',
-      value: known > 0
-        ? (textPct > 0 ? `${known} · ${textPct}%` : `${known} known`)
-        : (charProg.exposed > 0 ? `${charProg.exposed} new` : 'Map'),
-      accent: 'var(--mn-skill-writing)',
-      onClick: () => onOpenCharacters?.(),
-      disabled: !onOpenCharacters,
-    },
-    {
-      key: 'sounds',
-      label: 'Sounds',
-      // Percent of Sound Map items (tones / initials / finals / pairs) — not
-      // the legal-syllable chart, and not the coarse 0–4 unit count.
-      value: (() => {
-        if (gym.mastered) return 'Mastered';
-        const elTotal = gym.elementsTotal || 0;
-        const elPassed = gym.elementsPassed || 0;
-        if (elTotal > 0 && elPassed > 0) {
-          return `${Math.round((elPassed / elTotal) * 100)}%`;
-        }
-        return 'Train';
-      })(),
-      accent: 'var(--mn-skill-phonetics)',
-      onClick: () => onOpenSounds?.(),
-      disabled: !onOpenSounds,
-    },
+  const maps = [
+    { key: 'meanings', label: 'Meanings', accent: 'var(--mn-skill-recall)', onClick: onOpenLibrary },
+    { key: 'characters', label: 'Characters', accent: 'var(--mn-skill-writing)', onClick: onOpenCharacters },
+    { key: 'sounds', label: 'Sounds', accent: 'var(--mn-skill-phonetics)', onClick: onOpenSounds },
   ];
-
   return (
     <div
       className="mn-territory"
       style={{ padding: 0, marginTop: 0 }}
       aria-label="Meanings, Characters, Sounds"
     >
+      <div className="mn-territory-heading">Progress toward HSK {hskLevel}</div>
       <div className="mn-territory-row">
-        {chips.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className="mn-pressable mn-territory-chip"
-            disabled={c.disabled}
-            onClick={c.onClick}
-            style={{
-              cursor: c.disabled ? 'default' : 'pointer',
-              opacity: c.disabled ? 0.5 : 1,
-              // Accent lives on the label; keep chip surface neutral.
-              '--mn-territory-accent': c.accent,
-            }}
-          >
-            <span className="mn-territory-label">{c.label}</span>
-            <span className="mn-territory-value">{c.value}</span>
-          </button>
-        ))}
+        {maps.map(({ key, label, accent, onClick }) => {
+          const progress = breakdowns?.[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              className="mn-pressable mn-territory-card"
+              onClick={() => onClick?.()}
+              disabled={!onClick}
+              style={{ '--mn-territory-accent': accent }}
+            >
+              <span className="mn-territory-label">{label}</span>
+              {progress ? (
+                <span className="mn-territory-summary-value">
+                  <span>{progress.learned} Learned</span>
+                  <span>{progress.learning} Learning</span>
+                </span>
+              ) : <span className="mn-territory-summary-value">Loading progress</span>}
+              <span className="mn-territory-card-link">Open <span>›</span></span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -335,19 +345,17 @@ function groupNotifications(list) {
   return groups;
 }
 
-export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, isDesktop,
+export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
                                onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds }) {
-  const { streak, studiedCount, srsMap } = snapshot;
-  // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
-  // lapsed word stays counted here and just surfaces as "to refresh" below.
-  const studiedEverCount = snapshot.studiedEverCount ?? studiedCount;
+  const { srsMap } = snapshot;
+  const studiedEverCount = snapshot.studiedEverCount ?? snapshot.studiedCount ?? 0;
   // Count only forgotten words the learner can actually refresh right now
   // (their allowed, paywall-aware HSK levels) so this CTA's number matches the
   // session it opens — pickPool intersects the refresh pool with the same
   // allowed levels. snapshot.forgottenCount spans all of HSK 1–3 and would
   // otherwise promise words the session can't include ("nothing to refresh").
-  const forgottenCount = forgottenIdsInLevels(srsMap, allowedHskLevels(snapshot.hsk)).length;
+  const forgottenCount = refreshIdsInLevels(srsMap, allowedHskLevels(snapshot.hsk)).length;
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -363,47 +371,41 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // clean "not started yet", not a dimmed rank sitting there unearned.
   const notStarted = !tier.current;
   const heroColor = notStarted ? 'var(--mn-text-3)' : tier.current.color;
-  // Right hero ring — how far through the level's VOCABULARY the learner is, in
-  // the sense of "how much of HSK L have I actually met yet". Both the arc and the
-  // caption run on discovered (ever-seen) counts, not ever-studied: the ring's job
-  // here is coverage of the level, and the number under it reads as "meanings left
-  // to discover". Stats' per-level bars still use studiedByHskLevel — that's the
-  // stricter "drilled correctly" measure, and the two answer different questions.
-  // Target level L is the lowest of HSK 1–3 not yet fully discovered; once a level
-  // is covered the ring rolls forward to the next. discoveredByHskLevel is
-  // monotonic (lastSeen is never cleared), so this ring never runs backward. When
-  // all three levels are done we pin to L=3 and seal the ring (100% + check).
+  // Right hero ring — every met meaning (seen, learning, or learned) fills the
+  // light-blue arc; untouched meanings stay dark on the track.
+  // Home normally starts with HSK 1 bundled. A learner focused on a later level
+  // needs that level's exact vocabulary before the three breakdown cards can
+  // truthfully use its own denominator.
+  const [focusVocabVersion, setFocusVocabVersion] = useState(0);
   const hsk = useMemo(() => {
     const discovered = snapshot.discoveredByHskLevel || { 1: 0, 2: 0, 3: 0 };
-    const mastered = snapshot.masteredByHskLevel || { 1: 0, 2: 0, 3: 0 };
-    const beaten = new Set(snapshot.hskBeaten || []);
-    const levels = [1, 2, 3];
-    // The headline level holds until the level is BEATEN, not merely discovered.
-    // Discovery of a level completes long before it's learned, so rolling on
-    // discovery would evict HSK 1 from the dashboard while it was still the thing
-    // being worked on — and the real milestone would land off-screen with nothing
-    // to seal. Beaten is the existing 90%-mastered bar (HSK_BEAT_RATIO), already
-    // computed on the snapshot and already driving the HSK-beat notification.
-    let level = levels.find((l) => !beaten.has(l));
-    const allBeaten = level == null;
-    if (allBeaten) level = 3;
+    const level = snapshot.activeHskFocus
+      || currentHskTarget(srsMap, snapshot.hskFocusLevel);
     const total = HSK_TOTALS[level] || 0;
-    const met = Math.min(discovered[level] || 0, total);
-    const learned = Math.min(mastered[level] || 0, total);
-    const left = Math.max(0, total - met);
+    const discoveredCount = Math.min(discovered[level] || 0, total);
     return {
       level,
       total,
-      met,
-      learned,
-      left,
-      // Solid arc = mastery (the real climb). Pale arc = discovery (coverage).
-      value: total > 0 ? learned / total : 0,
-      contextValue: total > 0 ? met / total : 0,
-      allMet: total > 0 && met >= total,
-      complete: allBeaten || beaten.has(level),
+      discovered: discoveredCount,
+      value: total > 0 ? discoveredCount / total : 0,
     };
-  }, [snapshot.discoveredByHskLevel, snapshot.masteredByHskLevel, snapshot.hskBeaten]);
+  }, [snapshot.discoveredByHskLevel, snapshot.activeHskFocus, snapshot.hskFocusLevel, srsMap, focusVocabVersion]);
+  useEffect(() => {
+    let cancelled = false;
+    ensureHskLevels([hsk.level]).then(() => {
+      if (!cancelled) setFocusVocabVersion((version) => version + 1);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [hsk.level]);
+  const territoryBreakdowns = useMemo(() => {
+    const focusVocab = ALL_VOCAB.filter((word) => word.hsk === hsk.level);
+    return focusBreakdowns(focusVocab, srsMap);
+  }, [hsk.level, srsMap, focusVocabVersion]);
+  const hskLearned = territoryBreakdowns.meanings.learned;
+  const hskLearnedTarget = Math.ceil(hsk.total * HSK_BEAT_RATIO);
+  const hskLearnedRatio = hskLearnedTarget > 0 ? Math.min(1, hskLearned / hskLearnedTarget) : 0;
+  const hskNextLevel = hsk.level < 3 ? hsk.level + 1 : null;
+  const hskRemaining = Math.max(0, hskLearnedTarget - hskLearned);
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
   // Quiet forecast: words that fall due tomorrow (local day) and aren't already in
   // today's Due pile. Zero → render nothing (no visual noise for an empty forecast).
@@ -439,24 +441,21 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
 
-  // Primary CTA = composed daily session (meanings → ear when useful). Falls back
-  // to plain Smart Mix if the shell hasn't wired onDailySession yet.
-  // CTA does not restate the due count — the Due stat above is the one number.
+  // Primary CTA delegates to MinimalApp, which launches the first unchecked item
+  // from the frozen Today's Path. CTA does not restate the due count — the Due
+  // stat above is the one number.
   const startPrimary = onDailySession || onStudy;
-  const nextStep = useMemo(() => {
-    if (due > 0) {
-      return {
-        kind: 'study',
-        cta: 'Start today\'s session',
-        run: () => startPrimary?.(),
-      };
-    }
-    return {
+  const pathComplete = (() => {
+    const steps = getTodayPathSteps({ snapshot });
+    return steps.length > 0 && steps.every((step) => pathDone.has(step.key));
+  })();
+  const nextStep = useMemo(() => (
+    {
       kind: 'study',
-      cta: tier.atApex ? 'Free practice' : 'Continue today\'s session',
-      run: () => startPrimary?.(),
-    };
-  }, [due, tier.atApex, startPrimary]);
+      cta: pathComplete ? 'Study an extra Smart Mix round!' : "Take today's path",
+      run: () => pathComplete ? onStudy?.(null, { extraSmartMix: true }) : startPrimary?.(),
+    }
+  ), [pathComplete, onStudy, startPrimary]);
 
   const itemsStudied = snapshot.itemsStudied || studiedEverCount || 0;
   // Every live drill the ladder has unlocked so far, in unlock order — the grid
@@ -583,25 +582,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     return () => cancelAnimationFrame(t);
   }, [reduceMotion]);
 
-  // Living streak flame tier — presentational only, derived from the streak
-  // count already in the snapshot. Warmth scales with commitment:
-  //   1 → 7+ days  (a faint ember glow),
-  //   2 → 30+ days (warmer, livelier breathe),
-  //   3 → 100+ days (adds a restrained shimmer sweep).
-  // Below 7 there's no treatment (the plain warn-tinted number). On the exact
-  // milestone days (7/30/100 — the visual set within STREAK_MILESTONES) a
-  // one-time soft pulse plays on mount, then settles into the tier's ambient
-  // breathe. mount-once so it doesn't re-fire on every Home re-render.
-  const streakCount = streak.count || 0;
-  const flameLevel = streakCount >= 100 ? 3 : streakCount >= 30 ? 2 : streakCount >= 7 ? 1 : 0;
-  // Pulse once when the count *equals* a visual milestone (7/30/100 — the day
-  // it's crossed). Captured once at mount via lazy init so it's stable for the
-  // life of this mount: the class stays applied and the one-shot (1-iteration)
-  // pulse keyframe plays exactly once, then hands off to the ambient breathe.
-  // A snapshot data refresh re-renders Home without remounting, so the value
-  // (and thus the pulse) never re-fires; only a fresh mount re-evaluates it.
-  const [flameMilestone] = useState(() => [7, 30, 100].includes(streak.count || 0));
-
   // Both hero rings share one size so they read as a symmetric pair. On mobile
   // they shrink and sit together above the text (see the hero layout below) so
   // two rings never crowd the copy or force horizontal scroll on small phones.
@@ -630,29 +610,19 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     />
   );
 
-  // Right ring — overall HSK-level progress, mirrored on the far side. Distinct
-  // tint accent (vs the rank ring's tier colour) and centre TEXT instead of an
-  // emblem: the level on top, meanings-left as the caption beneath.
+  // Right ring — overall HSK-level coverage, mirrored on the far side. The
+  // centre stays label-only; the two-colour border carries the progress.
   const hskRing = (
     <ProgressRing
       value={progressReady ? hsk.value : 0}
-      contextValue={progressReady ? hsk.contextValue : 0}
       size={ringSize}
       color="var(--mn-tint)"
-      complete={progressReady && hsk.complete}
       swept={ringSwept}
       label={`HSK ${hsk.level}`}
       labelSize={isDesktop ? 28 : 24}
-      // The caption names whichever number is the current bottleneck, so it only
-      // ever carries ONE idea: meet the words, then learn them, then you're done.
-      sub={!progressReady
-        ? '…'
-        : hsk.complete
-          ? 'Beaten'
-          : hsk.allMet
-            ? `${hsk.learned} of ${hsk.total} learned`
-            : `${hsk.left} to discover`}
-      subColor="var(--mn-text-3)"
+      sub={hsk.total > 0 && hsk.discovered >= hsk.total
+        ? 'All meanings met'
+        : hsk.total > 0 ? `${hsk.discovered} / ${hsk.total} met` : null}
     />
   );
 
@@ -674,6 +644,27 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {onStartTour && (
+            <button
+              onClick={onStartTour}
+              aria-label="Guided tour"
+              data-tour="guided-tour-button"
+              className="mn-pressable"
+              style={{
+                width: 36, height: 36, borderRadius: 999,
+                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'var(--mn-tint)',
+              }}
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3l7 3-7 15-7-15 7-3z" />
+                <path d="M12 3v18" />
+                <path d="M5 6l7 3 7-3" />
+              </svg>
+            </button>
+          )}
           {/* Notifications moved off the page and behind this bell. As an always-
               rendered log it ate ~600px — 80% of a phone screen — for what is
               essentially a changelog you read once. Here it costs 36px and keeps
@@ -742,14 +733,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       <div className="mn-home-col">
       {/* Hero card — today's progress */}
       <div className="mn-section mn-home-hero-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg" style={{
+        <div className="mn-card-lg mn-home-hero-card" data-tour="today-hero" style={{
           padding: 'var(--mn-card-pad)',
-          // Desktop: this card stretches to match Today's path's height (see
-          // .mn-home-hero-section in tokens.css). Without this, the extra
-          // room just sat as dead space below the button; space-between
-          // spreads it evenly between the ring row, stats, and CTA instead —
-          // existing marginTop values below still hold as a minimum gap.
-          ...(isDesktop ? { display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } : null),
         }}>
           <div style={
             isDesktop
@@ -811,26 +796,28 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             </div>
             {isDesktop && hskRing}
           </div>
-          {/* Stats span the full card width (not the narrow column beside the
-              ring) so the three labels never collide on small phones (≤320px).
-              A hairline rule above sets them apart from the rank block without
-              adding a whole second card. */}
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-            gap: 'var(--mn-sp-3)', marginTop: 'var(--mn-sp-5)', paddingTop: 'var(--mn-sp-5)',
-            borderTop: '0.5px solid var(--mn-divider)',
-          }}>
-            <Stat label="Streak" value={streak.count}
-              accent={streak.count > 0 ? 'var(--mn-warn)' : undefined}
-              flameLevel={flameLevel} flameMilestone={flameMilestone}
-              help="Consecutive days you've studied. Streaks build the daily habit that makes a language stick — miss a day and it resets to zero." />
-            {/* Due is the actionable number (it drives the CTA), so it's the one
-                stat that lights up when there's work waiting. */}
-            <Stat label="Due" value={due}
-              accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
-              help="Meanings spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks one in for longest." />
-            <Stat label="Discovered" value={progressReady ? (snapshot.discoveredCount ?? studiedEverCount) : '—'}
-              help="Meanings you've met in a drill across HSK 1–3. Each sense counts on its own. The shelf only ever grows — if one slips, it stays discovered and just needs a refresh." />
+          <div style={{ marginTop: 'var(--mn-sp-5)' }}>
+            <TerritoryStrip
+              breakdowns={progressReady ? territoryBreakdowns : null}
+              hskLevel={hsk.level}
+              onOpenLibrary={onOpenLibrary}
+              onOpenCharacters={onOpenCharacters}
+              onOpenSounds={onOpenSounds}
+            />
+          </div>
+          <div className="mn-hsk-milestone" aria-label={`HSK ${hsk.level} earned-learning progress`}>
+            <div className="mn-hsk-milestone-copy">
+              <span>{hskNextLevel ? `Earn HSK ${hskNextLevel}` : `Complete HSK ${hsk.level}`}</span>
+              <span>{hskLearned} / {hskLearnedTarget} Learned</span>
+            </div>
+            <div className="mn-hsk-milestone-track" aria-hidden="true">
+              <span style={{ width: `${hskLearnedRatio * 100}%` }} />
+            </div>
+            <div className="mn-hsk-milestone-note">
+              {hskRemaining > 0
+                ? `${hskRemaining} more Learned to ${hskNextLevel ? `open HSK ${hskNextLevel}` : 'complete this level'}`
+                : hskNextLevel ? `HSK ${hskNextLevel} is ready` : 'Level complete'}
+            </div>
           </div>
           {/* Primary launch — same nextStep as Today's path (never competes). */}
           <button className="mn-cta" onClick={nextStep.run} style={{ marginTop: 'var(--mn-sp-5)' }}>
@@ -844,21 +831,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               Your class is focusing on HSK {classLevel}.
             </div>
           )}
-          {/* Territory under the CTA — keeps Meanings / Characters / Sounds reachable
-              without eating height under Today's path checklist. */}
-          <div style={{ marginTop: 'var(--mn-sp-4)' }}>
-            <TerritoryStrip
-              due={due}
-              forgottenCount={forgottenCount}
-              charProg={charProgressCounts(srsMap)}
-              charCovPct={computeCoverage(srsMap).tokenPct}
-              gym={gym}
-              onStudy={onStudy}
-              onOpenLibrary={onOpenLibrary}
-              onOpenCharacters={onOpenCharacters}
-              onOpenSounds={onOpenSounds}
-            />
-          </div>
         </div>
       </div>
 
@@ -867,7 +839,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           (where you stand today, where you stand overall) anchor one column,
           leaving the growable Notifications log free to fill the other. On mobile
           it follows the hero directly, above Practice + the log. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
+      <div className="mn-section" data-tour="skills-radar" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
         {/* flex, not inline-flex: an inline box sits in a line box, and the
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
@@ -895,6 +867,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           drills" picker, and Library is a top-level tab, so none are duplicated. */}
       <div
         className="mn-section mn-home-path-section"
+        data-tour="today-path"
         style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}
       >
         {/* flex, not inline-flex: an inline box sits in a line box, and the
@@ -903,19 +876,19 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Today&apos;s path
           <HelpTip title="Today’s path">
-            Smart Mix first, then at most one Characters or Sounds quest, then a couple of drills. Meanings, Characters, and Sounds stay one tap under “Start today’s session.”
+            “Take today’s path” opens the first unfinished row. Tapping a row opens that exact item, even if it is already ticked.
           </HelpTip>
         </div>
-        {/* Path fills the row height next to the hero (desktop) so free vertical
-            space goes into breathing room between steps, not empty air below. */}
+        {/* The path is the primary daily plan: every row keeps enough room for
+            its full explanation instead of being compressed to hero height. */}
         {(() => {
           // Every step is the SAME row shape — no hero card. What marks "do this
           // now" is the highlight, not a different size, so the list reads as one
           // checklist you work down rather than a headline plus leftovers.
-          const steps = buildTodayPathSteps({ snapshot, daySeed }).map((s) => {
+          const steps = getTodayPathSteps({ snapshot, daySeed }).map((s) => {
             const launch = s.launch || {};
             let onClick = () => {};
-            if (launch.kind === 'daily') onClick = () => (onDailySession || onStudy)?.();
+            if (launch.kind === 'daily') onClick = () => onStudy?.();
             else if (launch.kind === 'study') onClick = () => onStudy?.(null, launch.opts || {});
             else if (launch.kind === 'tones') {
               onClick = () => {
@@ -1322,32 +1295,6 @@ function TrialBanner({ isDesktop, onUpgrade }) {
           color: 'var(--mn-text-3)', background: 'transparent', cursor: 'pointer', fontSize: 17, lineHeight: 1,
         }}
       >×</button>
-    </div>
-  );
-}
-
-function Stat({ label, value, help, accent, emphasise, flameLevel = 0, flameMilestone = false }) {
-  // The number gets the "living flame" treatment on high streaks. The class
-  // carries the warm glow (all styling in tokens.css); the warn colour comes
-  // from `accent`. flameMilestone adds a one-time pulse on the milestone day.
-  const flameClass = flameLevel > 0
-    ? ['mn-streak-flame', `mn-streak-flame-${flameLevel}`, flameMilestone ? 'mn-streak-flame-milestone' : '']
-        .filter(Boolean).join(' ')
-    : '';
-  return (
-    <div style={{ minWidth: 0 }}>
-      <div className={['mn-mono', flameClass].filter(Boolean).join(' ')} style={{
-        fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1,
-        color: accent || 'var(--mn-text)',
-      }}>{value}</div>
-      <div className="mn-caption" style={{
-        fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 3,
-        color: emphasise ? accent : 'var(--mn-text-2)',
-        fontWeight: emphasise ? 600 : 500,
-      }}>
-        {label}
-        {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
-      </div>
     </div>
   );
 }

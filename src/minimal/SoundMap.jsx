@@ -37,6 +37,7 @@ function neutralToneStatus(pairs) {
   if (!statuses.length) return 'unseen';
   if (statuses.includes('weak')) return 'weak';
   if (statuses.includes('learning')) return 'learning';
+  if (statuses.includes('heard')) return 'heard';
   if (statuses.every((s) => s === 'unseen')) return 'unseen';
   if (statuses.every((s) => s === 'passed')) return 'passed';
   return 'learning';
@@ -260,17 +261,15 @@ function Tile({
         textAlign: center ? 'center' : 'left',
         borderRadius: dense ? (compact ? 8 : 10) : (compact ? 8 : 'var(--mn-r-md)'),
         background: highlight
-          ? 'color-mix(in oklab, var(--mn-warn) 16%, var(--mn-surface))'
+          ? 'var(--mn-selection-bg)'
           : dim
             ? 'var(--mn-surface-2)'
             : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
         border: highlight
-          ? '1px solid color-mix(in oklab, var(--mn-warn) 55%, transparent)'
+          ? '1px solid var(--mn-selection-border)'
           : `0.5px solid color-mix(in oklab, ${accent} ${dim ? 20 : 42}%, transparent)`,
         opacity: dim ? 0.7 : 1,
-        boxShadow: highlight
-          ? '0 0 0 1px color-mix(in oklab, var(--mn-warn) 20%, transparent)'
-          : undefined,
+        boxShadow: 'none',
         cursor: (canTrain || canPlay) ? 'pointer' : 'default',
         boxSizing: 'border-box',
       }}

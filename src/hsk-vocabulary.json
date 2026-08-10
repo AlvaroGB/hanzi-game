@@ -2938,7 +2938,7 @@
     "pinyin": "lóushàng",
     "hsk": 1,
     "english": "upstairs",
-    "type": "noun",
+    "type": "adverb",
     "topics": [
       "home"
     ],
@@ -3020,7 +3020,7 @@
     "pinyin": "lóuxià",
     "hsk": 1,
     "english": "downstairs",
-    "type": "noun",
+    "type": "adverb",
     "topics": [
       "home"
     ],

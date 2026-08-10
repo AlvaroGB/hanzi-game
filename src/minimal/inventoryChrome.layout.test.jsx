@@ -8,6 +8,8 @@ import { createRoot } from 'react-dom/client';
 import Library from './Library.jsx';
 import Characters from './Characters.jsx';
 import Sounds from './Sounds.jsx';
+import { CHAR_LEDGER_KEY } from './charLedger.js';
+import { CHAR_LIST } from '../constants/charFrequency.js';
 
 let container;
 beforeEach(() => {
@@ -28,6 +30,14 @@ function mount(node) {
   const r = createRoot(container);
   act(() => { r.render(node); });
   return container;
+}
+
+function clickButtonMatching(pattern) {
+  const button = [...document.querySelectorAll('button')]
+    .find((el) => pattern.test(el.textContent || ''));
+  expect(button).toBeTruthy();
+  act(() => { button.click(); });
+  return button;
 }
 
 const emptySnap = { srsMap: {}, hsk: [1], studiedEverCount: 0, itemsStudied: 0 };
@@ -58,6 +68,109 @@ describe('Characters mobile chrome', () => {
     expect(chrome.textContent).not.toMatch(/Not known/);
     expect(chrome.textContent).not.toMatch(/Learning \(/);
     expect(c.querySelector('[data-testid="char-grid"]')).toBeTruthy();
+  });
+
+  it('treats Parts known as an exclusive lens', () => {
+    localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify({
+      version: 1,
+      chars: {
+        女: { status: 'learning', source: 'manual', updatedAt: 1 },
+        子: { status: 'learning', source: 'manual', updatedAt: 1 },
+      },
+      prefs: { filter: 'all', group: 'all', radical: null, range: 'all' },
+    }));
+
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    const grid = c.querySelector('[data-testid="char-grid"]');
+
+    clickButtonMatching(/^Parts known \d+$/);
+    expect(grid.childElementCount).toBeGreaterThan(0);
+    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
+
+    clickButtonMatching(/^Filters/);
+    clickButtonMatching(/^Learning \(/);
+
+    expect(grid.textContent).toContain('女');
+    expect(grid.textContent).toContain('子');
+    expect(grid.childElementCount).toBe(2);
+    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
+    expect([...document.querySelectorAll('button')]
+      .filter((el) => /^Parts known/.test(el.textContent || ''))
+      .every((el) => el.getAttribute('aria-pressed') !== 'true')).toBe(true);
+  });
+
+  it('restores the HSK level filter in the mobile sheet', () => {
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    const hsk2Count = CHAR_LIST.filter((item) => item.hskMin === 2).length;
+
+    clickButtonMatching(/^Filters/);
+    clickButtonMatching(/^HSK 2/);
+
+    expect(c.querySelector('[data-testid="char-grid"]').childElementCount).toBe(hsk2Count);
+    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
+  });
+
+  it('opens character detail with exposure stats and a promote label for Exposed', () => {
+    const item = CHAR_LIST.find((c) => c.singleIds?.length);
+    expect(item).toBeTruthy();
+    const srsMap = {
+      [item.singleIds[0]]: {
+        lastSeen: 20,
+        recall: { repetitions: 0, lastSeen: 20 },
+      },
+    };
+    const c = mount(<Characters snapshot={{ ...emptySnap, srsMap }} isDesktop={false} />);
+    const tile = [...c.querySelectorAll('[role="listitem"]')]
+      .find((el) => (el.textContent || '').includes(item.char));
+    expect(tile).toBeTruthy();
+
+    act(() => { tile.click(); });
+
+    expect(document.body.textContent).toContain('1time seen');
+    expect(document.body.textContent).toContain('1word');
+    expect(document.body.textContent).toContain('Move to Learning');
+    expect(document.body.textContent).not.toContain('Review status');
+  });
+
+  it('opens character detail with a remove label for Learning', () => {
+    const item = CHAR_LIST[0];
+    localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify({
+      version: 1,
+      chars: {
+        [item.char]: { status: 'learning', source: 'manual', updatedAt: 1 },
+      },
+      prefs: { filter: 'all', group: 'all', radical: null, range: 'all' },
+    }));
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    const tile = [...c.querySelectorAll('[role="listitem"]')]
+      .find((el) => (el.textContent || '').includes(item.char));
+    expect(tile).toBeTruthy();
+
+    act(() => { tile.click(); });
+
+    expect(document.body.textContent).toContain('Remove from Learning');
+    expect(document.body.textContent).not.toContain('Review status');
+  });
+
+  it('normalizes old saved prefs that combined Parts known with other filters', () => {
+    localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify({
+      version: 1,
+      chars: {
+        女: { status: 'learning', source: 'manual', updatedAt: 1 },
+        子: { status: 'learning', source: 'manual', updatedAt: 1 },
+      },
+      prefs: {
+        filter: 'learning',
+        group: 'known-parts',
+        hsk: '2',
+        radical: 'woman',
+        range: '1-100',
+      },
+    }));
+
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    expect(c.querySelector('[data-testid="char-grid"]').childElementCount).toBeGreaterThan(0);
+    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
   });
 });
 

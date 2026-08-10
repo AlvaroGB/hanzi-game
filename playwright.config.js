@@ -1,4 +1,14 @@
+/* global process */
 import { defineConfig, devices } from '@playwright/test';
+
+const defaultBaseURL = 'http://127.0.0.1:4173';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || defaultBaseURL;
+const parsedBaseURL = new URL(baseURL);
+const isLocalBaseURL = ['127.0.0.1', 'localhost'].includes(parsedBaseURL.hostname);
+
+if (!isLocalBaseURL) {
+  throw new Error(`Refusing to run Playwright against non-local base URL: ${baseURL}`);
+}
 
 // E2E against the Vite preview server. Unit tests stay on Vitest (`npm test`).
 // Guest flows only — no Firebase login, Stripe, or AI keys required.
@@ -12,7 +22,7 @@ export default defineConfig({
   expect: { timeout: 12_000 },
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173',
+    baseURL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'off',
@@ -44,4 +54,3 @@ export default defineConfig({
         },
       },
 });
-

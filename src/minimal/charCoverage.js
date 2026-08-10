@@ -27,6 +27,7 @@ const isHanzi = (c) => /[\u4e00-\u9fff]/.test(c);
 export function computeCoverage(srsMap = null, statusMap = null) {
   const map = statusMap || buildStatusMap(srsMap);
   let learnedTokens = 0;
+  let learningTokens = 0;
   let learnedWords = 0;
   // Approximate token coverage from per-char wordCount (each appearance in a
   // headword). wordCount was counted per containing entry once.
@@ -35,6 +36,7 @@ export function computeCoverage(srsMap = null, statusMap = null) {
     const w = item.wordCount || 0;
     tokenDenom += w;
     if (map.get(item.char) === 'learned') learnedTokens += w;
+    else if (map.get(item.char) === 'learning') learningTokens += w;
   }
   // Full-word: need vocab — approximate via CHAR_LIST isn't enough for multi-char.
   // Use precomputed curve when the learned set is a pure top-k prefix; otherwise
@@ -56,7 +58,9 @@ export function computeCoverage(srsMap = null, statusMap = null) {
 
   return {
     tokenPct,
+    learningTokenPct: tokenDenom > 0 ? learningTokens / tokenDenom : 0,
     tokenLearned: learnedTokens,
+    tokenLearning: learningTokens,
     tokenTotal: tokenDenom || CHAR_TOKEN_TOTAL,
     wordPct: 0, // filled by computeFullCoverage
     wordLearned: 0,
@@ -77,6 +81,7 @@ export function computeFullCoverage(srsMap, vocabList) {
 
   let wordLearned = 0;
   let tokenLearned = 0;
+  let tokenLearning = 0;
   let tokenTotal = 0;
   for (const e of vocabList) {
     if (!e?.hanzi) continue;
@@ -86,14 +91,19 @@ export function computeFullCoverage(srsMap, vocabList) {
     for (const c of chars) {
       tokenTotal += 1;
       if (map.get(c) === 'learned') tokenLearned += 1;
-      else all = false;
+      else {
+        if (map.get(c) === 'learning') tokenLearning += 1;
+        all = false;
+      }
     }
     if (all) wordLearned += 1;
   }
   return {
     ...base,
     tokenPct: tokenTotal > 0 ? tokenLearned / tokenTotal : base.tokenPct,
+    learningTokenPct: tokenTotal > 0 ? tokenLearning / tokenTotal : base.learningTokenPct,
     tokenLearned,
+    tokenLearning,
     tokenTotal,
     wordPct: vocabList.length > 0 ? wordLearned / vocabList.length : 0,
     wordLearned,

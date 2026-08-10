@@ -58,6 +58,7 @@ export const buildGrammarIndex = (particleGrammar, hskGrammar, prepositionGramma
 
   // Particle grammar — keyed by particle hanzi
   for (const [hanzi, rule] of Object.entries(particleGrammar || {})) {
+    if (rule.ruleId) continue;
     all.push({
       id: `particle_${hanzi}`,
       title: rule.function || hanzi,
@@ -84,6 +85,7 @@ export const buildGrammarIndex = (particleGrammar, hskGrammar, prepositionGramma
 
   // Preposition grammar — keyed by preposition hanzi
   for (const [hanzi, rule] of Object.entries(prepositionGrammar || {})) {
+    if (rule.ruleId) continue;
     all.push({
       id: `prep_${hanzi}`,
       title: rule.function || hanzi,
@@ -132,9 +134,12 @@ export const makeGrammarStudyCard = (grammarRule) => {
   // for HSK-topic grammar cards. Also add kind for the particle/preposition label.
   return {
     id: `grammar_${grammarRule.id}`,
+    _grammarSynthetic: true,
+    _grammarSrsId: grammarRule.id,
     _drillType: 'grammar',
     _grammarType: grammarRule.grammarType,
     _grammarRule: {
+      id: grammarRule.id,
       kind: grammarRule.grammarType, // 'particle' | 'hsk' | 'preposition'
       data: grammarRule.raw,         // { hsk, function, pattern, tip, examples, ... }
     },

@@ -22,6 +22,8 @@
     "audio:reprocess": "node scripts/normalize-sentence-audio.mjs --kind all",
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
     "audit:translations": "node scripts/audit-translation-compliance.mjs",
+    "generate:alt-orders": "node scripts/generate-alt-orders.mjs",
+    "validate:alt-orders": "node scripts/validate-alt-orders.mjs",
     "test": "vitest run src api",
     "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx",
     "test:e2e": "playwright test",
@@ -29,7 +31,7 @@
     "check:api-budget": "node scripts/check-api-function-budget.mjs",
     "check:css": "node scripts/check-css-braces.mjs",
     "check:ear-chunks": "node scripts/check-ear-chunk-isolation.mjs",
-    "preflight": "npm run check:api-budget && npm run check:css && npm test && npm run build && npm run check:ear-chunks"
+    "preflight": "npm run check:api-budget && npm run validate:alt-orders && npm run check:css && npm test && npm run build && npm run check:ear-chunks"
   },
   "dependencies": {
     "@sentry/react": "^10.68.0",

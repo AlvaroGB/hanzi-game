@@ -79,11 +79,11 @@ describe('Yun event queue (ping on major developments)', () => {
     expect(takePendingYunEvents()).toEqual([]); // cleared after read
   });
 
-  it('noteHskBeaten queues hsk events AND records durable facts', () => {
+  it('noteHskBeaten queues hsk events AND records accurate readiness facts', () => {
     noteHskBeaten([1, 2]);
     expect(takePendingYunEvents()).toEqual([{ kind: 'hsk', value: 1 }, { kind: 'hsk', value: 2 }]);
-    expect(loadFacts()).toContain('mastered HSK 1');
-    expect(loadFacts()).toContain('mastered HSK 2');
+    expect(loadFacts()).toContain('ready for HSK 2');
+    expect(loadFacts()).toContain('ready for HSK 3');
   });
 
   it('noteStreakMilestone queues a streak event (no durable fact)', () => {

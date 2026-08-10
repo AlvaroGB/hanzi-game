@@ -231,6 +231,7 @@ export {
   rateGrammarEvidence,
   isGrammarWordDue,
   countDueGrammarPatterns,
+  focusedGrammarStudyCards,
   grammarRuleStrength,
   featuredPatternIdsForRule,
   isGrammarRuleUnlocked,

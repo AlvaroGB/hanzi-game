@@ -6,7 +6,7 @@
 // unlock, then path CTAs (Today's path continue first).
 // ============================================================
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyGoal } from './data.js';
 import { SKILLS } from './data.js';
 import { nextLockedDrill } from './drills.js';
@@ -130,6 +130,7 @@ function SkillTile({ skill, n, maxN, index, totalCards }) {
  *   stats: Record<string, number>,
  *   onExit: () => void,
  *   onAgain?: () => void,
+ *   onComplete?: () => void,
  *   itemsStudied?: number,
  *   pathContinue?: { cta?: string, eyebrow?: string, action?: object } | null,
  *   onContinuePath?: ((meta: object) => void) | null,
@@ -139,10 +140,19 @@ export default function SessionResults({
   stats,
   onExit,
   onAgain,
+  onComplete = null,
   itemsStudied = 0,
   pathContinue = null,
   onContinuePath = null,
 }) {
+  // Parent uses this to unlock the fixed Today's-path completion only after the
+  // session genuinely reached Results (rather than inferring it from a counter).
+  const reportedComplete = useRef(false);
+  useEffect(() => {
+    if (reportedComplete.current) return;
+    reportedComplete.current = true;
+    onComplete?.();
+  }, [onComplete]);
   const total = stats.recall + stats.reading + stats.listening
     + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;

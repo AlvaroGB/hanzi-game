@@ -34,35 +34,26 @@ const toDateStr = (date = new Date()) =>
 /**
  * Returns the full activity map: { 'YYYY-MM-DD': wordCount, ... }
  */
-export const getStudyActivity = () => {
-  try {
-    const raw = localStorage.getItem(ACTIVITY_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-};
+export const getStudyActivity = ({ key = getActiveSaveKey() } = {}) => (
+  readScopedJson(ACTIVITY_KEY, {}, { key }) || {}
+);
 
 /**
  * Records that words were studied today (called by incrementDailyWordCount).
  * Adds or increments today's entry.
  */
-export const recordStudyActivity = (wordCount = 1) => {
+export const recordStudyActivity = (wordCount = 1, { key = getActiveSaveKey() } = {}) => {
   const today = toDateStr();
-  try {
-    const raw = localStorage.getItem(ACTIVITY_KEY);
-    const activity = raw ? JSON.parse(raw) : {};
-    activity[today] = (activity[today] || 0) + wordCount;
-    // Prune entries older than 26 weeks
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 182);
-    const cutoffStr = toDateStr(cutoff);
-    for (const k of Object.keys(activity)) {
-      if (k < cutoffStr) delete activity[k];
-    }
-    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity));
-  } catch { /* ignore */ }
+  const activity = getStudyActivity({ key });
+  activity[today] = (activity[today] || 0) + wordCount;
+  // Prune entries older than 26 weeks
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 182);
+  const cutoffStr = toDateStr(cutoff);
+  for (const k of Object.keys(activity)) {
+    if (k < cutoffStr) delete activity[k];
+  }
+  writeScopedJson(ACTIVITY_KEY, activity, { key });
 };
 
 /**
@@ -138,34 +129,28 @@ export const updateStreak = ({ key = getActiveSaveKey() } = {}) => {
 const DAILY_WORDS_KEY = 'hanziSamurai_daily_words';
 export const DAILY_WORD_GOAL_DEFAULT = 20;
 
-export const getDailyWordProgress = () => {
-  try {
-    const raw = localStorage.getItem(DAILY_WORDS_KEY);
-    if (!raw) return { date: null, count: 0 };
-    const parsed = JSON.parse(raw);
-    const today = toDateStr();
-    if (parsed.date !== today) return { date: today, count: 0 };
-    return parsed;
-  } catch {
-    return { date: null, count: 0 };
-  }
+export const getDailyWordProgress = ({ key = getActiveSaveKey() } = {}) => {
+  const parsed = readScopedJson(DAILY_WORDS_KEY, { date: null, count: 0 }, { key });
+  if (!parsed || typeof parsed !== 'object') return { date: null, count: 0 };
+  const today = toDateStr();
+  if (parsed.date !== today) return { date: today, count: 0 };
+  return parsed;
 };
 
-export const incrementDailyWordCount = (amount = 1) => {
+export const incrementDailyWordCount = (amount = 1, { key = getActiveSaveKey() } = {}) => {
   const today = toDateStr();
-  const current = getDailyWordProgress();
+  const current = getDailyWordProgress({ key });
   const updated = { date: today, count: (current.count || 0) + amount };
-  try { localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify(updated)); } catch { }
-  recordStudyActivity(amount);
+  writeScopedJson(DAILY_WORDS_KEY, updated, { key });
+  recordStudyActivity(amount, { key });
   return updated;
 };
 
-export const getCatchUpWords = () => {
+export const getCatchUpWords = ({ key = getActiveSaveKey() } = {}) => {
   // Compare yesterday's count to the word goal to show "catch up" message
   try {
-    const raw = localStorage.getItem(DAILY_WORDS_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw);
+    const parsed = readScopedJson(DAILY_WORDS_KEY, null, { key });
+    if (!parsed || typeof parsed !== 'object') return 0;
     const yesterdayStr = yesterday();
     if (parsed.date !== yesterdayStr) return 0;
     const savedGoal = (() => {

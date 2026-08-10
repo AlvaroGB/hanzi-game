@@ -29,20 +29,20 @@ function heatLabel(dateStr) {
   return HEAT_LABEL_FMT.format(new Date(y, m - 1, d));
 }
 
-export default function Stats({ snapshot, progressReady = true, isDesktop, onStudy, onOpenCharacters, onOpenSounds }) {
+export default function Stats({ snapshot, progressReady = true, isDesktop, onStudy }) {
   const {
-    masteredCount = 0, streak, heat, skillMastery, srsMap,
+    learnedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
     // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
     discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0,
-    // Monotonic per-level studied counts (ever-correct) for the HSK bars.
-    studiedByHskLevel,
+    learnedByHskLevel, masteredByHskLevel,
     rankRecords = { bestIndex: -1, dragonDays: 0 },
     itemsStudied = 0,
   } = snapshot;
-  // Monotonic count of words ever answered correctly per HSK level — never moves
-  // backward when a word lapses. Fall back to an empty shape on older snapshots.
-  const hskStudied = studiedByHskLevel || { 1: 0, 2: 0, 3: 0 };
+  // Official learned counts: the same current SRS mastery definition as Today’s
+  // HSK ring. A word in Learning never gets silently folded into this bar.
+  const earnedLearnedCount = learnedCount ?? masteredCount;
+  const hskLearned = learnedByHskLevel || masteredByHskLevel || { 1: 0, 2: 0, 3: 0 };
   // Headline "Skill strength" = the mean of the radar's six spokes (same
   // computeSkillProfile scores, untested skills counting as 0), so the big
   // number up top IS the summary of the radar below — one name, one measure.
@@ -107,6 +107,9 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
     [itemsStudied, snapshot?.hsk],
   );
   const todayTier = daily.tier?.current;
+  const soundPct = ear.total ? ear.passed / Math.max(1, ear.total) : 0;
+  const meaningProgress = discoveredCount ? earnedLearnedCount / Math.max(1, discoveredCount) : 0;
+  const charTrackPct = charCounts.tracked / Math.max(1, CHAR_TOTAL);
 
   return (
     <div className="mn-stagger">
@@ -168,13 +171,13 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 accent="var(--mn-success)"
                 help="Average of your six skills — same numbers as the radar below." />
               <Big label="Meanings" value={progressReady ? discoveredCount : '—'}
-                sub={progressReady ? `${masteredCount} mastered · ${forgottenCount} to refresh` : '…'}
+                sub={progressReady ? `${earnedLearnedCount} learned · ${forgottenCount} to refresh` : '…'}
                 help="Meanings you’ve met across HSK 1–3. The top of your learning funnel." />
             </div>
             {progressReady && (
             <FunnelBar
               discovered={discoveredCount}
-              mastered={masteredCount}
+              mastered={earnedLearnedCount}
               studiedEver={studiedEverCount}
               forgotten={forgottenCount}
             />
@@ -267,151 +270,76 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
         </div>
       </div>
 
-      {/* ── 2. KNOWLEDGE — Characters + Sounds inventories ─────────────────── */}
+      {/* ── 2. KNOWLEDGE — the long-term inventory at a glance ─────────────── */}
       <div className="mn-section" style={isDesktop ? { marginTop: 24, padding: 0 } : undefined}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-          Knowledge
-          <HelpTip title="Knowledge">
-            Long-term inventories: Characters (glyphs) and Sounds (ear). These grow as you mark hanzi and train Tone Gym — separate from today’s habit streak.
+          Knowledge overview
+          <HelpTip title="Knowledge overview">
+            Your long-term learning footprint across meanings, characters, sounds, and grammar. This is the big picture, separate from today’s habit streak.
           </HelpTip>
         </div>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr',
-          gap: 12,
-        }}>
-          <button
-            type="button"
-            className="mn-card-lg mn-row-tap"
-            onClick={() => onOpenCharacters?.()}
-            style={{
-              width: '100%', textAlign: 'left', cursor: onOpenCharacters ? 'pointer' : 'default',
-              padding: 18, display: 'block', border: 'none',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-              <div className="mn-eyebrow">Characters</div>
-              {onOpenCharacters && (
-                <span className="mn-callout" style={{ color: 'var(--mn-skill-writing)' }}>Map →</span>
-              )}
-            </div>
-            <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 12,
-            }}>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-success)', fontVariantNumeric: 'tabular-nums' }}>
-                  {charCounts.learned}
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Learned</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-tint)', fontVariantNumeric: 'tabular-nums' }}>
-                  {charCounts.learning}
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Learning</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-warn)', fontVariantNumeric: 'tabular-nums' }}>
-                  {charCounts.exposed || 0}
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>Exposed</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums' }}>
-                  {(charCov.tokenPct * 100).toFixed(1)}%
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>of text</div>
-              </div>
-            </div>
-            <div className="mn-callout" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
-              {charCounts.tracked} of {CHAR_TOTAL} on the map
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="mn-card-lg mn-row-tap"
-            onClick={() => onOpenSounds?.()}
-            style={{
-              width: '100%', textAlign: 'left', cursor: onOpenSounds ? 'pointer' : 'default',
-              padding: 18, display: 'block', border: 'none',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-              <div className="mn-eyebrow">Sounds</div>
-              {onOpenSounds && (
-                <span className="mn-callout" style={{ color: 'var(--mn-skill-phonetics)' }}>Map →</span>
-              )}
-            </div>
-            <div style={{
-              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12,
-            }}>
-              <div>
-                <div style={{
-                  fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                  color: ear.mastered ? 'var(--mn-success)' : 'var(--mn-skill-phonetics)',
-                }}>
-                  {ear.passed}
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text-3)' }}>
-                    {' '}/ {ear.total}
-                  </span>
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
-                  Tone Gym units
-                </div>
-              </div>
-              <div>
-                <div style={{
-                  fontSize: 22, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                  color: ear.mastered ? 'var(--mn-success)' : 'var(--mn-text)',
-                }}>
-                  {ear.mastered ? 'Done' : `${Math.round((ear.passed / Math.max(1, ear.total)) * 100)}%`}
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
-                  Curriculum
-                </div>
-              </div>
-            </div>
-            <div style={{
-              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12,
-            }}>
-              <div style={{
-                padding: '8px 10px', borderRadius: 10,
-                background: 'color-mix(in oklab, var(--mn-skill-phonetics) 10%, var(--mn-surface-2))',
-              }}>
-                <div className="mn-mono" style={{ fontSize: 15, fontWeight: 650, color: 'var(--mn-skill-phonetics)' }}>
-                  {ear.elementsPassed ?? 0}
-                  <span style={{ fontWeight: 500, color: 'var(--mn-text-3)' }}> / {ear.elementsTotal ?? 0}</span>
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11, marginTop: 2 }}>
-                  Sound elements
-                </div>
-              </div>
-              <div style={{
-                padding: '8px 10px', borderRadius: 10,
-                background: 'color-mix(in oklab, var(--mn-skill-phonetics) 10%, var(--mn-surface-2))',
-              }}>
-                <div className="mn-mono" style={{ fontSize: 15, fontWeight: 650, color: 'var(--mn-skill-phonetics)' }}>
-                  {ear.syllablesPassed ?? 0}
-                  <span style={{ fontWeight: 500, color: 'var(--mn-text-3)' }}> / {ear.syllablesTotal ?? 0}</span>
-                </div>
-                <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11, marginTop: 2 }}>
-                  Syllable bases
-                </div>
-              </div>
-            </div>
-            <div className="mn-callout" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
-              {ear.mastered
-                ? 'All Tone Gym units passed'
-                : 'Train in Tone Gym · paints the Sounds map'}
-            </div>
-          </button>
+        <div
+          className="mn-card-lg"
+          style={{
+            padding: isDesktop ? 20 : 16,
+            display: 'grid',
+            gridTemplateColumns: isDesktop ? 'repeat(4, minmax(0, 1fr))' : '1fr',
+            gap: isDesktop ? 16 : 14,
+          }}
+        >
+          <KnowledgeOverviewItem
+            title="Meanings"
+            label="Vocabulary"
+            value={progressReady ? discoveredCount : '—'}
+            valueLabel="met"
+            color="var(--mn-rank-dragon)"
+            progress={progressReady ? meaningProgress : 0}
+            detail={progressReady ? `${earnedLearnedCount} learned · ${forgottenCount} to refresh` : 'Loading progress'}
+            stats={[
+              { value: studiedEverCount, label: 'practiced' },
+              { value: earnedLearnedCount, label: 'learned' },
+            ]}
+          />
+          <KnowledgeOverviewItem
+            title="Characters"
+            label="Hanzi"
+            value={charCounts.tracked}
+            valueLabel={`of ${CHAR_TOTAL}`}
+            color="var(--mn-skill-writing)"
+            progress={charTrackPct}
+            detail={`${(charCov.tokenPct * 100).toFixed(1)}% text coverage`}
+            stats={[
+              { value: charCounts.learned, label: 'learned' },
+              { value: charCounts.learning, label: 'learning' },
+              { value: charCounts.exposed || 0, label: 'exposed' },
+            ]}
+          />
+          <KnowledgeOverviewItem
+            title="Sounds"
+            label="Listening"
+            value={ear.mastered ? 'Done' : `${Math.round(soundPct * 100)}%`}
+            valueLabel="complete"
+            color="var(--mn-skill-phonetics)"
+            progress={soundPct}
+            detail={`${ear.passed} of ${ear.total} sound units passed`}
+            stats={[
+              { value: `${ear.elementsPassed ?? 0}/${ear.elementsTotal ?? 0}`, label: 'elements' },
+              { value: `${ear.syllablesPassed ?? 0}/${ear.syllablesTotal ?? 0}`, label: 'syllables' },
+            ]}
+          />
+          <KnowledgeOverviewItem
+            title="Grammar"
+            label="Patterns"
+            value={grammarDue}
+            valueLabel="due now"
+            color={grammarDue > 0 ? 'var(--mn-warn)' : 'var(--mn-success)'}
+            progress={grammarDue > 0 ? 0.35 : 1}
+            detail={grammarDue > 0 ? 'review queue needs attention' : 'review queue clear'}
+            stats={[
+              { value: itemsStudied, label: 'words practiced' },
+            ]}
+          />
         </div>
-        {grammarDue > 0 && (
-          <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-skill-reading)' }}>
-            Grammar · {grammarDue} pattern{grammarDue === 1 ? '' : 's'} due for review
-          </div>
-        )}
       </div>
 
       {/* Look-alike confusions the learner has actually logged in drills. */}
@@ -467,7 +395,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           By HSK level
           <HelpTip title="HSK levels">
-            HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level you've studied, so you always know how close you are to finishing one.
+            HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level is officially learned through spaced Study.
           </HelpTip>
         </div>
         <div style={{
@@ -477,7 +405,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
         }}>
           {[1, 2, 3].map(level => {
             const total = progressReady ? (HSK_TOTALS[level] || 0) : 0;
-            const done = progressReady ? (hskStudied[level] || 0) : 0;
+            const done = progressReady ? (hskLearned[level] || 0) : 0;
             const pct = total ? done / total : 0;
             const color = HSK_PALETTE[level];
             return (
@@ -495,7 +423,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                   <span style={{ width: `${pct * 100}%`, background: color }} />
                 </div>
                 <div className="mn-caption" style={{ marginTop: 6, fontSize: 12 }}>
-                  {progressReady ? `${Math.round(pct * 100)}% of words studied` : 'Loading…'}
+                  {progressReady ? `${Math.round(pct * 100)}% learned` : 'Loading…'}
                 </div>
               </div>
             );
@@ -726,7 +654,7 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
     { key: 'seen',     label: 'Seen',       n: seenN,      color: 'color-mix(in oklab, var(--mn-text-3) 55%, transparent)' },
     { key: 'learning', label: 'Learning',   n: learningN,  color: 'var(--mn-tint)' },
     { key: 'refresh',  label: 'To refresh', n: forgottenN, color: 'var(--mn-warn)' },
-    { key: 'mastered', label: 'Mastered',   n: masteredN,  color: 'var(--mn-success)' },
+    { key: 'mastered', label: 'Learned',    n: masteredN,  color: 'var(--mn-success)' },
   ];
 
   return (
@@ -778,6 +706,62 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function KnowledgeOverviewItem({ title, label, value, valueLabel, color, progress, detail, stats = [] }) {
+  const pct = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  return (
+    <div
+      style={{
+        minWidth: 0,
+        padding: 12,
+        borderRadius: 8,
+        background: `color-mix(in oklab, ${color} 8%, var(--mn-surface-2))`,
+        border: `0.5px solid color-mix(in oklab, ${color} 22%, transparent)`,
+      }}
+    >
+      <div className="mn-eyebrow" style={{ color }}>{label}</div>
+      <div style={{ fontSize: 16, fontWeight: 650, marginTop: 4 }}>{title}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
+        <span
+          className="mn-mono"
+          style={{
+            fontSize: 26,
+            lineHeight: 1,
+            fontWeight: 750,
+            color,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {value}
+        </span>
+        <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
+          {valueLabel}
+        </span>
+      </div>
+      <div className="mn-skillbar" style={{ marginTop: 10 }}>
+        <span style={{ width: `${pct * 100}%`, background: color }} />
+      </div>
+      <div className="mn-caption" style={{ marginTop: 8, fontSize: 12 }}>
+        {detail}
+      </div>
+      {stats.length > 0 && (
+        <div style={{
+          display: 'flex', flexWrap: 'wrap', gap: '8px 12px',
+          marginTop: 10, paddingTop: 10, borderTop: '0.5px solid var(--mn-divider)',
+        }}>
+          {stats.map((s) => (
+            <span key={`${s.label}-${s.value}`} style={{ minWidth: 0 }}>
+              <span className="mn-mono" style={{ fontSize: 12, fontWeight: 700 }}>{s.value}</span>
+              <span className="mn-callout" style={{ marginLeft: 4, color: 'var(--mn-text-3)', fontSize: 11 }}>
+                {s.label}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

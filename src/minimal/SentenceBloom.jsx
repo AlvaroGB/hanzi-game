@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { loadGame } from '../utils/saveLoad.js';
-import { isStruggling } from '../utils/srs.js';
-import { saveBloom, loadBlooms } from '../utils/blooms.js';
+import { ALL_SKILLS, getSkillCard, getWeakestSkill, isStruggling } from '../utils/srs.js';
+import { saveBloom } from '../utils/blooms.js';
 import { creditBloomPractice, creditBloomExposure, isStudied } from './data.js';
 import {
   isProgressSeen,
@@ -12,12 +12,13 @@ import {
 } from './meaningOverrides.js';
 import { recordBeltWin } from './belts.js';
 import { segmentSentence, readingStats } from '../utils/segment.js';
-import { speak, stopSpeaking } from './audio.js';
+import { speak, speakSentence, stopSpeaking } from './audio.js';
 import { authHeaders } from '../firebase';
 import HelpTip from './HelpTip.jsx';
 import DrillHeading from './DrillHeading.jsx';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
+import { CheckCircle2, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 
 // ── Sentence Bloom ───────────────────────────────────────────────────────────
 // A speaking-practice drill: start from a seed word the learner is studying and
@@ -28,72 +29,70 @@ import { getDrill, drillSkillColor } from './drills.js';
 // via /api/expand) so expansions respect the learner's actual known words.
 
 const MAX_STEPS = 5;
+const BLOOM_TINT = 'var(--mn-skill-production)';
 
 // When the learner has barely studied yet, seed from sturdy HSK-1 words that
 // build sentences nicely. Ids equal the hanzi for single-meaning words. Keep
 // this list HSK-1-only so a fresh HSK-1 slate never offers out-of-scope seeds.
 const FALLBACK_SEED_IDS = ['我', '茶', '朋友', '老师', '喜欢', '学校', '书', '吃', '水', '家'];
 
-const SUGGESTED_MAX = 6;
+const DAY_MS = 86400000;
 
-// Short word-type tags. A hanzi can split into several studied meanings (休息
-// is both verb "to rest" and noun "rest"); tagging each card with its type lets
-// them read as distinct entries the learner can tell apart, instead of looking
-// like an accidental duplicate.
-const TYPE_ABBR = {
-  noun: 'n.', verb: 'v.', adjective: 'adj.', adverb: 'adv.', pronoun: 'pron.',
-  'measure word': 'mw.', number: 'num.', preposition: 'prep.', particle: 'part.',
-  conjunction: 'conj.', 'modal verb': 'aux.', localizer: 'loc.',
-  interjection: 'interj.', phrase: 'phr.',
-};
-const typeLabel = (v) => TYPE_ABBR[v?.type] || v?.type || '';
+function reviewedDueDays(card, now) {
+  if (!card || (card.repetitions || 0) <= 0 || !(card.nextReview > 0)) return null;
+  return (now - card.nextReview) / DAY_MS;
+}
 
-// Build the picker's options from the learner's SRS history:
-//   • all       — every studied meaning-entry, most-recent first, so any word
-//                 they've touched is findable by search. Kept at the meaning
-//                 level (not collapsed by hanzi) and disambiguated by type, so
-//                 休息's verb and noun show as two clear cards, not a repeat.
-//   • suggested — a short shortlist: words studied TODAY first (spaced retrieval
-//                 right after drilling is the strongest "this app knows my
-//                 journey" moment), then struggling words, then freshest. Deduped
-//                 by id and held out of the browse list, so no entry appears twice.
-//   • weak      — ids currently struggling, for the "needs work" tag.
-//   • isFallback— nothing studied yet; offer sturdy HSK-1 starters instead.
-function pickSeeds(srsMap) {
+// Rank one automatic Bloom seed from the learner's history. Sentence Bloom is a
+// production drill, so it first targets words that are genuinely shaky, then
+// words whose production track needs work, then overdue studied words, then the
+// freshest studied material. The fallback stays HSK-1-only for brand-new saves.
+function pickSeeds(srsMap, skipIds = new Set()) {
   const studied = [];
   const weak = new Set();
-  // Start of the current local day — words touched since are "studied today".
-  const dayStart = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); })();
+  const now = Date.now();
   for (const id in (srsMap || {})) {
     const v = VOCAB_BY_ID[id];
     const e = srsMap[id];
     if (!v || !isStudied(e)) continue;
     const w = isStruggling(e);
-    studied.push({ v, lastSeen: e.lastSeen });
     if (w) weak.add(id);
+    const production = getSkillCard(e, 'production');
+    const productionDueDays = reviewedDueDays(production, now);
+    const maxDueDays = Math.max(
+      ...ALL_SKILLS.map(skill => reviewedDueDays(getSkillCard(e, skill), now) ?? -Infinity),
+    );
+    const weakestSkill = getWeakestSkill(id, srsMap);
+    const productionUntouched = (production.repetitions || 0) === 0;
+    const productionDue = productionDueDays != null && productionDueDays >= 0;
+    const anyDue = Number.isFinite(maxDueDays) && maxDueDays >= 0;
+    const score =
+      (w ? 1_000_000 : 0) +
+      (productionDue ? 500_000 : 0) +
+      (productionUntouched ? 300_000 : 0) +
+      (weakestSkill === 'production' ? 120_000 : 0) +
+      (anyDue ? 80_000 : 0) +
+      Math.min(60, Math.max(0, productionDueDays || 0)) * 1_000 +
+      Math.min(60, Math.max(0, maxDueDays || 0)) * 500 +
+      Math.max(0, 30 - (production.interval || 0)) * 100;
+    studied.push({ v, score, lastSeen: e.lastSeen || 0 });
   }
-  studied.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  studied.sort((a, b) =>
+    (b.score - a.score) ||
+    (b.lastSeen - a.lastSeen) ||
+    String(a.v.id || '').localeCompare(String(b.v.id || '')));
 
   if (studied.length === 0) {
     const all = FALLBACK_SEED_IDS
       .map(id => VOCAB_BY_ID[id])
       .filter(v => v?.hanzi && v?.id);
-    return { suggested: all.slice(0, SUGGESTED_MAX), all, weak, isFallback: true };
+    const queue = all.filter(v => !skipIds.has(v.id));
+    return { queue: queue.length ? queue : all, all, weak, isFallback: true };
   }
 
-  // Studied-today words first (freshest retrieval, already lastSeen-desc), then
-  // weakest, then everything freshest — each id only once.
-  const today = studied.filter(s => (s.lastSeen || 0) >= dayStart);
-  const suggested = [];
-  const taken = new Set();
-  for (const s of [...today, ...studied.filter(s => weak.has(s.v.id)), ...studied]) {
-    if (taken.has(s.v.id)) continue;
-    taken.add(s.v.id);
-    suggested.push(s.v);
-    if (suggested.length >= SUGGESTED_MAX) break;
-  }
-
-  return { suggested, all: studied.map(s => s.v), weak, isFallback: false };
+  const all = studied.map(s => s.v);
+  const queue = all.filter(v => !skipIds.has(v.id));
+  return { queue: queue.length ? queue : all, all, weak, isFallback: false };
 }
 
 // hanzi → {py, en} gloss for every HSK 1–3 word, built once. Powers word-level
@@ -113,7 +112,12 @@ function glossDict() {
 
 export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed = null, user = null, onUpgrade }) {
   const srsMap = snapshot?.srsMap || {};
-  const seeds = useMemo(() => pickSeeds(srsMap), [srsMap]);
+  const [skippedSeedIds, setSkippedSeedIds] = useState(() => new Set());
+  const seeds = useMemo(() => pickSeeds(srsMap, skippedSeedIds), [srsMap, skippedSeedIds]);
+  const [initialSeedConsumed, setInitialSeedConsumed] = useState(false);
+  const autoSeed = (!initialSeedConsumed && initialSeed?.hanzi)
+    ? initialSeed
+    : (seeds.queue?.[0] || null);
   // Hanzi the learner can already read — study-derived + manual Meanings marks
   // (Seen / Learning / Learned), so Bloom doesn't paint soft-known words orange.
   const knownSet = useMemo(() => {
@@ -154,18 +158,20 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const [error, setError] = useState(null);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showEn, setShowEn] = useState(true);
-  const [query, setQuery] = useState('');          // seed-picker search
   const [bloomKey, setBloomKey] = useState(0);     // remounts the added span to replay its animation
   const [picked, setPicked] = useState(null);      // tapped word → inline gloss (token.start as key)
   const animateRef = useRef(false);                // only the freshly-generated step blooms
   // True while mounted. generateArc's fetch can resolve after the learner leaves
   // Bloom; once unmounted we must not setState or fire TTS over Home/other tabs.
   const mountedRef = useRef(true);
-  useEffect(() => () => { mountedRef.current = false; stopSpeaking(); }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; stopSpeaking(); };
+  }, []);
 
   // Path checklist only ticks when a real bloom was grown this visit (same bar as
-  // saveBloom: ≥2 revealed steps). Opening the picker and backing out must not
-  // mark done. Track with a ref so "new word" after a grow still counts.
+  // saveBloom: ≥2 revealed steps). Opening Bloom and backing out must not mark
+  // done. Track with a ref so "Next word" after a grow still counts.
   const grewThisVisitRef = useRef(false);
   useEffect(() => {
     if (revealed >= 2) grewThisVisitRef.current = true;
@@ -173,6 +179,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const leaveBloom = useCallback(() => {
     onExit?.({ completed: grewThisVisitRef.current });
   }, [onExit]);
+  const generationRef = useRef(0);
 
   // Generate the WHOLE arc in one call, then reveal one level per tap with no
   // further latency. The model plans simple→ornate as a deliberate progression
@@ -180,6 +187,8 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   // "Planting a sentence…" screen the learner already sees.
   const generateArc = async (chosenSeed) => {
     if (!chosenSeed?.hanzi) return;
+    const generation = generationRef.current + 1;
+    generationRef.current = generation;
     // Signed-out learners can't hit the Pro-gated /api/expand endpoint (it 401s
     // server-side). Route them to the paywall/sign-in flow up front rather than
     // firing a doomed request and surfacing a raw error bubble.
@@ -207,6 +216,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
           vocabContext,
         }),
       });
+      if (!mountedRef.current || generation !== generationRef.current) return;
       if (!resp.ok) {
         // 401 (not signed in) / 402 (signed in, not entitled) are the Pro gate.
         // Don't surface the raw server string — show an on-brand nudge and open
@@ -219,16 +229,16 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
           return;
         }
         let m = `API ${resp.status}`;
-        try { const j = await resp.json(); if (j.error) m = j.error; } catch {}
+        try { const j = await resp.json(); if (j.error) m = j.error; } catch { /* non-JSON error body */ }
         throw new Error(m);
       }
       const data = await resp.json();
       // Left Bloom while the request was in flight: drop the result silently —
       // no state writes, no TTS bleeding over the next screen.
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       if (data.error) throw new Error(data.error);
       // Sanitize — a malformed step (missing hanzi) used to throw mid-render on
-      // lastIndexOf / speak and white-screen the drill after Surprise me / Expand.
+      // lastIndexOf / speak and white-screen the drill after auto-start / Expand.
       const arc = (Array.isArray(data.steps) ? data.steps : [])
         .filter(s => s && typeof s.hanzi === 'string' && s.hanzi.trim())
         .map(s => ({
@@ -245,20 +255,21 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       setCursor(0);
       setBloomKey(k => k + 1);
       // Auto-play the seed sentence so the learner hears the target.
-      speak(arc[0].hanzi);
+      speakSentence(arc[0].hanzi);
     } catch (e) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || generation !== generationRef.current) return;
       setError(e.message || 'Could not reach the sentence garden');
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && generation === generationRef.current) setLoading(false);
     }
   };
 
   const startWith = (chosenSeed) => {
     if (!chosenSeed?.hanzi) return;
     // Don't mount the drill shell empty — paywall first when the expand API
-    // can't run (Surprise me used to set seed then bail, leaving a blank stage).
+    // can't run.
     if (!user) { onUpgrade?.(); return; }
+    setInitialSeedConsumed(true);
     setSeed(chosenSeed);
     setSteps([]);
     setRevealed(0);
@@ -267,13 +278,31 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
     generateArc(chosenSeed);
   };
 
-  const surpriseMe = () => {
-    const pool = (seeds.suggested || []).filter(v => v?.hanzi);
-    if (!pool.length) return;
-    startWith(pool[Math.floor(Math.random() * pool.length)]);
-  };
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current || !autoSeed?.hanzi || !user) return;
+    startedRef.current = true;
+    startWith(autoSeed);
+  });
 
-  const reset = () => {
+  const upgradePromptedRef = useRef(false);
+  useEffect(() => {
+    if (!introDone || user || !autoSeed?.hanzi || upgradePromptedRef.current) return;
+    upgradePromptedRef.current = true;
+    onUpgrade?.();
+  }, [introDone, user, autoSeed, onUpgrade]);
+
+  const nextSeed = () => {
+    const currentId = seed?.id;
+    generationRef.current += 1;
+    setSkippedSeedIds(prev => {
+      if (!currentId || seeds.all.length <= 1) return new Set();
+      const next = new Set(prev);
+      next.add(currentId);
+      if (next.size >= seeds.all.length) return new Set();
+      return next;
+    });
+    startedRef.current = false;
     setSeed(null);
     setSteps([]);
     setRevealed(0);
@@ -287,18 +316,9 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
     setPicked(p => (p === t.start ? null : t.start));
   };
 
-  // Deep-link entry: when launched with a seed (e.g. "Grow another" from the
-  // Library), skip the picker after the onboard curtain and start growing.
-  const startedRef = useRef(false);
-  useEffect(() => {
-    if (!introDone || !initialSeed || startedRef.current) return;
-    startedRef.current = true;
-    startWith(initialSeed);
-  }, [initialSeed, introDone]);
-
   // Persist the growing session so the learner keeps the sentences they grew.
   // Saves on every growth (>=2 steps) — addBloom keeps one entry per session at
-  // its deepest reach, so this is cheap and loses nothing on exit / New word.
+  // its deepest reach, so this is cheap and loses nothing on exit / Next word.
   // The first time a seed crosses into a real (grown) bloom, also bank one
   // production rep for it (see creditBloomPractice) so a word you practise here
   // actually becomes "studied" in the Library. Credited once per seed per mount.
@@ -334,164 +354,63 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   // on screen changes (navigating levels, growing, or starting a new word).
   useEffect(() => { setPicked(null); }, [cursor, steps.length, seed]);
 
-  // ── Seed picker ────────────────────────────────────────────────────────────
-  if (!seed) {
-    const { suggested, all, weak, isFallback } = seeds;
-    // What the learner has grown so far — read fresh each time the picker shows
-    // (cheap), so the count reflects the bloom they just finished. Reframes the
-    // entry screen as a garden they're tending, not a blank start every time.
-    const garden = (() => {
-      const store = loadBlooms();
-      let sentences = 0, deepest = 0;
-      const grownIds = Object.keys(store).filter(id => Array.isArray(store[id]) && store[id].length > 0);
-      for (const id of grownIds) for (const b of store[id]) {
-        sentences += 1;
-        deepest = Math.max(deepest, b.steps?.length || 0);
-      }
-      return { words: grownIds.length, sentences, deepest };
-    })();
-    const q = query.trim();
-    const ql = q.toLowerCase();
-    // Search spans every studied entry, so nothing is hidden behind the
-    // Suggested / All split.
-    const filtered = q
-      ? all.filter(v =>
-          v.hanzi.includes(q) ||
-          (v.pinyin || '').toLowerCase().includes(ql) ||
-          (v.english || '').toLowerCase().includes(ql))
-      : null;
-    const chip = (v) => (
-      <button
-        key={v.id}
-        onClick={() => startWith(v)}
-        className="mn-card mn-row-tap"
-        style={{
-          padding: '12px 16px', textAlign: 'left',
-          display: 'flex', flexDirection: 'column', gap: 2, minWidth: 104,
-          position: 'relative',
-        }}
-      >
-        <span className="mn-hanzi" style={{ fontSize: 26, fontWeight: 400, lineHeight: 1.1 }}>{v.hanzi}</span>
-        <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>{v.pinyin}</span>
-        <span className="mn-body" style={{ fontSize: 13, color: 'var(--mn-text-3)', lineHeight: 1.35 }}>
-          {typeLabel(v) && (
-            <span style={{ color: 'var(--mn-text-2)', fontStyle: 'italic', marginRight: 5 }}>{typeLabel(v)}</span>
-          )}
-          {v.english}
-        </span>
-        {weak.has(v.id) && (
-          <span className="mn-mono" style={{
-            position: 'absolute', top: 8, right: 10, fontSize: 12, letterSpacing: '0.04em',
-            textTransform: 'uppercase', color: 'var(--mn-warn)',
-          }}>needs work</span>
-        )}
-      </button>
-    );
-    const grid = (list) => (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>{list.map(chip)}</div>
-    );
-
-    if (!introDone) {
-      const drill = getDrill('sentence-bloom');
-      const tint = drillSkillColor(drill) || 'var(--mn-skill-production)';
-      return (
-        <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
-          <DrillIntroCurtain
-            title={drill?.label || 'Sentence Bloom'}
-            sub={drill?.blurb || 'Grow one word into a full sentence'}
-            tag="Drill"
-            glyph={drill?.glyph || '长'}
-            tint={tint}
-            dismiss="confirm"
-            isDesktop={isDesktop}
-            ariaLabel="Sentence Bloom — tap or Space to start"
-            onDone={() => setIntroDone(true)}
-          />
-        </div>
-      );
-    }
-
+  if (!introDone) {
+    const drill = getDrill('sentence-bloom');
+    const tint = drillSkillColor(drill) || 'var(--mn-skill-production)';
     return (
-      <div className="mn-enter" style={wrap(isDesktop)}>
-        <Header isDesktop={isDesktop} onExit={leaveBloom} />
-        <div style={{ flex: 1, overflowY: 'auto', padding: isDesktop ? '8px 4px' : '8px 20px 20px' }}>
-          <div className="mn-title-2" style={{ marginBottom: 4 }}>Pick a word to grow</div>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)', fontSize: 14, marginBottom: 16 }}>
-            Start from one word, then watch a sentence bloom around it — simple at first, then richer with every tap. Say each one aloud before you grow it.
-          </div>
+      <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
+        <DrillIntroCurtain
+          title={drill?.label || 'Sentence Bloom'}
+          sub={drill?.blurb || 'Grow one word into a full sentence'}
+          tag="Drill"
+          glyph={drill?.glyph || '长'}
+          tint={tint}
+          dismiss="confirm"
+          isDesktop={isDesktop}
+          ariaLabel="Sentence Bloom — tap or Space to start"
+          onDone={() => setIntroDone(true)}
+        />
+      </div>
+    );
+  }
 
-          {/* Sentence garden — accumulated accomplishment, so re-entering reads as
-              tending a garden rather than starting from scratch each time. */}
-          {garden.sentences > 0 && (
-            <div style={{
-              marginBottom: 16, padding: '10px 14px', borderRadius: 10,
-              background: 'color-mix(in oklab, var(--mn-tint) 8%, transparent)',
-              display: 'flex', alignItems: 'center', gap: 9,
-              ...(isDesktop ? { maxWidth: 460 } : {}),
-            }}>
-              <span style={{ fontSize: 16 }}>🌸</span>
-              <span className="mn-body" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>
-                Your garden — <b style={{ color: 'var(--mn-text)' }}>{garden.sentences}</b> sentence{garden.sentences > 1 ? 's' : ''} grown across <b style={{ color: 'var(--mn-text)' }}>{garden.words}</b> word{garden.words > 1 ? 's' : ''}
-                {garden.deepest >= MAX_STEPS && <span style={{ color: 'var(--mn-tint)' }}> · one fully bloomed</span>}
-              </span>
-            </div>
-          )}
-
-          {!isFallback && all.length > 0 && (
-            <div className="mn-search" style={{ marginBottom: 16, ...(isDesktop ? { maxWidth: 460 } : {}) }}>
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
-                <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Find any word you've studied"
-                style={{ flex: 1, height: 36 }}
-              />
-              {q && <button onClick={() => setQuery('')} style={{ color: 'var(--mn-text-3)', fontSize: 14 }}>✕</button>}
-            </div>
-          )}
-
-          {filtered ? (
-            filtered.length > 0 ? grid(filtered) : (
-              <div className="mn-body" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
-                No studied word matches “{q}”.
-              </div>
-            )
-          ) : isFallback ? (
-            <>
-              <div className="mn-caption" style={{ marginBottom: 10, fontSize: 12 }}>Start here</div>
-              {grid(all)}
-            </>
-          ) : (
-            <>
-              {suggested.length > 0 && (
-                <>
-                  <div className="mn-caption" style={{ marginBottom: 10, fontSize: 12 }}>Suggested for you</div>
-                  {grid(suggested)}
-                </>
-              )}
-              {/* The full list could be hundreds of cards, so we never dump it —
-                  the search field above finds any studied word on demand. */}
-              {all.length > suggested.length && (
-                <div className="mn-body" style={{ marginTop: 18, fontSize: 13, color: 'var(--mn-text-3)' }}>
-                  Want a different word? Search any of your {all.length} studied words above.
+  // ── Automatic seed startup ────────────────────────────────────────────────
+  if (!seed) {
+    return (
+      <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': BLOOM_TINT, '--mn-tint': BLOOM_TINT }}>
+        <BloomCrest
+          isDesktop={isDesktop}
+          onExit={leaveBloom}
+          progress={0}
+          total={MAX_STEPS}
+        />
+        <div className="mn-stage-card">
+          <div className="mn-card-swap-unit" style={{
+            width: '100%', maxWidth: isDesktop ? 600 : 560,
+            boxSizing: 'border-box',
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+          }}>
+            <div className="mn-drill-slot">
+              <div className="mn-card-lg" style={{
+                width: '100%', maxWidth: isDesktop ? 520 : 480,
+                boxSizing: 'border-box',
+                textAlign: 'center',
+                padding: isDesktop ? '44px 28px 36px' : '28px 20px 24px',
+              }}>
+                <div className="mn-drill-panel-body" style={{ justifyContent: 'center', gap: 10 }}>
+                  <div className="mn-hanzi" style={{ fontSize: 46, opacity: 0.5, lineHeight: 1 }}>{autoSeed?.hanzi || '…'}</div>
+                  <div className="mn-caption">
+                    {user ? 'Choosing a sentence seed…' : 'Sign in to grow sentences'}
+                  </div>
+                  {!user && (
+                    <div className="mn-body" style={{ marginTop: 2, maxWidth: 320, color: 'var(--mn-text-2)', fontSize: 14, lineHeight: 1.5 }}>
+                      Sentence Bloom will pick a word that needs practice once your Pro access is ready.
+                    </div>
+                  )}
                 </div>
-              )}
-            </>
-          )}
-
-          {!filtered && suggested.length > 0 && (
-            <button
-              type="button"
-              onClick={surpriseMe}
-              className="mn-pill"
-              style={{ marginTop: 18, height: 34, padding: '0 16px', fontSize: 13 }}
-            >
-              ✦ Surprise me
-            </button>
-          )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -586,6 +505,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const newInSentence = arcNew;
 
   const primaryAction = () => {
+    if (fullyRevealed) {
+      nextSeed();
+      return;
+    }
     // Browsing back through already-revealed levels: just step forward.
     if (!atLatest) { setCursor(c => Math.min(revealed - 1, c + 1)); return; }
     // At the deepest revealed level: unlock the next pre-generated one — instant.
@@ -595,259 +518,290 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       setRevealed(n + 1);
       setCursor(n);
       setBloomKey(k => k + 1);
-      speak(steps[n].hanzi);
+      speakSentence(steps[n].hanzi);
     }
   };
-  const primaryLabel = !atLatest ? 'Show longer →'
-    : fullyRevealed ? 'Fully bloomed'
-    : 'Expand ✦';
+  const primaryLabel = !atLatest ? 'Show longer'
+    : fullyRevealed ? 'Different word'
+    : 'Expand';
+  const footerPillStyle = {
+    height: 44,
+    minWidth: 44,
+    background: 'var(--mn-surface-2)',
+    color: 'var(--mn-text-2)',
+    boxShadow: 'inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 14%, transparent)',
+  };
+  const footerPrimaryStyle = {
+    flex: 1,
+    height: 44,
+    margin: 0,
+    opacity: loading ? 0.6 : 1,
+    background: fullyRevealed ? 'var(--mn-text)' : 'color-mix(in oklab, var(--mn-text) 88%, var(--mn-surface))',
+    color: 'var(--mn-surface)',
+    boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,.14), 0 1px 2px color-mix(in oklab, var(--mn-text) 18%, transparent)',
+  };
 
   return (
-    <div className="mn-enter" style={wrap(isDesktop)}>
-      <Header isDesktop={isDesktop} onExit={leaveBloom}
+    <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': BLOOM_TINT, '--mn-tint': BLOOM_TINT }}>
+      <BloomCrest
+        isDesktop={isDesktop}
+        onExit={leaveBloom}
         seed={seed}
-        showPinyin={showPinyin} setShowPinyin={setShowPinyin}
-        showEn={showEn} setShowEn={setShowEn}
+        current={current ? cursor + 1 : 0}
+        progress={revealed}
+        total={total}
+        showPinyin={showPinyin}
+        setShowPinyin={setShowPinyin}
+        showEn={showEn}
+        setShowEn={setShowEn}
       />
 
-      {/* Progress dots */}
-      <div style={{ display: 'flex', gap: 6, justifyContent: 'center', padding: '4px 0 10px' }}>
-        {Array.from({ length: total }).map((_, i) => (
-          <span key={i} style={{
-            width: i === cursor ? 20 : 7, height: 7, borderRadius: 99,
-            background: i < revealed
-              ? (i === cursor ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-tint) 38%, transparent)')
-              : 'color-mix(in oklab, var(--mn-text) 12%, transparent)',
-            transition: 'width 220ms cubic-bezier(.2,.7,.2,1), background 220ms ease',
-          }} />
-        ))}
-      </div>
+      <div className="mn-stage-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
+        <div className="mn-card-swap-unit" style={{
+          width: '100%', maxWidth: isDesktop ? 720 : 560,
+          boxSizing: 'border-box',
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+        }}>
+          <div className="mn-drill-slot">
+            <div className="mn-card-lg" style={{
+              width: '100%',
+              maxWidth: isDesktop ? 680 : 480,
+              boxSizing: 'border-box',
+              textAlign: 'center',
+              padding: isDesktop ? '36px 32px 30px' : '24px 18px 20px',
+              maxHeight: isDesktop ? 'calc(100dvh - 190px)' : 'calc(100dvh - 166px)',
+              overflowY: 'auto',
+            }}>
+              <div className="mn-drill-panel-body" style={{ justifyContent: current ? 'flex-start' : 'center' }}>
+                {current && (
+                  <div style={{ textAlign: 'center', width: '100%' }}>
+                    <DrillHeading
+                      label="Sentence Bloom"
+                      color="var(--mn-tint)"
+                      note="Tap words to hear them — say the sentence, then grow it"
+                    />
+                    <div className="mn-caption" style={{ marginTop: 10, marginBottom: 12 }}>
+                      Level {cursor + 1} of {total}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 16 }}>
+                      {Array.from({ length: total }).map((_, i) => (
+                        <span key={i} style={{
+                          width: i === cursor ? 20 : 7, height: 7, borderRadius: 99,
+                          background: i < revealed
+                            ? (i === cursor ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-tint) 38%, transparent)')
+                            : 'color-mix(in oklab, var(--mn-text) 12%, transparent)',
+                          transition: 'width 220ms cubic-bezier(.2,.7,.2,1), background 220ms ease',
+                        }} />
+                      ))}
+                    </div>
 
-      {/* Sentence stage */}
-      <div style={{
-        flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', padding: isDesktop ? '8px 4px' : '8px 24px',
-      }}>
-        {current && (
-          <div style={{ textAlign: 'center' }}>
-            {/* Title + instructions first, exactly like every other drill. */}
-            <DrillHeading
-              label="Sentence Bloom"
-              color="var(--mn-tint)"
-              note="Tap any word to hear it — say each sentence aloud, then grow it"
-            />
-            <div className="mn-caption" style={{ marginTop: 10, marginBottom: 14 }}>
-              Level {cursor + 1} of {total}
-            </div>
-            {/* Word-by-word: each word tinted by what the learner knows, and
-                tappable to hear it + reveal its gloss. The span that grew this
-                step replays the bloom animation. */}
-            <div
-              className="mn-hanzi"
-              style={{
-                width: '100%', fontSize: isDesktop ? 34 : 27, lineHeight: 1.7,
-                fontWeight: 400, letterSpacing: '0.01em', textAlign: 'center',
-              }}
-            >
-              {tokens.map((t, i) => {
-                if (t.kind !== 'word') {
-                  return <span key={i} style={{ color: 'var(--mn-text-3)' }}>{t.text}</span>;
-                }
-                const isNew = t.start >= addedFrom && t.start < addedTo;
-                return (
-                  <span
-                    key={`${bloomKey}-${i}`}
-                    onClick={() => onWordTap(t)}
-                    className={isNew && showBloom ? 'mn-bloom-new' : undefined}
-                    style={wordStyle(t.status, picked === t.start)}
-                  >{t.text}</span>
-                );
-              })}
-            </div>
+                    {/* Word-by-word: each word tinted by what the learner knows, and
+                        tappable to hear it + reveal its gloss. The span that grew this
+                        step replays the bloom animation. */}
+                    <div
+                      className="mn-hanzi"
+                      style={{
+                        width: '100%', fontSize: isDesktop ? 36 : 28, lineHeight: 1.65,
+                        fontWeight: 400, textAlign: 'center',
+                      }}
+                    >
+                      {tokens.map((t, i) => {
+                        if (t.kind !== 'word') {
+                          return <span key={i} style={{ color: 'var(--mn-text-3)' }}>{t.text}</span>;
+                        }
+                        const isNew = t.start >= addedFrom && t.start < addedTo;
+                        return (
+                          <span
+                            key={`${bloomKey}-${i}`}
+                            onClick={() => onWordTap(t)}
+                            className={isNew && showBloom ? 'mn-bloom-new' : undefined}
+                            style={wordStyle(t.status, picked === t.start)}
+                          >{t.text}</span>
+                        );
+                      })}
+                    </div>
 
-            {/* Colour key — only at level 1, as a one-time read-the-colours cue. */}
-            {cursor === 0 && <Legend />}
+                    {cursor === 0 && <Legend />}
 
-            {/* Tapped word's gloss — shown only when a word is actually tapped,
-                so by default the hanzi flows straight into pinyin → english with
-                nothing wedged between them. (The tap hint now lives in the
-                instruction line above.) */}
-            {(() => {
-              const tok = picked != null ? tokens.find(t => t.start === picked && t.kind === 'word') : null;
-              if (!tok) return null;
-              return (
-                <div style={{ marginTop: 10 }}>
-                  <span className="mn-body" style={{ fontSize: 14 }}>
-                    <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{tok.text}</span>
-                    {tok.gloss?.py && <span className="mn-mono" style={{ color: 'var(--mn-text-2)', marginLeft: 8 }}>{tok.gloss.py}</span>}
-                    {tok.gloss?.en
-                      ? <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>{tok.gloss.en}</span>
-                      : <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>not in your word list yet</span>}
-                  </span>
-                </div>
-              );
-            })()}
+                    {(() => {
+                      const tok = picked != null ? tokens.find(t => t.start === picked && t.kind === 'word') : null;
+                      if (!tok) return null;
+                      return (
+                        <div style={{ marginTop: 10 }}>
+                          <span className="mn-body" style={{ fontSize: 14 }}>
+                            <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{tok.text}</span>
+                            {tok.gloss?.py && <span className="mn-mono" style={{ color: 'var(--mn-text-2)', marginLeft: 8 }}>{tok.gloss.py}</span>}
+                            {tok.gloss?.en
+                              ? <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>{tok.gloss.en}</span>
+                              : <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>not in your word list yet</span>}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
-            {showPinyin && current.pinyin && (
-              <div className="mn-mono" style={{ marginTop: 14, fontSize: 15, color: 'var(--mn-text-2)' }}>
-                {current.pinyin}
-              </div>
-            )}
-            {showEn && current.english && (
-              <div className="mn-body" style={{ marginTop: 8, fontSize: 15, color: 'var(--mn-text-3)' }}>
-                {current.english}
-              </div>
-            )}
+                    {showPinyin && current.pinyin && (
+                      <div className="mn-mono" style={{ marginTop: 14, fontSize: 15, color: 'var(--mn-text-2)' }}>
+                        {current.pinyin}
+                      </div>
+                    )}
+                    {showEn && current.english && (
+                      <div className="mn-body" style={{ marginTop: 8, fontSize: 15, color: 'var(--mn-text-3)' }}>
+                        {current.english}
+                      </div>
+                    )}
 
-            {/* Supporting detail under the sentence — unboxed, same hierarchy as
-                SessionResults: meter → discoveries → payoff. */}
-            <div style={{ margin: '18px auto 0', maxWidth: 440, width: '100%', textAlign: 'center' }}>
-            {stats.total > 0 && (
-              <div style={{ margin: '0 auto', maxWidth: 280 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-                  <span className="mn-eyebrow" style={{ letterSpacing: '0.04em' }}>
-                    {stats.known === stats.total ? 'You can read every word' : 'Words you know'}
-                  </span>
-                  <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
-                    {stats.known} / {stats.total}
-                  </span>
-                </div>
-                <div style={{ height: 4, borderRadius: 99, background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)', overflow: 'hidden' }}>
+                    <div style={{ margin: '18px auto 0', maxWidth: 460, width: '100%', textAlign: 'center' }}>
+                    {stats.total > 0 && (
+                      <div style={{ margin: '0 auto', maxWidth: 300 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                          <span className="mn-eyebrow" style={{ letterSpacing: '0.04em' }}>
+                            {stats.known === stats.total ? 'You can read every word' : 'Words you know'}
+                          </span>
+                          <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+                            {stats.known} / {stats.total}
+                          </span>
+                        </div>
+                        <div style={{ height: 4, borderRadius: 99, background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)', overflow: 'hidden' }}>
+                          <div style={{
+                            width: `${stats.pct}%`, height: '100%', borderRadius: 99,
+                            background: 'var(--mn-tint)',
+                            transition: 'width 460ms cubic-bezier(.2,.7,.2,1)',
+                          }} />
+                        </div>
+                      </div>
+                    )}
+
+                    {weakInSentence.length > 0 && (
+                      <div style={{ marginTop: 14 }}>
+                        <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-warn)' }}>
+                          Reinforces {weakInSentence.length} shaky word{weakInSentence.length > 1 ? 's' : ''}
+                        </div>
+                        <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+                          {weakInSentence.map((w, i) => (
+                            <span key={i} className="mn-pill mn-hanzi" onClick={() => speak(w)} style={{
+                              fontSize: 13, padding: '0 9px', height: 22, cursor: 'pointer',
+                              background: 'color-mix(in oklab, var(--mn-warn) 13%, transparent)',
+                              color: 'var(--mn-warn)',
+                            }}>{w}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(discoveredSoFar.length > 0 || (arcNew.length > 0 && revealed >= 1)) && (
+                      <DiscoveredWords
+                        found={discoveredSoFar}
+                        freshZh={new Set(newThisStep.map(w => w.zh))}
+                        complete={fullyRevealed && atLatest}
+                        onSpeak={speak}
+                      />
+                    )}
+
+                    {atLatest && !loading && fullyRevealed && (() => {
+                      const cjk = (s) => (String(s || '').match(/[一-鿿]/g) || []).length;
+                      const firstLen = cjk(steps[0]?.hanzi);
+                      const lastLen = cjk(currentHanzi);
+                      const met = newInSentence;
+                      return (
+                        <div className="mn-result-in" style={{ marginTop: 22 }}>
+                          <div className="mn-eyebrow" style={{
+                            color: 'var(--mn-tint)', marginBottom: 6,
+                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                          }}>
+                            <CheckCircle2 size={14} strokeWidth={2.2} />
+                            Bloom complete
+                          </div>
+                          <div className="mn-display" style={{ fontSize: 22, lineHeight: 1.2, marginBottom: 8 }}>
+                            {firstLen} → {lastLen}
+                          </div>
+                          <div className="mn-body" style={{ fontSize: 14, color: 'var(--mn-text-2)', maxWidth: 340, margin: '0 auto', lineHeight: 1.5 }}>
+                            Growing around{' '}
+                            <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{seed?.hanzi}</span>
+                            {met.length > 0
+                              ? <> — {met.length} new word{met.length > 1 ? 's' : ''} collected</>
+                              : ' — built from words you already know'}.
+                            <span style={{ display: 'block', marginTop: 4 }}>
+                              Practice saved. Try a different word next.
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    </div>
+
+                    {atLatest && !loading && !fullyRevealed && (
+                      <div className="mn-caption" style={{ marginTop: 16, fontSize: 12 }}>
+                        Say it aloud, then grow it
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {loading && !current && (
+                  <div style={{ textAlign: 'center', color: 'var(--mn-text-3)' }}>
+                    <div className="mn-hanzi" style={{ fontSize: 46, opacity: 0.5, lineHeight: 1 }}>{seed?.hanzi || '…'}</div>
+                    <div className="mn-caption" style={{ marginTop: 12 }}>Planting a sentence…</div>
+                  </div>
+                )}
+
+                {error && (
                   <div style={{
-                    width: `${stats.pct}%`, height: '100%', borderRadius: 99,
-                    background: 'var(--mn-tint)',
-                    transition: 'width 460ms cubic-bezier(.2,.7,.2,1)',
-                  }} />
-                </div>
+                    margin: '16px auto 0', maxWidth: 420,
+                    padding: 12, borderRadius: 10,
+                    background: 'color-mix(in oklab, var(--mn-danger) 12%, transparent)',
+                    color: 'var(--mn-danger)', fontSize: 13, textAlign: 'center',
+                  }}>
+                    {error}
+                    <div style={{ marginTop: 8 }}>
+                      <button className="mn-pill" onClick={() => generateArc(seed)} style={{ height: 30 }}>
+                        Retry
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-
-            {weakInSentence.length > 0 && (
-              <div style={{ marginTop: 14 }}>
-                <div className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-warn)' }}>
-                  Reinforces {weakInSentence.length} shaky word{weakInSentence.length > 1 ? 's' : ''}
-                </div>
-                <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-                  {weakInSentence.map((w, i) => (
-                    <span key={i} className="mn-pill mn-hanzi" onClick={() => speak(w)} style={{
-                      fontSize: 13, padding: '0 9px', height: 22, cursor: 'pointer',
-                      background: 'color-mix(in oklab, var(--mn-warn) 13%, transparent)',
-                      color: 'var(--mn-warn)',
-                    }}>{w}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(discoveredSoFar.length > 0 || (arcNew.length > 0 && revealed >= 1)) && (
-              <DiscoveredWords
-                found={discoveredSoFar}
-                freshZh={new Set(newThisStep.map(w => w.zh))}
-                complete={fullyRevealed && atLatest}
-                onSpeak={speak}
-              />
-            )}
-
-            {atLatest && !loading && fullyRevealed && (() => {
-              const cjk = (s) => (String(s || '').match(/[一-鿿]/g) || []).length;
-              const firstLen = cjk(steps[0]?.hanzi);
-              const lastLen = cjk(currentHanzi);
-              const met = newInSentence;
-              return (
-                <div className="mn-result-in" style={{ marginTop: 22 }}>
-                  <div className="mn-eyebrow" style={{ color: 'var(--mn-tint)', marginBottom: 6 }}>
-                    Fully bloomed
-                  </div>
-                  <div className="mn-display" style={{ fontSize: 22, lineHeight: 1.2, marginBottom: 8 }}>
-                    {firstLen} → {lastLen}
-                  </div>
-                  <div className="mn-body" style={{ fontSize: 14, color: 'var(--mn-text-2)', maxWidth: 340, margin: '0 auto', lineHeight: 1.5 }}>
-                    Growing around{' '}
-                    <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{seed?.hanzi}</span>
-                    {met.length > 0
-                      ? <> — {met.length} new word{met.length > 1 ? 's' : ''} collected</>
-                      : ' — built from words you already know'}.
-                  </div>
-                  <button
-                    type="button"
-                    className="mn-cta"
-                    onClick={() => generateArc(seed)}
-                    style={{ marginTop: 16, height: 40, padding: '0 18px', fontSize: 14 }}
-                  >
-                    Grow <span className="mn-hanzi">{seed?.hanzi}</span> again
-                  </button>
-                </div>
-              );
-            })()}
             </div>
-
-            {atLatest && !loading && !fullyRevealed && (
-              <div className="mn-caption" style={{ marginTop: 16, fontSize: 12 }}>
-                Say it aloud, then grow it
-              </div>
-            )}
           </div>
-        )}
 
-        {loading && !current && (
-          <div style={{ textAlign: 'center', color: 'var(--mn-text-3)' }}>
-            <div className="mn-hanzi" style={{ fontSize: 40, opacity: 0.5 }}>{seed?.hanzi || '…'}</div>
-            <div className="mn-caption" style={{ marginTop: 12 }}>Planting a sentence…</div>
-          </div>
-        )}
-
-        {error && (
           <div style={{
-            margin: '16px auto 0', maxWidth: 420,
-            padding: 12, borderRadius: 10,
-            background: 'color-mix(in oklab, var(--mn-danger) 12%, transparent)',
-            color: 'var(--mn-danger)', fontSize: 13, textAlign: 'center',
+            flex: '0 0 auto', padding: isDesktop ? '12px 20px 28px' : '10px 20px 16px',
+            minHeight: isDesktop ? 64 : 56, maxWidth: 600, width: '100%',
+            boxSizing: 'border-box',
+            marginInline: 'auto',
+            display: 'flex', alignItems: 'center', gap: 10,
           }}>
-            {error}
-            <div style={{ marginTop: 8 }}>
-              <button className="mn-pill" onClick={() => generateArc(seed)} style={{ height: 30 }}>
-                Retry
+            <button
+              onClick={() => setCursor(c => Math.max(0, c - 1))}
+              disabled={cursor === 0 || loading}
+              className="mn-pill"
+              aria-label="Shorter"
+              style={{ ...footerPillStyle, opacity: cursor === 0 ? 0.4 : 1 }}
+            ><ChevronLeft size={18} /></button>
+
+            <button
+              onClick={() => current && speakSentence(current.hanzi)}
+              disabled={!current}
+              className="mn-pill"
+              aria-label="Hear sentence"
+              style={footerPillStyle}
+            ><Volume2 size={18} /></button>
+
+            <button
+              onClick={primaryAction}
+              disabled={loading}
+              className="mn-cta"
+              style={footerPrimaryStyle}
+            >
+              {loading ? 'Growing…' : primaryLabel}
+            </button>
+
+            {!fullyRevealed && (
+              <button onClick={nextSeed} className="mn-pill" style={{ ...footerPillStyle, padding: '0 14px', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                Different <ChevronRight size={15} />
               </button>
-            </div>
+            )}
           </div>
-        )}
-      </div>
-
-      {/* Controls */}
-      <div style={{
-        flexShrink: 0, padding: isDesktop ? '14px 4px 6px' : '12px 20px 16px',
-        borderTop: '0.5px solid var(--mn-divider)',
-        display: 'flex', alignItems: 'center', gap: 10,
-        maxWidth: 560, margin: '0 auto', width: '100%',
-      }}>
-        <button
-          onClick={() => setCursor(c => Math.max(0, c - 1))}
-          disabled={cursor === 0 || loading}
-          className="mn-pill"
-          aria-label="Shorter"
-          style={{ height: 44, minWidth: 44, opacity: cursor === 0 ? 0.4 : 1 }}
-        >←</button>
-
-        <button
-          onClick={() => current && speak(current.hanzi)}
-          disabled={!current}
-          className="mn-pill"
-          aria-label="Hear sentence"
-          style={{ height: 44, minWidth: 44 }}
-        >🔊</button>
-
-        <button
-          onClick={primaryAction}
-          disabled={(atLatest && fullyRevealed) || loading}
-          className="mn-cta"
-          style={{ flex: 1, height: 44, margin: 0, opacity: ((atLatest && fullyRevealed) || loading) ? 0.6 : 1 }}
-        >
-          {loading ? 'Growing…' : primaryLabel}
-        </button>
-
-        <button onClick={reset} className="mn-pill" style={{ height: 44, padding: '0 14px', fontSize: 13 }}>
-          New word
-        </button>
+        </div>
       </div>
     </div>
   );
@@ -956,47 +910,70 @@ function Legend() {
   );
 }
 
-function wrap(isDesktop) {
-  return {
-    display: 'flex', flexDirection: 'column',
-    height: isDesktop ? 'calc(100vh - 64px)' : 'calc(100dvh - 76px)',
-    width: '100%', maxWidth: isDesktop ? 720 : undefined,
-    margin: isDesktop ? '0 auto' : undefined,
-  };
-}
-
-function Header({ isDesktop, onExit, seed, showPinyin, setShowPinyin, showEn, setShowEn }) {
+function BloomCrest({
+  isDesktop,
+  onExit,
+  seed,
+  current = 0,
+  progress = 0,
+  total = MAX_STEPS,
+  showPinyin,
+  setShowPinyin,
+  showEn,
+  setShowEn,
+}) {
+  const pct = total > 0 ? (Math.min(Math.max(progress, current), total) / total) * 100 : 0;
   return (
-    <div style={{
-      padding: isDesktop ? '4px 0 12px' : '12px 20px 8px',
-      display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexShrink: 0,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={onExit} aria-label="Close" className="mn-pill" style={{ height: 32, minWidth: 32 }}>✕</button>
-        <div>
-          <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            Sentence Bloom
-            <HelpTip title="Sentence Bloom">
-              Start from one word you're learning and watch a sentence grow around it, one clause at a time — built almost entirely from words you already know. Saying each stage aloud trains you to produce Chinese, not just recognise it, which is the hardest leap and the one most apps skip.
-            </HelpTip>
-          </div>
-          <div className="mn-display" style={{ fontSize: 22 }}>
-            {seed ? <>生长 · <span className="mn-hanzi">{seed.hanzi}</span></> : '生长'}
-          </div>
+    <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
+      <div className="mn-session-crest-row" style={{ boxSizing: 'border-box' }}>
+        <div className="mn-session-crest-slot is-start">
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Exit Sentence Bloom"
+            className="mn-session-back"
+          >
+            <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+                 style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
+              <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {isDesktop && (
+            <span className="mn-caption" style={{ marginLeft: 10, display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--mn-text-3)' }}>
+              Sentence Bloom
+              <HelpTip title="Sentence Bloom">
+                Start from one word you're learning and watch a sentence grow around it, one clause at a time — built almost entirely from words you already know. Saying each stage aloud trains you to produce Chinese, not just recognise it.
+              </HelpTip>
+            </span>
+          )}
+        </div>
+        <span className="mn-pill mn-mono mn-session-crest-count">
+          <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{current || 0}</span>
+          <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>
+        </span>
+        <div className="mn-session-crest-slot is-end" style={{ gap: 6 }}>
+          {seed && (
+            <>
+              {isDesktop && (
+                <span className="mn-caption" style={{ color: 'var(--mn-text-3)', marginRight: 4 }}>
+                  <span className="mn-hanzi" style={{ color: 'var(--mn-tint)' }}>{seed.hanzi}</span>
+                </span>
+              )}
+              <button className="mn-pill" onClick={() => setShowPinyin(p => !p)}
+                style={showPinyin ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
+                Pinyin
+              </button>
+              <button className="mn-pill" onClick={() => setShowEn(p => !p)}
+                style={showEn ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
+                English
+              </button>
+            </>
+          )}
         </div>
       </div>
-      {seed && (
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button className="mn-pill" onClick={() => setShowPinyin(p => !p)}
-            style={showPinyin ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-            Pinyin
-          </button>
-          <button className="mn-pill" onClick={() => setShowEn(p => !p)}
-            style={showEn ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-            English
-          </button>
-        </div>
-      )}
+      <div className="mn-session-crest-ink">
+        <div className="mn-session-crest-ink-fill mn-ink-fill" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

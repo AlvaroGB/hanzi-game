@@ -45,7 +45,7 @@ export const DRILLS = [
     skills: ['recall'], launch: 'study', mode: 'recall', status: 'live', unlockAt: 0, glyph: '意' },
   { id: 'read-context', label: 'Read in context', blurb: 'Work out the word inside a sentence',
     skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, glyph: '读' },
-  { id: 'listening', label: 'Listen & understand', blurb: 'Hear it, choose the meaning',
+  { id: 'listening', label: 'Word listening', blurb: 'Hear a word, then choose the meaning',
     skills: ['listening'], launch: 'study', mode: 'listening', status: 'live', unlockAt: 0, glyph: '听' },
   { id: 'tone-match', label: 'Tone match', blurb: 'Hear it, pick the right tones',
     skills: ['phonetics'], launch: 'study', mode: 'phonetics', status: 'live', unlockAt: 0, glyph: '声' },
@@ -61,9 +61,9 @@ export const DRILLS = [
   // pairs), so it's available from the very first day. Launches its own flow.
   { id: 'tone-gym', label: 'Tone Gym', blurb: 'Train your ear: tones and tricky sound pairs',
     skills: ['phonetics'], launch: 'tones', mode: null, status: 'live', unlockAt: 0, glyph: '耳' },
-  // Standalone Characters practice — timed notebook copy of known glyphs.
+  // Standalone Characters practice — timed hand-writing of known glyphs.
   // Launched from Characters (and the All-drills picker); not Smart Mix.
-  { id: 'notebook-copy', label: 'Notebook', blurb: 'Copy known characters before they fade',
+  { id: 'notebook-copy', label: 'Handwriting', blurb: 'Use pen and paper: copy known characters before they fade',
     skills: ['writing', 'reading'], launch: 'notebook', mode: null, status: 'live', unlockAt: 10, glyph: '本' },
 
   // ——— Non-baseline drills (the unlock ladder) ———
@@ -81,6 +81,13 @@ export const DRILLS = [
     skills: ['writing', 'recall'], launch: 'study', mode: 'char-discover', status: 'live', unlockAt: 12, glyph: '新' },
   { id: 'char-meaning', label: 'Character meaning', blurb: 'Recall the meaning of a single character',
     skills: ['recall', 'writing'], launch: 'study', mode: 'char-meaning', status: 'live', unlockAt: 25, glyph: '字' },
+  // Phonetics' second drill (Tone match is the baseline): the word in hanzi, one
+  // tone to choose per character. Slots here because it's what turns "I can read
+  // it" into "I can say it right", and by ~30 meanings the learner has heard the
+  // tones many times over and Tone Gym has drilled the contours in isolation —
+  // so recalling a known word's tones is a fair ask, not a cold guess.
+  { id: 'tone-marks', label: 'Tone marks', blurb: 'Give each character in the word its tone',
+    skills: ['phonetics'], launch: 'study', mode: 'tone-marks', status: 'live', unlockAt: 30, glyph: '调' },
   { id: 'pick-character', label: 'Pick the character', blurb: 'Choose the right hanzi for a meaning',
     skills: ['writing', 'recall'], launch: 'study', mode: 'char-pick', status: 'live', unlockAt: 35, glyph: '选' },
   { id: 'listen-sentence', label: 'Sentence listening', blurb: 'Hear a full sentence, then check you understood',

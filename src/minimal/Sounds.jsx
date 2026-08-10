@@ -181,7 +181,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
     >
       <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
         <div className="mn-inv-main mn-sounds-main">
-          <div className="mn-sounds-map-stage">
+          <div className="mn-sounds-map-stage" data-tour="sounds-map">
             <div className="mn-sounds-map-col">
               <header className="mn-sounds-head">
                 <div className="mn-sounds-title-row">

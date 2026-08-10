@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { getDailyTier, DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
 
 describe('getDailyTier', () => {
@@ -42,6 +43,14 @@ describe('getDailyTier', () => {
     for (const t of DAILY_TIERS) {
       expect(t.color).toMatch(/^var\(--mn-rank-/);
     }
+  });
+
+  it('keeps the rank palette ordered warm to blue to green', () => {
+    const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+    const root = css.slice(css.indexOf('.mn-root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
+    expect(root).toContain('--mn-rank-snake:     var(--mn-warn);');
+    expect(root).toContain('--mn-rank-alligator: var(--mn-tint);');
+    expect(root).toContain('--mn-rank-dragon:    var(--mn-success);');
   });
 
   it('ascends post-goal ranks at realistic strong-day thresholds', () => {

@@ -176,7 +176,7 @@ function CloudSyncLine() {
   );
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts, onStartTour }) {
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [showMeaningOverridesUi, setShowMeaningOverridesUi] = useState(() => getShowMeaningOverrides());
@@ -718,6 +718,19 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* ── Help & about (shortcuts + the legal pages) ─────────────────── */}
         <Section title="Help &amp; about" defaultOpen={false}>
         <div className="mn-list">
+          {onStartTour && (
+            <button
+              onClick={onStartTour}
+              className="mn-row mn-row-tap mn-pressable"
+              style={{ width: '100%', textAlign: 'left' }}
+            >
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Guided app tour</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>A quick walkthrough of Today, maps, grammar, and practice</div>
+              </div>
+              <span className="mn-pill" style={{ color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' }}>Start</span>
+            </button>
+          )}
           {/* Keyboard shortcuts — desktop only (a touch device has none). */}
           {isDesktop && onShowShortcuts && (
             <button
@@ -824,7 +837,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 <div className="mn-set-block-head">
                   Manual status marks
                   <HelpTip title="Meanings shelf">
-                    Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning → Learned. Green means you know that sense (same idea as Characters). &quot;Mastered&quot; still takes real Study reps — marks never fake that. Turning this off hides the shelf colours only; the marks stay until you clear them.
+                    Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning. Green Learned is earned through spaced Study, so it is the same trustworthy measure on Today and Progress. Turning this off hides the manual shelf colours only; the marks stay until you clear them.
                   </HelpTip>
                 </div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
@@ -1240,7 +1253,7 @@ function DailyLadder({ goal }) {
                     display: 'flex', alignItems: 'center', gap: 12,
                     padding: '6px 8px', borderRadius: 12,
                     background: isGoal
-                      ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
+                      ? `color-mix(in oklab, ${tier.color} 10%, transparent)`
                       : 'transparent',
                   }}
                 >
@@ -1251,7 +1264,7 @@ function DailyLadder({ goal }) {
                     <span className="mn-hanzi" style={{ fontSize: 16 }}>{tier.hanzi}</span>
                     <span style={{ fontSize: 14, fontWeight: 500 }}>{tier.en}</span>
                     {isGoal && (
-                      <span className="mn-caption" style={{ color: 'var(--mn-success)', fontWeight: 600 }}>
+                      <span className="mn-caption" style={{ color: tier.color, fontWeight: 600 }}>
                         your goal
                       </span>
                     )}

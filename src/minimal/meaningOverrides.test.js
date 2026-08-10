@@ -17,7 +17,7 @@ import {
   isProgressEverStudied,
   setMeaningOverride,
 } from './meaningOverrides.js';
-import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { loadGame, saveGame, readLocalSaveData, defaultStats } from '../utils/saveLoad.js';
 import { newMultiSrsEntry } from '../utils/srs.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { masteredByHsk, discoveredByHsk, loadSnapshot, masteredWordCount } from './data.js';
@@ -39,43 +39,41 @@ function studyMasteredEntry() {
   entry.recall.lastSeen = Date.now();
   entry.reading.repetitions = 8;
   entry.reading.lastSeen = Date.now();
+  entry.listening.repetitions = 8;
+  entry.listening.lastSeen = Date.now();
   return entry;
 }
 
 describe('meaningOverrides cycle', () => {
-  it('cycles Not yet → Seen → Learning → Learned → Not yet without mutating SRS', () => {
+  it('cycles Not yet → Seen → Learning → Not yet without mutating SRS', () => {
     const id = hsk1Id();
     expect(cycleMeaningOverride(id, undefined)).toBe('seen');
     expect(effectiveMeaningStatus(id, undefined)).toBe('seen');
     expect(loadGame()?.srsMap?.[id]).toBeUndefined();
 
     expect(cycleMeaningOverride(id, undefined)).toBe('learning');
-    expect(cycleMeaningOverride(id, undefined)).toBe('learned');
     expect(cycleMeaningOverride(id, undefined)).toBe('unseen');
     expect(readMeaningOverrides().meanings[id]).toBeUndefined();
     expect(loadGame()?.srsMap?.[id]).toBeUndefined();
   });
 
-  it('lands on Learned in one step from Learning (no double-advance)', () => {
-    // Mobile long-press used to also fire contextmenu, skipping green.
+  it('never lets a manual cycle certify Learned', () => {
     const id = hsk1Id();
     setMeaningOverride(id, 'learning');
-    expect(cycleMeaningOverride(id, undefined)).toBe('learned');
-    expect(effectiveMeaningStatus(id, undefined)).toBe('learned');
+    expect(cycleMeaningOverride(id, undefined)).toBe('unseen');
+    expect(effectiveMeaningStatus(id, undefined)).toBe('unseen');
   });
 
-  it('does not wipe a study-owned Learned card when cycling', () => {
+  it('does not let a manual override hide a study-owned Learned card', () => {
     const id = hsk1Id();
     saveGame({ [id]: studyMasteredEntry() }, defaultStats(), null);
 
     const card = loadGame().srsMap[id];
     expect(derivedMeaningStatus(card)).toBe('learned');
 
-    // Next after learned is unseen (override), SRS stays intact.
-    expect(cycleMeaningOverride(id, card)).toBe('unseen');
+    expect(cycleMeaningOverride(id, card)).toBe('learned');
     expect(loadGame().srsMap[id]?.everCorrect).toBe(true);
-    expect(effectiveMeaningStatus(id, loadGame().srsMap[id], { useOverrides: true })).toBe('unseen');
-    expect(effectiveMeaningStatus(id, loadGame().srsMap[id], { useOverrides: false })).toBe('learned');
+    expect(effectiveMeaningStatus(id, loadGame().srsMap[id], { useOverrides: true })).toBe('learned');
   });
 
   it('showOverrides toggle switches shelf view without clearing marks', () => {
@@ -93,7 +91,7 @@ describe('meaningOverrides cycle', () => {
 });
 
 describe('mergeMeaningOverrides', () => {
-  it('prefers higher rank then newer updatedAt; migrates legacy mastered', () => {
+  it('prefers higher rank then newer updatedAt; migrates legacy manual green to Learning', () => {
     const a = {
       version: 1,
       meanings: { x: { status: 'seen', updatedAt: 10 } },
@@ -105,30 +103,42 @@ describe('mergeMeaningOverrides', () => {
       prefs: { showOverrides: false },
     };
     const m = mergeMeaningOverrides(a, b);
-    expect(m.meanings.x.status).toBe('learned');
+    expect(m.meanings.x.status).toBe('learning');
     expect(m.prefs.showOverrides).toBe(false);
   });
 });
 
-describe('legacy mastered → learned', () => {
-  it('normalizeMeaningOverrides coerces mastered to learned', () => {
+describe('legacy manual green migration', () => {
+  it('normalizeMeaningOverrides coerces v1 mastered/learned to Learning', () => {
     const n = normalizeMeaningOverrides({
       version: 1,
       meanings: { a: { status: 'mastered', updatedAt: 1 } },
       prefs: { showOverrides: true },
     });
-    expect(n.meanings.a.status).toBe('learned');
+    expect(n.meanings.a.status).toBe('learning');
+  });
+
+  it('writes the migrated v2 Learning status on the next normal save', () => {
+    const id = hsk1Id();
+    localStorage.setItem('hanzi_meaning_overrides', JSON.stringify({
+      version: 1,
+      meanings: { [id]: { status: 'learned', updatedAt: 1 } },
+      prefs: { showOverrides: true },
+    }));
+    saveGame({}, defaultStats(), [1]);
+    const saved = readLocalSaveData();
+    expect(saved.meaningOverrides).toMatchObject({ version: 2, meanings: { [id]: { status: 'learning' } } });
   });
 });
 
 describe('progress-layer overrides', () => {
-  it('manual Learned feeds discovery but not Progress mastery', () => {
+  it('manual Learning feeds discovery but not Progress mastery or practice history', () => {
     const id = hsk1Id();
     expect(isProgressMastered(id, undefined)).toBe(false);
-    setMeaningOverride(id, 'learned');
+    setMeaningOverride(id, 'learning');
     expect(isProgressMastered(id, undefined)).toBe(false);
     expect(isProgressSeen(id, undefined)).toBe(true);
-    expect(isProgressEverStudied(id, undefined)).toBe(true);
+    expect(isProgressEverStudied(id, undefined)).toBe(false);
     expect(loadGame()?.srsMap?.[id]).toBeUndefined();
 
     expect(masteredWordCount({})).toBe(0);
@@ -150,12 +160,12 @@ describe('progress-layer overrides', () => {
     setMeaningOverride(id, 'unseen');
     expect(isProgressMastered(id, loadGame().srsMap[id])).toBe(true);
     expect(masteredByHsk(loadGame().srsMap)[1]).toBe(before);
-    expect(effectiveMeaningStatus(id, loadGame().srsMap[id])).toBe('unseen');
+    expect(effectiveMeaningStatus(id, loadGame().srsMap[id])).toBe('learned');
   });
 
   it('clearAllMeaningOverrides removes discovery marks without inventing mastery', () => {
     const id = hsk1Id();
-    setMeaningOverride(id, 'learned');
+    setMeaningOverride(id, 'learning');
     expect(masteredWordCount({})).toBe(0);
     expect(discoveredByHsk({})[1]).toBeGreaterThanOrEqual(1);
     const { removed } = clearAllMeaningOverrides();

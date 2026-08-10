@@ -149,13 +149,13 @@ export function noteYunEvent(kind, value) {
   writeJson(eventsKey(), pending);
 }
 
-// HSK mastery: queue a congrats per level AND fold it into durable facts so Yun
-// can reference the achievement later ("你已经学完了 HSK 二级！").
+// HSK 90%-ready milestone: queue the next-focus encouragement and fold the
+// accurate fact into Yun's memory. This is not full-level completion.
 export function noteHskBeaten(levels) {
   const arr = Array.isArray(levels) ? levels : [levels];
   if (!arr.length) return;
   for (const l of arr) noteYunEvent('hsk', Number(l));
-  mergeFacts(arr.map(l => `mastered HSK ${l}`));
+  mergeFacts(arr.map((l) => Number(l) < 3 ? `ready for HSK ${Number(l) + 1}` : 'HSK 3 is 90% learned'));
 }
 
 // Study-streak milestone (3, 7, 30, … days). Transient by nature, so no durable

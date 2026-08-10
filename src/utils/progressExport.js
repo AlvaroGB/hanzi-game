@@ -174,6 +174,7 @@ export function importProgressBackup(backup, { uid = null } = {}) {
     chatStats: merged.chatStats,
     grammarMap: merged.grammarMap,
     hskGoalHistory: merged.hskGoalHistory,
+    ...(merged.hskFocusLevel ? { hskFocusLevel: merged.hskFocusLevel } : {}),
     ...(merged.yunFacts ? { yunFacts: merged.yunFacts } : {}),
     ...(merged.mockExams ? { mockExams: merged.mockExams } : {}),
     ...(merged.rankRecords ? { rankRecords: merged.rankRecords } : {}),

@@ -129,7 +129,7 @@ describe('HSK-beat notifications', () => {
     expect(collectHskBeaten([1])).toEqual([]);        // already announced
     const hsk = getNotificationLog().find(n => n.kind === 'hsk-beat');
     expect(hsk.key).toBe('hsk:1');
-    expect(hsk.title).toMatch(/HSK 1 mastered/);
+    expect(hsk.title).toMatch(/Ready for HSK 2/);
     expect(hsk.nav).toEqual({ type: 'tab', id: 'stats' });
     // A later level fires on its own; the earlier one doesn't re-fire.
     expect(collectHskBeaten([1, 2])).toEqual([2]);

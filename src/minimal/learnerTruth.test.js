@@ -45,8 +45,9 @@ describe('learnerTruth bridges', () => {
   });
 
   it('maps particle/prep words to GrammarSrs ids', () => {
-    expect(grammarIdForWord({ hanzi: '吗' })).toBe('particle_吗');
-    expect(grammarIdForWord({ hanzi: '在' })).toMatch(/^prep_|^particle_/);
+    expect(grammarIdForWord({ hanzi: '吗' })).toBe('hsk_yes_no_ma');
+    expect(grammarIdForWord({ hanzi: '在' })).toBe('hsk_zai_location');
+    expect(grammarIdForWord({ _grammarSrsId: 'hsk_svo_order' })).toBe('hsk_svo_order');
     expect(grammarIdForWord({ hanzi: '书' })).toBe(null);
   });
 
@@ -58,25 +59,25 @@ describe('learnerTruth bridges', () => {
   it('rateGrammarEvidence writes GrammarSrs for the particle', () => {
     rateGrammarEvidence({ hanzi: '吗', id: 'ma' }, 'good');
     const map = loadGrammarSrs();
-    expect(map.particle_吗?.repetitions).toBeGreaterThan(0);
-    expect(map.particle_吗?.lastSeen).toBeTruthy();
+    expect(map.hsk_yes_no_ma?.repetitions).toBeGreaterThan(0);
+    expect(map.hsk_yes_no_ma?.lastSeen).toBeTruthy();
   });
 
   it('isGrammarWordDue is false until practiced, then true when overdue', () => {
     expect(isGrammarWordDue({ hanzi: '吗' })).toBe(false);
-    updateGrammarCard('particle_吗', 4);
+    updateGrammarCard('hsk_yes_no_ma', 4);
     const map = loadGrammarSrs();
     // Force overdue
-    map.particle_吗.nextReview = Date.now() - 1000;
+    map.hsk_yes_no_ma.nextReview = Date.now() - 1000;
     localStorage.setItem('hanzi_samurai_grammar_srs', JSON.stringify(map));
     expect(isGrammarWordDue({ hanzi: '吗' })).toBe(true);
   });
 
   it('countDueGrammarPatterns ignores never-seen patterns', () => {
     expect(countDueGrammarPatterns(9999)).toBe(0);
-    updateGrammarCard('particle_吗', 4);
+    updateGrammarCard('hsk_yes_no_ma', 4);
     const map = loadGrammarSrs();
-    map.particle_吗.nextReview = Date.now() - 1000;
+    map.hsk_yes_no_ma.nextReview = Date.now() - 1000;
     localStorage.setItem('hanzi_samurai_grammar_srs', JSON.stringify(map));
     expect(countDueGrammarPatterns(9999)).toBeGreaterThanOrEqual(1);
   });

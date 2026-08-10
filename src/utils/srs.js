@@ -26,8 +26,11 @@ import SEMANTIC_DISTRACTORS from '../constants/semanticDistractors.json';
 //     favoured, weaker ones still possible) so repeat encounters aren't identical.
 //   - When `count` or fewer survive, returns them all (caller shuffles the final
 //     option list, as every MC card already does).
+// `excludeComponentsOf: '<target hanzi>'` — OPT-IN meaning-comprehension filter,
+//   see `isComponentOverlap` below. Off by default: writing/recognition callers
+//   (PickCharacterCard, mock-exam cloze / pick-character) WANT component foils.
 // Never throws.
-export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = Math.random } = {}) {
+export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = Math.random, excludeComponentsOf = null } = {}) {
   if (!targetId || typeof resolve !== 'function' || count <= 0) return [];
   const entry = SEMANTIC_DISTRACTORS[targetId];
   if (!Array.isArray(entry) || entry.length === 0) return [];
@@ -41,6 +44,7 @@ export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = M
     if (!id || ex.has(id) || seen.has(id)) continue;
     const v = resolve(id);
     if (!v) continue; // id not in this build's vocab (partial coverage) → skip
+    if (excludeComponentsOf && isComponentOverlap(excludeComponentsOf, v.hanzi)) continue;
     seen.add(id);
     resolved.push(v);
   }
@@ -58,6 +62,31 @@ export function bankDistractors(targetId, { count = 3, exclude, resolve, rng = M
     pool.splice(idx, 1);
   }
   return out;
+}
+
+// ── Meaning-comprehension foil filter ────────────────────────────────────────
+// True when two written forms are NESTED — one hanzi is a proper substring of the
+// other (干 and 什么 are both inside 干什么; 听 inside 听到; 来 inside 来到).
+//
+// Such a pair is a GOOD foil for a WRITING / RECOGNITION drill (PickCharacterCard,
+// mock-exam cloze & pick-character): the options render as bare hanzi, and sharing
+// characters with the answer is exactly what forces the learner to read the WHOLE
+// word instead of recognising one piece. Those callers must keep getting them.
+//
+// It is a BAD foil for a MEANING-COMPREHENSION drill (options render as English):
+// a component's gloss is, by construction, a piece of the compound's own meaning,
+// so the "wrong" option isn't meaningfully wrong. Reported case: 干什么 "do what"
+// was offered against 什么 "what" and 干 "to do (colloquial)" — three ways of
+// saying the same thing, none of which tests comprehension.
+//
+// Equal hanzi is deliberately NOT overlap: two meaning-entries of the same
+// character (钟 "bell" vs 钟 "clock") are legitimate meaning foils, and callers
+// that render bare glyphs already have their own same-hanzi guard.
+export function isComponentOverlap(aHanzi, bHanzi) {
+  const a = typeof aHanzi === 'string' ? aHanzi.trim() : '';
+  const b = typeof bHanzi === 'string' ? bHanzi.trim() : '';
+  if (!a || !b || a === b) return false;
+  return a.includes(b) || b.includes(a);
 }
 
 // Why a given wrong choice is a plausible foil for a target, per the smart-
@@ -259,6 +288,44 @@ export const newMultiSrsEntry = () => ({
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
   lastDrillType: null, // last drill mode used for this word (avoids back-to-back repetition)
 });
+
+// Promote a legacy v6 flat card to the v7 multi-skill shape, preserving its
+// progress. Mirrors the v6→v7 save migration (saveLoad.js): the flat card's
+// SM-2 state seeds recall/reading/listening, which are the only tracks a v6
+// save ever had.
+//
+// Needed OUTSIDE that migration because the migration is gated on
+// `data.version < 7` and runs on the stored blob, while the cloud↔local merge
+// can mint a flat entry into an already-v10 save. A flat entry there is not a
+// cosmetic wart: every predicate in the app reads `card[skill]?.…`, so a flat
+// card silently reports "never seen / never studied" and its word drops out of
+// the Library, the discovered counts, and the Characters exposure map.
+//
+// Pure and idempotent — a well-formed multi entry is returned untouched.
+export const toMultiEntry = (entry) => {
+  if (!entry || typeof entry !== 'object') return entry;
+  if (isMultiEntry(entry)) return entry;
+  const flat = {
+    interval: Number(entry.interval) || 0,
+    repetitions: Number(entry.repetitions) || 0,
+    easeFactor: Number(entry.easeFactor) || 2.5,
+    nextReview: Number(entry.nextReview) || 0,
+    lastSeen: Number(entry.lastSeen) || 0,
+  };
+  const upgraded = newMultiSrsEntry();
+  upgraded.recall = { ...flat };
+  upgraded.reading = { ...flat };
+  upgraded.listening = { ...flat };
+  upgraded.lastSeen = flat.lastSeen;
+  // A flat card with reps has genuinely been answered correctly before; latch
+  // the monotonic marker so the studied funnel doesn't lose it.
+  upgraded.everCorrect = entry.everCorrect === true || flat.repetitions > 0;
+  if (entry.introduced === true) upgraded.introduced = true;
+  if (entry.confusedWith && typeof entry.confusedWith === 'object') {
+    upgraded.confusedWith = { ...entry.confusedWith };
+  }
+  return upgraded;
+};
 
 // Safe accessor: get a skill sub-card from either v6 flat or v7 multi entry
 export const getSkillCard = (entry, skill) => {
@@ -704,17 +771,33 @@ const allocateWeightedReviewCounts = (total) => {
   return allocation;
 };
 
-const isSkillDue = (entry, skill, now) => {
-  const card = getSkillCard(entry, skill);
-  // A track that's never been successfully reviewed (repetitions===0) carries no
-  // review debt — its default nextReview of 0 must NOT read as "due". This matters
-  // since tale reading marks a word seen (lastSeen>0, so it joins `studied`) while
-  // leaving every skill track at reps 0; without this guard those words would
-  // inflate the Smart Mix dueCount and suppress new-word discovery (the discovery
-  // throttle keys on dueCount). Genuinely studied tracks fall due as normal.
+/**
+ * Canonical "does this skill track owe a review right now?" test, operating on a
+ * single skill sub-card.
+ *
+ * THE one definition of due. The UI counters in data.js (dueCount, dueBySkill,
+ * dueTomorrowCount) used to inline their own copy that additionally required
+ * `nextReview` to be truthy, so a track with repetitions>0 and nextReview===0
+ * was due to the session builder but invisible to Home and the drill picker —
+ * "0 due" on screen while the session served reviews. That state is reachable:
+ * healSrsCard() resets a NaN/negative nextReview to 0 without touching
+ * repetitions, and toMultiEntry() carries a legacy flat card's reps onto tracks
+ * whose nextReview is 0. A studied track with no scheduled date is review debt,
+ * so it reads as due — matching what the session actually serves.
+ *
+ * A track that has never been successfully reviewed (repetitions===0) carries no
+ * debt: its default nextReview of 0 must NOT read as due. This matters because
+ * tale reading marks a word seen (lastSeen>0, so it joins `studied`) while
+ * leaving every track at reps 0; without the guard those words would inflate the
+ * due count and suppress new-word discovery (the throttle keys on dueCount).
+ */
+export const isSkillCardDue = (card, now = Date.now()) => {
+  if (!card || typeof card !== 'object') return false;
   if ((card.repetitions || 0) === 0) return false;
   return !card.nextReview || card.nextReview <= now;
 };
+
+const isSkillDue = (entry, skill, now) => isSkillCardDue(getSkillCard(entry, skill), now);
 
 // ── Skill → preferred drill type mapping ──
 // Used to bias card ordering so words with a given weakest skill surface first
@@ -882,6 +965,12 @@ const varietyHash = (key) => {
   }
   return h >>> 0;
 };
+
+// Same hash, exported for drills that rotate a NON-sentence bank on the session
+// salt (Register's curated near-synonym items). Same contract as the sentence
+// pickers: stable for as long as the pool is on screen, so a gate, its card and
+// the runner all resolve one word to the same item; re-rolled once per session.
+export const sessionVarietyHash = (key) => varietyHash(key);
 
 // Rotate the leading (comparable) group so a different member leads, keeping the
 // group's internal order otherwise — callers that walk the list looking for a
@@ -1506,18 +1595,25 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         // Bank-first: pedagogically confusable foils for THIS exact meaning, drawn
         // from the smart-distractor bank. Drop any that read as the same meaning as
         // the answer (a true synonym would make a "wrong" option secretly correct).
+        // `excludeComponentsOf` drops nested-hanzi foils (什么 / 干 against 干什么):
+        // the options here are ENGLISH meanings, and a component's gloss is part of
+        // the compound's own meaning, so it isn't a meaningfully wrong answer.
         const bankFoils = bankDistractors(v.id, {
           count: 2,
           exclude: new Set([v.id]),
           resolve: id => (vocabById ? vocabById[id] : allVocab.find(x => x.id === id)),
+          excludeComponentsOf: v.hanzi,
         }).filter(d => normEn(d.english) !== normEn(correctMeaning));
         // Same-hanzi siblings then random fill the remainder (unchanged fallback).
+        // Siblings share the EXACT hanzi, so they're never component overlap; the
+        // random pool is guarded so it can't reintroduce one.
         const siblings = (hanziToVocabs.get(v.hanzi) || []).filter(s => s.id !== v.id && s.english !== correctMeaning);
         const distractorVocabs = [
           ...bankFoils,
           ...(siblings.length >= 1
             ? siblings.slice(0, 8)
-            : allVocab.filter(x => x.id !== v.id && x.english !== correctMeaning).sort(() => Math.random() - 0.5).slice(0, 8)),
+            : allVocab.filter(x => x.id !== v.id && x.english !== correctMeaning
+                && !isComponentOverlap(v.hanzi, x.hanzi)).sort(() => Math.random() - 0.5).slice(0, 8)),
         ];
         const uniqueDistractors = [];
         const seenIds = new Set();

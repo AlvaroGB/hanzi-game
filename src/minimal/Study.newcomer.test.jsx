@@ -82,6 +82,22 @@ describe('pickPool newcomer — new-word ramp (lever 2)', () => {
     }
   });
 
+  it('fills an explicit extra Smart Mix round to the requested length', () => {
+    // The regular Today path is gentle; the post-completion "extra Smart Mix"
+    // CTA is an explicit opt-in and should honor Settings' session length.
+    const srsMap = {};
+    for (const w of hsk1.slice(0, 4)) srsMap[w.id] = studiedCard();
+
+    const regular = pickPool([1], srsMap, 12);
+    expect(freshCount(regular, srsMap)).toBeLessThanOrEqual(3);
+
+    const extra = pickPool([1], srsMap, 12, null, false, null, null, false, {
+      fillNewcomerSession: true,
+    });
+    expect(extra).toHaveLength(12);
+    expect(freshCount(extra, srsMap)).toBeGreaterThan(3);
+  });
+
   it('caps brand-new words at 5 while 6 ≤ itemsStudied < 15', () => {
     // 10 studied words → itemsStudied 10 (mid ramp).
     const srsMap = {};

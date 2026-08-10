@@ -16,10 +16,14 @@ import {
   MODE_LABEL,
   ratingQuestion,
   gradeSentenceBuilder,
+  sentenceBuilderSample,
+  altOrdersFor,
 } from './Study.jsx';
 import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import vocabAll from '../hsk-vocabulary.json';
+import ALT_ORDERS from '../constants/sentenceAltOrders.json';
+import sentencesByHeadword from '../example-sentences.json';
 
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 const NEW_MODES = ['number-time', 'sentence-builder', 'sentence-shadow', 'register'];
@@ -128,6 +132,113 @@ describe('gradeSentenceBuilder', () => {
   it('a short/incomplete placement is incorrect', () => {
     const r = gradeSentenceBuilder(['我', '喜欢'], correct);
     expect(r.correct).toBe(false);
+  });
+
+  // Multi-candidate acceptance: Chinese word order is flexible in places, so a
+  // sentence can carry reviewed alternate orders that must also grade correct.
+  describe('accepted alternate orders', () => {
+    // The reported bug: a fronted time adverbial is equally correct.
+    const canonical = ['他', '每天', '下午', '在', '图书馆', '学习'];
+    const alt = ['每天', '下午', '他', '在', '图书馆', '学习'];
+
+    it('still marks the canonical order correct when alternates exist', () => {
+      const r = gradeSentenceBuilder(canonical, canonical, [alt]);
+      expect(r.correct).toBe(true);
+      expect(r.matched).toBe('canonical');
+      expect(r.misplaced).toEqual([false, false, false, false, false, false]);
+    });
+
+    it('accepts a reviewed alternate order and reports matched: alternate', () => {
+      const r = gradeSentenceBuilder(alt, canonical, [alt]);
+      expect(r.correct).toBe(true);
+      expect(r.matched).toBe('alternate');
+      expect(r.misplaced).toEqual([false, false, false, false, false, false]);
+    });
+
+    it('marks a genuinely wrong order incorrect with matched: null', () => {
+      const wrong = ['图书馆', '他', '每天', '下午', '学习', '在'];
+      const r = gradeSentenceBuilder(wrong, canonical, [alt]);
+      expect(r.correct).toBe(false);
+      expect(r.matched).toBe(null);
+    });
+
+    it('computes misplaced against the CLOSEST candidate, not blindly the canonical', () => {
+      // One swap away from the alternate (在/图书馆 flipped), but far from canonical.
+      const nearAlt = ['每天', '下午', '他', '图书馆', '在', '学习'];
+      const r = gradeSentenceBuilder(nearAlt, canonical, [alt]);
+      expect(r.correct).toBe(false);
+      expect(r.matched).toBe(null);
+      // vs the alternate: only the two swapped positions are flagged.
+      expect(r.misplaced).toEqual([false, false, false, true, true, false]);
+      // Canonical-only comparison would have flagged five positions — the whole
+      // fronted time phrase — even though the learner was one swap from correct.
+      const canonicalOnly = gradeSentenceBuilder(nearAlt, canonical);
+      expect(canonicalOnly.misplaced.filter(Boolean).length).toBe(5);
+    });
+
+    it('keeps the 2-arg signature working unchanged (back-compat)', () => {
+      expect(gradeSentenceBuilder(canonical, canonical).correct).toBe(true);
+      expect(gradeSentenceBuilder(canonical, canonical).matched).toBe('canonical');
+      expect(gradeSentenceBuilder(alt, canonical).correct).toBe(false);
+      expect(gradeSentenceBuilder(alt, canonical).matched).toBe(null);
+    });
+  });
+});
+
+// The runtime must fail CLOSED on bad/stale alternate data: an entry is only
+// trusted when it is an exact permutation of the tiles the sample produced.
+describe('sentenceBuilderSample alternate guard', () => {
+  const zh = '他每天下午在图书馆学习。';
+  const tiles = ['他', '每天', '下午', '在', '图书馆', '学习'];
+
+  it('the shipped entry for the reported sentence is a valid permutation', () => {
+    const stored = ALT_ORDERS[zh];
+    expect(Array.isArray(stored)).toBe(true);
+    expect(stored.length).toBeGreaterThan(0);
+    for (const alt of stored) {
+      expect([...alt].sort()).toEqual([...tiles].sort());
+      expect(alt).not.toEqual(tiles); // an alternate, not a copy of canonical
+    }
+  });
+
+  it('every shipped entry keys a sentence that exists in the corpus', () => {
+    const allZh = new Set(Object.values(sentencesByHeadword).flat().map(s => s?.zh));
+    for (const key of Object.keys(ALT_ORDERS)) expect(allZh.has(key)).toBe(true);
+  });
+
+  it('the sample surfaces the reviewed alternates for the reported sentence', () => {
+    const word = vocab.find(v => v.hanzi === '图书馆');
+    expect(word).toBeTruthy();
+    // Walk every sentence of the word's headword until we hit the reported one;
+    // the sample's alternates must match the reviewed data for it.
+    const built = sentenceBuilderSample(word, new Set(vocab.slice(0, 200).map(v => v.id)));
+    expect(built).toBeTruthy();
+    expect(Array.isArray(built.alternates)).toBe(true);
+    if (built.sample.zh === zh) expect(built.alternates).toEqual(ALT_ORDERS[zh]);
+  });
+
+  it('discards a stored order that is not a permutation of the actual tiles', () => {
+    const good = ['每天', '下午', '他', '在', '图书馆', '学习'];
+    const table = {
+      [zh]: [
+        good,
+        ['每天', '下午', '他', '在', '图书馆', '睡觉'], // drift: 学习 → 睡觉
+        ['每天', '下午', '他', '在', '图书馆'], // drift: a tile lost
+        ['每天', '每天', '下午', '他', '在', '图书馆'], // drift: duplicated tile
+        '每天下午他在图书馆学习', // wrong type entirely
+        null,
+      ],
+    };
+    expect(altOrdersFor(zh, tiles, table)).toEqual([good]);
+    // …and the surviving alternate still grades, so the guard didn't over-filter.
+    expect(gradeSentenceBuilder(good, tiles, altOrdersFor(zh, tiles, table)).matched).toBe('alternate');
+    // A discarded "alternate" is never accepted.
+    const bogus = ['每天', '下午', '他', '在', '图书馆', '睡觉'];
+    expect(gradeSentenceBuilder(bogus, tiles, altOrdersFor(zh, tiles, table)).correct).toBe(false);
+  });
+
+  it('returns [] for a sentence with no reviewed alternates', () => {
+    expect(altOrdersFor('我喜欢你。', ['我', '喜欢', '你'])).toEqual([]);
   });
 });
 

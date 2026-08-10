@@ -129,10 +129,10 @@ describe('elementStatus classification', () => {
     expect(elementStatus('tone:1')).toBe('unseen');
   });
 
-  it('is weak at ≥3 trials with <60% accuracy, but learning below 3 trials', () => {
+  it('is weak at ≥3 trials with <60% accuracy, but Heard before any correct discrimination', () => {
     recordTrialResult('tone:1', false);
     recordTrialResult('tone:1', false);
-    expect(elementStatus('tone:1')).toBe('learning'); // only 2 trials
+    expect(elementStatus('tone:1')).toBe('heard'); // heard, but no correct discrimination
     recordTrialResult('tone:1', true); // 1/3 = 33%
     expect(elementStatus('tone:1')).toBe('weak');
   });

@@ -313,8 +313,9 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           className="mn-row mn-row-tap mn-pressable"
           style={{
             width: '100%', marginTop: 2, borderRadius: 16,
-            background: 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))',
-            boxShadow: 'inset 0 0 0 1.5px color-mix(in oklab, var(--mn-tint) 30%, transparent)',
+            background: 'var(--mn-selection-bg)',
+            borderColor: 'var(--mn-selection-border)',
+            boxShadow: 'none',
           }}
           onClick={() => { onClose?.(); window.dispatchEvent(new CustomEvent('hanzi-open-mock-exam')); }}
         >
@@ -494,8 +495,9 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
       style={{
         width: '100%', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'default' : 'pointer',
         ...(highlight ? {
-          background: `color-mix(in oklab, ${color} 12%, transparent)`,
-          boxShadow: `inset 0 0 0 1.5px color-mix(in oklab, ${color} 55%, transparent)`,
+          background: 'var(--mn-selection-bg)',
+          borderColor: 'var(--mn-selection-border)',
+          boxShadow: 'none',
           borderRadius: 12,
         } : null),
       }}

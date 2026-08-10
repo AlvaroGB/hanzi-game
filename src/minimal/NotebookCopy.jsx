@@ -18,6 +18,9 @@ import { creditNotebookRound } from './learnerTruth.js';
 import { speak, speakSentence, stopSpeaking } from './audio.js';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
+import Kbd from './keyboard/Kbd.jsx';
+import KbdBar from './keyboard/KbdBar.jsx';
+import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 
 /**
  * Single-glyph: grey outline + stroke-by-stroke ink.
@@ -52,7 +55,10 @@ function HanziWriterFill({ char, durationMs, size, onComplete }) {
   const ref = useRef(null);
   const doneRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     doneRef.current = false;
@@ -184,7 +190,10 @@ function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
   const [inked, setInked] = useState(() => new Set());
   const doneRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     doneRef.current = false;
@@ -388,7 +397,10 @@ function HistoryRail({ history, isDesktop, fill = false }) {
         flexDirection: 'column',
         minHeight: 0,
         maxHeight: fill ? '70dvh' : 'var(--mn-drill-slot-h, 520px)',
-        alignSelf: fill ? 'stretch' : 'flex-start',
+        // This rail shares the stage row with the ink card. Centre the whole
+        // written stack against that card rather than pinning it below the
+        // session controls at the top of the viewport.
+        alignSelf: fill ? 'stretch' : 'center',
       }}
     >
       <div className="mn-eyebrow" style={{
@@ -435,13 +447,14 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
   const [phase, setPhase] = useState(session.empty ? 'empty' : 'intro');
   const [shinyDone, setShinyDone] = useState(session.empty);
   const [index, setIndex] = useState(0);
-  const [holding, setHolding] = useState(false);
+  const [, setHolding] = useState(false);
   const [history, setHistory] = useState([]);
   const [pace, setPace] = useState(readNotebookPace);
   // Indices the learner marked as “got it on paper” during end review.
   const [gotRight, setGotRight] = useState(() => new Set());
   const [credited, setCredited] = useState(null); // null | summary
   const [saving, setSaving] = useState(false);
+  const { pressedKey, flashKey } = usePressedKeyFlash();
   const holdTimer = useRef(null);
   const indexRef = useRef(0);
   const roundRef = useRef(0);
@@ -497,6 +510,10 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isDesktop && (e.key === 'Escape' || e.key === ' ' || e.code === 'Space')) {
+        flashKey(e.key === 'Escape' ? 'esc' : 'space');
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         onExit?.({ completed: phase === 'done' });
@@ -567,14 +584,14 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
-          title={drill?.label || 'Notebook'}
-          sub={drill?.blurb || 'Copy known characters before they fade'}
+          title={drill?.label || 'Handwriting'}
+          sub={drill?.blurb || 'Use pen and paper: copy known characters before they fade'}
           tag="Drill"
           glyph={drill?.glyph || '本'}
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
-          ariaLabel="Notebook — tap or Space to start"
+          ariaLabel="Handwriting — tap or Space to start"
           onDone={() => setShinyDone(true)}
         />
       </div>
@@ -596,7 +613,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
               <button
                 type="button"
                 onClick={() => onExit?.({ completed: phase === 'done' })}
-                aria-label="Exit Notebook"
+                aria-label="Exit Handwriting"
                 className="mn-session-back"
                 style={{
                   width: 36, height: 36, borderRadius: 99,
@@ -625,7 +642,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
             )}
           </div>
           <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end' }}>
-            {(phase === 'run' || phase === 'intro') && (
+            {phase === 'run' && (
               <PaceSelector pace={pace} onChange={setPaceAndRemember} compact={!isDesktop} />
             )}
           </div>
@@ -656,7 +673,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
         style={{
           display: 'flex',
           flexDirection: isDesktop ? 'row' : 'column',
-          alignItems: isDesktop ? 'flex-start' : 'center',
+          alignItems: 'center',
           justifyContent: 'center',
           width: '100%',
           maxWidth: isDesktop ? 880 : undefined,
@@ -686,9 +703,9 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
             {phase === 'intro' && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
                 <DrillHeading
-                  label="Notebook"
+                  label="Handwriting"
                   color="var(--mn-skill-writing)"
-                  note="Grab a notebook and pen. Copy each character as the strokes fill in — you’ll hear it too. History stacks on the left."
+                  note="Grab a pen and paper before you start. Copy each character by hand as the strokes fill in — you’ll hear it too. History stacks on the left."
                 />
                 <div className="mn-hanzi" style={{ fontSize: 72, lineHeight: 1, color: 'var(--mn-skill-writing)', opacity: 0.85 }}>
                   本
@@ -706,7 +723,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
             {phase === 'empty' && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
                 <DrillHeading
-                  label="Notebook"
+                  label="Handwriting"
                   color="var(--mn-skill-writing)"
                   note="Mark a few characters as exposed or learning first — then come back to copy them."
                 />
@@ -729,9 +746,10 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
                   onComplete={onFillComplete}
                 />
                 {isDesktop && (
-                  <div className="mn-caption mn-kbd-bar" style={{ marginTop: 8 }}>
-                    <span>Space skip · Esc exit</span>
-                  </div>
+                  <KbdBar>
+                    <span><Kbd active={pressedKey === 'space'}>Space</Kbd> skip</span>
+                    <span><Kbd active={pressedKey === 'esc'}>Esc</Kbd> exit</span>
+                  </KbdBar>
                 )}
               </div>
             )}
@@ -741,7 +759,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
                 {!credited ? (
                   <>
                     <DrillHeading
-                      label="Check your notebook"
+                      label="Check your handwriting"
                       color="var(--mn-skill-writing)"
                       note={history.length
                         ? 'Tap what you wrote correctly. Writing practice (plus a light reading credit) follows your taps.'

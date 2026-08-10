@@ -1,13 +1,14 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import './tokens.css';
-import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankProgress } from './data.js';
+import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankProgress, currentHskTarget, refreshIdsInLevels } from './data.js';
 import Home from './Home.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import TitleScreen from './TitleScreen.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
+import AppTour from './AppTour.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
 import RankUpCelebration from './RankUpCelebration.jsx';
@@ -15,10 +16,10 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 import Toast from './Toast.jsx';
 import BrandMark from './BrandMark.jsx';
 import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
-import { planDailySession, advanceRun, currentPhase, phaseLabel } from './dailySession.js';
+import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
   pathKeyForStudySession, extraPathKeysForStudySession,
-  resolveStudyPathContinue,
+  resolveStudyPathContinue, firstOpenTodayPathStep,
 } from './todayPath.js';
 
 
@@ -45,7 +46,7 @@ const SessionResults = lazy(() => import('./SessionResults.jsx'));
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import { isAdmin } from './admin.js';
 import Paywall from './Paywall.jsx';
-import { isLocked, paywallEnabled } from './plan.js';
+import { isLocked, paywallEnabled, allowedHskLevels } from './plan.js';
 import { ensureFullVocab, isHskLevelLoaded } from '../constants/vocabData.js';
 import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
 import {
@@ -81,18 +82,7 @@ import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
 import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
-import { markPathStepDone, getPathDone, shouldMarkStudyPathStep } from './pathProgress.js';
-import { getSessionLength } from './data.js';
-import { GRAMMAR_SESSION_CAP } from './grammarTruth.js';
-
-// Grammar-focused sessions are capped shorter than Settings' session length
-// (see GRAMMAR_SESSION_CAP) — the path-tick bar must scale to the actual pool
-// size, or a capped session could never earn its tick.
-function effectiveSessionLen(focusDrill) {
-  return focusDrill === 'grammar'
-    ? Math.min(getSessionLength(), GRAMMAR_SESSION_CAP)
-    : getSessionLength();
-}
+import { markPathStepDone, getPathDone } from './pathProgress.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -203,6 +193,7 @@ export default function MinimalApp() {
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
   // Characters path quest: 'place' | 'exposed' | null — consumed once on open.
   const [pendingCharFocus, setPendingCharFocus] = useState(null);
@@ -211,6 +202,11 @@ export default function MinimalApp() {
   const [weakOnly, setWeakOnly] = useState(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
+  const [extraSmartMix, setExtraSmartMix] = useState(false);
+  // Set only once Study reaches its Results screen. A Today's-path study row is
+  // earned by finishing its actual (possibly short) pool, never by a guessed
+  // number of successful cards.
+  const [studySessionComplete, setStudySessionComplete] = useState(false);
   // Multi-phase "do this next" run (meanings → ear). Null when not in a daily path.
   const [dailyRun, setDailyRun] = useState(null);
   const dailyRunRef = useRef(null);
@@ -493,6 +489,7 @@ export default function MinimalApp() {
           chatStats: merged.chatStats,
           grammarMap: merged.grammarMap,
           hskGoalHistory: merged.hskGoalHistory,
+          ...(merged.hskFocusLevel ? { hskFocusLevel: merged.hskFocusLevel } : {}),
           // Monotonic / unioned metadata — without these the local existing values
           // would win on disk and could clobber cloud mock-exam history or the
           // "first smart training done" flag when SRS signatures match.
@@ -825,19 +822,26 @@ export default function MinimalApp() {
   // is idempotent — it only ever returns a given story once — so calling it on
   // every refresh is safe and keeps the badge/card current.
   const refresh = () => {
-    // Solo learners climb the HSK ladder automatically: once they've beaten a
-    // level (≥90% mastered), the next one joins their study pool. Grow-only —
-    // it never drops a level. Enrolled students are skipped: the class-cap effect
-    // owns their levels, so the two mustn't churn against each other. This runs
-    // before loadSnapshot() so the fresh snapshot already reflects the new pool.
+    // An explicit onboarding focus advances at the same 90%-learned threshold,
+    // but it stays a single active study band. This lets an HSK-2 starter begin
+    // honestly without pretending HSK 1 is learned. Existing learners retain
+    // the historic grow-only multi-level behaviour below.
     if (getClassLevel() == null) {
       const save = loadGame();
       if (save) {
-        const current = (Array.isArray(save.hskLevels) ? save.hskLevels : [1])
-          .slice().sort((a, b) => a - b);
-        const next = nextUnlockedHskLevels(current, save.srsMap); // ascending
-        const changed = next.length !== current.length || next.some((l, i) => l !== current[i]);
-        if (changed) saveGame(save.srsMap, save.stats, next);
+        if ([1, 2, 3].includes(Number(save.hskFocusLevel))) {
+          const focus = currentHskTarget(save.srsMap, save.hskFocusLevel);
+          const current = Array.isArray(save.hskLevels) ? save.hskLevels : [];
+          if (focus !== save.hskFocusLevel || current.length !== 1 || current[0] !== focus) {
+            saveGame(save.srsMap, save.stats, [focus], { hskFocusLevel: focus });
+          }
+        } else {
+          const current = (Array.isArray(save.hskLevels) ? save.hskLevels : [1])
+            .slice().sort((a, b) => a - b);
+          const next = nextUnlockedHskLevels(current, save.srsMap); // ascending
+          const changed = next.length !== current.length || next.some((l, i) => l !== current[i]);
+          if (changed) saveGame(save.srsMap, save.stats, next);
+        }
       }
     }
     const snap = loadSnapshot();
@@ -1077,6 +1081,16 @@ export default function MinimalApp() {
   }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
+    if (opts.refreshOnly) {
+      const liveRefresh = refreshIdsInLevels(
+        snapshot.srsMap || {},
+        allowedHskLevels(snapshot.hsk || [1, 2, 3]),
+      );
+      if (liveRefresh.length === 0) {
+        showToast('Nothing to refresh right now.');
+        return;
+      }
+    }
     const drillId = opts.drill || opts.focusDrill || null;
     if (drillId) {
       const drill = getDrill(drillId);
@@ -1084,6 +1098,7 @@ export default function MinimalApp() {
         const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
         if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
           // Picker should have locked this; refuse deep-links into an empty session.
+          showToast(drill.readyHint || 'Study a few more words this drill can use first.');
           return;
         }
       }
@@ -1096,6 +1111,8 @@ export default function MinimalApp() {
     setWeakOnly(!!opts.weakOnly);
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
+    setExtraSmartMix(!!opts.extraSmartMix);
+    setStudySessionComplete(false);
     setStudying(true);
   };
 
@@ -1115,13 +1132,20 @@ export default function MinimalApp() {
     goStudy(null, phase.opts || {});
   };
 
-  /** Primary Today CTA — composed meanings → ear when useful. */
+  /** Primary Today CTA resumes the first unfinished item in the fixed checklist. */
   const startDailySession = () => {
-    const plan = planDailySession({ srsMap: snapshot.srsMap });
-    const run = { ...plan, index: 0 };
-    dailyRunRef.current = run;
-    setDailyRun(run);
-    launchDailyPhase(run);
+    clearDailyRun();
+    const next = firstOpenTodayPathStep({ snapshot, pathDone: getPathDone() });
+    // Smart Mix is the only row whose launch delegates back to this CTA.
+    if (!next) {
+      goStudy(null, { extraSmartMix: true });
+      return;
+    }
+    if (next.launch?.kind === 'daily') {
+      goStudy();
+      return;
+    }
+    launchPathStep(next);
   };
 
   /**
@@ -1152,11 +1176,10 @@ export default function MinimalApp() {
     return true;
   };
 
-  const exitStudy = () => {
+  const exitStudy = (result = {}) => {
     const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-    const sessionLen = effectiveSessionLen(focusDrill);
     const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
-    const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
+    const pathEarned = result.completed === true || studySessionComplete;
     const wasDaily = !!dailyRunRef.current;
     logEvent('study_session_end', {
       words: answered,
@@ -1175,13 +1198,13 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
     }
-    // Tick Today's path only after a real pass — not a single card of a drill.
-    // Refresh / Smart Mix / focused drills each use shouldMarkStudyPathStep.
+    // Tick Today's path only after this exact session reaches Results. This works
+    // for legitimate short drills and cannot be fooled by successful-card totals.
     if (pathEarned) {
       const primary = pathKeyForStudySession({
         refreshOnly, focusDrill, weakOnly, wordId: studyWordId, focusSkill,
@@ -1191,7 +1214,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1205,6 +1228,7 @@ export default function MinimalApp() {
   // sitting (sessionStartWordsRef/RankRef stay at the original start).
   const goStudyAgain = () => {
     setSnapshot(loadSnapshot());
+    setStudySessionComplete(false);
     setStudyRunId(id => id + 1);
   };
   const goBloom = (seed = null) => {
@@ -1341,7 +1365,7 @@ export default function MinimalApp() {
   const launchPathStep = (step) => {
     if (!step?.launch) return;
     const { kind, opts } = step.launch;
-    if (kind === 'daily') { startDailySession(); return; }
+    if (kind === 'daily') { clearDailyRun(); goStudy(); return; }
     if (kind === 'study') { clearDailyRun(); goStudy(null, opts || {}); return; }
     if (kind === 'tones') { clearDailyRun(); goToneGym(opts || {}); return; }
     if (kind === 'bloom') { clearDailyRun(); goBloom(); return; }
@@ -1361,10 +1385,7 @@ export default function MinimalApp() {
   /** Label + frozen launch for Results “Continue · …” (same object the click uses). */
   const studyPathContinueMeta = (() => {
     if (!studying) return null;
-    const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-    const sessionLen = effectiveSessionLen(focusDrill);
-    const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
-    const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
+    const pathEarned = studySessionComplete;
     // Prefer ref so label matches the click path even if state lags a frame.
     return resolveStudyPathContinue({
       pathEarned,
@@ -1393,9 +1414,7 @@ export default function MinimalApp() {
 
     if (action.type === 'daily-next') {
       const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
-      const sessionLen = effectiveSessionLen(focusDrill);
-      const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
-      const pathEarned = shouldMarkStudyPathStep(answered, sessionLen, pathKind);
+      const pathEarned = studySessionComplete;
       logEvent('study_session_end', {
         words: answered,
         focusSkill: focusSkill || null, focusDrill: focusDrill || null, weakOnly, refreshOnly,
@@ -1441,7 +1460,7 @@ export default function MinimalApp() {
 
     if (action.type === 'path-step' && action.step) {
       const step = action.step;
-      exitStudy();
+      exitStudy({ completed: true });
       setTimeout(() => launchPathStep(step), 0);
       return;
     }
@@ -1450,6 +1469,15 @@ export default function MinimalApp() {
   };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
+  const startAppTour = () => {
+    setSettingsOpen(false);
+    setTeacherOpen(false);
+    setPaletteOpen(false);
+    setShortcutsOpen(false);
+    setMoreOpen(false);
+    setTab('home');
+    setTourOpen(true);
+  };
 
   // ── App-wide keyboard layer ────────────────────────────────────────────────
   // The shell stands down whenever a session (Study/Bloom swaps out the whole
@@ -1458,7 +1486,7 @@ export default function MinimalApp() {
   // same `anyModalOpen` flag also suspends the per-screen list navigation
   // (Library/Tales/Home) so arrows never drive a list hidden behind an overlay.
   const sessionActive = studying || blooming || toneGym || mockExam || notebookCopy;
-  const anyModalOpen = paletteOpen || settingsOpen || teacherOpen || shortcutsOpen
+  const anyModalOpen = paletteOpen || settingsOpen || teacherOpen || shortcutsOpen || tourOpen
     || !!paywallFor || !!celebrate || !!signOutPrompt;
   useGlobalKeys({
     enabled: isDesktop && !needsOnboarding,
@@ -1533,7 +1561,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -1548,6 +1576,7 @@ export default function MinimalApp() {
     body = <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onDailySession={startDailySession} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
                  onNotebookCopy={goNotebookCopy}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+                 onStartTour={startAppTour}
                  notifications={notifLog}
                  onOpenNotification={openNotification}
                  onMarkAllRead={markAllNotificationsReadNow}
@@ -1582,8 +1611,8 @@ export default function MinimalApp() {
       overlayOpen={anyModalOpen}
     />;
   } else if (tab === 'characters') {
-    // Path step ticks when the learner actually marks glyphs (see cycleCharStatus /
-    // markCharLearned) — not merely on open.
+    // Path step ticks when the learner actually reviews glyph status (see
+    // cycleCharStatus) — not merely on open.
     // Fixed landscape frame (`.is-inventory`) — grid + rail fill the viewport.
     scrollFixed = true;
     body = <Characters
@@ -1592,7 +1621,6 @@ export default function MinimalApp() {
       onStudyWord={(w) => goStudy(null, { wordId: w.id })}
       onDiscoverChars={() => goStudy(null, { focusDrill: 'char-discover' })}
       onNotebookCopy={goNotebookCopy}
-      onOpenTales={() => setTab('tales')}
       focusIntent={pendingCharFocus}
       onConsumeFocus={() => setPendingCharFocus(null)}
       overlayOpen={anyModalOpen}
@@ -1680,7 +1708,7 @@ export default function MinimalApp() {
               onExit={() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}
               onAgain={() => {}}
               itemsStudied={50}
-              pathContinue={{ eyebrow: "Today's path", cta: 'Continue · Listen & understand' }}
+              pathContinue={{ eyebrow: "Today's path", cta: 'Continue · Word listening' }}
               onContinuePath={() => {}}
             />
           </Suspense>
@@ -1848,6 +1876,7 @@ export default function MinimalApp() {
                       role="tab"
                       aria-selected={tab === t.key}
                       aria-label={t.label}
+                      data-tour={`nav-${t.key}`}
                       className={`mn-sidebar-item ${tab === t.key ? 'is-active' : ''}`}
                       onClick={() => setTab(t.key)}
                     >
@@ -1913,6 +1942,7 @@ export default function MinimalApp() {
             className="mn-scroll-inner mn-page"
             key={studying ? 'study' : blooming ? 'bloom' : toneGym ? 'tonegym' : notebookCopy ? 'notebook' : mockExam ? 'mockexam' : tab}
             data-dir={(studying || blooming || notebookCopy || !pageDir) ? undefined : pageDir}
+            data-tour={(!studying && !blooming && !toneGym && !notebookCopy && !mockExam) ? `screen-${tab}` : undefined}
           >
             <Suspense fallback={<LazyScreenFallback />}>
               {body}
@@ -1942,6 +1972,7 @@ export default function MinimalApp() {
             onOpenTeacher={() => { setSettingsOpen(false); setTeacherOpen(true); }}
             onOpenAdmin={() => { setSettingsOpen(false); setTab('admin'); }}
             onShowShortcuts={() => { setSettingsOpen(false); setShortcutsOpen(true); }}
+            onStartTour={startAppTour}
           />
         )}
 
@@ -2014,6 +2045,15 @@ export default function MinimalApp() {
           />
         )}
 
+        <AppTour
+          open={tourOpen}
+          onClose={() => setTourOpen(false)}
+          onNavigate={(nextTab) => {
+            setMoreOpen(false);
+            setTab(nextTab || 'home');
+          }}
+        />
+
         {!isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
             <span
@@ -2031,6 +2071,7 @@ export default function MinimalApp() {
                     role="tab"
                     aria-selected={moreActive || moreOpen}
                     aria-label="More"
+                    data-tour="nav-more"
                     className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
                     onClick={() => setMoreOpen(true)}
                   >
@@ -2050,6 +2091,7 @@ export default function MinimalApp() {
                   role="tab"
                   aria-selected={tab === t.key}
                   aria-label={t.label}
+                  data-tour={`nav-${t.key}`}
                   className={`mn-tab ${tab === t.key ? 'is-active' : ''}`}
                   onClick={() => setTab(t.key)}
                 >

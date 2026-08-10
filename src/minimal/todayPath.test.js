@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   nextOpenPathStep,
+  firstOpenTodayPathStep,
   pathKeyForStudySession,
   pickMapEarStepMeta,
   pickCharacterPathStep,
   pickSoundPathStep,
   buildTodayPathSteps,
+  getTodayPathSteps,
   resolveStudyPathContinue,
   PATH_CHARACTERS_TODAY,
   PATH_SOUNDS_TODAY,
@@ -112,7 +114,7 @@ describe('daily pillars', () => {
   });
 });
 
-describe('buildTodayPathSteps refresh row is sticky', () => {
+describe('Today path is frozen for the local day', () => {
   beforeEach(() => {
     const store = new Map();
     globalThis.localStorage = {
@@ -126,24 +128,46 @@ describe('buildTodayPathSteps refresh row is sticky', () => {
     clearPathDone();
   });
 
-  it('keeps the "refresh" row on the path even after the live backlog clears', async () => {
+  it('keeps the morning proposal, without adding later refresh work', async () => {
     const { VOCAB_BY_ID } = await import('../constants/vocabData.js');
     const forgottenId = Object.keys(VOCAB_BY_ID).find((id) => VOCAB_BY_ID[id].hsk === 1);
     const forgottenSrsMap = { [forgottenId]: { everCorrect: true } };
 
-    const withBacklog = buildTodayPathSteps({
+    // No refresh work when the plan is first proposed.
+    const morning = getTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
+      daySeed: 20260805,
+    });
+    expect(morning.map((s) => s.key)).not.toContain('refresh');
+
+    // A new lapse this afternoon belongs to tomorrow, not the list in front of
+    // the learner today.
+    const afterNewLapse = getTodayPathSteps({
+      snapshot: { srsMap: forgottenSrsMap, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
+      daySeed: 20260805,
+    });
+    expect(afterNewLapse.map((s) => s.key)).not.toContain('refresh');
+
+    // Conversely, work that was in the morning proposal does not vanish if the
+    // live SRS changes while another drill is being completed.
+    localStorage.clear();
+    const withBacklog = getTodayPathSteps({
       snapshot: { srsMap: forgottenSrsMap, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
       daySeed: 20260805,
     });
     expect(withBacklog.map((s) => s.key)).toContain('refresh');
-
-    // Same calendar day, backlog now empty (the learner just cleared it) — the
-    // row must still be there, not vanish from under the learner mid-day.
-    const afterClearing = buildTodayPathSteps({
+    const afterClearing = getTodayPathSteps({
       snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
       daySeed: 20260805,
     });
     expect(afterClearing.map((s) => s.key)).toContain('refresh');
+  });
+
+  it('returns the first unchecked item for the hero CTA', () => {
+    const snapshot = { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] };
+    const plan = getTodayPathSteps({ snapshot, daySeed: 20260805 });
+    expect(firstOpenTodayPathStep({ snapshot, pathDone: new Set() })?.key).toBe(plan[0].key);
+    expect(firstOpenTodayPathStep({ snapshot, pathDone: new Set([plan[0].key]) })?.key).toBe(plan[1].key);
   });
 });
 

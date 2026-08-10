@@ -10,6 +10,7 @@ import {
   isGrammarDue,
   getGrammarCard,
   buildGrammarIndex,
+  makeGrammarStudyCard,
 } from '../systems/GrammarSrs.js';
 import { RATING_QUALITY } from './data.js';
 
@@ -21,9 +22,12 @@ export const GRAMMAR_SESSION_CAP = 6;
 
 /** Stable GrammarSrs id for a particle/prep headword, or null. */
 export function grammarIdForWord(word) {
+  if (word?._grammarSrsId) return word._grammarSrsId;
   if (!word?.hanzi) return null;
-  if (PARTICLE_GRAMMAR[word.hanzi]) return `particle_${word.hanzi}`;
-  if (PREPOSITION_GRAMMAR[word.hanzi]) return `prep_${word.hanzi}`;
+  const particle = PARTICLE_GRAMMAR[word.hanzi];
+  if (particle) return particle.ruleId ? `hsk_${particle.ruleId}` : `particle_${word.hanzi}`;
+  const prep = PREPOSITION_GRAMMAR[word.hanzi];
+  if (prep) return prep.ruleId ? `hsk_${prep.ruleId}` : `prep_${word.hanzi}`;
   return null;
 }
 
@@ -48,7 +52,7 @@ export function rateGrammarEvidence(word, ratingKey) {
   const gid = grammarIdForWord(word);
   if (!gid) return null;
   const card = updateGrammarCard(gid, quality);
-  for (const hid of linkedHskGrammarIds(word.hanzi)) {
+  for (const hid of new Set(linkedHskGrammarIds(word.hanzi).filter((id) => id !== gid))) {
     try { updateGrammarCard(hid, quality); } catch { /* */ }
   }
   return card;
@@ -80,14 +84,41 @@ export function countDueGrammarPatterns(studiedWordCount = 0, allowedHsk = null)
   return n;
 }
 
-/** Strength label for GrammarRules chips — based on pattern SRS when linked. */
+export function focusedGrammarStudyCards(studiedWordCount = 0, allowedHsk = null, limit = GRAMMAR_SESSION_CAP) {
+  const levels = allowedHsk == null
+    ? null
+    : (Array.isArray(allowedHsk) && allowedHsk.length ? allowedHsk.map(Number) : [1]);
+  const index = buildGrammarIndex(PARTICLE_GRAMMAR, HSK_GRAMMAR, PREPOSITION_GRAMMAR);
+  const eligible = index.filter((g) => {
+    if (levels && !levels.includes(Number(g.hsk || g.raw?.hsk || 1))) return false;
+    if (g.grammarType === 'hsk') return isGrammarRuleUnlocked(g.raw, studiedWordCount, levels);
+    return (g.wordsRequired || 0) <= studiedWordCount;
+  });
+  const ranked = eligible.map((g) => {
+    const card = getGrammarCard(g.id);
+    const due = !card?.lastSeen || isGrammarDue(g.id);
+    return {
+      g,
+      due,
+      nextReview: card?.nextReview || 0,
+      wordsRequired: g.wordsRequired || 0,
+      jitter: Math.random(),
+    };
+  }).sort((a, b) => (Number(b.due) - Number(a.due))
+    || (a.nextReview - b.nextReview)
+    || (a.wordsRequired - b.wordsRequired)
+    || (a.jitter - b.jitter));
+  return ranked.slice(0, Math.max(0, limit)).map(({ g }) => makeGrammarStudyCard(g));
+}
+
+/** Shared knowledge label for GrammarRules chips; review remains an overlay. */
 export function grammarRuleStrength(hskRuleId) {
   const card = getGrammarCard(`hsk_${hskRuleId}`);
   if (!card?.lastSeen) return null;
   const reps = card.repetitions || 0;
   if (reps <= 0) return 'seen';
-  if (isGrammarDue(`hsk_${hskRuleId}`)) return 'due';
-  if (reps >= 5) return 'strong';
+  if (isGrammarDue(`hsk_${hskRuleId}`)) return 'refresh';
+  if (reps >= 2) return 'learned';
   return 'learning';
 }
 

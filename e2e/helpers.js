@@ -109,8 +109,25 @@ export async function goTab(page, label) {
 
 export async function openSettings(page) {
   await page.getByRole('button', { name: 'Settings' }).click();
-  // Prefer a unique section head (avoid .or() strict-mode when both match).
-  await expect(page.locator('.mn-section-head', { hasText: 'About' })).toBeVisible({ timeout: 8_000 });
+  // Settings is a list of FOLDABLE sections (`.mn-set-head`, see the Section
+  // component in Settings.jsx). The old `.mn-section-head` / "About" selector
+  // predates that revamp and matched nothing. Section heads render whether or
+  // not the section is expanded, so one is the stable "Settings is open" signal
+  // — "Help & about" is rendered unconditionally (no auth/paywall gating).
+  await expect(page.locator('.mn-set-head', { hasText: 'Help & about' })).toBeVisible({ timeout: 8_000 });
+}
+
+/**
+ * Expand a foldable Settings section by its title. No-op when already open.
+ * Several sections ship collapsed (defaultOpen={false}) — notably
+ * "Help & about", which holds the Terms/Privacy links — so their CONTENT is
+ * genuinely not visible until the head is clicked.
+ */
+export async function openSettingsSection(page, title) {
+  const head = page.locator('.mn-set-head-btn', { hasText: title }).first();
+  await expect(head).toBeVisible({ timeout: 8_000 });
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** True when the study Results screen is showing (mood titles vary). */

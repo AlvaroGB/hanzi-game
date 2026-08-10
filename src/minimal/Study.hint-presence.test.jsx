@@ -17,7 +17,7 @@ describe('wordOnScreen', () => {
   });
 
   it('is true regardless of reveal for word-always modes', () => {
-    for (const mode of ['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc']) {
+    for (const mode of ['recall', 'char-meaning', 'reading', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc']) {
       expect(wordOnScreen(mode, false, false)).toBe(true);
       expect(wordOnScreen(mode, true, false)).toBe(true);
     }
@@ -39,6 +39,11 @@ describe('wordOnScreen', () => {
       expect(wordOnScreen(mode, false, false)).toBe(false);
       expect(wordOnScreen(mode, true, false)).toBe(true);
     }
+  });
+
+  it('keeps grammar answer audio hidden; grammar replays examples after reveal instead', () => {
+    expect(wordOnScreen('grammar', false, false)).toBe(false);
+    expect(wordOnScreen('grammar', true, false)).toBe(false);
   });
 
   it('conservatively hides for answer-is-the-word MCs with no isolated headword', () => {
@@ -109,13 +114,13 @@ describe('WORD_MANUAL_REPLAY_ONLY', () => {
 
 describe('slowSubject', () => {
   it('slows the sentence for sentence-subject drills', () => {
-    for (const mode of ['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow']) {
+    for (const mode of ['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow', 'grammar']) {
       expect(slowSubject(mode, false)).toBe('sentence');
     }
   });
 
   it('slows the word for word-subject drills, intro cards, and unregistered cards', () => {
-    for (const mode of ['recall', 'listening', 'recall-produce', 'char-meaning', 'grammar', 'writing', 'phonetics']) {
+    for (const mode of ['recall', 'listening', 'recall-produce', 'char-meaning', 'writing', 'phonetics']) {
       expect(slowSubject(mode, false)).toBe('word');
     }
     // A teach card always slows the new word, whatever its later drill mode is.

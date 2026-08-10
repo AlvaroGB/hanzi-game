@@ -79,7 +79,9 @@ launched and never notifies. When you port it to a real Study card mode, flip it
 `status: 'live'`. From then on it obeys its `unlockAt`: a learner past that
 milestone sees it unlock — and gets a Today notification — the moment it ships.
 **Port in value order** (lowest `unlockAt` first) so the early, high-cadence
-rewards become real first; today that means `char-meaning` is next.
+rewards become real first. As of the `tone-marks` drill the backlog is empty —
+every drill in `DRILLS` is `status: 'live'`, so `'soon'` is currently a facility
+for the next unported drill rather than a state anything is in.
 
 ## Files
 

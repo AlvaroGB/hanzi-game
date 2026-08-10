@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seedOnboarded,goTab,openSettings, expectToday } from './helpers.js';
+import { seedOnboarded,goTab,openSettings, openSettingsSection, expectToday } from './helpers.js';
 
 test.describe('Today + navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -58,6 +58,8 @@ test.describe('Today + navigation', () => {
 
   test('Settings opens with plan/about links', async ({ page }) => {
     await openSettings(page);
+    // The legal links live inside the collapsed "Help & about" section.
+    await openSettingsSection(page, 'Help & about');
     await expect(page.getByRole('link', { name: 'Terms of Service' }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Privacy Policy' }).first()).toBeVisible();
     const done = page.getByRole('button', { name: 'Done' });

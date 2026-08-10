@@ -333,10 +333,14 @@ function Row({ icon, title, sub, trailing, active, accent = 'var(--mn-tint)', on
         position: 'relative',
         display: 'flex', alignItems: 'center', gap: 12,
         padding: '8px 18px', width: '100%',
-        background: active ? `color-mix(in oklab, ${accent} 13%, transparent)` : 'transparent',
+        background: active ? 'var(--mn-selection-bg)' : 'transparent',
+        border: `1px solid ${active ? 'var(--mn-selection-border)' : 'transparent'}`,
+        borderRadius: 8,
+        boxShadow: 'none',
+        boxSizing: 'border-box',
         color: 'var(--mn-text)',
         textAlign: 'left', cursor: 'pointer',
-        transition: 'background 100ms ease',
+        transition: 'background 100ms ease, border-color 100ms ease',
       }}
     >
       {/* Leading accent bar — absolutely positioned so it never shifts the row */}
@@ -346,8 +350,8 @@ function Row({ icon, title, sub, trailing, active, accent = 'var(--mn-tint)', on
           position: 'absolute', left: 0, top: 6, bottom: 6, width: 3,
           borderRadius: '0 3px 3px 0',
           background: accent,
-          opacity: active ? 1 : 0,
-          transform: active ? 'scaleY(1)' : 'scaleY(0.4)',
+          opacity: 0,
+          transform: 'scaleY(0.4)',
           transformOrigin: 'center',
           transition: 'opacity 100ms ease, transform 100ms ease',
         }}
@@ -361,4 +365,3 @@ function Row({ icon, title, sub, trailing, active, accent = 'var(--mn-tint)', on
     </div>
   );
 }
-

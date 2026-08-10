@@ -20,8 +20,8 @@ const GROUP_RAW = [
   },
   {
     key: 'known-parts',
-    label: 'Known parts',
-    blurb: 'Unknown glyphs whose mapped components you already know.',
+    label: 'Parts known',
+    blurb: 'Characters whose components are already Learning or Learned.',
     // dynamic — resolved at filter time via knownPartsSet
     dynamic: 'known-parts',
   },

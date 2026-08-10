@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getDrill, DRILLS } from './drills.js';
-import { modeToSkill, canRenderStudyMode, speedReadingSeconds } from './Study.jsx';
+import { modeToSkill, canRenderStudyMode, speedReadingSeconds, sentenceOnScreen, AUTO_PLAY_OWNED_MODES } from './Study.jsx';
 import { DAILY_TIERS } from './dailyTiers.js';
 
 describe('speed-reading drill', () => {
@@ -36,6 +36,12 @@ describe('speed-reading drill', () => {
     expect(withSentence).toBeTruthy();
     // Synthetic word with no sentences → false; with a known HSK1 word that has sentences.
     expect(canRenderStudyMode({ id: '__missing__', hanzi: '𠀀', pinyin: 'x', english: 'x', hsk: 1 }, 'speed-reading', new Set())).toBe(false);
+  });
+
+  it('keeps native audio until the feedback phase owns playback', () => {
+    expect(sentenceOnScreen('speed-reading', false, false)).toBe(false);
+    expect(sentenceOnScreen('speed-reading', true, false)).toBe(true);
+    expect(AUTO_PLAY_OWNED_MODES.has('speed-reading')).toBe(true);
   });
 });
 

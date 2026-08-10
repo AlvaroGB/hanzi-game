@@ -10,19 +10,18 @@ import {
   buildStatusMap,
   buildKnownPartsHintSet,
   cycleCharStatus,
-  markCharLearned,
   charProgressCounts,
   seedCharLedgerFromSrs,
   getCharPrefs,
   setCharPrefs,
   wordsContaining,
   charStatusInfo,
+  charExposureStats,
   mapComponentsOf,
   detailComponentsOf,
 } from './charLedger.js';
 import { computeFullCoverage, studyNextSuggestions } from './charCoverage.js';
 import {
-  CHAR_GROUPS,
   CHAR_COMPONENTS,
   charPassesLenses,
 } from './charGroups.js';
@@ -32,6 +31,7 @@ import { foldPinyin } from './pinyinTone.js';
 import { INVENTORY_ACCENT } from './inventoryStatus.js';
 import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
+import { currentHskTarget } from './data.js';
 
 // Domain keys (unknown/exposed/learning/learned) + visual-only `hint`
 // (unknown, but built from learned components) → shared inventory accents.
@@ -51,10 +51,19 @@ const FILTERS = [
   { key: 'learned', label: 'Learned' },
 ];
 
-// Rank ranges for scanning a long grid without drowning.
+const READY_FROM_PARTS_GROUP = 'known-parts';
+
+const HSK_FILTERS = [
+  { key: 'all', label: 'All HSK' },
+  { key: '1', label: 'HSK 1' },
+  { key: '2', label: 'HSK 2' },
+  { key: '3', label: 'HSK 3' },
+];
+
+// Frequency bands for scanning a long grid without drowning.
 const RANGES = [
-  { key: 'all', label: 'All', lo: 1, hi: CHAR_TOTAL },
-  { key: '1-100', label: '1–100', lo: 1, hi: 100 },
+  { key: 'all', label: 'All frequency bands', lo: 1, hi: CHAR_TOTAL },
+  { key: '1-100', label: 'Top 100', lo: 1, hi: 100 },
   { key: '101-250', label: '101–250', lo: 101, hi: 250 },
   { key: '251-500', label: '251–500', lo: 251, hi: 500 },
   { key: '501+', label: '501+', lo: 501, hi: CHAR_TOTAL },
@@ -63,6 +72,15 @@ const RANGES = [
 function pct(n) {
   if (!Number.isFinite(n)) return '0%';
   return `${(Math.max(0, Math.min(1, n)) * 100).toFixed(n >= 0.1 ? 1 : 2)}%`;
+}
+
+function normalizeHskKey(value) {
+  const key = String(value || 'all');
+  return HSK_FILTERS.some((f) => f.key === key) ? key : 'all';
+}
+
+function normalizeGroupKey(value) {
+  return value === READY_FROM_PARTS_GROUP ? READY_FROM_PARTS_GROUP : 'all';
 }
 
 /** Compact native select — keeps filter chrome quiet. */
@@ -97,14 +115,68 @@ function FilterSelect({ ariaLabel, value, onChange, options }) {
   );
 }
 
+function HskFilterChips({ value, onChange, target, showLabel = true }) {
+  return (
+    <div
+      role="group"
+      aria-label="HSK level"
+      style={{
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
+        flexShrink: 0,
+      }}
+    >
+      {showLabel && (
+        <span className="mn-caption" style={{
+          fontSize: 11, fontWeight: 650, letterSpacing: '0.04em',
+          textTransform: 'uppercase', color: 'var(--mn-text-3)', marginRight: 2,
+        }}>
+          HSK
+        </span>
+      )}
+      {HSK_FILTERS.map((f) => {
+        const on = value === f.key;
+        const isTarget = String(target || '') === f.key;
+        return (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => onChange(f.key)}
+            aria-pressed={on}
+            aria-label={isTarget && f.key !== 'all' ? `${f.label} (current)` : f.label}
+            className="mn-pill mn-pressable"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
+              ...(on ? {
+                background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                color: 'var(--mn-tint)',
+                borderColor: 'color-mix(in oklab, var(--mn-tint) 40%, transparent)',
+              } : {}),
+            }}
+          >
+            {f.label}
+            {isTarget && f.key !== 'all' && (
+              <span style={{
+                fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
+                textTransform: 'uppercase',
+                opacity: on ? 0.85 : 0.55,
+              }}>now</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const QUEST_COPY = {
   place: {
     title: 'Mark what you know',
-    body: 'Top 100 by frequency. Tap once = Learning (blue), again = Learned (green). Skip what you’ve never seen. That’s it.',
+    body: 'Top 100 by frequency. Review moves a character between Learning (blue) and Exposed (yellow). Green is earned through SRS practice.',
   },
   exposed: {
     title: 'Train exposed hanzi',
-    body: 'These showed up in meanings you’ve met but aren’t trained yet. Mark them Learning/Learned, or open detail and study a related word when one is listed.',
+    body: 'These showed up in meanings you’ve met but aren’t trained yet. Review them into Learning (blue), or study a related word to earn green through SRS.',
   },
 };
 
@@ -114,12 +186,15 @@ export default function Characters({
   onStudyWord,
   onDiscoverChars,
   onNotebookCopy,
-  onOpenTales,
   overlayOpen = false,
   focusIntent = null, // 'place' | 'exposed' | null — from Today path
   onConsumeFocus,
 }) {
   const srsMap = snapshot?.srsMap || {};
+  const hskTarget = useMemo(
+    () => currentHskTarget(srsMap, snapshot?.hskFocusLevel),
+    [srsMap, snapshot?.hskFocusLevel],
+  );
 
   // Ensure HSK 2/3 bank is present so word counts / study CTAs are complete.
   useEffect(() => { ensureHskLevels([1, 2, 3]).catch(() => {}); }, []);
@@ -132,17 +207,23 @@ export default function Characters({
   }, [srsMap]);
 
   const prefs = useMemo(() => getCharPrefs(), []);
-  const [filter, setFilter] = useState(prefs.filter || 'all');
-  const [rangeKey, setRangeKey] = useState(prefs.range || 'all');
-  const [groupKey, setGroupKey] = useState(prefs.group || 'all');
-  const [radicalKey, setRadicalKey] = useState(prefs.radical || null);
+  const initialGroupKey = normalizeGroupKey(prefs.group);
+  const prefsReadyFromParts = initialGroupKey === READY_FROM_PARTS_GROUP;
+  const initialHskKey = prefsReadyFromParts
+    ? 'all'
+    : prefs.hsk == null ? String(hskTarget) : normalizeHskKey(prefs.hsk);
+  const [filter, setFilter] = useState(prefsReadyFromParts ? 'all' : (prefs.filter || 'all'));
+  const [rangeKey, setRangeKey] = useState(prefsReadyFromParts ? 'all' : (prefs.range || 'all'));
+  const [hskKey, setHskKey] = useState(initialHskKey);
+  const [groupKey, setGroupKey] = useState(initialGroupKey);
+  const [radicalKey, setRadicalKey] = useState(prefsReadyFromParts ? null : (prefs.radical || null));
   const [query, setQuery] = useState('');
   // Bump to re-read ledger after mutations.
   const [tick, setTick] = useState(0);
   const [detail, setDetail] = useState(null); // CHAR_LIST item or null
   // Path quest banner — set from focusIntent, dismissible
   const [quest, setQuest] = useState(null); // 'place' | 'exposed' | null
-  // Mobile: status / group / component / rank live in a bottom sheet.
+  // Mobile: status / HSK / component / frequency band live in a bottom sheet.
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Apply path quest: filter + range so the user lands mid-task, not lost on “All”.
@@ -151,12 +232,18 @@ export default function Characters({
     if (focusIntent === 'exposed') {
       setFilter('exposed');
       setRangeKey('all');
-      setCharPrefs({ filter: 'exposed', range: 'all' });
+      setHskKey('all');
+      setGroupKey('all');
+      setRadicalKey(null);
+      setCharPrefs({ filter: 'exposed', range: 'all', hsk: 'all', group: 'all', radical: null });
       setQuest('exposed');
     } else if (focusIntent === 'place') {
       setFilter('all');
       setRangeKey('1-100');
-      setCharPrefs({ filter: 'all', range: '1-100' });
+      setHskKey('all');
+      setGroupKey('all');
+      setRadicalKey(null);
+      setCharPrefs({ filter: 'all', range: '1-100', hsk: 'all', group: 'all', radical: null });
       setQuest('place');
     }
     onConsumeFocus?.();
@@ -208,6 +295,7 @@ export default function Characters({
   const visible = useMemo(() => {
     return CHAR_LIST.filter((item) => {
       if (item.rank < range.lo || item.rank > range.hi) return false;
+      if (hskKey !== 'all' && String(item.hskMin) !== hskKey) return false;
       if (statusMembership && !statusMembership.has(item.char)) return false;
       if (!charPassesLenses(item, { groupKey, radicalKey, knownPartsSet })) return false;
       if (!q) return true;
@@ -217,25 +305,68 @@ export default function Characters({
       if (String(item.rank) === q) return true;
       return false;
     });
-  }, [statusMembership, range, groupKey, radicalKey, knownPartsSet, q, qFold, query]);
+  }, [statusMembership, range, hskKey, groupKey, radicalKey, knownPartsSet, q, qFold, query]);
 
   const bump = useCallback(() => setTick((t) => t + 1), []);
 
+  const selectPartsKnown = () => {
+    const active = groupKey === READY_FROM_PARTS_GROUP;
+    const nextGroup = active ? 'all' : READY_FROM_PARTS_GROUP;
+    setFilter('all');
+    setGroupKey(nextGroup);
+    setRadicalKey(null);
+    setRangeKey('all');
+    setHskKey('all');
+    setCharPrefs({ filter: 'all', group: nextGroup, radical: null, range: 'all', hsk: 'all' });
+  };
+
   const onFilter = (key) => {
     setFilter(key);
+    if (groupKey === READY_FROM_PARTS_GROUP && key !== 'all') {
+      setHskKey(String(hskTarget));
+      setGroupKey('all');
+      setCharPrefs({ filter: key, group: 'all', hsk: String(hskTarget) });
+      return;
+    }
     setCharPrefs({ filter: key });
   };
   const onRange = (key) => {
     setRangeKey(key);
+    if (groupKey === READY_FROM_PARTS_GROUP && key !== 'all') {
+      setHskKey(String(hskTarget));
+      setGroupKey('all');
+      setCharPrefs({ range: key, group: 'all', hsk: String(hskTarget) });
+      return;
+    }
     setCharPrefs({ range: key });
   };
+  const onHsk = (key) => {
+    const next = normalizeHskKey(key);
+    setHskKey(next);
+    if (groupKey === READY_FROM_PARTS_GROUP && next !== 'all') {
+      setGroupKey('all');
+      setCharPrefs({ hsk: next, group: 'all' });
+      return;
+    }
+    setCharPrefs({ hsk: next });
+  };
   const onGroup = (key) => {
-    setGroupKey(key);
-    setCharPrefs({ group: key });
+    if (key === READY_FROM_PARTS_GROUP) {
+      selectPartsKnown();
+      return;
+    }
+    setGroupKey('all');
+    setCharPrefs({ group: 'all' });
   };
   const onRadical = (key) => {
     const next = key || null;
     setRadicalKey(next);
+    if (groupKey === READY_FROM_PARTS_GROUP && next) {
+      setHskKey(String(hskTarget));
+      setGroupKey('all');
+      setCharPrefs({ radical: next, group: 'all', hsk: String(hskTarget) });
+      return;
+    }
     setCharPrefs({ radical: next });
   };
 
@@ -244,20 +375,24 @@ export default function Characters({
     if (filter !== 'all') n += 1;
     if (groupKey !== 'all') n += 1;
     if (radicalKey) n += 1;
+    if (groupKey !== READY_FROM_PARTS_GROUP && hskKey !== String(hskTarget)) n += 1;
     if (rangeKey !== 'all') n += 1;
     return n;
-  }, [filter, groupKey, radicalKey, rangeKey]);
+  }, [filter, groupKey, radicalKey, hskKey, hskTarget, rangeKey]);
+
+  const partsKnownCount = knownPartsSet.size;
+  const partsKnownActive = groupKey === READY_FROM_PARTS_GROUP;
 
   const resetCharFilters = () => {
     setFilter('all');
     setGroupKey('all');
     setRadicalKey(null);
+    setHskKey(String(hskTarget));
     setRangeKey('all');
-    setCharPrefs({ filter: 'all', group: 'all', radical: null, range: 'all' });
+    setCharPrefs({ filter: 'all', group: 'all', radical: null, hsk: String(hskTarget), range: 'all' });
   };
 
-  // Left-click / tap → detail. Right-click / long-press → cycle status.
-  // (Mark learned stays on the detail sheet — no accidental jumps from the grid.)
+  // Left-click / tap → detail. Right-click / long-press → review cycle.
   const handleClick = (item, e) => {
     e?.preventDefault?.();
     openDetail(item);
@@ -286,7 +421,7 @@ export default function Characters({
   const rail = (
     <>
       <ProgressCard counts={counts} />
-      <CoverageCard coverage={coverage} onOpenTales={onOpenTales} />
+      <CoverageCard coverage={coverage} />
       <StudyNextCard
         suggestions={suggestions}
         onStudyWord={onStudyWord}
@@ -308,6 +443,7 @@ export default function Characters({
   return (
     <div
       className="mn-stagger mn-inv"
+      data-tour="characters-map"
       style={{
         padding: isDesktop ? 0 : '12px 16px 8px',
         minWidth: 0,
@@ -326,7 +462,7 @@ export default function Characters({
           }}>
             Characters
             <HelpTip title="Characters">
-              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. Use Filters for status, group, component, and rank.
+              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. Use Filters for HSK level, status, parts known, component, and frequency band.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -386,6 +522,9 @@ export default function Characters({
               style={{ width: '100%' }}
             />
           </div>
+          {isDesktop && (
+            <HskFilterChips value={hskKey} onChange={onHsk} target={hskTarget} />
+          )}
           {isDesktop && FILTERS.map((f) => {
             const n = f.key === 'all'
               ? CHAR_TOTAL
@@ -407,17 +546,26 @@ export default function Characters({
               </button>
             );
           })}
+          {isDesktop && partsKnownCount > 0 && (
+            <button
+              type="button"
+              className={`mn-pill mn-pressable ${partsKnownActive ? 'is-active' : ''}`}
+              onClick={selectPartsKnown}
+              title="Characters whose components are already Learning or Learned"
+              style={{
+                flexShrink: 0,
+                borderColor: partsKnownActive ? STATUS_ACCENT.hint : undefined,
+                color: partsKnownActive ? STATUS_ACCENT.hint : 'var(--mn-text-2)',
+                background: partsKnownActive
+                  ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)'
+                  : undefined,
+              }}
+            >
+              Parts known ({partsKnownCount})
+            </button>
+          )}
           {isDesktop && (
             <>
-              <FilterSelect
-                ariaLabel="Browse group"
-                value={groupKey}
-                onChange={onGroup}
-                options={[
-                  { value: 'all', label: 'All groups' },
-                  ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
-                ]}
-              />
               <FilterSelect
                 ariaLabel="Component"
                 value={radicalKey || ''}
@@ -431,10 +579,10 @@ export default function Characters({
                 ]}
               />
               <FilterSelect
-                ariaLabel="Rank range"
+                ariaLabel="Frequency band"
                 value={rangeKey}
                 onChange={onRange}
-                options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+                options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
               />
               <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
                 {visible.length} · click detail · right-click cycle
@@ -449,6 +597,27 @@ export default function Characters({
               }}>
                 {visible.length}
               </span>
+              {partsKnownCount > 0 && (
+                <button
+                  type="button"
+                  onClick={selectPartsKnown}
+                  className="mn-pressable"
+                  aria-pressed={partsKnownActive}
+                  title="Characters whose components are already Learning or Learned"
+                  style={{
+                    flexShrink: 0, height: 30, padding: '0 9px', borderRadius: 999,
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    fontSize: 12, fontWeight: 650,
+                    background: partsKnownActive
+                      ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                      : 'var(--mn-surface-2)',
+                    color: partsKnownActive ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                    border: '0.5px solid var(--mn-divider)',
+                  }}
+                >
+                  Parts known {partsKnownCount}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setFiltersOpen(true)}
@@ -492,10 +661,14 @@ export default function Characters({
           onGroup={onGroup}
           radicalKey={radicalKey}
           onRadical={onRadical}
+          hskKey={hskKey}
+          onHsk={onHsk}
+          hskTarget={hskTarget}
           rangeKey={rangeKey}
           onRange={onRange}
           counts={counts}
           coverage={coverage}
+          partsKnownCount={partsKnownCount}
           filterActiveCount={filterActiveCount}
           onReset={resetCharFilters}
         />
@@ -528,7 +701,7 @@ export default function Characters({
                   key={item.char}
                   item={item}
                   status={paint}
-                  knownParts={paint === 'hint' ? mapComponentsOf(item.char) : null}
+                  knownParts={knownPartsSet.has(item.char) ? mapComponentsOf(item.char) : null}
                   onClick={(e) => handleClick(item, e)}
                   onContextMenu={(e) => handleContext(item, e)}
                   longPressHandlers={longPress(item)}
@@ -541,7 +714,7 @@ export default function Characters({
           {visible.length === 0 && (
             <div className="mn-card" style={{ padding: 20, textAlign: 'center', marginTop: 8 }}>
               <div className="mn-callout" style={{ color: 'var(--mn-text-2)' }}>
-                No characters in this filter / range. Try “All” or another status.
+                No characters in this filter. Try “All HSK,” “All frequency bands,” or another status.
               </div>
             </div>
           )}
@@ -567,7 +740,6 @@ export default function Characters({
             isDesktop={isDesktop}
             onClose={closeDetail}
             onCycle={() => { cycleCharStatus(detail.char, srsMap); bump(); }}
-            onLearned={() => { markCharLearned(detail.char, srsMap); bump(); }}
             onStudyWord={onStudyWord}
             onSelectChar={(ch) => {
               const it = CHAR_LIST.find((c) => c.char === ch);
@@ -586,14 +758,14 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
   const accent = STATUS_ACCENT[status] || STATUS_ACCENT.unknown;
   const isHint = status === 'hint';
   const dim = status === 'unknown';
-  const partsNote = knownParts?.length ? ` · parts you know: ${knownParts.join('')}` : '';
+  const partsNote = knownParts?.length ? ` · parts known: ${knownParts.join('')}` : '';
   const reading = (item.pinyin || '').trim();
   return (
     <button
       type="button"
       role="listitem"
       disabled={disabled}
-      aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'unknown but known parts' : status}. Click for details; right-click to cycle.`}
+      aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'parts known' : status}. Click for details; right-click to cycle.`}
       title={`#${item.rank} ${reading} ${item.gloss || ''}${partsNote} · click for details · right-click to cycle`.trim()}
       onClick={onClick}
       onContextMenu={onContextMenu}
@@ -676,7 +848,9 @@ function CharFilterGlyph({ size = 14 }) {
 
 function CharactersFiltersSheet({
   onClose, filter, onFilter, groupKey, onGroup, radicalKey, onRadical,
-  rangeKey, onRange, counts, coverage, filterActiveCount, onReset,
+  hskKey, onHsk, hskTarget,
+  rangeKey, onRange, counts, coverage, partsKnownCount = 0,
+  filterActiveCount, onReset,
 }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
@@ -750,17 +924,42 @@ function CharactersFiltersSheet({
           })}
         </div>
 
-        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Browse</div>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>HSK level</div>
+        <div style={{ marginBottom: 16 }}>
+          <HskFilterChips value={hskKey} onChange={onHsk} target={hskTarget} showLabel={false} />
+        </div>
+
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Parts & components</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-          <FilterSelect
-            ariaLabel="Browse group"
-            value={groupKey}
-            onChange={onGroup}
-            options={[
-              { value: 'all', label: 'All groups' },
-              ...CHAR_GROUPS.map((g) => ({ value: g.key, label: g.label })),
-            ]}
-          />
+          {partsKnownCount > 0 && (
+            <button
+              type="button"
+              className={`mn-pill mn-pressable ${groupKey === READY_FROM_PARTS_GROUP ? 'is-active' : ''}`}
+              onClick={() => onGroup(groupKey === READY_FROM_PARTS_GROUP ? 'all' : READY_FROM_PARTS_GROUP)}
+              aria-pressed={groupKey === READY_FROM_PARTS_GROUP}
+              style={{
+                width: '100%',
+                minHeight: 34,
+                padding: '0 12px',
+                borderRadius: 999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                fontSize: 13,
+                fontWeight: 650,
+                background: groupKey === READY_FROM_PARTS_GROUP
+                  ? 'color-mix(in oklab, var(--mn-tint) 14%, var(--mn-surface))'
+                  : 'var(--mn-surface-2)',
+                color: groupKey === READY_FROM_PARTS_GROUP ? 'var(--mn-tint)' : 'var(--mn-text)',
+                border: `0.5px solid ${groupKey === READY_FROM_PARTS_GROUP
+                  ? 'color-mix(in oklab, var(--mn-tint) 34%, transparent)'
+                  : 'var(--mn-divider)'}`,
+              }}
+            >
+              Parts known ({partsKnownCount})
+            </button>
+          )}
           <FilterSelect
             ariaLabel="Component"
             value={radicalKey || ''}
@@ -774,10 +973,10 @@ function CharactersFiltersSheet({
             ]}
           />
           <FilterSelect
-            ariaLabel="Rank range"
+            ariaLabel="Frequency band"
             value={rangeKey}
             onChange={onRange}
-            options={RANGES.map((r) => ({ value: r.key, label: r.label === 'All' ? 'All ranks' : r.label }))}
+            options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
           />
         </div>
 
@@ -842,8 +1041,9 @@ function Stat({ n, label, color }) {
   );
 }
 
-function CoverageCard({ coverage, onOpenTales }) {
-  const t = coverage.tokenPct || 0;
+function CoverageCard({ coverage }) {
+  const learnedText = coverage.tokenPct || 0;
+  const learningText = coverage.learningTokenPct || 0;
   return (
     <div className="mn-card" style={{
       padding: '12px',
@@ -858,17 +1058,20 @@ function CoverageCard({ coverage, onOpenTales }) {
         alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0,
       }}>
         Coverage
-        <HelpTip text="Share of HSK 1–3 character occurrences marked Learned. Not the same as words studied." />
+        <HelpTip text="Share of HSK 1–3 character occurrences by status: green is Learned and blue is Learning. Not the same as words studied." />
       </div>
 
       {/* Reading-coverage ring — larger so the rail’s main signal is readable */}
-      <CoverageRing value={t} size={112} stroke={10} />
+      <CoverageRing learnedValue={learnedText} learningValue={learningText} size={112} stroke={10} />
 
       <div style={{ textAlign: 'center', width: '100%' }}>
         <div style={{
           fontSize: 12, fontWeight: 600, color: 'var(--mn-text)', lineHeight: 1.3,
         }}>
-          {coverage.learnedCount} learned · {pct(t)} of text
+          {coverage.learnedCount} learned · {pct(learnedText)} of text
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-text-2)', marginTop: 2, lineHeight: 1.3 }}>
+          {coverage.learningCount} learning · {pct(learningText)} of text
         </div>
         {coverage.wordPct > 0 && (
           <div style={{ fontSize: 11, color: 'var(--mn-text-3)', marginTop: 2, lineHeight: 1.3 }}>
@@ -877,22 +1080,6 @@ function CoverageCard({ coverage, onOpenTales }) {
         )}
       </div>
 
-      {onOpenTales && (
-        <button
-          type="button"
-          className="mn-cta"
-          onClick={onOpenTales}
-          style={{
-            width: '100%',
-            height: 44,
-            fontSize: 15,
-            marginTop: 2,
-            boxSizing: 'border-box',
-          }}
-        >
-          Practice reading
-        </button>
-      )}
     </div>
   );
 }
@@ -926,19 +1113,26 @@ function CoverageBar({ coverage }) {
   );
 }
 
-function CoverageRing({ value, size = 88, stroke = 8 }) {
+function CoverageRing({ learnedValue, learningValue = 0, size = 88, stroke = 8 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(1, value || 0));
-  const off = c * (1 - v);
+  const learned = Math.max(0, Math.min(1, learnedValue || 0));
+  const learning = Math.max(0, Math.min(1 - learned, learningValue || 0));
+  const combined = learned + learning;
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none"
           stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none"
+          stroke="var(--mn-tint)" strokeWidth={stroke}
+          strokeDasharray={c} strokeDashoffset={c * (1 - combined)}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 500ms ease' }}
+        />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
           stroke="var(--mn-success)" strokeWidth={stroke}
-          strokeDasharray={c} strokeDashoffset={off}
+          strokeDasharray={c} strokeDashoffset={c * (1 - learned)}
           strokeLinecap="round"
           style={{ transition: 'stroke-dashoffset 500ms ease' }}
         />
@@ -952,13 +1146,13 @@ function CoverageRing({ value, size = 88, stroke = 8 }) {
           color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums',
           lineHeight: 1,
         }}>
-          {pct(v).replace('%', '')}
+          {pct(combined).replace('%', '')}
           <span style={{ fontSize: size >= 100 ? 13 : 11, fontWeight: 600 }}>%</span>
         </span>
         <span style={{
           fontSize: size >= 100 ? 10 : 9, color: 'var(--mn-text-3)',
           letterSpacing: '0.04em', marginTop: 2,
-        }}>OF TEXT</span>
+        }}>IN PROGRESS</span>
       </div>
     </div>
   );
@@ -997,7 +1191,7 @@ function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCo
             border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 28%, transparent)',
           }}
         >
-          Notebook
+          Handwriting
         </button>
       )}
       {suggestions.length === 0 ? (
@@ -1067,14 +1261,51 @@ function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCo
 
 const STATUS_LABEL = {
   unknown: 'Not known',
-  hint: 'Known parts',
+  hint: 'Parts known',
   exposed: 'Exposed',
   learning: 'Learning',
   learned: 'Learned',
 };
 
+export function charLearningActionLabel(status) {
+  return status === 'learning' ? 'Remove from Learning' : 'Move to Learning';
+}
+
+function DetailMiniStat({ value, label, color, bg }) {
+  return (
+    <div style={{
+      minWidth: 0,
+      padding: '8px 9px',
+      borderRadius: 8,
+      background: bg,
+      border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+    }}>
+      <div
+        className="mn-mono"
+        style={{
+          fontSize: 17,
+          lineHeight: 1,
+          fontWeight: 750,
+          color,
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {value}
+      </div>
+      <div className="mn-callout" style={{
+        marginTop: 4,
+        color: 'var(--mn-text-3)',
+        fontSize: 10,
+        lineHeight: 1.15,
+      }}>
+        {label}
+      </div>
+    </div>
+  );
+}
+
 function DetailSheet({
-  item, status, srsMap, isDesktop, onClose, onCycle, onLearned, onStudyWord, preferHsk,
+  item, status, srsMap, isDesktop, onClose, onCycle, onStudyWord, preferHsk,
   paintStatus = null, onSelectChar,
 }) {
   // From our HSK 1–3 bank only (never invented). Prefer the learner's HSK levels.
@@ -1114,9 +1345,11 @@ function DetailSheet({
   }, [item.char]);
   const canStudyStandalone = !!(item.singleIds?.[0] && onStudyWord);
   const info = useMemo(() => charStatusInfo(item.char, srsMap), [item.char, srsMap, status]);
+  const exposure = useMemo(() => charExposureStats(item.char, srsMap, 4), [item.char, srsMap]);
   // Visual paint may be "hint" while domain status stays unknown.
   const displayStatus = paintStatus || status;
   const accent = STATUS_ACCENT[displayStatus] || STATUS_ACCENT.unknown;
+  const statusActionLabel = charLearningActionLabel(status);
   const sourceLabel = info.source === 'manual'
     ? 'You marked this'
     : info.source === 'drill'
@@ -1264,6 +1497,68 @@ function DetailSheet({
         <span style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{sourceLabel}</span>
       </div>
 
+      {/* Personal exposure — compact evidence from saved study words. */}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 8,
+          marginBottom: 8,
+        }}>
+          <DetailMiniStat
+            value={exposure.seenCount}
+            label={exposure.seenCount === 1 ? 'time seen' : 'times seen'}
+            color={accent}
+            bg={panelBg2}
+          />
+          <DetailMiniStat
+            value={exposure.wordCount}
+            label={exposure.wordCount === 1 ? 'word' : 'words'}
+            color="var(--mn-text)"
+            bg={panelBg2}
+          />
+          <DetailMiniStat
+            value={exposure.reviewReps}
+            label="review reps"
+            color="var(--mn-text)"
+            bg={panelBg2}
+          />
+        </div>
+        <div style={{
+          display: 'flex', flexWrap: 'wrap', gap: 6,
+          minHeight: 26,
+          alignItems: 'center',
+        }}>
+          {exposure.words.length > 0 ? exposure.words.map((w) => (
+            <span
+              key={w.id}
+              title={`${w.hanzi} ${w.pinyin} · ${w.english}`}
+              style={{
+                display: 'inline-flex', alignItems: 'baseline', gap: 5,
+                maxWidth: '100%',
+                padding: '5px 8px', borderRadius: 8,
+                background: panelBg2,
+                border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+              }}
+            >
+              <span style={{
+                fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                fontSize: 14, fontWeight: 650, color: 'var(--mn-text)',
+              }}>
+                {w.hanzi}
+              </span>
+              <span className="mn-mono" style={{ fontSize: 11, color: 'var(--mn-text-2)' }}>
+                {w.reviewReps > 0 ? `${w.reviewReps}×` : 'seen'}
+              </span>
+            </span>
+          )) : (
+            <span className="mn-caption" style={{ fontSize: 12 }}>
+              No saved study words yet
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* Actions */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
         <button
@@ -1272,19 +1567,7 @@ function DetailSheet({
           onClick={onCycle}
           style={{ background: panelBg2, flex: '1 1 auto', justifyContent: 'center' }}
         >
-          Cycle status
-        </button>
-        <button
-          type="button"
-          className="mn-pill mn-pressable"
-          onClick={onLearned}
-          style={{
-            flex: '1 1 auto', justifyContent: 'center',
-            color: 'var(--mn-success)',
-            background: 'color-mix(in oklab, var(--mn-success) 12%, var(--mn-surface-2))',
-          }}
-        >
-          Mark learned
+          {statusActionLabel}
         </button>
       </div>
       {canStudyStandalone && (

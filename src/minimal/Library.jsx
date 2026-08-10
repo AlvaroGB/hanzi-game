@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
-import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied, isWordSeen, markKnownMeaning, currentHskTarget } from './data.js';
+import { SKILLS, isStudied, isWordLearned, isWordForgotten, everStudied, isWordSeen, markKnownMeaning, currentHskTarget } from './data.js';
 import {
   cycleMeaningOverride,
   effectiveMeaningStatus,
@@ -10,7 +10,6 @@ import {
   meaningShelfSeen,
   meaningStatusToInventory,
   readMeaningOverrides,
-  setMeaningOverride,
 } from './meaningOverrides.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
@@ -103,7 +102,7 @@ const GROUP_OPTIONS = [
 // allMatches: learned ⟂ refresh ⟂ learning ⟂ new (Seen). Order of checks
 // matters (learned wins, then the everStudied split).
 function statusOf(card) {
-  if (isWordMastered(card)) return 'learned';
+  if (isWordLearned(card)) return 'learned';
   if (everStudied(card)) return isStudied(card) ? 'learning' : 'refresh';
   return 'new';
 }
@@ -229,7 +228,10 @@ function masteryFor(card) {
 
 
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false }) {
-  const hskTarget = useMemo(() => currentHskTarget(snapshot?.srsMap), [snapshot?.srsMap]);
+  const hskTarget = useMemo(
+    () => currentHskTarget(snapshot?.srsMap, snapshot?.hskFocusLevel),
+    [snapshot?.srsMap, snapshot?.hskFocusLevel],
+  );
   const [q, setQ] = useState('');
   // Default to the HSK band in progress (not All) — keeps Not yet / browse scoped.
   const [hsk, setHsk] = useState(() => currentHskTarget(snapshot?.srsMap));
@@ -257,9 +259,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // at a time and grow on scroll (IntersectionObserver sentinel).
   const [gridShown, setGridShown] = useState(GRID_PAGE);
 
-  // Library browses all allowed levels — load HSK 2/3 if not already merged.
+  // A higher starting focus keeps lower bands available for honest review and
+  // browsing, even though Smart Mix studies only the selected active band.
   useEffect(() => {
-    ensureHskLevels(snapshot?.hsk?.length ? snapshot.hsk : [1, 2, 3]).then(() => {
+    const highest = Math.max(...(snapshot?.hsk?.length ? snapshot.hsk : [1, 2, 3]));
+    const levels = Array.from({ length: Math.max(1, highest) }, (_, i) => i + 1);
+    ensureHskLevels(levels).then(() => {
       setVocabTick((n) => n + 1);
     }).catch(() => {});
   }, [snapshot?.hsk]);
@@ -506,10 +511,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     // Snapshot refresh arrives via LOCAL_SAVE_UPDATED_EVENT on MinimalApp.
   }, [srsMap]);
 
-  // Left-click / tap → detail. Right-click / long-press → full shelf cycle
-  // (Not yet → Seen → Learning → Learned) via meaningOverrides (SRS untouched).
-  // Touch long-press often also synthesizes `contextmenu` — without a guard that
-  // double-advances (Learning → Learned → Not yet) and green never sticks.
+  // Left-click / tap → detail. Right-click / long-press → manual shelf cycle
+  // (Not yet → Seen → Learning); SRS study is the sole route to green Learned.
   const touchCycleGuardUntil = useRef(0);
   const handleTileClick = useCallback((w, e) => {
     e?.preventDefault?.();
@@ -528,12 +531,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     if (e?.type === 'contextmenu' && Date.now() < touchCycleGuardUntil.current) return;
     applyCycle(w);
   }, [applyCycle]);
-
-  const handleMarkLearned = useCallback((w) => {
-    if (!w?.id) return;
-    setMeaningOverride(w.id, 'learned');
-    setOverrideTick((n) => n + 1);
-  }, []);
 
   const meaningLongPress = useCallback((w) => {
     let timer = null;
@@ -612,7 +609,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const gridHasMore = density === 'grid' && gridShown < allMatches.length;
 
   return (
-    <div className="mn-stagger mn-lib" style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}>
+    <div
+      className="mn-stagger mn-lib"
+      data-tour="meanings-shelf"
+      style={{ '--mn-lib-controls-h': controlsH ? `${controlsH}px` : '0px' }}
+    >
       {/* Fixed chrome: title and filters stay put. Only the body panes below
           scroll — so the shelf never forces whole-page scroll. Sound Map lives
           on the Sounds tab now (first-class ear inventory). */}
@@ -631,7 +632,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           }}>
             Meanings
             <HelpTip title="Meanings" size={16}>
-              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning → Learned. Marks never change SRS grading — Learned here isn&apos;t the same as “Mastered” on Progress, which is only earned through Study. HSK defaults to your current level. Use Filters for HSK and status.
+              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Use Filters for HSK and status.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -1046,7 +1047,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     onSelectWord={setSelected}
                     onMarkKnown={markKnown}
                     onCycleStatus={() => applyCycle(detailWord)}
-                    onMarkLearned={() => handleMarkLearned(detailWord)}
                     compact
                   />
                 </div>
@@ -1067,7 +1067,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onSelectWord={setSelected}
           onMarkKnown={markKnown}
           onCycleStatus={() => applyCycle(selected)}
-          onMarkLearned={() => handleMarkLearned(selected)}
         />
       )}
     </div>
@@ -1515,15 +1514,12 @@ function CycleChevron({ back = false }) {
 // Mobile keeps a looser stacked sheet layout.
 function WordDetail({
   word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord,
-  onMarkKnown, onCycleStatus, onMarkLearned, compact = false,
+  onMarkKnown, onCycleStatus, compact = false,
 }) {
   const card = srsMap?.[word.id];
   const studied = isSeen(card);
   const hasGrammar = hasWordGrammar(word.hanzi);
-  const shelfStatus = effectiveMeaningStatus(word.id, card);
-  const isLearned = shelfStatus === 'learned';
-
-  const statusActions = (onCycleStatus || onMarkLearned) && (
+  const statusActions = onCycleStatus && (
     <div style={{
       display: 'flex', gap: 8, flexWrap: 'wrap',
       marginBottom: compact ? 0 : 4,
@@ -1540,21 +1536,6 @@ function WordDetail({
           }}
         >
           Cycle status
-        </button>
-      )}
-      {onMarkLearned && !isLearned && (
-        <button
-          type="button"
-          className="mn-pill mn-pressable"
-          onClick={onMarkLearned}
-          style={{
-            flex: '1 1 auto', justifyContent: 'center',
-            minHeight: 40,
-            color: 'var(--mn-success)',
-            background: 'color-mix(in oklab, var(--mn-success) 12%, var(--mn-surface-2))',
-          }}
-        >
-          Mark learned
         </button>
       )}
     </div>
@@ -3143,7 +3124,7 @@ function WordBlooms({ word, compact = false }) {
 
 function WordSheet({
   word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord,
-  onSelectWord, onMarkKnown, onCycleStatus, onMarkLearned,
+  onSelectWord, onMarkKnown, onCycleStatus,
 }) {
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
   // carries a transform from the page-transition animation. A transformed
@@ -3201,7 +3182,6 @@ function WordSheet({
             onSelectWord={onSelectWord}
             onMarkKnown={onMarkKnown}
             onCycleStatus={onCycleStatus}
-            onMarkLearned={onMarkLearned}
           />
         </div>
       </div>

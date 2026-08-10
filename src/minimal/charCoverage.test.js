@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { computeCoverage, referenceCoverage, studyNextSuggestions } from './charCoverage.js';
-import { setCharStatus, clearCharLedgerForTests } from './charLedger.js';
+import { clearCharLedgerForTests } from './charLedger.js';
 import { CHAR_LIST, CHAR_TOTAL, COVERAGE_CURVE } from '../constants/charFrequency.js';
 
 // In-memory localStorage (vitest node env has none).
@@ -16,6 +16,13 @@ beforeEach(() => {
 });
 
 describe('charCoverage', () => {
+  const masteredCard = () => ({
+    everCorrect: true,
+    recall: { repetitions: 8, lastSeen: 1 },
+    reading: { repetitions: 7, lastSeen: 1 },
+    listening: { repetitions: 7, lastSeen: 1 },
+  });
+
   it('referenceCoverage matches curve at top-k', () => {
     const r = referenceCoverage(100);
     expect(r.k).toBe(100);
@@ -29,13 +36,21 @@ describe('charCoverage', () => {
     expect(empty.tokenPct).toBe(0);
     expect(empty.learnedCount).toBe(0);
 
-    // Mark top 50 as learned
-    for (const item of CHAR_LIST.slice(0, 50)) {
-      setCharStatus(item.char, 'learned', { source: 'manual' });
-    }
-    const partial = computeCoverage({});
-    expect(partial.learnedCount).toBe(50);
+    // Green derives only from the mastered standalone SRS cards.
+    const srsMap = {};
+    const mastered = CHAR_LIST.filter((item) => item.singleIds?.length).slice(0, 50);
+    for (const item of mastered) srsMap[item.singleIds[0]] = masteredCard();
+    const partial = computeCoverage(srsMap);
+    expect(partial.learnedCount).toBe(mastered.length);
     expect(partial.tokenPct).toBeGreaterThan(0.1);
+  });
+
+  it('tracks Learning text coverage separately from Learned coverage', () => {
+    const item = CHAR_LIST[0];
+    const coverage = computeCoverage({}, new Map([[item.char, 'learning']]));
+    expect(coverage.tokenPct).toBe(0);
+    expect(coverage.learningCount).toBe(1);
+    expect(coverage.learningTokenPct).toBeGreaterThan(0);
   });
 
   it('studyNext prefers high-frequency unknowns with study cards', () => {
@@ -48,12 +63,10 @@ describe('charCoverage', () => {
   });
 
   it('studyNext skips learned', () => {
-    for (const item of CHAR_LIST.slice(0, 20)) {
-      setCharStatus(item.char, 'learned', { source: 'manual' });
-    }
-    const next = studyNextSuggestions({}, 3);
-    expect(next.every((s) => s.rank > 20 || s.status !== 'learned')).toBe(true);
-    expect(next[0].rank).toBeGreaterThan(20);
+    const first = studyNextSuggestions({}, 1)[0];
+    expect(first?.singleIds?.length).toBeGreaterThan(0);
+    const next = studyNextSuggestions({ [first.singleIds[0]]: masteredCard() }, 3);
+    expect(next.every((s) => s.char !== first.char)).toBe(true);
   });
 
   it('total character count is stable', () => {

@@ -4,15 +4,16 @@
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 import { normalizeHskGoalHistory, upsertHskGoalHistory } from './hskGoalProgress.js';
-import { isMultiEntry, healSrsIntervals } from './srs.js';
+import { isMultiEntry, healSrsIntervals, toMultiEntry } from './srs.js';
 import { SAVE_VERSION } from './saveVersion.js';
 import {
   getCachedProgressEpoch, getSaveEpoch, isSaveStaleForEpoch, isProgressTombstone,
 } from './progressEpoch.js';
-import { mergeCharLedgers, hydrateCharLedgerFromSave } from '../minimal/charLedger.js';
+import { mergeCharLedgers, hydrateCharLedgerFromSave, normalizeCharLedger } from '../minimal/charLedger.js';
 import {
   mergeMeaningOverrides,
   hydrateMeaningOverridesFromSave,
+  normalizeMeaningOverrides,
   MEANING_OVERRIDES_KEY,
 } from '../minimal/meaningOverrides.js';
 import {
@@ -22,6 +23,7 @@ import {
   sideProgressHasData,
 } from './progressSideStores.js';
 import { guardCloudPush, readProgressMark } from './progressGuard.js';
+import { backfillKnowledgeEvidence, mergeKnowledgeEvidence } from '../minimal/knowledgeState.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 // Re-exported from its own dependency-free module so the serverless
@@ -347,7 +349,9 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object' && o.chars && typeof o.chars === 'object') {
-        data.charLedger = o;
+        // Coerce legacy manual/drill greens to Learning before any whole-save
+        // cloud write. Character green is derived only from live SRS mastery.
+        data.charLedger = normalizeCharLedger(o) || o;
       }
     }
   } catch { /* ignore */ }
@@ -357,7 +361,9 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === 'object' && o.meanings && typeof o.meanings === 'object') {
-        data.meaningOverrides = o;
+        // v1 manual green marks migrate to v2 Learning on the next normal save
+        // (including cloud sync), never by touching the SRS card itself.
+        data.meaningOverrides = normalizeMeaningOverrides(o) || o;
       }
     }
   } catch { /* ignore */ }
@@ -569,6 +575,16 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.version = 12;
       shouldPersistNormalized = true;
     }
+    // Migrate v12 → v13: retain historic green achievements as Learned plus
+    // ever-Mastered before the new direct-proof model starts recording evidence.
+    if (data.version < 13) {
+      for (const [id, entry] of Object.entries(data.srsMap || {})) {
+        const next = backfillKnowledgeEvidence(entry);
+        if (next !== entry) data.srsMap[id] = next;
+      }
+      data.version = 13;
+      shouldPersistNormalized = true;
+    }
     // Reconcile orphaned srsMap ids on EVERY load — not just cloud merges. Vocab
     // ids drift as words get meaning-split or re-glossed (报道 → 报道_report_v/_n),
     // which strands progress under a now-dead key. The Library looks words up by
@@ -648,35 +664,17 @@ export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = false } = {}
   }
 };
 
-// ── Daily streak helpers ──────────────────────────────────────
-const STREAK_KEY = 'hanzi_daily_streak';
-
-export const loadDailyStreak = () => {
-  try {
-    const raw = localStorage.getItem(STREAK_KEY);
-    if (!raw) return { streak: 0, lastDate: null };
-    return JSON.parse(raw);
-  } catch { return { streak: 0, lastDate: null }; }
-};
-
-// Call once at the end of a study session.
-// Returns the new streak value.
-export const touchDailyStreak = () => {
-  const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
-  const { streak, lastDate } = loadDailyStreak();
-
-  let newStreak;
-  if (lastDate === today) {
-    newStreak = streak || 1;
-  } else if (lastDate === new Date(Date.now() - 86400000).toISOString().slice(0, 10)) {
-    newStreak = (streak || 0) + 1;
-  } else {
-    newStreak = 1;
-  }
-
-  try { localStorage.setItem(STREAK_KEY, JSON.stringify({ streak: newStreak, lastDate: today })); } catch {}
-  return newStreak;
-};
+// ── Daily streak ──────────────────────────────────────────────
+// The streak lives in src/utils/streak.js (getStreak / updateStreak), which
+// keys days off LOCAL time and stores per-account scoped keys.
+//
+// A second, unused implementation used to sit here (loadDailyStreak /
+// touchDailyStreak on a `hanzi_daily_streak` key). It had no callers and was
+// wrong in two ways worth remembering if anyone is tempted to reinstate it: it
+// derived the day from `toISOString()` (UTC), so a 01:00 local session in
+// UTC+2 recorded the PREVIOUS day, and it wrote an unscoped key, so streaks
+// would have crossed accounts on a shared device. progressReset.js still lists
+// `hanzi_daily_streak` so the retired key is cleared on old installs.
 
 // ── Additive helpers used by the minimal UI (MinimalApp cloud-merge flow) ──
 // Pure functions ported from the minimal-UI branch; layered on top of the
@@ -729,10 +727,16 @@ const pickSkillCard = (a, b) => {
   return (a.nextReview || 0) >= (b.nextReview || 0) ? a : b;
 };
 
-const mergeSrsEntry = (a, b) => {
-  if (!a) return b;
-  if (!b) return a;
-  // Flat / legacy entries: keep the more recently touched one wholesale.
+const mergeSrsEntry = (rawA, rawB) => {
+  if (!rawA) return toMultiEntry(rawB);
+  if (!rawB) return toMultiEntry(rawA);
+  // Legacy v6 flat entries are upgraded to the multi shape BEFORE merging rather
+  // than being passed through wholesale. Returning a flat card here used to put
+  // it straight into the live srsMap (the v6→v7 migration runs on the stored
+  // blob and is gated on version < 7, so it never re-runs on merge output), and
+  // every `card[skill]?.…` predicate then reported the word as never seen.
+  const a = toMultiEntry(rawA);
+  const b = toMultiEntry(rawB);
   if (!isMultiEntry(a) || !isMultiEntry(b)) {
     return (a.lastSeen || 0) >= (b.lastSeen || 0) ? a : b;
   }
@@ -765,6 +769,8 @@ const mergeSrsEntry = (a, b) => {
     for (const [k, v] of Object.entries(src)) cw[k] = Math.max(cw[k] || 0, v);
   }
   merged.confusedWith = cw;
+  const knowledgeEvidence = mergeKnowledgeEvidence(a.knowledgeEvidence, b.knowledgeEvidence);
+  if (knowledgeEvidence) merged.knowledgeEvidence = knowledgeEvidence;
   return merged;
 };
 
@@ -923,6 +929,13 @@ export const mergeSaves = (local, cloud) => {
   const localLevels = Array.isArray(local?.hskLevels) ? local.hskLevels : [];
   const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
   const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
+  // Starting higher is an explicit curriculum preference, never evidence of
+  // learned lower-level meanings. Keep the furthest saved focus on a merge so a
+  // stale device cannot quietly push the learner back to HSK 1.
+  const focusCandidates = [local?.hskFocusLevel, cloud?.hskFocusLevel]
+    .map(Number)
+    .filter((level) => [1, 2, 3].includes(level));
+  const hskFocusLevel = focusCandidates.length ? Math.max(...focusCandidates) : null;
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
   const mockExams = unionMockExams(local?.mockExams, cloud?.mockExams);
@@ -962,6 +975,7 @@ export const mergeSaves = (local, cloud) => {
     chatStats: mergeCounters(local?.chatStats, cloud?.chatStats),
     grammarMap: { ...(cloud?.grammarMap || {}), ...(local?.grammarMap || {}) },
     hskLevels: unionLevels.length ? unionLevels : (local?.hskLevels || cloud?.hskLevels || null),
+    ...(hskFocusLevel ? { hskFocusLevel } : {}),
     // firstSmartTrainingCompleted is a monotonic "ever done a smart session"
     // flag — sticky like introduced/everCorrect. If either device has it, keep
     // it so a merge-reload never re-locks a feature the learner already unlocked.

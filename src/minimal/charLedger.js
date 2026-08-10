@@ -11,13 +11,15 @@
 
 import { CHAR_LIST, CHAR_BY_GLYPH, CHAR_TOTAL } from '../constants/charFrequency.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { isStudied, isWordMastered, everStudied } from './data.js';
+import {
+  isStudied, isWordLearned, everStudied, hasSkillTracks, legacyCardEvidence,
+} from './data.js';
 import RADICAL_DEFS, { getRadicalsForChar, getComponentsForChar } from '../constants/radicals.js';
 
 export const CHAR_LEDGER_KEY = 'hanzi_char_ledger';
 const VERSION = 1;
 
-// unknown → exposed (seen, not trained) → learning → learned
+// unknown → exposed (yellow review) → learning → learned (SRS only)
 export const STATUSES = ['unknown', 'exposed', 'learning', 'learned'];
 
 function freshLedger() {
@@ -28,9 +30,24 @@ function freshLedger() {
 export function normalizeCharLedger(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (raw.version != null && raw.version !== VERSION) return null;
+  const chars = {};
+  const source = raw.chars && typeof raw.chars === 'object' && !Array.isArray(raw.chars)
+    ? raw.chars
+    : {};
+  for (const [char, entry] of Object.entries(source)) {
+    if (!entry || typeof entry !== 'object' || !STATUSES.includes(entry.status)) continue;
+    const entrySource = entry.source === 'srs' || entry.source === 'drill' ? entry.source : 'manual';
+    // Legacy versions let a tap, a detail-sheet button, or a single drill grade
+    // paint a glyph green. Green is now reserved for live single-character SRS
+    // mastery, matching Meanings; retain that learner intent as blue Learning.
+    const status = entry.status === 'learned' && entrySource !== 'srs'
+      ? 'learning'
+      : entry.status;
+    chars[char] = { ...entry, status, source: entrySource };
+  }
   return {
     version: VERSION,
-    chars: raw.chars && typeof raw.chars === 'object' && !Array.isArray(raw.chars) ? { ...raw.chars } : {},
+    chars,
     prefs: raw.prefs && typeof raw.prefs === 'object'
       ? { filter: 'all', range: 'all', ...raw.prefs }
       : { filter: 'all', range: 'all' },
@@ -137,10 +154,24 @@ export function hydrateCharLedgerFromSave(saveOrLedger) {
 }
 
 const SKILLS_SEEN = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+const SKILL_LABELS = {
+  recall: 'Recall',
+  reading: 'Reading',
+  listening: 'Listening',
+  production: 'Production',
+  phonetics: 'Phonetics',
+  writing: 'Writing',
+};
 
+// Deliberately broader than data.js's isWordSeen: for a GLYPH, a writing-track
+// stamp is real evidence (isWordSeen excludes it so a Characters-map mark can't
+// invent a discovered *meaning*). The legacy-flat fallback is shared, so this
+// can no longer drift from charExposureStats — which reads the same top-level
+// fields and used to disagree with this function about the same card.
 function cardSeen(card) {
-  return !!card && typeof card === 'object'
-    && SKILLS_SEEN.some((k) => (card[k]?.lastSeen || 0) > 0);
+  if (!card || typeof card !== 'object') return false;
+  if (SKILLS_SEEN.some((k) => (card[k]?.lastSeen || 0) > 0)) return true;
+  return !hasSkillTracks(card) && legacyCardEvidence(card).seen;
 }
 
 // ── SRS derivation (read-only) ───────────────────────────────────────────────
@@ -156,7 +187,7 @@ function srsStatusForChar(char, srsMap) {
   for (const id of meta.singleIds) {
     const card = srsMap[id];
     if (!card) continue;
-    if (isWordMastered(card)) return 'learned';
+    if (isWordLearned(card)) return 'learned';
     if (isStudied(card) || everStudied(card)) best = 'learning';
     else if (cardSeen(card) && best === 'unknown') best = 'exposed';
   }
@@ -165,7 +196,8 @@ function srsStatusForChar(char, srsMap) {
 
 /**
  * Effective status for a glyph.
- * Manual override wins; else best of live SRS + drill ledger + compound exposure.
+ * A manual review mark wins for blue/yellow; green is only ever derived from a
+ * live standalone SRS card. Drill ledger entries may support blue, never green.
  *
  * @param {string} char
  * @param {object} [srsMap]
@@ -181,7 +213,8 @@ const STATUS_RANK = { unknown: 0, exposed: 1, learning: 2, learned: 3 };
 
 /**
  * Status + provenance for UI copy.
- * Precedence: manual mark > best of (live single-char SRS, drill stamp, compound exposure).
+ * Precedence: manual review mark > best of (live single-char SRS, drill stamp,
+ * compound exposure), with the green state reserved for live SRS evidence.
  * @returns {{ status: string, source: string, hasStudyCard: boolean }}
  */
 export function charStatusInfo(char, srsMap = null, led = null, exposedFromCompounds = null) {
@@ -190,7 +223,11 @@ export function charStatusInfo(char, srsMap = null, led = null, exposedFromCompo
   const hasStudyCard = !!(meta?.singleIds?.length);
   const entry = L.chars[char];
   if (entry && entry.source === 'manual' && STATUSES.includes(entry.status)) {
-    return { status: entry.status, source: 'manual', hasStudyCard };
+    return {
+      status: entry.status === 'learned' ? 'learning' : entry.status,
+      source: 'manual',
+      hasStudyCard,
+    };
   }
   const single = srsStatusForChar(char, srsMap);
   let derived = single;
@@ -203,7 +240,11 @@ export function charStatusInfo(char, srsMap = null, led = null, exposedFromCompo
     && entry.source !== 'manual'
     && STATUSES.includes(entry.status)
     && entry.status !== 'unknown';
-  const stored = storedOk ? entry.status : 'unknown';
+  // Stored status is a convenience cache / drill credit. Never let an old
+  // cache certify green once its backing SRS card has changed or disappeared.
+  const stored = storedOk
+    ? (entry.status === 'learned' ? 'learning' : entry.status)
+    : 'unknown';
   const dRank = STATUS_RANK[derived] || 0;
   const sRank = STATUS_RANK[stored] || 0;
   if (dRank === 0 && sRank === 0) {
@@ -240,19 +281,94 @@ export function buildCompoundExposureSet(srsMap) {
 }
 
 /**
- * Promote a glyph from drill / study credit without clobbering a manual mark.
- * Only raises status (unknown → learning → learned); never demotes.
+ * Personal evidence for a character in the learner's current SRS map.
+ * This is intentionally modest: the save stores live review reps and lastSeen
+ * stamps, not a perfect lifetime glyph counter.
+ */
+export function charExposureStats(char, srsMap = null, limit = 4) {
+  const out = {
+    seenCount: 0,
+    reviewReps: 0,
+    seenOnlyTracks: 0,
+    wordCount: 0,
+    words: [],
+  };
+  if (!char || !srsMap || typeof srsMap !== 'object') return out;
+
+  for (const [id, card] of Object.entries(srsMap)) {
+    const vocab = VOCAB_BY_ID[id];
+    if (!vocab?.hanzi?.includes(char) || !card || typeof card !== 'object') continue;
+
+    const tracks = [];
+    let wordReps = 0;
+    let wordSeenOnly = 0;
+    let latestSeen = Number(card.lastSeen) || 0;
+
+    for (const key of SKILLS_SEEN) {
+      const sk = card[key];
+      if (!sk || typeof sk !== 'object') continue;
+      const reps = Math.max(0, Number(sk.repetitions) || 0);
+      const lastSeen = Math.max(0, Number(sk.lastSeen) || 0);
+      if (reps <= 0 && lastSeen <= 0) continue;
+      wordReps += reps;
+      if (reps <= 0 && lastSeen > 0) wordSeenOnly += 1;
+      latestSeen = Math.max(latestSeen, lastSeen);
+      tracks.push({
+        key,
+        label: SKILL_LABELS[key] || key,
+        reps,
+        lastSeen,
+      });
+    }
+
+    if (!tracks.length && card.everCorrect !== true && !(latestSeen > 0)) continue;
+
+    const seenCount = wordReps + wordSeenOnly;
+    out.reviewReps += wordReps;
+    out.seenOnlyTracks += wordSeenOnly;
+    out.seenCount += seenCount;
+    out.wordCount += 1;
+    out.words.push({
+      id,
+      hanzi: vocab.hanzi,
+      pinyin: vocab.pinyin || '',
+      english: vocab.english || '',
+      hsk: vocab.hsk,
+      isSingle: [...(vocab.hanzi || '')].length === 1,
+      seenCount,
+      reviewReps: wordReps,
+      latestSeen,
+      tracks,
+    });
+  }
+
+  if (out.seenCount === 0 && out.wordCount > 0) out.seenCount = out.wordCount;
+  out.words.sort((a, b) => {
+    if (a.latestSeen !== b.latestSeen) return b.latestSeen - a.latestSeen;
+    if (a.isSingle !== b.isSingle) return a.isSingle ? -1 : 1;
+    if ((a.hsk || 99) !== (b.hsk || 99)) return (a.hsk || 99) - (b.hsk || 99);
+    return (a.id || '').localeCompare(b.id || '');
+  });
+  out.words = out.words.slice(0, Math.max(0, limit));
+  return out;
+}
+
+/**
+ * Promote a glyph from drill / study credit without clobbering a manual review
+ * mark. Drill credit can only establish Learning; green is derived exclusively
+ * from the live single-character SRS card in srsStatusForChar.
  * @returns {boolean} whether the ledger changed
  */
 function promoteChar(led, char, targetStatus, source = 'drill') {
   if (!char || !CHAR_BY_GLYPH[char]) return false;
   if (!STATUSES.includes(targetStatus) || targetStatus === 'unknown') return false;
+  const safeTarget = targetStatus === 'learned' ? 'learning' : targetStatus;
   const cur = led.chars[char];
   if (cur?.source === 'manual') return false; // learner override wins
   const curRank = STATUS_RANK[cur?.status] || 0;
-  const nextRank = STATUS_RANK[targetStatus] || 0;
+  const nextRank = STATUS_RANK[safeTarget] || 0;
   if (nextRank <= curRank) return false;
-  led.chars[char] = { status: targetStatus, source, updatedAt: Date.now() };
+  led.chars[char] = { status: safeTarget, source, updatedAt: Date.now() };
   return true;
 }
 
@@ -292,8 +408,8 @@ export function shouldCreditCharsFromGrade(skill, mode = null) {
  * for glyphs in the headword.
  *
  * Rules:
- *  - Single-char meaning + any skill success → at least `learning`; Good/Easy → `learned`
- *  - Multi-char + writing / glyph modes → each glyph at least `learning` (never jump to learned)
+ *  - Any eligible success → at least `learning`.
+ *  - Only the live SRS card for a standalone character can make it `learned`.
  *  - Multi-char + plain recall/reading → no auto-promote (compound exposure still marks orange)
  *
  * @param {string} hanzi  word.hanzi
@@ -311,12 +427,14 @@ export function creditCharsFromGrade(hanzi, quality, { skill = 'writing', mode =
   const singleCharWord = glyphs.length === 1 && hanziOnly.length === 1;
   const charFocused = skill === 'writing' || isCharFocusedMode(mode);
 
-  // Multi-char non-glyph drills must not auto-paint the whole map green.
+  // Multi-char non-glyph drills must not auto-paint the whole map.
   if (!singleCharWord && !charFocused) return 0;
   if (!shouldCreditCharsFromGrade(skill, mode)) return 0;
 
-  // Single-char: Good/Easy → learned; Hard → learning. Multi-char glyph drills → learning only.
-  const target = (singleCharWord && quality >= 4) ? 'learned' : 'learning';
+  // A successful drill creates active practice, never a manual green claim.
+  // Once the relevant standalone SRS card is genuinely mastered, charStatus
+  // derives green from that SRS evidence on the next render.
+  const target = 'learning';
 
   const led = readLedger();
   let n = 0;
@@ -352,66 +470,38 @@ export function creditCharsFromVocabId(vocabId, quality, opts = {}) {
 }
 
 /**
- * Set a manual status. Pass 'unknown' to clear the manual override (SRS may
- * re-assert). Returns the effective status after the write.
+ * Set a manual review status. Pass 'unknown' to clear the override (SRS may
+ * re-assert). Manual status can never certify Learned; legacy callers asking
+ * for green become Learning instead.
  */
 export function setCharStatus(char, status, { source = 'manual' } = {}) {
   if (!char || !CHAR_BY_GLYPH[char]) return 'unknown';
   const led = readLedger();
-  if (status === 'unknown' || !STATUSES.includes(status)) {
+  const safeStatus = status === 'learned' && source !== 'srs' ? 'learning' : status;
+  if (safeStatus === 'unknown' || !STATUSES.includes(safeStatus)) {
     delete led.chars[char];
   } else {
-    led.chars[char] = { status, source, updatedAt: Date.now() };
+    led.chars[char] = { status: safeStatus, source, updatedAt: Date.now() };
   }
   writeLedger(led);
-  if (status === 'learning' || status === 'learned') noteCharMapProgress();
-  return status === 'unknown' ? 'unknown' : status;
+  if (safeStatus === 'learning') noteCharMapProgress();
+  return safeStatus === 'unknown' ? 'unknown' : safeStatus;
 }
 
-/** Cycle unknown/exposed → learning → learned → unknown (manual). */
+/**
+ * Review cycle: promote an unknown/yellow glyph to blue Learning; a second
+ * review demotes blue back to yellow Exposed. Green is SRS-earned and a review
+ * can only lower it to blue — it can never be created from this control.
+ */
 export function cycleCharStatus(char, srsMap = null) {
   const cur = charStatus(char, srsMap);
-  // Exposed is auto-derived; one tap starts deliberate "learning".
-  const next = (cur === 'unknown' || cur === 'exposed')
-    ? 'learning'
-    : cur === 'learning'
-      ? 'learned'
-      : 'unknown';
-  if (next === 'unknown') {
-    setCharStatus(char, 'unknown');
-    return charStatus(char, srsMap);
-  }
+  const next = cur === 'learning' ? 'exposed' : 'learning';
   setCharStatus(char, next, { source: 'manual' });
   try {
     // Path checklist: need several manual marks today — not a single tap.
     import('./pathProgress.js').then((m) => m.recordCharPathMark?.()).catch(() => {});
   } catch { /* */ }
-  try {
-    import('./learnerTruth.js').then((m) => {
-      m.creditManualCharWriting?.(char, { asLearned: next === 'learned' });
-    }).catch(() => {});
-  } catch { /* */ }
   return next;
-}
-
-/** Jump to learned (detail sheet / Study Next). Toggle off if already learned+manual. */
-export function markCharLearned(char, srsMap = null) {
-  const led = readLedger();
-  const entry = led.chars[char];
-  if (entry?.source === 'manual' && entry.status === 'learned') {
-    setCharStatus(char, 'unknown');
-    return charStatus(char, srsMap);
-  }
-  setCharStatus(char, 'learned', { source: 'manual' });
-  try {
-    import('./pathProgress.js').then((m) => m.recordCharPathMark?.()).catch(() => {});
-  } catch { /* */ }
-  try {
-    import('./learnerTruth.js').then((m) => {
-      m.creditManualCharWriting?.(char, { asLearned: true });
-    }).catch(() => {});
-  } catch { /* */ }
-  return 'learned';
 }
 
 export function getCharPrefs() {
@@ -525,17 +615,23 @@ export function detailComponentsOf(char) {
 }
 
 /**
- * Unknown char whose mapped components are all already *learned*.
- * Visual-only hint (does not change status filters / counts).
+ * Unknown / exposed char whose mapped components are already in progress or
+ * learned. This is the "ready from parts" frontier: not trained as a glyph yet,
+ * but structurally close to what the learner already knows.
  */
 export function isKnownPartsHint(char, statusMap) {
-  if (!statusMap || (statusMap.get(char) || 'unknown') !== 'unknown') return false;
+  if (!statusMap) return false;
+  const self = statusMap.get(char) || 'unknown';
+  if (self !== 'unknown' && self !== 'exposed') return false;
   const parts = mapComponentsOf(char);
   if (parts.length === 0) return false;
-  return parts.every((p) => statusMap.get(p) === 'learned');
+  return parts.every((p) => {
+    const st = statusMap.get(p);
+    return st === 'learning' || st === 'learned';
+  });
 }
 
-/** Set of chars that should render with the “known parts” lighter grey. */
+/** Set of chars that are ready to target because their parts are in progress. */
 export function buildKnownPartsHintSet(statusMap) {
   const out = new Set();
   if (!statusMap) return out;

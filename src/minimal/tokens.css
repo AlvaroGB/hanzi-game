@@ -36,14 +36,17 @@
   --mn-success: #3a9d54;
   --mn-warn: #d9821f;
   --mn-danger: #d0402f;
-  --mn-gold: #b8862e;          /* imperial gold — apex daily rank (龙) */
+  --mn-gold: #b8862e;          /* imperial gold — celebratory accent */
+  --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 13%, var(--mn-surface));
+  --mn-selection-border: #108dff;
   /* Daily animal ranks (蛇→龙). Dedicated tokens so Progress / Home / heatmap
-     stay aligned in light + dark — never borrow a skill accent or a hardcoded hex. */
-  --mn-rank-snake:     #5a9a45; /* soft leaf green — entry form */
-  --mn-rank-alligator: var(--mn-success);
-  --mn-rank-panda:     var(--mn-tint);
-  --mn-rank-monk:      #c4782a; /* warm bronze — between warn and gold */
-  --mn-rank-dragon:    var(--mn-gold);
+     stay aligned in light + dark. The ladder follows the same progress language
+     as the rest of the app: blank/grey → warm/yellow → blue → green apex. */
+  --mn-rank-snake:     var(--mn-warn);
+  --mn-rank-alligator: var(--mn-tint);
+  --mn-rank-panda:     #2595d1;
+  --mn-rank-monk:      #2f9f7a;
+  --mn-rank-dragon:    var(--mn-success);
   /* 印泥 — cinnabar seal-paste red. The brand's signature accent: used sparingly
      for the seal/wordmark and small decorative marks, never as a UI-action fill
      (that stays --mn-tint). Warm vermilion, legible on paper and ink alike. */
@@ -144,11 +147,13 @@
     --mn-warn: #e8973a;
     --mn-danger: #e8574a;
     --mn-gold: #e0b84d;          /* brighter on ink */
-    --mn-rank-snake:     #6fb35a;
-    --mn-rank-alligator: var(--mn-success);
-    --mn-rank-panda:     var(--mn-tint);
-    --mn-rank-monk:      #e09848;
-    --mn-rank-dragon:    var(--mn-gold);
+    --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 17%, var(--mn-surface));
+    --mn-selection-border: #46a8ff;
+    --mn-rank-snake:     var(--mn-warn);
+    --mn-rank-alligator: var(--mn-tint);
+    --mn-rank-panda:     #2aa9e8;
+    --mn-rank-monk:      #38c491;
+    --mn-rank-dragon:    var(--mn-success);
     --mn-seal: #e05a49;          /* cinnabar, brightened so the seal glows on ink */
     --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
     --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
@@ -170,11 +175,13 @@
   --mn-warn: #e8973a;
   --mn-danger: #e8574a;
   --mn-gold: #e0b84d;
-  --mn-rank-snake:     #6fb35a;
-  --mn-rank-alligator: var(--mn-success);
-  --mn-rank-panda:     var(--mn-tint);
-  --mn-rank-monk:      #e09848;
-  --mn-rank-dragon:    var(--mn-gold);
+  --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 17%, var(--mn-surface));
+  --mn-selection-border: #46a8ff;
+  --mn-rank-snake:     var(--mn-warn);
+  --mn-rank-alligator: var(--mn-tint);
+  --mn-rank-panda:     #2aa9e8;
+  --mn-rank-monk:      #38c491;
+  --mn-rank-dragon:    var(--mn-success);
   --mn-seal: #e05a49;
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
   --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
@@ -389,11 +396,23 @@
 .mn-row:last-child { border-bottom: none; }
 .mn-row-tap {
   background: var(--mn-surface);
+  border: 0.5px solid transparent;
   transition:
     background var(--mn-dur-fast) ease,
+    border-color var(--mn-dur-fast) ease,
     transform var(--mn-dur-fast) var(--mn-ease-out);
 }
-.mn-row-tap:active { background: var(--mn-surface-2); }
+.mn-row-tap:active {
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
+}
+.mn-row-tap[aria-pressed="true"],
+.mn-row-tap[aria-selected="true"] {
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
+}
 
 /* ── Shared press treatment (roadmap #11) ─────────────────────────────────
    ONE token-driven press/hover feedback applied across every tappable surface
@@ -413,7 +432,7 @@
    / .mn-practice-hero — those own a considered press already; .mn-pressable is
    never added to them. Scale is a transform, so it changes no layout. */
 .mn-pressable {
-  transition: transform 120ms ease, background-color 120ms ease, filter 120ms ease;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease, filter 120ms ease;
 }
 /* .mn-pill declares its own transition under `.mn-app.is-desktop .mn-pill`
    (specificity 0,2,1), which would otherwise drop the transform from the press
@@ -421,24 +440,30 @@
    pill+pressable combo (specificity 0,3,1) so it wins regardless of source
    order and the press eases everywhere. */
 .mn-app.is-desktop .mn-pill.mn-pressable {
-  transition: transform 120ms ease, background-color 120ms ease, color 120ms ease, filter 120ms ease;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease, color 120ms ease, filter 120ms ease;
 }
 .mn-pressable:active { transform: scale(0.985); }
 /* Background lift only where the element has no bg feedback of its own. Row-tap
    rows already swap bg on :active/:hover; skip them so we don't double up. */
 .mn-pressable:not(.mn-row-tap):not(.mn-row):active {
-  background-color: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  background-color: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .mn-pressable:not(.mn-row-tap):not(.mn-row):hover {
-    background-color: color-mix(in oklab, var(--mn-text) 4%, transparent);
+    background-color: var(--mn-selection-bg);
+    border-color: var(--mn-selection-border);
+    box-shadow: none;
   }
 }
 /* Minimal keyboard focus tint for pressable surfaces that had none. The global
    .mn-root :focus-visible outline still applies on top; this just tints the fill
    so the target reads as active before the ring is noticed. */
 .mn-pressable:focus-visible {
-  background-color: color-mix(in oklab, var(--mn-tint) 8%, transparent);
+  background-color: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
   /* The universal reset already collapses the transition; be explicit that the
@@ -2517,7 +2542,11 @@
 }
 
 /* Hover affordances for tappable rows + CTA buttons (desktop only) */
-.mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
+.mn-app.is-desktop .mn-row-tap:hover {
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
+}
 .mn-app.is-desktop .mn-cta:hover:not(:active) {
   filter: brightness(1.05);
   transform: translateY(-1px);
@@ -2538,7 +2567,13 @@
     color var(--mn-dur-fast) ease,
     transform var(--mn-dur-fast) var(--mn-ease-out);
 }
-.mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
+.mn-app.is-desktop .mn-pill:hover,
+.mn-app.is-desktop .mn-pill.is-active,
+.mn-app.is-desktop .mn-pill[aria-pressed="true"] {
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
+}
 
 /* ── Drill stage: desktop surface craft + pointer affordances ──────────────
    Everything here is scoped to `.mn-app.is-desktop .mn-stage`, so the mobile
@@ -3189,13 +3224,15 @@
   padding: 10px 4px;
   text-align: left;
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
   cursor: pointer;
   color: inherit;
   border-radius: 10px;
 }
 .mn-sounds-syllables-toggle:hover {
-  background: color-mix(in oklab, var(--mn-text) 5%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 .mn-sounds-syllables-toggle-text {
   display: flex;
@@ -3289,8 +3326,9 @@
   box-sizing: border-box;
 }
 .mn-grammar-chip.is-active {
-  border-color: color-mix(in oklab, var(--mn-tint) 42%, transparent);
-  background: color-mix(in oklab, var(--mn-tint) 11%, var(--mn-surface));
+  border-color: var(--mn-selection-border);
+  background: var(--mn-selection-bg);
+  box-shadow: none;
 }
 .mn-grammar-chip.is-locked {
   opacity: 0.7;
@@ -3846,11 +3884,9 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   column-gap: var(--mn-sp-6);
   row-gap: var(--mn-section-gap);
-  /* start, not stretch: a block keeps its natural height, but its ROW still
-     reserves the taller of the pair — which is what lines the next row up.
-     The hero card opts back into stretch itself (see .mn-home-hero-section)
-     so IT visually grows to meet Today's path; Skills/Your drills don't need
-     to, since their natural heights already match. */
+  /* Start, not stretch: each first-row surface keeps its natural height. The
+     shared grid row reserves the path's fuller height without stretching the
+     compact hero to match it. */
   align-items: start;
 }
 /* The two .mn-home-col wrappers dissolve on desktop (display:contents) so their
@@ -3870,45 +3906,22 @@
 /* On desktop the cards have a touch more interior room. */
 .mn-app.is-desktop { --mn-card-pad: 24px; }
 
-/* Hero (rank card) and Today's path both stretch to the taller of the pair so
-   free height becomes breathing room *inside* the path list (spread steps), not
-   empty air under a short checklist. Hero already carries Meanings/Hanzi/Sounds
-   under the CTA; path no longer stacks that strip. */
+/* Desktop's Today hero and path share one measured row. The path keeps its
+   natural, fully readable height; the hero card fills that same height and
+   distributes its three groups instead of packing them at the top. */
 .mn-app.is-desktop .mn-home-hero-section {
   align-self: stretch;
   display: flex;
 }
-.mn-app.is-desktop .mn-home-hero-section > .mn-card-lg {
-  flex: 1;
+.mn-app.is-desktop .mn-home-hero-card {
+  flex: 1 1 auto;
   width: 100%;
-}
-.mn-app.is-desktop .mn-home-path-section {
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  justify-content: space-between;
 }
-.mn-app.is-desktop .mn-home-path-section .mn-path {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-/* Distribute leftover row height across steps so the rail and rows fill the
-   column beside the taller hero (with territory chips). */
-.mn-app.is-desktop .mn-home-path-section .mn-path-step {
-  flex: 1 1 0;
-  min-height: 0;
-  align-items: center;
-}
-.mn-app.is-desktop .mn-home-path-section .mn-path-rail {
-  /* Vertically centre the numeral with a taller step row. */
-  padding-top: 0;
-  align-items: center;
-}
-.mn-app.is-desktop .mn-home-path-section .mn-path-step:not(:last-child) .mn-path-rail::after {
-  /* Equal-height flex steps: line from under this numeral to the next (through gap). */
-  top: calc(50% + 12px);
-  bottom: auto;
-  height: calc(100% + var(--mn-sp-2) - 24px);
+.mn-app.is-desktop .mn-home-path-section {
+  align-self: start;
 }
 
 /* On desktop the columns dissolve into the grid above (see .mn-home-col
@@ -4198,6 +4211,78 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+
+/* Guided app tour — a replayable, low-pressure orientation layer. */
+.mn-tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+}
+.mn-tour-scrim {
+  position: fixed;
+  background: rgba(0,0,0,0.48);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.mn-tour-scrim-full {
+  inset: 0;
+  animation: mn-scrim-in 180ms ease-out both;
+}
+.mn-tour-scrim-piece {
+  animation: mn-scrim-in 120ms ease-out both;
+  transition:
+    left var(--mn-dur-med) var(--mn-ease-out),
+    top var(--mn-dur-med) var(--mn-ease-out),
+    width var(--mn-dur-med) var(--mn-ease-out),
+    height var(--mn-dur-med) var(--mn-ease-out);
+}
+.mn-tour-spotlight {
+  position: fixed;
+  border-radius: 18px;
+  border: 2px solid color-mix(in oklab, var(--mn-tint) 84%, white);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, white 22%, transparent),
+    0 18px 42px rgba(0,0,0,0.32);
+  background: transparent;
+  pointer-events: none;
+  transition:
+    left var(--mn-dur-med) var(--mn-ease-out),
+    top var(--mn-dur-med) var(--mn-ease-out),
+    width var(--mn-dur-med) var(--mn-ease-out),
+    height var(--mn-dur-med) var(--mn-ease-out);
+}
+.mn-tour-card {
+  position: fixed;
+  pointer-events: auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--mn-surface) 98%, transparent);
+  color: var(--mn-text);
+  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 28%, var(--mn-divider));
+  box-shadow: var(--mn-shadow-3);
+  animation: mn-pop 260ms var(--mn-ease-spring) both;
+}
+.mn-tour-progress {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.mn-tour-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 12%, transparent);
+}
+.mn-tour-progress span.is-on {
+  background: var(--mn-tint);
+}
+.mn-tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
 /* Due-count chip — surfaces the one actionable number with weight. */
 .mn-practice-due {
   flex-shrink: 0;
@@ -4247,24 +4332,15 @@
 .mn-path-step { display: flex; gap: var(--mn-sp-3); align-items: flex-start; }
 .mn-path-body { flex: 1; min-width: 0; display: flex; align-items: center; }
 .mn-path-body > .mn-row { width: 100%; }
-/* Every step row must be the SAME height so the checklist reads as one clean
-   column, not a jagged stack — titles are short by design, but blurbs vary a
-   lot (a one-word drill caption next to a full sentence for Smart Mix), and an
-   unclamped blurb wraps to 2 lines on some rows and 1 on others. Single-line
-   ellipsis on both keeps every row's box identical regardless of copy length;
-   the full text is always one tap away in the destination screen. */
+/* Preserve the explanation under each proposal. A path item should read as a
+   complete invitation, not a truncated label that requires guessing. */
 .mn-path-title {
   font-size: 16px;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .mn-path-blurb {
   margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 /* Mobile: a touch more air between path steps now that territory moved out. */
 .mn-app:not(.is-desktop) .mn-path { gap: var(--mn-sp-3); }
@@ -4272,11 +4348,58 @@
   bottom: calc(-1 * (var(--mn-sp-3) + 14px));
 }
 
-/* Territory chips under Start today's session — compact status, not essays. */
-.mn-territory-row {
-  display: flex;
-  gap: 8px;
+/* Territory chips under Start today's session — a small level-scoped roadmap. */
+.mn-territory-heading {
+  margin: 0 0 22px 2px;
+  color: var(--mn-text-2);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
+.mn-territory-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+.mn-territory-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  padding: 10px;
+  border-radius: 12px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  background: var(--mn-surface-2);
+  cursor: pointer;
+}
+.mn-territory-summary-value {
+  color: var(--mn-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.mn-territory-summary-value > span { display: block; }
+.mn-territory-scope {
+  color: var(--mn-text-3);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.mn-territory-card-link {
+  color: var(--mn-text-2);
+  font-size: 11px;
+  line-height: 1;
+}
+.mn-territory-card-link span { color: var(--mn-text-3); font-size: 15px; vertical-align: -1px; }
+.mn-territory-card:disabled { opacity: .45; cursor: default; }
 .mn-territory-chip {
   flex: 1 1 0;
   min-width: 0;
@@ -4299,13 +4422,56 @@
   line-height: 1.2;
 }
 .mn-territory-value {
+  display: block;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--mn-text);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  /* Short copy by design — never hide behind ellipsis. */
-  white-space: nowrap;
+}
+.mn-territory-breakdown {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mn-hsk-milestone {
+  margin-top: var(--mn-sp-4);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--mn-success) 7%, var(--mn-surface-2));
+  border: 0.5px solid color-mix(in oklab, var(--mn-success) 24%, transparent);
+}
+.mn-hsk-milestone-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mn-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.mn-hsk-milestone-copy span:first-child { color: var(--mn-success); font-weight: 700; }
+.mn-hsk-milestone-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  margin-top: 7px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-hsk-milestone-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mn-success);
+  transition: width 400ms ease;
+}
+.mn-hsk-milestone-note { margin-top: 5px; font-size: 11px; color: var(--mn-text-3); }
+@media (max-width: 520px) {
+  .mn-territory-row { gap: 7px; }
+  .mn-territory-card { padding: 9px 8px; }
+  .mn-territory-scope { font-size: 9px; }
+  .mn-territory-summary-value { font-size: 13px; }
+  .mn-territory-card-link { display: none; }
 }
 /* The rail column. position:relative so the connector can hang off the numeral;
    the top padding drops the numeral onto the first line of its row's title. */
@@ -4336,8 +4502,9 @@
   color: var(--mn-tint);
 }
 .mn-path-row-now {
-  background: color-mix(in oklab, var(--mn-tint) 7%, var(--mn-surface));
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--mn-tint) 30%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 /* Finished today: a success tick in place of the numeral, and the row recedes so
    the eye skips past it to the live step. Kept tappable — a done drill can always
@@ -4473,20 +4640,26 @@
   text-align: left;
   padding: 7px 8px;
   border-radius: 10px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--mn-text);
   cursor: pointer;
   transition: background 140ms ease;
 }
 .mn-drill-picker-rail-item:hover {
-  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 .mn-drill-picker-rail-item.is-active {
-  background: color-mix(in oklab, var(--rail-accent, var(--mn-tint)) 12%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 .mn-drill-picker-rail-item.is-action:hover {
-  background: color-mix(in oklab, var(--mn-tint) 8%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 .mn-drill-picker-rail-glyph {
   width: 28px;
@@ -4623,7 +4796,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  /* A floor, not a fixed height: two-line labels ("Listen & understand") must not
+  /* A floor, not a fixed height: two-line drill labels must not
      spill, and every tile in a row stretches to the tallest anyway. */
   min-height: 92px;
   padding: var(--mn-sp-3) 6px;
@@ -4702,7 +4875,9 @@
 }
 /* Opened from a "new drill" notification — ring the one you came for. */
 .mn-drill-tile.is-highlight {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 65%, transparent);
+  background: var(--mn-selection-bg);
+  border-color: var(--mn-selection-border);
+  box-shadow: none;
 }
 .mn-drill-tile { position: relative; }
 .mn-drill-tile-new {
@@ -4738,8 +4913,9 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .mn-drill-tile:hover {
-    background: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 15%, var(--mn-surface));
-    border-color: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 38%, transparent);
+    background: var(--mn-selection-bg);
+    border-color: var(--mn-selection-border);
+    box-shadow: none;
   }
 }
 

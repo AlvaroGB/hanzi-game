@@ -3,4 +3,4 @@
 // client Firebase SDK and vocab data) and the serverless clear-progress endpoint
 // (api/account.js, which must NOT pull those in — it runs on firebase-admin).
 // Bump alongside a new migration step in normalizeLoadedSaveData.
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;

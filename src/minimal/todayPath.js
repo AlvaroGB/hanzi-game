@@ -10,11 +10,12 @@ import { CONTOUR, SOUND_SETS, patternLabel } from '../constants/toneDrills.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { loadBlooms } from '../utils/blooms.js';
 import { isToneWarmupDone } from './toneWarmup.js';
-import { dueCount, forgottenIdsInLevels } from './data.js';
+import { dueCount, refreshIdsInLevels } from './data.js';
 import { allowedHskLevels } from './plan.js';
 import { countDueGrammarPatterns } from './grammarTruth.js';
 import { isDrillUnlocked, getDrill } from './drills.js';
-import { getStickyDailyCount } from './pathProgress.js';
+
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v1_';
 
 /** Stable path keys for the daily hand / ear pillars (variants change; keys don't). */
 export const PATH_CHARACTERS_TODAY = 'characters-today';
@@ -71,7 +72,7 @@ export function pickMapEarStepMeta({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Train exposed hanzi',
-      blurb: `${charProg.exposed} orange · mark learning/learned or study`,
+      blurb: `${charProg.exposed} yellow · review into learning or study`,
       launch: { kind: 'characters', opts: { focus: 'exposed' } },
     };
   }
@@ -137,8 +138,8 @@ export function pickCharacterPathStep({
       key: PATH_CHARACTERS_TODAY,
       glyph: '本',
       color: 'var(--mn-skill-writing)',
-      title: 'Notebook',
-      blurb: 'Copy known characters before they fade',
+      title: 'Handwriting',
+      blurb: 'Use pen and paper: copy known characters before they fade',
       launch: { kind: 'notebook' },
       weight: (charProg.exposed || 0) >= 4 ? 3 : 2,
     });
@@ -160,7 +161,7 @@ export function pickCharacterPathStep({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Train exposed hanzi',
-      blurb: `${charProg.exposed} orange · mark learning/learned or study`,
+      blurb: `${charProg.exposed} yellow · review into learning or study`,
       launch: { kind: 'characters', opts: { focus: 'exposed' } },
       weight: 2,
     });
@@ -293,14 +294,7 @@ export function pickSoundPathStep({
 export function buildTodayPathSteps({ snapshot, daySeed }) {
   const srsMap = snapshot?.srsMap || {};
   const due = dueCount(srsMap);
-  // Sticky (grows-only, per calendar day): a refresh row that appeared this
-  // morning must stay on the path until it's ticked done, even if the learner
-  // clears the backlog it named — otherwise "take the step" makes the step
-  // itself vanish mid-day, which reads as a bug, not progress.
-  const forgottenCount = getStickyDailyCount(
-    'refresh',
-    forgottenIdsInLevels(srsMap, allowedHskLevels(snapshot?.hsk)).length,
-  );
+  const refreshCount = refreshIdsInLevels(srsMap, allowedHskLevels(snapshot?.hsk)).length;
   const studiedEverCount = snapshot?.studiedEverCount ?? snapshot?.studiedCount ?? 0;
   const itemsStudied = snapshot?.itemsStudied || studiedEverCount || 0;
   const charProg = charProgressCounts(srsMap);
@@ -329,25 +323,21 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     launch: { kind: 'daily' },
   });
 
-  if (forgottenCount > 0) {
+  if (refreshCount > 0) {
     steps.push({
       key: 'refresh',
       glyph: '复',
       color: 'var(--mn-warn)',
       title: 'To refresh',
-      blurb: `${forgottenCount} ${forgottenCount === 1 ? 'meaning has' : 'meanings have'} slipped — bring ${forgottenCount === 1 ? 'it' : 'them'} back`,
+      blurb: `${refreshCount} ${refreshCount === 1 ? 'meaning needs' : 'meanings need'} a refresh`,
       launch: { kind: 'study', opts: { refreshOnly: true } },
     });
   }
 
   // Grammar patterns due in GrammarSrs (particle/prep + linked HSK topics).
-  // Sticky for the same reason as forgottenCount above.
   let grammarDue = 0;
   try {
-    grammarDue = getStickyDailyCount(
-      'grammar-due',
-      countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk)),
-    );
+    grammarDue = countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk));
   } catch { /* */ }
   const grammarDrill = getDrill('grammar');
   if (grammarDue > 0 && grammarDrill && isDrillUnlocked(grammarDrill, itemsStudied)) {
@@ -430,12 +420,70 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
   return steps;
 }
 
+function localDaySuffix() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function dailyPlanKey() {
+  return `${DAILY_PLAN_PREFIX}${localDaySuffix()}`;
+}
+
+function isStoredPath(value) {
+  return Array.isArray(value)
+    && value.length > 0
+    && value.every((step) => step
+      && typeof step.key === 'string'
+      && typeof step.title === 'string'
+      && step.launch
+      && typeof step.launch.kind === 'string');
+}
+
+function sweepOldDailyPlans(keepKey) {
+  try {
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(DAILY_PLAN_PREFIX) && key !== keepKey) stale.push(key);
+    }
+    stale.forEach((key) => localStorage.removeItem(key));
+  } catch { /* storage unavailable */ }
+}
+
+/**
+ * The checklist is a daily proposal, not a live queue. Its exact drill choices
+ * are captured the first time it is opened each local day and reused everywhere
+ * (Home and Results) until tomorrow. New lapses or ear suggestions therefore
+ * belong to tomorrow's proposal instead of inserting themselves mid-path.
+ */
+export function getTodayPathSteps(input) {
+  const key = dailyPlanKey();
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || 'null');
+    if (isStoredPath(stored)) return stored;
+  } catch { /* build a non-persistent fallback below */ }
+
+  const steps = buildTodayPathSteps(input);
+  try {
+    localStorage.setItem(key, JSON.stringify(steps));
+    sweepOldDailyPlans(key);
+  } catch { /* private mode: keep this render's proposal */ }
+  return steps;
+}
+
 /** First step not in pathDone (after optionally treating some keys as done). */
 export function nextOpenPathStep(steps, pathDone, assumeDoneKeys = []) {
   if (!Array.isArray(steps) || !steps.length) return null;
   const done = new Set(pathDone || []);
   for (const k of assumeDoneKeys) if (k) done.add(k);
   return steps.find((s) => !done.has(s.key)) || null;
+}
+
+/** The next item for the hero CTA — always the first unticked item in today's frozen path. */
+export function firstOpenTodayPathStep({ snapshot, pathDone } = {}) {
+  return nextOpenPathStep(getTodayPathSteps({ snapshot }), pathDone);
 }
 
 /**
@@ -517,7 +565,7 @@ export function resolveStudyPathContinue({
     ...(pathEarned ? extraPathKeysForStudySession({ focusDrill }) : []),
   ].filter(Boolean);
   const next = nextOpenPathStep(
-    buildTodayPathSteps({ snapshot }),
+    getTodayPathSteps({ snapshot }),
     pathDone,
     assumeDone,
   );

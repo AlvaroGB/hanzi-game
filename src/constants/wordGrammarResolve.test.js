@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { resolveWordGrammar, hasWordGrammar, splitTeachingTip } from '../constants/wordGrammarResolve.js';
+import { resolveWordGrammar, hasWordGrammar, normalizeGrammarRule, splitTeachingTip } from '../constants/wordGrammarResolve.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
+import PARTICLE_GRAMMAR from './particleGrammar.js';
+import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
 
 describe('resolveWordGrammar', () => {
   it('pulls teaching tip from HSK Grammar for linked particles', () => {
     const g = resolveWordGrammar('吗');
     expect(g).toBeTruthy();
     expect(g.ruleId).toBe('yes_no_ma');
+    expect(g.drillPrompt.question).toMatch(/Which particle/i);
+    expect(g.drillPrompt.answer).toContain('吗');
     const rule = HSK_GRAMMAR.find((r) => r.id === 'yes_no_ma');
     expect(g.tip).toBe(rule.tip);
     expect(g.tip).toMatch(/English rebuilds/i);
@@ -16,6 +20,8 @@ describe('resolveWordGrammar', () => {
   it('pulls 了 from le_change teaching tip', () => {
     const g = resolveWordGrammar('了');
     expect(g.ruleId).toBe('le_change');
+    expect(g.drillPrompt.question).toMatch(/Which particle/i);
+    expect(g.drillPrompt.answer).toContain('了');
     expect(g.tip).toMatch(/isn.t a past tense/i);
   });
 
@@ -31,6 +37,71 @@ describe('resolveWordGrammar', () => {
     expect(g.kind).toBe('preposition');
     expect(g.ruleId).toBe('ba_disposal');
     expect(g.tip).toBe(HSK_GRAMMAR.find((r) => r.id === 'ba_disposal').tip);
+  });
+
+  it('pulls 在 from the bounded HSK location prompt', () => {
+    const g = resolveWordGrammar('在');
+    expect(g.kind).toBe('preposition');
+    expect(g.ruleId).toBe('zai_location');
+    expect(g.drillPrompt.question).toMatch(/where/i);
+    expect(g.drillPrompt.answer).toContain('在');
+  });
+
+  it('uses the polished local prompt for 外 instead of the fallback wording', () => {
+    const g = resolveWordGrammar('外');
+    expect(g.kind).toBe('preposition');
+    expect(g.ruleId).toBeNull();
+    expect(g.drillPrompt.question).toMatch(/Where does 外 go/i);
+    expect(g.drillPrompt.question).not.toMatch(/helps you outside/i);
+    expect(g.drillPrompt.answer).toContain('门外');
+    expect(g.tip).toMatch(/position word/);
+    expect(g.examples.map((ex) => ex.zh)).not.toContain('除此之外');
+  });
+
+  it('all grammar drill rules expose a bounded question and answer', () => {
+    for (const rule of HSK_GRAMMAR) {
+      const g = normalizeGrammarRule(rule, { kind: 'hsk' });
+      expect(g.drillPrompt.question, rule.id).toBeTruthy();
+      expect(g.drillPrompt.answer, rule.id).toBeTruthy();
+    }
+    for (const [hanzi, rule] of Object.entries(PARTICLE_GRAMMAR)) {
+      const g = resolveWordGrammar(hanzi);
+      expect(g.drillPrompt.question, hanzi).toBeTruthy();
+      expect(g.drillPrompt.answer, hanzi).toBeTruthy();
+      if (rule.ruleId) expect(g.ruleId).toBe(rule.ruleId);
+    }
+    for (const [hanzi, rule] of Object.entries(PREPOSITION_GRAMMAR)) {
+      const g = resolveWordGrammar(hanzi);
+      expect(g.drillPrompt.question, hanzi).toBeTruthy();
+      expect(g.drillPrompt.answer, hanzi).toBeTruthy();
+      if (rule.ruleId) expect(g.ruleId).toBe(rule.ruleId);
+    }
+  });
+
+  it('local-only grammar points use polished prompts and substantive tips', () => {
+    const localEntries = [
+      ...Object.entries(PARTICLE_GRAMMAR).filter(([, rule]) => !rule.ruleId),
+      ...Object.entries(PREPOSITION_GRAMMAR).filter(([, rule]) => !rule.ruleId),
+    ];
+    expect(localEntries.length).toBeGreaterThan(0);
+    for (const [hanzi] of localEntries) {
+      const g = resolveWordGrammar(hanzi);
+      expect(g.drillPrompt.question, hanzi).not.toMatch(/helps you/i);
+      expect(g.drillPrompt.question, hanzi).not.toMatch(/which word or pattern/i);
+      expect(g.drillPrompt.question, hanzi).not.toMatch(/how do you use .+ here/i);
+      expect(g.drillPrompt.question, hanzi).not.toMatch(/how does this .+ work/i);
+      expect(g.drillPrompt.answer, hanzi).toBeTruthy();
+      expect(g.tip.length, hanzi).toBeGreaterThan(180);
+    }
+  });
+
+  it('makes fallback grammar prompts answerable by naming the pattern boundary', () => {
+    const g = resolveWordGrammar('给');
+    expect(g.ruleId).toBeNull();
+    expect(g.drillPrompt.question).toBe('What job does 给 do in 给 + person + verb · verb + 给 + person?');
+    expect(g.drillPrompt.answer).toContain('For / to someone');
+    expect(g.drillPrompt.answer).toContain('给 + person + verb');
+    expect(g.drillPrompt.question).not.toContain('here');
   });
 
   it('gates unknown hanzi', () => {
@@ -52,5 +123,11 @@ describe('splitTeachingTip', () => {
   it('returns empty for blank input', () => {
     expect(splitTeachingTip('')).toEqual([]);
     expect(splitTeachingTip(null)).toEqual([]);
+  });
+
+  it('does not split quoted clause punctuation into a dangling comma', () => {
+    const chunks = splitTeachingTip('If the phrase answers “where?”, put 在 before it. Without 在, it still names an area.');
+    expect(chunks.join(' ')).toBe('If the phrase answers “where?”, put 在 before it. Without 在, it still names an area.');
+    expect(chunks.some((chunk) => /^[,;:]/.test(chunk))).toBe(false);
   });
 });

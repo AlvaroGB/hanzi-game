@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from './audio.js';
+import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import DrillHeading from './DrillHeading.jsx';
 import RevealBlock from './RevealBlock.jsx';
 
@@ -122,8 +123,9 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
         note="Say this word aloud in Chinese" />
 
       {/* Prompt: the English meaning is what's shown, the user has to produce the Chinese */}
-      <div style={{ textAlign: 'center', padding: '4px 0' }}>
+      <div style={{ textAlign: 'center', padding: '4px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="mn-title-2">{word.english}</div>
+        <ChineseTargetLengthHint hanzi={word.hanzi} />
       </div>
 
       {/* Mic button */}

@@ -29,7 +29,7 @@ import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
-import { bankDistractors } from '../utils/srs.js';
+import { bankDistractors, isComponentOverlap } from '../utils/srs.js';
 
 // Re-export for callers that historically imported blanking from this module.
 export { blankAnchorTokens };
@@ -212,7 +212,14 @@ export function isVettedWordOrderSentence(zh, level) {
 // from the word and from each other. Prefers the shipped semantic-distractor
 // bank, then same-type (optionally same-length) words, then any word. Returns
 // null if it can't reach `count` distinct foils (effectively never at HSK 1–3).
-function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avoidEn } = {}) {
+//
+// `meaningFoils: true` — set it when the OPTIONS RENDER AS ENGLISH (buildPickMeaning).
+// It drops candidates whose hanzi is nested with the prompt's (什么 / 干 against
+// 干什么): a component's gloss is part of the compound's own meaning, so it is not
+// a meaningfully wrong answer to "what does this word mean". Leave it OFF for the
+// hanzi-option items (cloze, pick-character) — there, sharing characters with the
+// answer is exactly what forces the learner to read the whole written word.
+function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avoidEn, meaningFoils = false } = {}) {
   const ex = exclude instanceof Set ? exclude : new Set(exclude || []);
   const len = charLen(word.hanzi);
   // Seed the "already used" sets with the prompt word AND anything the caller
@@ -224,6 +231,7 @@ function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avo
   const consider = v => {
     if (!v || v.id === word.id || ex.has(v.id)) return;
     if (sameLen && charLen(v.hanzi) !== len) return;
+    if (meaningFoils && isComponentOverlap(word.hanzi, v.hanzi)) return;
     if (usedHz.has(v.hanzi) || usedEn.has(normEn(v.english))) return;
     usedHz.add(v.hanzi); usedEn.add(normEn(v.english)); out.push(v);
   };
@@ -231,6 +239,7 @@ function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avo
   const bank = bankDistractors(word.id, {
     count: count + 4, exclude: new Set([word.id, ...ex]),
     resolve: id => VOCAB_BY_ID[id], rng,
+    excludeComponentsOf: meaningFoils ? word.hanzi : null,
   });
   for (const v of bank) { if (out.length >= count) break; consider(v); }
   // 2. Same word type (parallel part of speech).
@@ -249,6 +258,7 @@ function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avo
     for (const v of shuffle(VOCAB, rng)) {
       if (out.length >= count) break;
       if (!v || v.id === word.id || ex.has(v.id)) continue;
+      if (meaningFoils && isComponentOverlap(word.hanzi, v.hanzi)) continue;
       if (relaxed.usedHz.has(v.hanzi) || relaxed.usedEn.has(normEn(v.english))) continue;
       relaxed.usedHz.add(v.hanzi); relaxed.usedEn.add(normEn(v.english)); out.push(v);
     }
@@ -291,7 +301,8 @@ function mcOptions(correct, foils, rng) {
 // ── Item builders (each returns an item or null) ─────────────────────────────
 // See-Chinese / hear-Chinese → pick the English meaning. Universal (every word).
 function buildPickMeaning(word, section, type, rng) {
-  const foils = wordFoils(word, rng, 3);
+  // Options are English glosses → meaning-comprehension foils (no component overlap).
+  const foils = wordFoils(word, rng, 3, { meaningFoils: true });
   if (!foils) return null;
   const options = mcOptions(
     { text: primaryGloss(word.english), wordId: word.id },

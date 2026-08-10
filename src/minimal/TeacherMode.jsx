@@ -430,9 +430,10 @@ function ClassView({
                     borderRadius: 8, padding: '0 4px', whiteSpace: 'nowrap',
                     fontSize: 13, fontWeight: on ? 600 : 500,
                     color: on ? 'var(--mn-tint)' : 'var(--mn-text-2)',
-                    background: on ? 'var(--mn-surface)' : 'transparent',
-                    boxShadow: on ? 'var(--mn-shadow-1)' : 'none',
-                    transition: 'color 150ms ease, background 150ms ease',
+                    background: on ? 'var(--mn-selection-bg)' : 'transparent',
+                    border: `1px solid ${on ? 'var(--mn-selection-border)' : 'transparent'}`,
+                    boxShadow: 'none',
+                    transition: 'color 150ms ease, background 150ms ease, border-color 150ms ease',
                   }}
                 >
                   {opt.label}

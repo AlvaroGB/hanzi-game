@@ -23,6 +23,7 @@ vi.mock('./Study.jsx', async (importOriginal) => {
 });
 
 const { SentenceBuilderCard } = await import('./drillCards.jsx');
+const { speakSentence } = await import('./audio.js');
 
 const SAMPLE = {
   tiles: ['我', '喜欢', '你'],
@@ -51,12 +52,12 @@ function render(onDone = vi.fn()) {
   return onDone;
 }
 
-function rackButtons() {
+function rackButtons(tiles = SAMPLE.tiles) {
   return [...container.querySelectorAll('button')].filter((b) => {
     const label = b.getAttribute('aria-label') || '';
     return !label.startsWith('Slot') && !label.includes('Play') && b.textContent.trim()
       && !b.textContent.includes('Continue')
-      && SAMPLE.tiles.includes(b.textContent.trim());
+      && tiles.includes(b.textContent.trim());
   });
 }
 
@@ -118,5 +119,71 @@ describe('SentenceBuilderCard', () => {
     expect(slots[0].textContent.trim()).toBe('');
     expect(slots[1].textContent.trim()).toBe('');
     void sr;
+  });
+
+  // Chinese word order is flexible in places, so a sentence can carry reviewed
+  // alternate orders. Matching one is CORRECT — but the debrief still teaches the
+  // canonical sentence, because its pinyin/translation/audio are tied to that
+  // exact string and can't be re-rendered in the learner's order.
+  describe('reviewed alternate orders', () => {
+    const ALT_SAMPLE = {
+      tiles: ['他', '每天', '学习'],
+      trailing: '。',
+      alternates: [['每天', '他', '学习']],
+      sample: { zh: '他每天学习。', py: 'tā měitiān xuéxí', en: 'He studies every day.' },
+    };
+    const place = (order) => {
+      for (const tile of order) {
+        const btn = rackButtons(ALT_SAMPLE.tiles).find((b) => b.textContent.trim() === tile && !b.disabled);
+        expect(btn).toBeTruthy();
+        act(() => btn.click());
+      }
+    };
+
+    beforeEach(() => {
+      speakSentence.mockClear();
+      sentenceBuilderSample.mockReturnValue({ ...ALT_SAMPLE });
+    });
+
+    it('credits an alternate order and still shows the canonical sentence', () => {
+      const onDone = render();
+      place(['每天', '他', '学习']);
+
+      expect(container.textContent).toMatch(/That order is also correct/);
+      expect(container.textContent).not.toMatch(/One correct order/);
+      // The canonical form is still taught, labelled as the more natural phrasing.
+      expect(container.textContent).toMatch(/More natural/);
+      const play = container.querySelector('button[aria-label="Play sentence"]');
+      expect(play.textContent.replace(/\s/g, '')).toBe('他每天学习。');
+      expect(container.textContent).toMatch(/tā měitiān xuéxí/);
+      expect(container.textContent).toMatch(/He studies every day\./);
+      // …and the audio still plays the canonical string, not the learner's order.
+      act(() => play.click());
+      expect(speakSentence).toHaveBeenCalledWith('他每天学习。');
+
+      act(() => {
+        [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Continue')?.click();
+      });
+      expect(onDone).toHaveBeenCalledWith(true);
+    });
+
+    it('keeps the canonical order correct with its own copy', () => {
+      render();
+      place(['他', '每天', '学习']);
+      expect(container.textContent).toMatch(/Correct order/);
+      expect(container.textContent).not.toMatch(/also correct/);
+      expect(container.textContent).not.toMatch(/More natural/);
+    });
+
+    it('still marks a genuinely wrong order wrong', () => {
+      const onDone = render();
+      place(['学习', '他', '每天']);
+      expect(container.textContent).toMatch(/One correct order/);
+      expect(container.textContent).not.toMatch(/also correct/);
+      act(() => {
+        [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Continue')?.click();
+      });
+      expect(onDone).toHaveBeenCalledWith(false);
+    });
   });
 });

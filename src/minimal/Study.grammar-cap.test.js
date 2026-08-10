@@ -35,13 +35,20 @@ describe('pickPool — grammar-focused sessions stay capped short', () => {
     expect(pool.every((c) => c.mode === 'grammar')).toBe(true);
   });
 
-  it('still shrinks below the cap when fewer eligible grammar words exist', () => {
-    // Only one particle word (的) is eligible — the pool can never exceed that,
-    // cap or no cap.
+  it('can serve HSK rule cards directly instead of depending on particle vocabulary', () => {
+    const pool = pickPool([1], {}, 20, null, false, null, 'grammar');
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.length).toBeLessThanOrEqual(GRAMMAR_SESSION_CAP);
+    expect(pool.every((c) => c.mode === 'grammar')).toBe(true);
+    expect(pool.every((c) => c.word._grammarSynthetic === true)).toBe(true);
+    expect(pool.map((c) => c.word._grammarSrsId)).toContain('hsk_svo_order');
+  });
+
+  it('collapses linked particle/preposition entries onto their HSK rule cards', () => {
     const now = Date.now();
-    const de = vocabAll.find((v) => v.hanzi === '的');
-    const srsMap = de ? {
-      [de.id]: {
+    const srsMap = {};
+    for (const v of vocabAll) {
+      srsMap[v.id] = {
         introduced: true,
         everCorrect: true,
         lastSeen: now - 86400000,
@@ -49,10 +56,13 @@ describe('pickPool — grammar-focused sessions stay capped short', () => {
           repetitions: 3, interval: 3, easeFactor: 2.5,
           nextReview: now - 3600000, lastSeen: now - 86400000,
         },
-      },
-    } : {};
+      };
+    }
 
-    const pool = pickPool([1, 2, 3], srsMap, 20, null, false, null, 'grammar');
-    expect(pool.length).toBeLessThanOrEqual(1);
+    const pool = pickPool([1], srsMap, 20, null, false, null, 'grammar');
+    const ids = pool.map((c) => c.word._grammarSrsId);
+    expect(ids).toContain('hsk_yes_no_ma');
+    expect(ids).not.toContain('particle_吗');
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

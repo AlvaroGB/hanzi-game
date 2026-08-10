@@ -8,20 +8,20 @@
 //   learning — actively in progress (blue --mn-tint)
 //   trained  — solid (green --mn-success)
 //
-// Characters: unknown→unseen, known-parts hint (visual only), exposed, learning, learned→trained
-// Sounds:     unseen, weak→exposed, learning, passed→trained
+// Characters: unknown→unseen, parts-known hint (visual only), exposed, learning, learned→trained
+// Sounds:     unheard, heard→exposed, learning, passed→trained; weak is refresh
 // Meanings:   Not yet→unseen, Seen/To refresh→exposed, Learning→learning, Learned→trained
 // Progress “Mastered” is study-earned (isWordMastered) — not the same as map green.
 
 export const INVENTORY_STATUSES = ['unseen', 'exposed', 'learning', 'trained'];
 
-// Characters-only legend order includes a soft “known parts” swatch between
+// Characters-only legend order includes a soft “parts known” swatch between
 // not-known and exposed — tint-kissed so it reads brighter than pure grey.
 export const CHAR_LEGEND_STATUSES = ['unseen', 'hint', 'exposed', 'learning', 'trained'];
 
 export const INVENTORY_ACCENT = {
   unseen: 'var(--mn-text-3)',
-  // Reachable: unknown glyph, but components already learned — clearly brighter
+  // Reachable: unknown glyph, but components are already in progress — brighter
   // than pure “not known” so it reads as “you could crack this”.
   hint: 'color-mix(in oklab, var(--mn-text-2) 70%, var(--mn-tint) 30%)',
   exposed: 'var(--mn-warn)',
@@ -33,16 +33,16 @@ export const INVENTORY_ACCENT = {
 export const INVENTORY_LEGEND = {
   characters: {
     unseen: 'Not known',
-    hint: 'Known parts',
+    hint: 'Parts known',
     exposed: 'Exposed',
     learning: 'Learning',
     trained: 'Learned',
   },
   sounds: {
-    unseen: 'Not yet trained',
-    exposed: 'Needs work',
+    unseen: 'Unheard',
+    exposed: 'Heard / refresh',
     learning: 'Learning',
-    trained: 'Trained',
+    trained: 'Learned',
   },
   // Meanings shelf — same four colours as Characters/Sounds. "Seen" and
   // "To refresh" share orange (met / needs attention); chips still name them.
@@ -67,7 +67,7 @@ export function charToInventory(status) {
 export function soundToInventory(status) {
   if (status === 'passed') return 'trained';
   if (status === 'learning') return 'learning';
-  if (status === 'weak') return 'exposed';
+  if (status === 'heard' || status === 'weak') return 'exposed';
   return 'unseen';
 }
 
@@ -92,7 +92,7 @@ export function meaningToInventory(card, preds) {
 
 /**
  * Shared legend row for Characters / Sounds / Meanings maps.
- * Characters includes the visual-only “known parts” swatch; others stay at four.
+ * Characters includes the visual-only “parts known” swatch; others stay at four.
  */
 export function inventoryLegendItems(domain = 'characters') {
   const labels = INVENTORY_LEGEND[domain] || INVENTORY_LEGEND.characters;
@@ -101,7 +101,7 @@ export function inventoryLegendItems(domain = 'characters') {
     key,
     label: labels[key],
     accent: INVENTORY_ACCENT[key],
-    // Only pure “not known” is fully dim; “known parts” uses the lighter grey accent.
+    // Only pure “not known” is fully dim; “parts known” uses the lighter grey accent.
     dim: key === 'unseen',
   }));
 }

@@ -5,6 +5,7 @@ import {
   mergeSideProgress,
   sideProgressHasData,
 } from './progressSideStores.js';
+import { syllableStatus } from '../minimal/phoneticsLedger.js';
 
 const createStorage = () => {
   const store = new Map();
@@ -64,6 +65,49 @@ describe('progressSideStores', () => {
     const m = mergeSideProgress(a, b);
     expect(m.phoneticsLedger.elements.d.passedAt).toBe(99);
     expect(m.phoneticsLedger.elements.d.window.length).toBe(3);
+  });
+
+  it('preserves Tone Gym syllable windows when merging with legacy sound taps', () => {
+    const m = mergeSideProgress(
+      {
+        phoneticsLedger: {
+          version: 1,
+          elements: {},
+          suggestions: [],
+          syllables: { ba: { window: [true], passedAt: null } },
+        },
+      },
+      {
+        phoneticsLedger: {
+          version: 1,
+          elements: {},
+          suggestions: [],
+          syllables: { ba: { plays: 8, heardAt: 123 } },
+        },
+      },
+    );
+    expect(m.phoneticsLedger.syllables.ba.window).toEqual([true]);
+    expect(m.phoneticsLedger.syllables.ba.plays).toBeUndefined();
+  });
+
+  it('hydrateSideProgress does not reset fresh sound learning back to unseen', () => {
+    localStorage.setItem('hanzi_phonetics_ledger', JSON.stringify({
+      version: 1,
+      elements: {},
+      suggestions: [],
+      syllables: { ba: { window: [true], passedAt: null } },
+    }));
+
+    hydrateSideProgress({
+      phoneticsLedger: {
+        version: 1,
+        elements: {},
+        suggestions: [],
+        syllables: { ba: { plays: 1, heardAt: 1 } },
+      },
+    });
+
+    expect(syllableStatus('ba')).toBe('learning');
   });
 
   it('merges belts by max and path done by union', () => {

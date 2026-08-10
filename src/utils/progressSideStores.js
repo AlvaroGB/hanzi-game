@@ -7,6 +7,11 @@
 // Preferences (theme, volume, session length, daily goal minutes, pinyin toggle)
 // stay device-local on purpose.
 
+// saveLoad.js imports this module, so this is a cycle — safe because nothing
+// here calls into saveLoad at module-evaluation time, only inside functions
+// that run long after both modules have initialised.
+import { getScopedStorageKey } from './saveLoad.js';
+
 const PATH_DONE_PREFIX = 'hanzi_path_done_';
 const PATH_PROGRESS_PREFIX = 'hanzi_path_progress_';
 
@@ -36,10 +41,18 @@ const JSON_KEYS = {
   milestones: 'hanzi_milestones',
   studyActivity: 'hanziSamurai_studyActivity',
   dailyWords: 'hanziSamurai_daily_words',
-  // Streak/daily may also exist as scoped keys — collect handles that.
   streak: 'hanziSamurai_streak',
   dailyMinutes: 'hanziSamurai_daily',
 };
+
+// streak.js stores these PER ACCOUNT (`<base>__<saveKey>`) and deletes the bare
+// key on write. Reading only the bare name meant that after the very first
+// updateStreak() the streak vanished from the cloud bag — so streaks never
+// survived a reinstall or a second device. Read the ACTIVE account's scoped key
+// first, then the bare name as a pre-scoping legacy fallback. Never scan for
+// other accounts' scoped keys: that would upload one learner's stats into
+// another's save.
+const SCOPED_JSON_FIELDS = new Set(['streak', 'dailyMinutes', 'studyActivity', 'dailyWords']);
 
 const SCALAR_KEYS = {
   wordsStudied: 'hanzi_words_studied',
@@ -108,7 +121,9 @@ function hydratePrefixed(prefix, map) {
 export function collectSideProgress() {
   const bag = {};
   for (const [field, key] of Object.entries(JSON_KEYS)) {
-    const v = readJsonKey(key);
+    const v = SCOPED_JSON_FIELDS.has(field)
+      ? (readJsonKey(getScopedStorageKey(key)) ?? readJsonKey(key))
+      : readJsonKey(key);
     if (v != null) bag[field] = v;
   }
   for (const [field, key] of Object.entries(SCALAR_KEYS)) {
@@ -151,7 +166,15 @@ export function hydrateSideProgress(bag, { replace = false } = {}) {
   const merged = mergeSideProgress(local, bag);
 
   for (const [field, key] of Object.entries(JSON_KEYS)) {
-    if (merged[field] != null) writeJsonKey(key, merged[field]);
+    if (merged[field] == null) continue;
+    if (SCOPED_JSON_FIELDS.has(field)) {
+      // Land it where streak.js actually reads (the active account's scoped
+      // key) and clear the stale bare copy, mirroring writeScopedJson.
+      writeJsonKey(getScopedStorageKey(key), merged[field]);
+      try { localStorage.removeItem(key); } catch { /* */ }
+    } else {
+      writeJsonKey(key, merged[field]);
+    }
   }
   for (const [field, key] of Object.entries(SCALAR_KEYS)) {
     if (merged[field] != null) writeScalarKey(key, merged[field]);
@@ -265,21 +288,41 @@ function mergePhonetics(a, b) {
     if (s?.key) byKey.set(s.key, s);
   }
   out.suggestions = [...byKey.values()].slice(-5);
-  out.syllables = maxNumberMaps(
-    Object.fromEntries(Object.entries(a.syllables || {}).map(([k, v]) => [k, v?.plays || 0])),
-    Object.fromEntries(Object.entries(b.syllables || {}).map(([k, v]) => [k, v?.plays || 0])),
-  );
-  // restore syllable shape
-  const syl = {};
-  for (const [k, plays] of Object.entries(out.syllables)) {
-    const ax = a.syllables?.[k];
-    const bx = b.syllables?.[k];
-    syl[k] = {
-      plays: Number(plays) || 0,
-      heardAt: Math.max(Number(ax?.heardAt) || 0, Number(bx?.heardAt) || 0) || Date.now(),
-    };
+
+  const mergeWindowEntry = (x, y) => {
+    const xHasWindow = Array.isArray(x?.window);
+    const yHasWindow = Array.isArray(y?.window);
+    if (!xHasWindow && !yHasWindow) {
+      const plays = Math.max(Number(x?.plays) || 0, Number(y?.plays) || 0);
+      if (!plays) return null;
+      return {
+        plays,
+        heardAt: Math.max(Number(x?.heardAt) || 0, Number(y?.heardAt) || 0) || Date.now(),
+      };
+    }
+    if (!xHasWindow) return { ...y, window: y.window.slice(-6) };
+    if (!yHasWindow) return { ...x, window: x.window.slice(-6) };
+    const passedAt = x.passedAt || y.passedAt || null;
+    const wx = x.window;
+    const wy = y.window;
+    let window = wx;
+    if (wy.length > wx.length) window = wy;
+    else if (wy.length === wx.length) {
+      const sx = wx.reduce((s, v) => s + (v ? 1 : 0), 0);
+      const sy = wy.reduce((s, v) => s + (v ? 1 : 0), 0);
+      if (sy > sx) window = wy;
+    }
+    return { window: window.slice(-6), ...(passedAt ? { passedAt } : {}) };
+  };
+
+  const sk = new Set([
+    ...Object.keys(a.syllables || {}),
+    ...Object.keys(b.syllables || {}),
+  ]);
+  for (const k of sk) {
+    const merged = mergeWindowEntry(a.syllables?.[k], b.syllables?.[k]);
+    if (merged) out.syllables[k] = merged;
   }
-  out.syllables = syl;
   return out;
 }
 

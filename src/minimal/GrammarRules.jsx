@@ -101,6 +101,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
   return (
     <div
       className="mn-stagger mn-inv mn-grammar"
+      data-tour="grammar-rules-map"
       style={{
         padding: isDesktop ? 0 : '0 0 8px',
         minWidth: 0,
@@ -188,10 +189,10 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                           ? (r.unlockedByMastery
                             ? (lang === 'spanish' ? 'Por práctica · ' : 'From practice · ')
                             : '')
-                            + (r.strength === 'due'
-                            ? (lang === 'spanish' ? 'Repasar · ' : 'Due · ') + r.pattern
-                            : r.strength === 'strong'
-                              ? (lang === 'spanish' ? 'Fuerte · ' : 'Strong · ') + r.pattern
+                            + (r.strength === 'refresh'
+                            ? (lang === 'spanish' ? 'Repasar · ' : 'Refresh · ') + r.pattern
+                            : r.strength === 'learned'
+                              ? (lang === 'spanish' ? 'Aprendido · ' : 'Learned · ') + r.pattern
                               : r.strength === 'learning'
                                 ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
                                 : r.pattern)

@@ -108,15 +108,13 @@ export default function SyllableChart({ isDesktop, compact = true }) {
                   fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
                   // Stay pressed so the applied display tone is obvious
                   background: on
-                    ? 'color-mix(in oklab, var(--mn-skill-phonetics) 22%, var(--mn-surface))'
+                    ? 'var(--mn-selection-bg)'
                     : 'var(--mn-surface-2)',
-                  color: on ? 'var(--mn-skill-phonetics)' : 'var(--mn-text-3)',
+                  color: on ? 'var(--mn-tint)' : 'var(--mn-text-3)',
                   border: on
-                    ? '1.5px solid color-mix(in oklab, var(--mn-skill-phonetics) 55%, transparent)'
+                    ? '1.5px solid var(--mn-selection-border)'
                     : '1.5px solid transparent',
-                  boxShadow: on
-                    ? 'inset 0 1px 2px color-mix(in oklab, var(--mn-skill-phonetics) 18%, transparent)'
-                    : undefined,
+                  boxShadow: 'none',
                 }}
               >
                 {TONE_ARROW[t]}
@@ -166,21 +164,19 @@ export default function SyllableChart({ isDesktop, compact = true }) {
                         borderRadius: compact ? 8 : 'var(--mn-r-md)',
                         fontFamily: 'var(--mn-font-mono)', fontSize: chipFs, fontWeight: 600,
                         border: isOn
-                          ? `1px solid color-mix(in oklab, var(--mn-skill-phonetics) 55%, transparent)`
+                          ? '1px solid var(--mn-selection-border)'
                           : `0.5px solid color-mix(in oklab, ${accent} ${dim ? 20 : 42}%, transparent)`,
                         background: isOn
-                          ? 'color-mix(in oklab, var(--mn-skill-phonetics) 12%, var(--mn-surface))'
+                          ? 'var(--mn-selection-bg)'
                           : dim
                             ? 'var(--mn-surface-2)'
                             : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
                         color: isOn
-                          ? 'var(--mn-skill-phonetics)'
+                          ? 'var(--mn-tint)'
                           : dim ? 'var(--mn-text-2)' : accent,
                         cursor: 'pointer',
                         opacity: dim && !isOn ? 0.75 : 1,
-                        boxShadow: isOn
-                          ? '0 0 0 1px color-mix(in oklab, var(--mn-skill-phonetics) 22%, transparent)'
-                          : undefined,
+                        boxShadow: 'none',
                       }}
                     >
                       {label}

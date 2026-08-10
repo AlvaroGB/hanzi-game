@@ -4,27 +4,23 @@
 //
 // Mental model (shared inventory colours across Characters / Sounds / Meanings):
 //   Grey / Orange / Blue / Green = domain claim on that map.
-//   Meanings green = "Learned" (I know this sense) — same idea as Characters
-//   "Learned" (I know this glyph). It is NOT Progress "Mastered".
-//
-// Progress / HSK "words mastered" stays study-earned via isWordMastered only.
-// Overrides still feed discovery (isProgressSeen) and soft engagement
-// (isProgressEverStudied for Learning / Learned). A prefs flag only hides
-// shelf colours — marks remain until cleared.
+//   Meanings green = official SRS-proven "Learned". Manual marks can express
+//   Seen / Learning, but never certify knowledge. Green therefore means the
+//   same trustworthy thing in the shelf, Today, and HSK completion.
 
-import { isStudied, isWordMastered, isWordSeen, everStudied, isWordForgotten } from './data.js';
+import { isStudied, isWordLearned, isWordSeen, everStudied, isWordForgotten } from './data.js';
 
 export const MEANING_OVERRIDES_KEY = 'hanzi_meaning_overrides';
-const VERSION = 1;
+const VERSION = 2;
 
 /** Cycle / override statuses (To refresh stays study-derived only). */
-export const MEANING_STATUSES = ['unseen', 'seen', 'learning', 'learned'];
+export const MEANING_STATUSES = ['unseen', 'seen', 'learning'];
 
-const STATUS_RANK = { unseen: 0, seen: 1, learning: 2, learned: 3 };
+const STATUS_RANK = { unseen: 0, seen: 1, learning: 2 };
 
-/** Legacy cloud/local blobs used `mastered` for domain-solid; map to `learned`. */
+/** Legacy manual green marks become an honest manual Learning state. */
 function coerceStatus(status) {
-  if (status === 'mastered') return 'learned';
+  if (status === 'mastered' || status === 'learned') return 'learning';
   return status;
 }
 
@@ -39,7 +35,7 @@ function freshLedger() {
 /** Normalize a raw blob into a ledger shape (or null if unusable). */
 export function normalizeMeaningOverrides(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  if (raw.version != null && raw.version !== VERSION) return null;
+  if (raw.version != null && raw.version !== 1 && raw.version !== VERSION) return null;
   const meanings = {};
   const src = raw.meanings && typeof raw.meanings === 'object' && !Array.isArray(raw.meanings)
     ? raw.meanings
@@ -158,7 +154,7 @@ export function setShowMeaningOverrides(on) {
 /** Study-derived shelf status (no override). Refresh collapses to `seen` for cycle. */
 export function derivedMeaningStatus(card) {
   if (!isWordSeen(card)) return 'unseen';
-  if (isWordMastered(card)) return 'learned';
+  if (isWordLearned(card)) return 'learned';
   if (everStudied(card) && isStudied(card)) return 'learning';
   return 'seen'; // soft Seen or To refresh
 }
@@ -171,6 +167,9 @@ export function effectiveMeaningStatus(vocabId, card, {
   useOverrides = getShowMeaningOverrides(),
   ledger = null,
 } = {}) {
+  // Study evidence always wins over an annotation. A manual old “Not yet” must
+  // not paint a genuinely mastered meaning grey or make HSK truth opaque.
+  if (isWordLearned(card)) return 'learned';
   if (useOverrides) {
     const led = ledger || readMeaningOverrides();
     const entry = led.meanings?.[vocabId];
@@ -184,6 +183,7 @@ export function effectiveMeaningStatus(vocabId, card, {
  * @returns {'undiscovered'|'new'|'learning'|'refresh'|'learned'}
  */
 export function meaningShelfFilterKey(vocabId, card, opts = {}) {
+  if (isWordLearned(card)) return 'learned';
   const useOverrides = opts.useOverrides ?? getShowMeaningOverrides();
   if (useOverrides) {
     const led = opts.ledger || readMeaningOverrides();
@@ -192,12 +192,11 @@ export function meaningShelfFilterKey(vocabId, card, opts = {}) {
       if (entry.status === 'unseen') return 'undiscovered';
       if (entry.status === 'seen') return 'new';
       if (entry.status === 'learning') return 'learning';
-      if (entry.status === 'learned') return 'learned';
     }
   }
   // Derived partition (includes To refresh).
   if (!isWordSeen(card)) return 'undiscovered';
-  if (isWordMastered(card)) return 'learned';
+  if (isWordLearned(card)) return 'learned';
   if (everStudied(card) && isStudied(card)) return 'learning';
   if (isWordForgotten(card)) return 'refresh';
   return 'new';
@@ -255,30 +254,28 @@ export function getMeaningOverrideStatus(vocabId, ledger = null) {
 }
 
 /**
- * Progress-layer mastery: study-earned only (`isWordMastered`).
+ * Progress-layer Learned: study-earned only (`isWordLearned`).
  * Manual shelf "Learned" never inflates or demotes Progress / HSK mastery.
  * Independent of the shelf "show marks" display toggle.
  */
 export function isProgressMastered(vocabId, card, _ledger = null) {
-  return isWordMastered(card);
+  void vocabId;
+  void _ledger;
+  return isWordLearned(card);
 }
 
-/** Progress-layer discovery: Seen / Learning / Learned override, else isWordSeen. */
+/** Progress-layer discovery: manual Seen / Learning is valid exposure. */
 export function isProgressSeen(vocabId, card, ledger = null) {
   const ov = getMeaningOverrideStatus(vocabId, ledger);
   if (ov === 'unseen') return false;
-  if (ov === 'seen' || ov === 'learning' || ov === 'learned') return true;
+  if (ov === 'seen' || ov === 'learning') return true;
   return isWordSeen(card);
 }
 
-/**
- * Progress-layer ever-studied (monotonic Stats / Tea House gate): Learning or
- * Learned override, else everStudied(card).
- */
-export function isProgressEverStudied(vocabId, card, ledger = null) {
-  const ov = getMeaningOverrideStatus(vocabId, ledger);
-  if (ov === 'learning' || ov === 'learned') return true;
-  if (ov === 'unseen' || ov === 'seen') return false;
+/** Manual inventory marks never impersonate a successful study rep. */
+export function isProgressEverStudied(_vocabId, card, _ledger = null) {
+  void _vocabId;
+  void _ledger;
   return everStudied(card);
 }
 
@@ -292,18 +289,17 @@ export function progressMeaningIds(srsMap, ledger = null) {
 }
 
 /**
- * Right-click cycle: Not yet → Seen → Learning → Learned → Not yet.
- * Writes overrides only; never mutates srsMap.
- * If the next step matches study-derived status, clear the override.
+ * Right-click cycle: Not yet → Seen → Learning → Not yet. It records study
+ * intent only; SRS evidence is the sole route to official green.
  * @returns {string} next status
  */
 export function cycleMeaningOverride(vocabId, card) {
   if (!vocabId) return null;
-  const cur = effectiveMeaningStatus(vocabId, card, { useOverrides: true });
+  if (isWordLearned(card)) return 'learned';
+  const cur = getMeaningOverrideStatus(vocabId) || 'unseen';
   const order = MEANING_STATUSES;
   const next = order[(order.indexOf(cur) + 1) % order.length];
-  const derived = derivedMeaningStatus(card);
-  if (next === derived) {
+  if (next === 'unseen') {
     clearMeaningOverride(vocabId);
   } else {
     setMeaningOverride(vocabId, next);

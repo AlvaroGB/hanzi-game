@@ -163,9 +163,9 @@ function tokenStyle(status, picked) {
 // and level-appropriate; spoken aloud like any other reply. Chinese stays exact
 // (no interpolated numbers, so pinyin matches), with specifics in the English.
 const HSK_CONGRATS = {
-  1: { content: '太棒了！你学完了 HSK 一级！', pinyin: 'Tài bàng le! Nǐ xué wán le HSK yī jí!', english: "Amazing! You've mastered HSK 1! 🎉" },
-  2: { content: '哇，HSK 二级也学会了！真厉害！', pinyin: 'Wā, HSK èr jí yě xué huì le! Zhēn lìhai!', english: "Wow, HSK 2 mastered too! Seriously impressive! 🎉" },
-  3: { content: '你太厉害了！HSK 三级都学完了！', pinyin: 'Nǐ tài lìhai le! HSK sān jí dōu xué wán le!', english: "You're incredible — HSK 3 mastered! 🎉" },
+  1: { content: '你的 HSK 一级基础很扎实。可以开始 HSK 二级了！', pinyin: 'Nǐ de HSK yī jí jīchǔ hěn zhāshi. Kěyǐ kāishǐ HSK èr jí le!', english: "Your HSK 1 foundation is strong. You're ready for HSK 2!" },
+  2: { content: '你的 HSK 二级基础很扎实。可以开始 HSK 三级了！', pinyin: 'Nǐ de HSK èr jí jīchǔ hěn zhāshi. Kěyǐ kāishǐ HSK sān jí le!', english: "Your HSK 2 foundation is strong. You're ready for HSK 3!" },
+  3: { content: 'HSK 三级已经学会了九成。把剩下的意思学扎实，就圆满了！', pinyin: 'HSK sān jí yǐjīng xuéhuì le jiǔ chéng. Bǎ shèngxià de yìsi xué zhāshi, jiù yuánmǎn le!', english: 'HSK 3 is 90% learned. Make the remaining meanings solid for full completion.' },
 };
 const STREAK_CONGRATS = {
   content: '哇！你坚持学习这么多天了，真厉害！',
@@ -692,7 +692,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               Tea House
               <HelpTip title="Chat with Yun">
-                Yun chats in Chinese using words near your level. Yellow marks meanings you may not know yet — senses you haven&apos;t drilled, not every unfamiliar glyph. Characters you&apos;ve marked learned (or trained) on the Characters map won&apos;t light up alone; a multi-character word still will until that whole sense is known. Tap any word to hear it and see a gloss.
+                Yun chats in Chinese using words near your level. Yellow marks meanings you may not know yet — senses you haven&apos;t drilled, not every unfamiliar glyph. Characters you&apos;ve trained on the Characters map won&apos;t light up alone; a multi-character word still will until that whole sense is known. Tap any word to hear it and see a gloss.
               </HelpTip>
             </div>
           )}

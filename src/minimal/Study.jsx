@@ -6,9 +6,9 @@ import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
-import { isGrammarWordDue, GRAMMAR_SESSION_CAP } from './grammarTruth.js';
+import { isGrammarWordDue, GRAMMAR_SESSION_CAP, focusedGrammarStudyCards, rateGrammarEvidence } from './grammarTruth.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
-import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied, isWordSeen } from './data.js';
+import { weakIds, refreshIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied, isWordSeen } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, drillSkillColor } from './drills.js';
 import { pickCharFrontierWords } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
@@ -24,6 +24,7 @@ import { recordBeltWin } from './belts.js';
 import { getDailyWordProgress } from '../utils/streak.js';
 import {
   pickComprehensibleSentence, orderComprehensibleSentences, rerollSentenceVariety, buildStudiedIdSet,
+  sessionVarietyHash,
 } from '../utils/srs.js';
 import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
@@ -93,10 +94,15 @@ import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from '../constants/confusables.js';
 import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { loadGame } from '../utils/saveLoad.js';
-import { resolveWordGrammar, splitTeachingTip } from '../constants/wordGrammarResolve.js';
+import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip } from '../constants/wordGrammarResolve.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
+import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
+// Reviewed alternate tile orders for the sentence builder, keyed by exact `zh`.
+// Static import on purpose: small (~20KB at full population), and an async index
+// that hasn't loaded yet would silently mean strict grading — the very bug this fixes.
+import SENTENCE_ALT_ORDERS from '../constants/sentenceAltOrders.json';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 import { STARTER_WORD_IDS } from '../constants/starterWords.js';
@@ -104,7 +110,7 @@ import {
   ListenChoiceCard, PhoneticsCard, AntonymCard, SynonymCard, MeasureWordCard,
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
   LookAlikeMatchCard, PickCharacterCard, AssembleWordCard, ComponentBuildCard, DictationCard,
-  NumberTimeCard, SentenceBuilderCard, RegisterCard,
+  NumberTimeCard, SentenceBuilderCard, RegisterCard, ToneMarksCard,
 } from './drillCards.jsx';
 
 // ── Phonetics diagnosis (Tone Gym reinforcement bridge) ──────────────────────
@@ -308,7 +314,17 @@ function charMeaningTarget(word) {
 // Grammar explanation for a particle / preposition — teaching-style tip from
 // HSK Grammar rules when linked (see wordGrammarResolve.js).
 function grammarInfoFor(word) {
+  if (word?._grammarRule?.data) {
+    return normalizeGrammarRule(word._grammarRule.data, {
+      kind: word._grammarRule.kind || word._grammarType || 'hsk',
+      ruleId: word._grammarRule.id || word._grammarSrsId || null,
+    });
+  }
   return resolveWordGrammar(word?.hanzi) || null;
+}
+
+function isGrammarRuleWord(word) {
+  return word?._grammarSynthetic === true;
 }
 
 // The component breakdown of a multi-char word, but only when its parts are all
@@ -328,6 +344,80 @@ export function assembleWordChars(word) {
   const chars = [...(word?.hanzi || '')];
   if (chars.length < 2) return null;
   return chars;
+}
+
+// ── Tone marks drill gate ────────────────────────────────────────────────────
+// "Mark the tone of every character in this word" needs a clean 1:1 map from
+// hanzi CHARACTER to pinyin SYLLABLE, and a tone that is genuinely one of the
+// four the drill offers. A word that can't give that is excluded from the pool
+// rather than guessed at:
+//   • neutral tone (爸爸 bà·ba, 朋友 péng·you) — the card offers 1–4 only, and
+//     the corpus marks neutral inconsistently (péngyou vs péngyǒu), so a
+//     "wrong" answer would often be the data's fault, not the learner's;
+//   • erhua (一点儿 yīdiǎnr, 这儿 zhèr) — 3 characters, 2 syllables;
+//   • anything whose pinyin doesn't segment to exactly one syllable per
+//     character (missing / malformed pinyin), or that carries a non-Han glyph.
+// Capped at 3 characters so the per-character columns stay inside the card's
+// height reserve (HSK 1–3 is overwhelmingly 1–2 characters anyway).
+//
+// TONE SANDHI. Three rules make a character's SPOKEN tone differ from the tone
+// its pinyin is written with, and the card must never grade an answer that
+// contradicts the audio it plays (`speak()` is keyed on hanzi, so both the
+// recorded files and Web Speech always produce the spoken form):
+//   • 一 — written yī, but said yí (rising) before a 4th tone and yì (falling)
+//     before a 1st/2nd/3rd. 15 HSK 1–3 words (一起, 一样, 一定, 一些 …).
+//   • 不 — written bù, but said bú (rising) before a 4th tone. 14 words
+//     (不用, 不客气, 不对, 不错 …).
+//   • 3-3 — two 3rd tones in a row shift the first to rising. 59 instances.
+// The 一/不 shifts are ORTHOGRAPHIC: teaching materials are genuinely split on
+// whether to write the citation form (yī/bù — what this corpus stores) or the
+// shifted one (yì/bú), so BOTH readings are accepted (`accepts`) and the card
+// names the rule in its debrief. The 3-3 shift is never written by anyone, so
+// only the citation tone is accepted there — the note still explains the shift,
+// which is the whole reason a "correct" 3rd tone doesn't match what you hear.
+// Excluding these 29 words instead would drop some of the highest-frequency
+// HSK 1 vocabulary from a drill that exists precisely to teach their tones.
+//
+// Pure; returns per character
+//   { char, syllable, tone, spokenTone, sandhi: null|'yi'|'bu'|'third', accepts: number[] }
+// or null → drill gated.
+export function toneMarkSyllables(word) {
+  const chars = [...(word?.hanzi || '')];
+  if (!chars.length || chars.length > 3) return null;
+  if (chars.some(c => !/^\p{Script=Han}$/u.test(c))) return null;
+  const pinyin = String(word?.pinyin || '').trim();
+  if (!pinyin) return null;
+  let syllables;
+  try { syllables = splitPinyinSyllables(pinyin); } catch { return null; }
+  if (syllables.length !== chars.length) return null;
+  const out = [];
+  for (let i = 0; i < chars.length; i++) {
+    const { tone } = parseSyllable(syllables[i]);
+    if (!(tone >= 1 && tone <= 4)) return null; // neutral / unparseable
+    out.push({ char: chars[i], syllable: syllables[i], tone, spokenTone: tone, sandhi: null, accepts: [tone] });
+  }
+
+  // 一 / 不 first, RIGHT TO LEFT, so a 一/不 sees its neighbour's already-shifted
+  // tone — 不一定 is bù-yí-dìng: 定(4) shifts 一 to rising, and 不 then sits
+  // before a rising tone, so 不 itself does NOT shift.
+  for (let i = out.length - 2; i >= 0; i--) {
+    const c = out[i].char;
+    if (c !== '一' && c !== '不') continue;
+    out[i].spokenTone = out[i + 1].spokenTone === 4 ? 2 : 4;
+    // If the corpus already stored the shifted spelling there's nothing to flag.
+    if (out[i].spokenTone !== out[i].tone) {
+      out[i].sandhi = c === '一' ? 'yi' : 'bu';
+      out[i].accepts = [out[i].tone, out[i].spokenTone];
+    }
+  }
+  // Then 3-3, read off the spoken tones so the two rules compose.
+  for (let i = 0; i < out.length - 1; i++) {
+    if (out[i].spokenTone === 3 && out[i + 1].spokenTone === 3) {
+      out[i].spokenTone = 2;
+      out[i].sandhi = 'third'; // citation-only: `accepts` deliberately unchanged
+    }
+  }
+  return out;
 }
 
 // ── L1 → Chinese prompt gate ─────────────────────────────────────────────────
@@ -430,11 +520,12 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'antonym'   ? antonymsFor(w).length > 0 :
     mode === 'synonym'   ? synonymsFor(w).length > 0 :
     mode === 'phonetics' ? !!makeMultiTonePair(w.pinyin) :
+    mode === 'tone-marks' ? !!toneMarkSyllables(w) :
     mode === 'writing'   ? !!(w.hanzi && w.hanzi.length > 0) :
     mode === 'char-meaning' ? !!charMeaningTarget(w) :
     mode === 'char-discover' ? !!(w.hanzi && [...w.hanzi].length === 1) :
     mode === 'cloze'     ? !!clozeSample(w) :
-    mode === 'measure-word' ? (w.type === 'noun' && measureWordKeys(w).length > 0) :
+    mode === 'measure-word' ? isMeasureWordTarget(w) :
     mode === 'context'   ? !!clozeSample(w) :
     mode === 'collocation' ? collocationPairsFor(w).length > 0 :
     mode === 'word-family' ? !!wordFamilyFor(w) :
@@ -470,6 +561,9 @@ export function studyDrillHasContent(drill, srsMap, hskLevels = [1, 2, 3]) {
   if (!allowed.length) return false;
   if (drill.id === 'char-discover') {
     return pickCharFrontierWords(srsMap, { limit: 1, allowedHsk: allowed }).length > 0;
+  }
+  if (drill.mode === 'grammar') {
+    return focusedGrammarStudyCards(getItemsStudied(srsMap), allowed, 1).length > 0;
   }
   const levels = new Set(allowed);
   const studiedSet = buildStudiedIdSet(srsMap);
@@ -612,8 +706,8 @@ function editDistance(a, b) {
 // (d >= 1): a tone-only foil (e.g. 马 mǎ vs 吗 ma, 门 mén vs 们 men) is
 // unsolvable here — the drill plays one isolated word with no reference to judge
 // tone against, so the audio has to uniquely identify the answer by its
-// segments. Also excludes self, identical audio (same full pinyin) and same-
-// meaning synonyms. Closest first. Gates the drill.
+// segments. Also excludes self, identical hanzi, identical audio (same full
+// pinyin) and same-meaning synonyms. Closest first. Gates the drill.
 export function soundAlikeFoils(word) {
   const base = tonelessPinyin(word.pinyin);
   if (!base) return [];
@@ -621,9 +715,11 @@ export function soundAlikeFoils(word) {
   const fullPy = (word.pinyin || '').toLowerCase().replace(/\s+/g, '');
   const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
   const myMeaning = norm(word.english);
+  const seenHanzi = new Set([word.hanzi]);
   const scored = [];
   for (const v of vocab) {
     if (v.id === word.id) continue;
+    if (seenHanzi.has(v.hanzi)) continue;
     if ([...v.hanzi].length !== len) continue;
     if ((v.pinyin || '').toLowerCase().replace(/\s+/g, '') === fullPy) continue; // identical audio → unfair
     if (norm(v.english) === myMeaning) continue; // a synonym could also be "correct"
@@ -632,7 +728,10 @@ export function soundAlikeFoils(word) {
     const d = editDistance(base, t);
     // d >= 1 drops tone-only twins (identical toneless base) — unsolvable for
     // isolated word audio; require an audible segmental difference of 1–2 edits.
-    if (d >= 1 && d <= 2) scored.push({ word: v, d });
+    if (d >= 1 && d <= 2) {
+      seenHanzi.add(v.hanzi);
+      scored.push({ word: v, d });
+    }
   }
   scored.sort((a, b) => a.d - b.d);
   return scored.map(s => s.word);
@@ -646,10 +745,41 @@ export function dictationChars(word) {
   return chars.length >= 2 ? chars : null;
 }
 
-// Measure-word keys assigned to a noun (first = most common), or [] — gates the
-// measure-word drill, which only makes sense for nouns that take a classifier.
+// Some HSK entries are nominal-looking locations/units/direction words rather
+// than countable nouns. They may be typed as noun in the source data, or may
+// receive a generated 个 fallback, but asking “which classifier?” for them is
+// not a solvable learner task.
+const NON_COUNTABLE_MEASURE_TARGETS = new Set([
+  '中',
+  '前',
+  '左',
+  '右',
+  '最后',
+  '国外',
+  '楼上',
+  '楼下',
+  '零下',
+  '公里',
+  '底下',
+  '背后',
+  '前后',
+]);
+
+function rawMeasureWordKeys(word) {
+  return word?.id ? (NOUN_MW[word.id] || []) : [];
+}
+
+export function isMeasureWordTarget(word) {
+  if (!word || word.type !== 'noun') return false;
+  if (NON_COUNTABLE_MEASURE_TARGETS.has(word.id) || NON_COUNTABLE_MEASURE_TARGETS.has(word.hanzi)) return false;
+  return rawMeasureWordKeys(word).length > 0;
+}
+
+// Measure-word keys assigned to a countable noun (first = most common), or [] —
+// gates the measure-word drill, which only makes sense for nouns that take a
+// classifier.
 export function measureWordKeys(word) {
-  return NOUN_MW[word.id] || [];
+  return isMeasureWordTarget(word) ? rawMeasureWordKeys(word) : [];
 }
 
 // Curated collocation pairs where this word is the word that BELONGS in the
@@ -977,20 +1107,79 @@ export function sentenceBuilderSample(word, studiedIds = null) {
     const firstPunct = tokens.findIndex(t => t.type === 'punct');
     if (firstPunct !== -1 && tokens.slice(firstPunct).some(t => t.type === 'word')) continue;
     const trailing = tokens.filter(t => t.type === 'punct').map(t => t.text).join('');
-    return { sample, tiles: wordTokens.map(t => t.text), trailing };
+    const tiles = wordTokens.map(t => t.text);
+    return { sample, tiles, trailing, alternates: altOrdersFor(sample.zh, tiles) };
   }
   return null;
 }
 
-// Grade a placed tile order against the correct order. Returns overall
-// correctness plus a per-position "misplaced" mask (for tinting the reveal). Word
-// order can be flexible, so a miss is framed as "one correct order", not "wrong".
-// Exported for unit testing.
-export function gradeSentenceBuilder(placedTiles, correctTiles) {
-  const correct = placedTiles.length === correctTiles.length
-    && placedTiles.every((t, i) => t === correctTiles[i]);
-  const misplaced = correctTiles.map((t, i) => placedTiles[i] !== t);
-  return { correct, misplaced };
+// True when two tile arrays hold exactly the same tile texts with the same
+// multiplicities — i.e. one is a reordering of the other, nothing added or lost.
+function sameTileMultiset(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  const counts = new Map();
+  for (const t of a) counts.set(t, (counts.get(t) || 0) + 1);
+  for (const t of b) {
+    const n = counts.get(t) || 0;
+    if (n === 0) return false;
+    counts.set(t, n - 1);
+  }
+  return true;
+}
+
+// Extra tile orders that are ALSO correct for this sentence. Chinese word order
+// is genuinely flexible in places (a time adverbial may sit after the subject or
+// be fronted before it), and the drill used to mark every such reordering wrong.
+//
+// These are looked up, never inferred: SENTENCE_ALT_ORDERS is offline-generated,
+// human-reviewed static data keyed by the exact `zh` string. A runtime heuristic
+// would risk crediting a genuinely ungrammatical reordering (fronting a duration
+// complement in 我们放假三天。, or splitting the single NP subject 这个星期), and a
+// wrong "Correct!" teaches bad grammar. zh-keying also fails CLOSED: edit a
+// sentence's text and its entry simply orphans, reverting to strict grading.
+//
+// The multiset guard is the second half of failing closed: a stored alternate is
+// only trusted when it is an exact permutation of the tiles this call actually
+// produced, so drift between segmentSentence and the data generator's
+// tokenization (or a bad data entry) discards the alternate instead of grading
+// against tiles the learner never had.
+// `table` is injectable for tests only — production always uses the shipped data.
+export function altOrdersFor(zh, tiles, table = SENTENCE_ALT_ORDERS) {
+  const stored = table[zh];
+  if (!Array.isArray(stored)) return [];
+  return stored.filter(alt => sameTileMultiset(alt, tiles));
+}
+
+// Grade a placed tile order against the correct order, plus any reviewed
+// alternate orders that are also correct (see altOrdersFor). Returns:
+//   correct   — the placement matched ANY accepted candidate exactly
+//   misplaced — per-position mask for tinting the reveal, computed against the
+//               CLOSEST candidate (fewest positional mismatches), so a near-miss
+//               on a valid alternate tints fewer tiles than canonical-only would.
+//               Canonical wins ties, so behaviour is unchanged without alternates.
+//   matched   — 'canonical' | 'alternate' | null (null when not correct), so the
+//               card can say "that order works too" instead of "one correct order".
+// Exported for unit testing. `acceptedOrders` is optional — 2-arg callers keep
+// today's strict behaviour.
+export function gradeSentenceBuilder(placedTiles, correctTiles, acceptedOrders = []) {
+  const placed = Array.isArray(placedTiles) ? placedTiles : [];
+  const candidates = [correctTiles, ...(Array.isArray(acceptedOrders) ? acceptedOrders : [])]
+    .filter(c => Array.isArray(c));
+  let matched = null;
+  let best = null;
+  candidates.forEach((cand, ci) => {
+    const misplaced = cand.map((t, i) => placed[i] !== t);
+    // Count surplus placed tiles too, so an over-long placement can't look closer.
+    const misses = misplaced.reduce((n, m) => n + (m ? 1 : 0), 0)
+      + Math.max(0, placed.length - cand.length);
+    if (misses === 0 && matched == null) matched = ci === 0 ? 'canonical' : 'alternate';
+    if (best == null || misses < best.misses) best = { misses, misplaced };
+  });
+  return {
+    correct: matched != null,
+    misplaced: best ? best.misplaced : [],
+    matched,
+  };
 }
 
 // ── Sentence shadow (sentence-shadow) ────────────────────────────────────────
@@ -1128,8 +1317,30 @@ export function speedReadingSeconds(zh) {
 // ── Register (register) ──────────────────────────────────────────────────────
 // Curated "which near-synonym fits this situation?" items attached to this word
 // as their anchor headword. Gates the register drill.
+//
+// NOTE the anchor is a HANZI, not a vocab id: every meaning-entry of a polysemous
+// anchor (会_meet / 会_can / 会_will, 能_can / 能_energy, 号_number / 号_date) shares
+// one item list. That is deliberate — the register distinction lives in the
+// character, not the sense — but it means the pool, which is keyed by meaning id,
+// must dedupe register cards per session (see registerItemsUsed in pickPool).
 export function registerItemsFor(word) {
   return REGISTER_PAIRS.filter(p => p.anchorHanzi === word.hanzi);
+}
+
+// The ONE register item a word resolves to for the life of this session — the
+// named resolver the gate, the card and the pool's dedup all call, so "which
+// question did that card ask?" has a callable answer (same rule as the sentence
+// resolvers above). Rotates on the session variety salt rather than Math.random()
+// so it can't change between the pool's dedup pass and the card's render, and so
+// an anchor with several items (两) shows a different one next session instead of
+// re-rolling on every remount. Keyed by HANZI to match registerItemsFor: two
+// meaning-entries of 会 must resolve to the same item or the dedup can't see them
+// as the duplicate they are.
+export function registerSample(word) {
+  const items = registerItemsFor(word);
+  if (!items.length) return null;
+  if (items.length === 1) return items[0];
+  return items[sessionVarietyHash(`register:${word.hanzi}`) % items.length];
 }
 
 // Pool selection mirrors the real app's Smart Mix at minimal scale.
@@ -1224,7 +1435,7 @@ function weightedShuffle(items, weightFn) {
     .map((o) => o.x);
 }
 
-export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false) {
+export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false, options = {}) {
   // New session → new example-sentence rotation, so a word's example isn't the
   // one the learner already memorised. Re-seeded HERE, before any renderability
   // gate runs, and never again during the session: the gate below, the cards it
@@ -1239,6 +1450,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // the mini-session snappy.
   // Levels the user may actually study, honouring HSK selection + paywall.
   const allowed = allowedHskLevels(hskLevels);
+  // Cumulative items studied drives which drills and grammar rules the learner has unlocked.
+  const itemsStudied = getItemsStudied(srsMap);
 
   if (singleWordId) {
     const w = vocab.find(v => v.id === singleWordId);
@@ -1267,14 +1480,20 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     return words.map((w) => ({ word: w, mode: 'char-discover' }));
   }
 
+  if (focusDrill === 'grammar') {
+    const focusCount = Math.min(count, GRAMMAR_SESSION_CAP);
+    return focusedGrammarStudyCards(itemsStudied, allowed, focusCount)
+      .map((w) => ({ word: w, mode: 'grammar' }));
+  }
+
   const levels = new Set(allowed);
   let all = vocab.filter(v => levels.has(v.hsk));
   if (weakOnly) {
     const weak = new Set(weakIds(srsMap));
     all = all.filter(v => weak.has(v.id));
   } else if (refreshOnly) {
-    const forgotten = new Set(forgottenIds(srsMap));
-    all = all.filter(v => forgotten.has(v.id));
+    const refresh = new Set(refreshIds(srsMap));
+    all = all.filter(v => refresh.has(v.id));
   }
 
   // Studied-word set (lastSeen>0), closed over by the number-time gate below so a
@@ -1298,10 +1517,6 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     skill === 'reading' ? (!!sample || antonymsFor(w).length > 0 || synonymsFor(w).length > 0)
                         : canRenderMode(w, skill, sample);
 
-  // Cumulative items studied drives which drills the learner has unlocked, so
-  // neither a Mixed session nor Smart Mix surfaces a drill they haven't earned.
-  const itemsStudied = getItemsStudied(srsMap);
-
   // Resolve the focus into a concrete set of allowed card modes. A specific
   // drill → just its mode; a skill → all of its UNLOCKED drill modes blended.
   const focusModes = focusDrill
@@ -1316,6 +1531,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // skill-focused launches still bypass the gentle mode gate and the new-word ramp.
   const isNewcomer = itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX
     && !focusModes && !weakOnly && !refreshOnly && !focusDrill;
+  // The core Today path stays gentle for a brand-new learner, but once they have
+  // completed that path and explicitly ask for an extra Smart Mix round, Settings'
+  // session length should mean what it says. This only lifts the fresh-word cap;
+  // the safe newcomer mode palette still applies.
+  const fillNewcomerSession = !!options.fillNewcomerSession;
 
   // For a focused session, restrict the candidate pool to words at least one
   // focus mode can render BEFORE sampling — otherwise a rare drill (synonyms,
@@ -1405,10 +1625,27 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Grammar stays short regardless of the learner's Settings session length —
     // see GRAMMAR_SESSION_CAP.
     const focusCount = focusDrill === 'grammar' ? Math.min(count, GRAMMAR_SESSION_CAP) : count;
+    // Due-first, but with the SAME freshness demotion the Smart Mix blend uses
+    // (RECENT_SEEN_COOLDOWN_MS / OVERDUE_MARGIN_MS) plus a random tiebreak.
+    // Without them this sort is effectively deterministic on a small aimed pool:
+    // a curated-bank drill like Register has only ~15 anchor words, none of them
+    // differentiated by due time, so a stable sort just replayed vocabulary order
+    // and every back-to-back launch opened with the same words. SRS debt still
+    // wins — a genuinely overdue word ignores the cooldown, exactly as in the blend.
     merged = all
       .filter(w => isFocusDrillEligible(srsMap[w.id]))
-      .map(w => ({ w, due: dueScore(w) }))
-      .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
+      .map(w => {
+        const due = dueScore(w);
+        const genuinelyOverdue = due !== null && (now - due) > OVERDUE_MARGIN_MS;
+        const lastSeen = srsMap[w.id]?.lastSeen || 0;
+        const demote = !genuinelyOverdue && (now - lastSeen) < RECENT_SEEN_COOLDOWN_MS;
+        return { w, due, demote, jitter: Math.random() };
+      })
+      // `||` chain: an exact tie (0) AND the unstarted-vs-unstarted NaN case
+      // (Infinity - Infinity) are both falsy, so each falls through to the jitter.
+      .sort((a, b) => (Number(a.demote) - Number(b.demote))
+        || ((a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
+        || (a.jitter - b.jitter))
       .slice(0, focusCount)
       .map(x => x.w);
   } else {
@@ -1488,10 +1725,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       // an insultingly short one). Lead with the curated fresh order so the FIRST cards
       // served are the easiest starter words; reviews follow.
       const floorNeed = NEWCOMER_MIN_SESSION - studiedPart.length;
-      const freshTake = Math.min(
-        remainingSlots,
-        Math.max(newcomerFreshCap, floorNeed),
-      );
+      const freshTake = fillNewcomerSession
+        ? remainingSlots
+        : Math.min(
+            remainingSlots,
+            Math.max(newcomerFreshCap, floorNeed),
+          );
       const freshPart = fresh.slice(0, Math.max(0, freshTake));
       merged = [...freshPart, ...studiedPart].slice(0, count);
     } else {
@@ -1529,20 +1768,42 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // and (for a newcomer) a naturally-due phonetics card — see the assignment loop below.
   let phoneticsCount = 0;
   const canPhonetics = () => phoneticsCount < PHONETICS_PER_SESSION_CAP;
+  // Register per-session dedup. The drill's unit of practice is the curated ITEM,
+  // but the pool's unit is the vocab MEANING id — and registerItemsFor/registerSample
+  // key by hanzi, so 会_meet, 会_can and 会_will all resolve to the identical question.
+  // Before this, a 12-card Register session served only 8 distinct questions and
+  // showed 会's context three times. Keyed by the item's `context` (content, not
+  // index — an edited item orphans its key and simply stops deduping rather than
+  // silently colliding with a neighbour's).
+  const registerItemsUsed = new Set();
+  const registerKey = (w) => registerSample(w)?.context || null;
+  const registerFresh = (w) => {
+    const k = registerKey(w);
+    return !!k && !registerItemsUsed.has(k);
+  };
+  const claimRegister = (w) => { const k = registerKey(w); if (k) registerItemsUsed.add(k); };
   // Smart Mix mode budget: guest-star / cooldown / session diversity (modeMix.js).
   const sessionModesUsed = [];
   if (!focusModes) markStudyDay(now);
 
-  return filteredForFocus.map((w) => {
+  const assigned = filteredForFocus.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     // Focused session: pick a renderable mode from the focus set. With a single
     // drill that's its one mode; with a blended skill, rotate so the same drill
     // doesn't repeat back-to-back when another renders for this word.
     if (focusModes) {
-      const renderable = focusModes.filter(m => canRenderMode(w, m, sample));
+      const renderableAll = focusModes.filter(m => canRenderMode(w, m, sample));
+      // Drop register from the choices when this session already asked its question.
+      const renderable = renderableAll.filter(m => m !== 'register' || registerFresh(w));
+      // Register was this word's ONLY focus mode and it's a repeat → serve nothing
+      // for it. A focused Register session therefore runs SHORT once the ~15 curated
+      // anchors are exhausted, which is the correct behaviour: a short non-repetitive
+      // session beats a full-length one padded with questions already answered.
+      if (renderableAll.length && !renderable.length) return null;
       let mode = renderable[0] || 'recall';
       if (mode === prev && renderable.length > 1) mode = renderable[1];
       prev = mode;
+      if (mode === 'register') claimRegister(w);
       return { word: w, mode };
     }
     // Newcomer gate: restrict the surfaced skill to recall/reading/listening so a
@@ -1606,7 +1867,10 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       }
     }
     // Phonetics blend (Layer 2): inject one tone-pair card when skill isn't overdue.
-    if (mode !== 'phonetics' && mode !== 'writing' && mode !== 'recall-produce'
+    // `tone-marks` is excluded alongside `phonetics`: it IS a phonetics card the
+    // mix already chose (and whose renderability was validated for that mode), so
+    // re-skinning it as Tone match would silently throw away the selected drill.
+    if (mode !== 'phonetics' && mode !== 'tone-marks' && mode !== 'writing' && mode !== 'recall-produce'
         && mode !== 'assemble-word' && mode !== 'char-pick'
         && canPhonetics()
         && prev !== 'phonetics'
@@ -1640,17 +1904,27 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         mode = 'grammar';
       }
     }
+    // Smart Mix can land two meaning-entries of the same anchor on register too.
+    // Here the session is NOT register-focused, so shortening it for a register
+    // reason would be wrong — demote the repeat to always-renderable recall instead.
+    if (mode === 'register' && !registerFresh(w)) mode = 'recall';
+    if (mode === 'register') claimRegister(w);
     if (mode === 'writing') {
       writingCount++;
       writingHanziSeen.add(w.hanzi);
     }
-    if (mode === 'phonetics') phoneticsCount++;
+    // Every phonetics-skill card spends the session's phonetics budget, not just
+    // Tone match — otherwise a session could serve a tone-marks card AND still
+    // inject its full quota of tone-pair cards on top.
+    if (modeToSkill(mode) === 'phonetics') phoneticsCount++;
     if (!sessionModesUsed.includes(mode)) sessionModesUsed.push(mode);
     recordModeServed(mode, now);
     // prev tracks skill family for back-to-back avoidance across variant modes.
     prev = modeToSkill(mode) || mode;
     return { word: w, mode };
   });
+  // Nulls are register duplicates a focused session had no alternative mode for.
+  return assigned.filter(Boolean);
 }
 
 // Seed the skill tracks a teach card EXPOSES (Layer 2). Recall is always seeded — the
@@ -1680,7 +1954,7 @@ const RATINGS = [
 export const MODE_LABEL = {
   recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)' },
   'recall-produce': { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)' },
-  listening:  { eyebrow: 'Listening',  tint: 'var(--mn-skill-listening)' },
+  listening:  { eyebrow: 'Word listening',  tint: 'var(--mn-skill-listening)' },
   'listen-sentence': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   'listen-choice': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   dictation:  { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
@@ -1689,6 +1963,7 @@ export const MODE_LABEL = {
   antonym:    { eyebrow: 'Opposite',   tint: 'var(--mn-skill-reading)' },
   synonym:    { eyebrow: 'Same meaning', tint: 'var(--mn-skill-reading)' },
   phonetics:  { eyebrow: 'Phonetics',  tint: 'var(--mn-skill-phonetics)' },
+  'tone-marks': { eyebrow: 'Tone marks', tint: 'var(--mn-skill-phonetics)' },
   writing:    { eyebrow: 'Writing',    tint: 'var(--mn-skill-writing)' },
   production: { eyebrow: 'Production', tint: 'var(--mn-skill-production)' },
   'char-meaning': { eyebrow: 'Character', tint: 'var(--mn-skill-recall)' },
@@ -1866,6 +2141,32 @@ function Reveal({ word, sample, listening = false, hideSample = false, show = tr
   // bare: content only when a parent already owns the expand shell (e.g. Intro).
   if (bare) return body;
   return <RevealBlock show={show}>{body}</RevealBlock>;
+}
+
+function exactPinyinKey(pinyin) {
+  return String(pinyin || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function exactPinyinStudiedMatches(word, studiedIds = null) {
+  if (!word) return [];
+  const key = exactPinyinKey(word.pinyin);
+  if (!key) return [word].filter(Boolean);
+  const studied = studiedIds instanceof Set ? studiedIds : new Set(studiedIds || []);
+  const seen = new Set();
+  const out = [];
+  const add = (candidate) => {
+    if (!candidate?.id || seen.has(candidate.id)) return;
+    seen.add(candidate.id);
+    out.push(candidate);
+  };
+  add(word);
+  for (const candidate of vocab) {
+    if (candidate.id === word.id) continue;
+    if (!studied.has(candidate.id)) continue;
+    if (exactPinyinKey(candidate.pinyin) !== key) continue;
+    add(candidate);
+  }
+  return out;
 }
 
 export function RecallCard({ word, revealed }) {
@@ -2132,6 +2433,7 @@ function RecallProduceCard({ word, revealed }) {
         <span style={{ color: 'var(--mn-skill-recall)' }}>{word.english}</span>
         <span style={{ color: 'var(--mn-text-3)', fontWeight: 400 }}>in Chinese</span>
       </div>
+      <ChineseTargetLengthHint hanzi={word.hanzi} />
       <RevealBlock show={revealed}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <HanziHero
@@ -2283,15 +2585,24 @@ function ClozeCard({ word, revealed }) {
   );
 }
 
-export function ListeningCard({ word, revealed }) {
+export function ListeningCard({ word, revealed, studiedIds = null }) {
   const { isDesktop } = useViewport();
-  const sample = wordExampleSentence(word);
+  const matches = useMemo(
+    () => exactPinyinStudiedMatches(word, studiedIds),
+    [word, studiedIds],
+  );
+  const [selectedId, setSelectedId] = useState(word?.id || '');
+  useEffect(() => {
+    setSelectedId(word?.id || '');
+  }, [word?.id]);
+  const selectedWord = matches.find((match) => match.id === selectedId) || matches[0] || word;
+  const sample = wordExampleSentence(selectedWord);
   // The isolated WORD is this card's subject (not the sentence) — so R and S
   // both act on the word; E plays the example sentence shown in the reveal.
   const audio = useCardAudio({
-    word: () => speak(word.hanzi, { wait: true }),
+    word: () => speak(selectedWord.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(selectedWord.hanzi, { rate: 0.6, wait: true }),
     slowTarget: 'word',
   });
   const playedRef = useRef(false);
@@ -2312,8 +2623,8 @@ export function ListeningCard({ word, revealed }) {
   const expandEase = `${CARD_REVEAL_EXPAND_MS}ms cubic-bezier(.2, .7, .2, 1)`;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 18 : 14 }}>
-      <DrillHeading label="Listening" color="var(--mn-skill-listening)"
-        note="Listen, then choose what it means" />
+      <DrillHeading label="Word listening" color="var(--mn-skill-listening)"
+        note="Listen, then choose what the word could mean" />
       <button
         onClick={audio.playWord}
         aria-label="Play audio"
@@ -2352,9 +2663,66 @@ export function ListeningCard({ word, revealed }) {
           Slow ½×
         </button>
       </div>
-      <Reveal show={revealed} word={word} sample={sample} listening
-        onPlayWord={audio.playWord} speakingWord={audio.playing === 'word'}
-        onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />
+      <RevealBlock show={revealed}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <HanziHero
+            hanzi={selectedWord.hanzi}
+            onPlay={audio.playWord}
+            speaking={audio.playing === 'word'}
+            hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
+          />
+          <PinyinLabel hanzi={selectedWord.hanzi} pinyin={selectedWord.pinyin} />
+          <div className="mn-title-2">{selectedWord.english}</div>
+          {matches.length > 1 && (
+            <div
+              aria-label="Studied words with the same pinyin"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: 8,
+                maxWidth: 520,
+                marginTop: 8,
+              }}
+            >
+              {matches.map((match) => {
+                const active = match.id === selectedWord.id;
+                return (
+                  <button
+                    type="button"
+                    key={match.id}
+                    onClick={() => setSelectedId(match.id)}
+                    className="mn-pill"
+                    aria-pressed={active}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderColor: active ? 'var(--mn-selection-border)' : undefined,
+                      background: active
+                        ? 'var(--mn-selection-bg)'
+                        : undefined,
+                      color: active ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                      boxShadow: 'none',
+                    }}
+                  >
+                    <span className="mn-hanzi" style={{ fontSize: 18, lineHeight: 1 }}>{match.hanzi}</span>
+                    <span>{match.english}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {sample && (
+            <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
+              background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
+              <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
+                onPlay={audio.playSentence} speaking={audio.playing === 'sentence'} />
+              <div className="mn-gloss">{sample.en}</div>
+            </div>
+          )}
+        </div>
+      </RevealBlock>
     </div>
   );
 }
@@ -2668,31 +3036,35 @@ function RadicalRecallCard({ word, revealed }) {
 function GrammarCard({ word, revealed }) {
   const { isDesktop } = useViewport();
   const g = grammarInfoFor(word);
-  // The headword is the subject (R/S). E plays the first worked example. Hook
-  // before the early return to keep hook order stable.
+  // The first worked example is replayable after reveal. Hook before the early
+  // return to keep hook order stable.
   const ex0 = g?.examples?.[0];
   const tipChunks = useMemo(() => splitTeachingTip(g?.tip), [g?.tip]);
   const audio = useCardAudio({
-    word: () => speak(word.hanzi, { wait: true }),
     sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
-    slowTarget: 'word',
+    slow: ex0?.zh ? () => speakSentence(ex0.zh, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'sentence',
   });
   if (!g) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
+  const prompt = g.drillPrompt || {};
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <DrillHeading label="Grammar" color="var(--mn-skill-reading)"
-        note="Recall how this word works in a sentence" />
-      <button onClick={audio.playWord} className={`mn-hanzi${audio.playing === 'word' ? ' mn-speaking' : ''}`}
-        style={{ fontSize: 76, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-        {word.hanzi}
-      </button>
-      <div className="mn-mono" style={{
-        fontSize: 24, fontWeight: 500, color: 'var(--mn-text-2)', lineHeight: 1.2,
-      }}>{word.pinyin}</div>
+        note="Answer the bounded rule question, then reveal" />
+      <div className="mn-title-2" style={{
+        color: 'var(--mn-text)',
+        textAlign: 'center',
+        fontSize: isDesktop ? 30 : 24,
+        lineHeight: 1.25,
+        maxWidth: 620,
+      }}>
+        {prompt.question || g.function}
+      </div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, width: '100%' }}>
-          <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center' }}>{g.function}</div>
+          <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center', lineHeight: 1.3 }}>
+            {prompt.answer || g.function}
+          </div>
           {g.pattern && (
             <div className="mn-mono" style={{
               color: 'var(--mn-text-2)',
@@ -2833,9 +3205,11 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
 }
 
 // Speed reading — sentence flashes with a countdown; learner reads aloud, then
+// hears the native sentence only after the feedback phase is visible and
 // self-rates (pattern A). Optional pinyin support (sticky). Timer expiry or
 // "Done reading" triggers the runner reveal via onReveal.
 const SPEED_PINYIN_KEY = 'hanzi_speed_read_pinyin';
+const SPEED_READING_FEEDBACK_AUDIO_DELAY_MS = CARD_REVEAL_EXPAND_MS + 60;
 const readSpeedPinyinPref = () => {
   try { return localStorage.getItem(SPEED_PINYIN_KEY) === '1'; } catch { return false; }
 };
@@ -2855,7 +3229,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
 
   const audio = useCardAudio({
     word: revealed ? () => speak(word.hanzi, { wait: true }) : undefined,
-    // Check-after only — never voice the sentence until Show answer.
+    // Check-after only — never voice the sentence until feedback is visible.
     sentence: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { wait: true }) : null,
     slow: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
     slowTarget: 'sentence',
@@ -2884,7 +3258,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
     return () => cancelAnimationFrame(raf);
   }, [sample?.zh, durationSec, revealed, onReveal, word.id]);
 
-  // After Show answer: play the sentence once so they can check their reading.
+  // After feedback is visible: play the sentence once so they can check their reading.
   const heardAfterReveal = useRef(false);
   useEffect(() => {
     if (!revealed || !sample?.zh) {
@@ -2893,7 +3267,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
     }
     if (heardAfterReveal.current) return undefined;
     heardAfterReveal.current = true;
-    const t = setTimeout(() => audio.ref.current.playSentence?.(), 80);
+    const t = setTimeout(() => audio.ref.current.playSentence?.(), SPEED_READING_FEEDBACK_AUDIO_DELAY_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, sample?.zh, word.id]);
@@ -2944,7 +3318,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
         )}
       </div>
 
-      {/* Silent read — no tap-to-play until Show answer (audio would spoil the drill). */}
+      {/* Silent read — no tap-to-play until feedback (audio would spoil the drill). */}
       <div
         style={{
           display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 8,
@@ -3023,10 +3397,16 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-export const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'tone-marks', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
-const TILE_MODES = new Set(['component-build', 'assemble-word', 'dictation', 'sentence-builder', 'lookalike-match']);
+// tone-marks is the same shape with a fixed 4-tile rack (the four tones): 1–4
+// assigns the next unanswered character, Backspace pops the last assignment.
+const TILE_MODES = new Set(['component-build', 'assemble-word', 'dictation', 'sentence-builder', 'lookalike-match', 'tone-marks']);
+// Top digit the hint bar advertises for a tile mode. Most tile drills have a
+// word-dependent rack size, so they keep the generic 1…9; tone-marks always has
+// exactly four tiles (the four tones), so promising 5–9 would be a dead key.
+const TILE_KEY_MAX = { 'tone-marks': 4 };
 
 // Audio-spoiler gate. On some cards the R (word) / E (example) / S (slow) audio
 // would hand the learner the very answer they're meant to produce/recall — the
@@ -3044,10 +3424,12 @@ const TILE_MODES = new Set(['component-build', 'assemble-word', 'dictation', 'se
 //     whole card. (`collocation`: word.hanzi is the correct fill.)
 // NOT gated: cards that already show the Chinese (antonym, in-context…) or where
 // hearing IS the task (listening/phonetics/…) — audio voices what's on screen.
-const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze', 'speed-reading']);
+const AUDIO_REVEAL_GATED_MODES = new Set(['production', 'recall-produce', 'cloze', 'speed-reading', 'grammar']);
 // register / collocation / lookalike-match: speaking the headword names the answer.
 // char-pick / assemble-word: English-only prompt — audio would hand over the hanzi.
-const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register', 'lookalike-match', 'char-pick', 'assemble-word']);
+// tone-marks: the word's TONES are the answer, so hearing it at any point (auto-play
+// included) solves the card. The card offers its own tap-to-hear once graded.
+const AUDIO_ALWAYS_GATED_MODES = new Set(['collocation', 'register', 'lookalike-match', 'char-pick', 'assemble-word', 'tone-marks']);
 
 // Single source of truth for BOTH the desktop key handler and the desktop hint
 // bar, so the two can never drift: would firing R/E/S right now reveal the
@@ -3079,7 +3461,7 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 
 // Isolated headword hanzi visible right now.
 //   • always shown  — the character/word is the standing prompt: recall,
-//     char-meaning, reading (target highlighted in the stem), grammar, writing,
+//     char-meaning, reading (target highlighted in the stem), writing,
 //     in-context, and the anchor-word MCs (opposites/synonym/measure-word,
 //     word-family's anchor tile, char-disc's shown pinyin prompt).
 //   • also always-on — a set of audio-prompt / self-grading MCs where the
@@ -3098,7 +3480,10 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 //     recall-produce (English prompt), listening/listen-sentence (audio prompt),
 //     production, cloze (blanked), radical-quiz (radical prompt; word named in the
 //     reveal's "seen in …" line).
-const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'grammar', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc', 'phonetics', 'listen-choice', 'dictation']);
+// tone-marks shows the headword as its standing prompt, so it belongs here — but
+// its audio is ALWAYS gated (the tones are the answer), so the Q/W chips stay
+// hidden regardless. Listed anyway so this set keeps meaning "is it on screen?".
+const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc', 'phonetics', 'tone-marks', 'listen-choice', 'dictation']);
 const WORD_ON_REVEAL_MODES = new Set(['recall-produce', 'listening', 'listen-sentence', 'production', 'cloze', 'radical-quiz']);
 // Word-always modes whose headword audio is MANUAL replay only (Q/W), never an
 // auto-played prompt. word-family and char-disc show the word as an answer OPTION
@@ -3143,7 +3528,7 @@ export function sentenceOnScreen(mode, revealed, isIntro) {
 // headword at 0.6×) slows the word. When a card shows BOTH a word and a sentence
 // and both are on screen, the runner splits Slow into two labelled keys: plain S
 // slows this primary subject, ⇧S (Shift+S) slows the other one.
-const SENTENCE_SLOW_MODES = new Set(['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow', 'speed-reading']);
+const SENTENCE_SLOW_MODES = new Set(['cloze', 'context', 'reading', 'listen-sentence', 'number-time', 'sentence-shadow', 'speed-reading', 'grammar']);
 export function slowSubject(mode, isIntro) {
   if (isIntro) return 'word';
   return SENTENCE_SLOW_MODES.has(mode) ? 'sentence' : 'word';
@@ -3155,6 +3540,9 @@ export function slowSubject(mode, isIntro) {
 // tone pair). The runner's generic auto-play (useAutoPlayCardAudio) skips these so
 // nothing double-plays; each keeps owning its bespoke prompt.
 const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-choice', 'phonetics', 'dictation', 'number-time', 'sentence-shadow']);
+// Speed-reading is silent on the front and owns its post-reveal check audio so
+// the feedback buttons can render before the native sentence plays.
+export const AUTO_PLAY_OWNED_MODES = new Set([...AUTO_SELF_VOICED_MODES, 'speed-reading']);
 
 // Single source of truth: which SRS skill track a card mode rates as PRIMARY.
 // Used by both the click path (rate) and the desktop keyboard path so they can
@@ -3164,7 +3552,7 @@ const AUTO_SELF_VOICED_MODES = new Set(['listening', 'listen-sentence', 'listen-
 export function modeToSkill(mode) {
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
   if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder' || mode === 'speed-reading') return 'reading';
-  if (mode === 'phonetics') return 'phonetics';
+  if (mode === 'phonetics' || mode === 'tone-marks') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build' || mode === 'char-discover') return 'writing';
   if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register' || mode === 'assemble-word') return 'production';
   // char-meaning, recall-produce, measure-word, plain recall → recall.
@@ -3254,7 +3642,7 @@ function AdminAudioFlag({ user, word, sample }) {
   );
 }
 
-export default function Study({ snapshot, onExit, onAgain = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null }) {
+export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, extraSmartMix = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null }) {
   // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
   const [vocabReady, setVocabReady] = useState(false);
   useEffect(() => {
@@ -3290,7 +3678,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   const pool = useMemo(
     () => {
       if (!vocabReady) return [];
-      return pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly);
+      return pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly, {
+        fillNewcomerSession: extraSmartMix,
+      });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [vocabReady]
@@ -3412,7 +3802,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // daily counters.
   useEffect(() => {
     const c = pool[idx];
-    if (c && !introducedAtStart.has(c.word.id)) seedTeachSkills(c.word);
+    if (c && !isGrammarRuleWord(c.word) && !introducedAtStart.has(c.word.id)) seedTeachSkills(c.word);
   }, [idx, pool, introducedAtStart]);
 
   // Detect when the card on screen is a newly-unlocked drill the learner
@@ -3437,8 +3827,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   //   • never a second time on reveal for a subject already voiced on the front.
   // The primary subject is slowSubject() (word for recall/recognition, sentence
   // for reading/cloze/context…). Bespoke audio-prompt drills (listening family,
-  // phonetics, dictation, sentence-shadow) speak their own prompt, so they're
-  // excluded here to avoid double-play. Plays through the card's registered audio
+  // phonetics, dictation, sentence-shadow) speak their own prompt, and
+  // speed-reading waits for its feedback phase; excluded here to avoid double-play.
+  // Plays through the card's registered audio
   // (replayRef, fresh by the time the timer fires) with a speak()/speakSentence()
   // fallback — identical to the keyboard path.
   // Timing: wait until CardSwap has committed this card on screen (displayIdx),
@@ -3452,9 +3843,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     const card = pool[idx];
     const mode = card?.mode;
     const w = card?.word;
-    if (!w || AUTO_SELF_VOICED_MODES.has(mode)) return undefined;
+    if (!w || AUTO_PLAY_OWNED_MODES.has(mode)) return undefined;
     const isIntroCard = mode === 'char-discover'
-      || (!introducedAtStart.has(w.id) && !locallyTaught.current.has(w.id));
+      || (!isGrammarRuleWord(w) && !introducedAtStart.has(w.id) && !locallyTaught.current.has(w.id));
     // Manual-replay-only word drills (word-family, char-disc) keep Q/W live but
     // must NOT auto-voice their headword on mount — it's an answer option, not a
     // prompt. Their first-encounter card is a teach card (IntroCard), which SHOULD
@@ -3529,7 +3920,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       // Same teach-flow test the reveal/continue path uses below — a teach /
       // next-character card shows the full word, so audio is never a spoiler.
       const isIntroCard = mode === 'char-discover'
-        || (!introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id));
+        || (!isGrammarRuleWord(card.word) && !introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id));
       // Four deconflated audio keys, one per action: Q plays the WORD, W slows
       // the word, E plays the card's EXAMPLE sentence, R slows the sentence. Each
       // fires ONLY when its subject is both un-spoiled (audioRevealsAnswer) AND on
@@ -3575,7 +3966,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
       // cards grade like any other (fixes multi-teach-card for tale-seen words).
       // char-discover always stays on this path (frontier meet, not a quiz).
       const teachKeys = mode === 'char-discover'
-        || (!introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id));
+        || (!isGrammarRuleWord(card.word) && !introducedAtStart.has(card.word.id) && !locallyTaught.current.has(card.word.id));
       if (teachKeys) {
         if (!revealed && e.key === ' ') { e.preventDefault(); doReveal(); return; }
         if (revealed && (e.key === ' ' || e.key === 'Enter')) {
@@ -3607,11 +3998,19 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
         const key = RATINGS[parseInt(e.key, 10) - 1]?.key;
         if (key) {
           const skill = modeToSkill(mode);
-          try { rateWord(card.word.id, skill, key, { mode }); } catch { /* non-fatal: keep advancing */ }
+          if (mode === 'grammar') {
+            try { rateGrammarEvidence(card.word, key); } catch { /* non-fatal: keep advancing */ }
+          }
+          if (!isGrammarRuleWord(card.word)) {
+            try { rateWord(card.word.id, skill, key, { mode }); } catch { /* non-fatal: keep advancing */ }
+          }
           playGradeSfx(key === 'good' || key === 'easy');
           maybeCelebrateRank();
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
-          if (key === 'good' || key === 'easy') statsRef.current.correct += 1;
+          if (key === 'good' || key === 'easy') {
+            statsRef.current.correct += 1;
+            try { recordBeltWin(mode); } catch { /* storage unavailable */ }
+          }
           leaveSnapRef.current = { revealed: true, isIntro: false };
           setRevealed(false);
           setIdx(i => i + 1);
@@ -3719,7 +4118,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
         <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
           {body}
         </div>
-        <button className="mn-cta" onClick={onExit}>Back</button>
+        <button className="mn-cta" onClick={() => onExit?.({ completed: false, empty: true })}>Back</button>
       </div>
     );
   }
@@ -3751,8 +4150,9 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     return (
       <SessionResults
         stats={statsRef.current}
-        onExit={onExit}
+        onExit={() => onExit?.({ completed: true })}
         onAgain={onAgain}
+        onComplete={onSessionComplete}
         itemsStudied={startSnapshot.itemsStudied || getItemsStudied(startSnapshot.srsMap) || 0}
         pathContinue={pathContinue}
         onContinuePath={onContinuePath}
@@ -3796,7 +4196,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // is what stops a tale-seen word — outside introducedAtStart all session — from
   // re-showing a teach card on each of its cards; after its first teach card
   // advances, the rest grade normally.
-  const liveIsIntro = !introducedAtStart.has(word.id) && !locallyTaught.current.has(word.id);
+  const liveIsIntro = !isGrammarRuleWord(word) && !introducedAtStart.has(word.id) && !locallyTaught.current.has(word.id);
   // While leaving, keep the exact shell the learner rated (revealed back and/or
   // teach card) — never recompute intro/revealed against post-advance state.
   const viewRevealed = transitioning ? leaveSnapRef.current.revealed : revealed;
@@ -3807,7 +4207,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   // For an intro card: has the learner already met a DIFFERENT sense of this same
   // character? If so the teach card frames it as a new meaning, anchored to the
   // one they know. Read from the frozen start snapshot so it stays stable mid-session.
-  const priorMeaning = isTeachFlow ? priorMeaningOf(word, startSnapshot.srsMap) : null;
+  const priorMeaning = isTeachFlow && !isGrammarRuleWord(word) ? priorMeaningOf(word, startSnapshot.srsMap) : null;
   // Does this card show a playable example sentence? Drives the contextual
   // "E play sentence" desktop hint — same source the card's E key draws from.
   // Also what AdminAudioFlag below files a flag against, so an admin flagging
@@ -3832,16 +4232,28 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
     if (chromeHidden) return;
     const skill = modeToSkill(mode);
     playGradeSfx(ratingKey === 'good' || ratingKey === 'easy');
-    try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
+    if (mode === 'grammar') {
+      try { rateGrammarEvidence(word, ratingKey); } catch (e) { console.warn('grammar rate failed', e); }
+    }
+    if (!isGrammarRuleWord(word)) {
+      try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
+    }
     // Multi-skill + grammar + ear bridges — dynamic so Study's module graph does
     // not pull learnerTruth into Sounds (shared toneDrills/phonetics chunks).
     try {
       import('./learnerTruth.js').then((m) => {
-        try { m.creditSecondarySkills?.(word.id, mode, ratingKey); } catch { /* */ }
-        if (mode === 'grammar') {
-          try { m.rateGrammarEvidence?.(word, ratingKey); } catch { /* */ }
+        if (!isGrammarRuleWord(word)) {
+          try { m.creditSecondarySkills?.(word.id, mode, ratingKey); } catch { /* */ }
         }
-        if (mode === 'phonetics' || skill === 'phonetics') {
+        // EAR ledger — evidence about how the learner HEARS a sound (it drives
+        // Tone Gym / Sound Map mastery). `tone-marks` is deliberately excluded
+        // even though it grades the phonetics skill: it plays nothing before the
+        // grade, so a miss says the learner couldn't recall a tone from the
+        // written word, not that they mis-heard it. Its all-or-nothing grade
+        // would also mark every tone in a 3-character word as failed off one
+        // wrong pick. Reinforce SUGGESTIONS (below) still fire — those only
+        // nudge already-weak elements and are the right bridge for a tone miss.
+        if (mode !== 'tone-marks' && (mode === 'phonetics' || skill === 'phonetics')) {
           try {
             m.recordStudyEarElements?.(word, ratingKey === 'good' || ratingKey === 'easy');
           } catch { /* */ }
@@ -3907,12 +4319,13 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
   let cardBody = null;
   if (viewCard) {
     if (isTeachFlow)                cardBody = <IntroCard      key={word.id} word={word} revealed={viewRevealed} prior={priorMeaning} srsMap={startSnapshot.srsMap} charFocus={mode === 'char-discover'} />;
-    else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'tone-marks') cardBody = <ToneMarksCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'synonym')    cardBody = <SynonymCard    key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'measure-word') cardBody = <MeasureWordCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
@@ -4288,7 +4701,7 @@ export default function Study({ snapshot, onExit, onAgain = null, isDesktop, foc
                     <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> next</span>
                   )
                 ) : TILE_MODES.has(mode) ? (
-                  <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+                  <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>{TILE_KEY_MAX[mode] || 9}</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
                 ) : SELF_GRADED_MODES.has(mode) ? (
                   <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
                 ) : !viewRevealed ? (

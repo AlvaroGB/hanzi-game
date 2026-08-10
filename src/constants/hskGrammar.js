@@ -684,4 +684,203 @@ const HSK_GRAMMAR = [
   },
 ];
 
+const HSK_DRILL_PROMPTS = {
+  svo_order: {
+    question: "How do you build a plain who-does-what sentence?",
+    answer: "Use who + verb + object, with time/place before the verb when they frame the action.",
+  },
+  shi_identity: {
+    question: "Which word links a person or thing to a noun like a job, name, or type?",
+    answer: "Use 是 between the two nouns: A + 是 + B.",
+  },
+  hen_adjective: {
+    question: "How do you make a simple sentence with an adjective like hot, tall, or hard?",
+    answer: "Use 很 before the adjective, not 是: who/thing + 很 + description.",
+  },
+  bu_negation: {
+    question: "Which negator do you use for habits, plans, preferences, and descriptions?",
+    answer: "Use 不 before the verb or description.",
+  },
+  yes_no_ma: {
+    question: "Which particle turns a statement into a yes/no question without changing word order?",
+    answer: "Use 吗 at the end of the statement.",
+  },
+  question_words: {
+    question: "Where does a question word like 什么 or 谁 go in a Chinese sentence?",
+    answer: "Put the question word where the answer would go.",
+  },
+  measure_words: {
+    question: "What has to sit between a number or 这/那 and a countable noun?",
+    answer: "Use a counter/classifier: number or 这/那 + counter + noun.",
+  },
+  liang_vs_er: {
+    question: "Which 'two' do you use before a counter?",
+    answer: "Use 两 before counters; use 二 for digits, math, phone numbers, floors, and similar numbering.",
+  },
+  time_before_verb: {
+    question: "Where does time go when it frames an action?",
+    answer: "Put the time before the verb, either before or after the subject.",
+  },
+  zai_location: {
+    question: "How do you say where someone or something is?",
+    answer: "Use 在 for location: A + 在 + place.",
+  },
+  de_possession: {
+    question: "Which particle attaches an owner or description to a noun?",
+    answer: "Use 的 before the noun: owner/description + 的 + noun.",
+  },
+  ye_also: {
+    question: "Where does 也 go when you mean 'also' or 'too'?",
+    answer: "Put 也 right before the verb.",
+  },
+  dou_all: {
+    question: "Where does 都 go when you mean 'all' or 'both'?",
+    answer: "Name the group first, then put 都 before the verb.",
+  },
+  he_nouns: {
+    question: "Which word joins two nouns, but not two actions?",
+    answer: "Use 和 between nouns.",
+  },
+  le_change: {
+    question: "Which particle marks that a new situation or completed event has landed?",
+    answer: "Use 了 after the verb or at the end of the sentence, depending on what changed.",
+  },
+  ne_followup: {
+    question: "Which particle can bounce a question back as 'and you?' or ask about a missing topic?",
+    answer: "Use 呢 after the topic or short question.",
+  },
+  meiyou_past: {
+    question: "Which negator says an action did not happen?",
+    answer: "Use 没 or 没有 before the verb, and do not keep 了.",
+  },
+  comparison_bi: {
+    question: "How do you say A is more something than B?",
+    answer: "Use A + 比 + B + adjective.",
+  },
+  de_relative: {
+    question: "How do you attach a whole clause before the noun it describes?",
+    answer: "Use clause + 的 + noun.",
+  },
+  degree_de: {
+    question: "Which de lets you say how well or badly an action is done?",
+    answer: "Use 得 after the verb: verb + 得 + description.",
+  },
+  duration_after: {
+    question: "Where does a duration go when you say how long an action lasted?",
+    answer: "Put the duration after the verb, often after the object is handled.",
+  },
+  progressive_zai: {
+    question: "Which word before the verb shows an action is happening right now?",
+    answer: "Use 在 before the verb.",
+  },
+  result_wan_hao: {
+    question: "Which result complements show something is finished or ready?",
+    answer: "Use 完 for finished and 好 for done/ready after the verb.",
+  },
+  result_jian_dao: {
+    question: "Which complements show that the action actually reached its result?",
+    answer: "Use 见 or 到 after the verb.",
+  },
+  result_dong: {
+    question: "Which complement shows you managed to understand?",
+    answer: "Use 懂 after the verb, as in 听懂 or 看懂.",
+  },
+  shi_de_focus: {
+    question: "Which pattern spotlights when, where, or how something happened?",
+    answer: "Use 是 ... 的 around the focused detail and action.",
+  },
+  separable_verbs: {
+    question: "What happens to verb-object words like 见面 when you add time, aspect, or objects?",
+    answer: "Treat them as split verbs: the extra grammar often goes between or after the two parts.",
+  },
+  yue_lai_yue: {
+    question: "How do you say something is becoming more and more X?",
+    answer: "Use 越来越 + adjective or mental-state verb.",
+  },
+  modal_xiang_yao: {
+    question: "Which words do you put before a verb to say you want to do it?",
+    answer: "Use 想 or 要 before the verb.",
+  },
+  modal_neng_keyi_hui: {
+    question: "Which can-word matches ability, permission, or learned skill?",
+    answer: "Use 能 for ability/circumstances, 可以 for permission, and 会 for learned skill.",
+  },
+  frequency_adverbs: {
+    question: "Where do frequency words like 常常 or 有时候 go?",
+    answer: "Put the frequency word before the verb, usually after the subject.",
+  },
+  tai_le: {
+    question: "How do you say something is 'too' or strongly exclaim about a quality?",
+    answer: "Use 太 + adjective + 了.",
+  },
+  hai_still: {
+    question: "Which word means still, also, or an additional thing depending on context?",
+    answer: "Use 还 before the verb or adjective.",
+  },
+  ba_disposal: {
+    question: "Which pattern puts a definite object before the verb to say what you did to it?",
+    answer: "Use 把 + object + verb + result or destination.",
+  },
+  bei_passive: {
+    question: "Which word marks that the subject had something done to it?",
+    answer: "Use 被 before the doer or verb phrase.",
+  },
+  direction_lai_qu: {
+    question: "Which direction word shows movement toward or away from the speaker?",
+    answer: "Use 来 for toward me/here and 去 for away from me/there.",
+  },
+  potential_bu_de: {
+    question: "How do you say an action can or cannot reach its result?",
+    answer: "Put 得 or 不 between the verb and result complement.",
+  },
+  guo_experience: {
+    question: "Which particle says someone has had an experience before?",
+    answer: "Use 过 after the verb.",
+  },
+  zhe_state: {
+    question: "Which particle shows a state is continuing?",
+    answer: "Use 着 after the verb.",
+  },
+  lian_dong: {
+    question: "How do you link two actions done in sequence?",
+    answer: "Put the actions in time order, often without a connector.",
+  },
+  yi_bian: {
+    question: "Which pattern says two actions happen at the same time?",
+    answer: "Use 一边 + action, 一边 + action.",
+  },
+  you_you: {
+    question: "Which pattern says something is both A and B?",
+    answer: "Use 又 + adjective/verb + 又 + adjective/verb.",
+  },
+  ruguo_jiu: {
+    question: "How do you mark the condition and the result in an if-then sentence?",
+    answer: "Use 如果 for the condition and 就 before the result verb.",
+  },
+  suiran_danshi: {
+    question: "Which paired words make an although-but contrast?",
+    answer: "Use 虽然 for the concession and 但是/可是/不过 for the pushback.",
+  },
+  yinwei_suoyi: {
+    question: "Which paired words connect a reason and its result?",
+    answer: "Use 因为 for the reason and 所以 for the result.",
+  },
+  budan_erqie: {
+    question: "Which pattern stacks a stronger second point after 'not only'?",
+    answer: "Use 不但 A, 而且 B.",
+  },
+  cai_vs_jiu: {
+    question: "Which words mark an event as earlier or later than expected?",
+    answer: "Use 就 for earlier/easier than expected and 才 for later/only after.",
+  },
+  qilai_xiaqu: {
+    question: "Which complements show an action starting up or carrying on?",
+    answer: "Use 起来 for starting up and 下去 for continuing.",
+  },
+};
+
+for (const rule of HSK_GRAMMAR) {
+  if (HSK_DRILL_PROMPTS[rule.id]) rule.drillPrompt = HSK_DRILL_PROMPTS[rule.id];
+}
+
 export default HSK_GRAMMAR;

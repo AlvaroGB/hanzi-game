@@ -12,13 +12,14 @@ import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
 import { makeMultiTonePairSeeded } from './pinyinTone.js';
+import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { MW_DEFS } from '../constants/measureWords.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
-import { bankDistractors, bankReasonFor } from '../utils/srs.js';
+import { bankDistractors, bankReasonFor, isComponentOverlap } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
@@ -28,7 +29,7 @@ import {
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
   measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
-  wordFamilyFor, registerItemsFor, radicalForWord, clozeSample,
+  wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
   RecallCard, ListeningCard, ReadingCard,
 } from './Study.jsx';
@@ -75,6 +76,37 @@ export function hapticTap() {
 // has a positioning context.
 export function optFeedbackClass(showCorrect, showWrong) {
   return 'mn-opt' + (showCorrect ? ' mn-opt-correct' : showWrong ? ' mn-opt-wrong' : '');
+}
+
+const GLOSS_STOPWORDS = new Set([
+  'a', 'an', 'the', 'to', 'of', 'for', 'with', 'by', 'in', 'on', 'at',
+  'as', 'and', 'or', 'one', 'someone', 'something',
+]);
+
+function glossTokens(gloss) {
+  return String(gloss || '')
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/\b(can|could|do|does|did|is|are|was|were|will|would|should|must|need)n['’]?t\b/g, '$1 not')
+    .replace(/\bwon['’]?t\b/g, 'will not')
+    .replace(/\bshan['’]?t\b/g, 'shall not')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t && !GLOSS_STOPWORDS.has(t));
+}
+
+function tokenSubset(a, b) {
+  if (!a.length || !b.length || a.length > b.length) return false;
+  const bs = new Set(b);
+  return a.every((t) => bs.has(t));
+}
+
+function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
+  const a = glossTokens(correctGloss);
+  const b = glossTokens(foilGloss);
+  if (!a.length || !b.length) return false;
+  return tokenSubset(a, b) || tokenSubset(b, a);
 }
 
 // Shared answer pacing for the self-grading multiple-choice drills. The learner
@@ -509,6 +541,253 @@ export function PhoneticsCard({ word, onDone }) {
   );
 }
 
+// The four tones the card offers, in citation order. Neutral (0) is deliberately
+// absent: toneMarkSyllables gates neutral-tone words out of the pool entirely (the
+// corpus marks them inconsistently), so offering a never-correct 5th option would
+// only be a tell. Arrows are the canonical TONE_ARROW glyphs — the same marks the
+// Sounds map and Tone Gym use, so a contour means one thing across the whole app.
+const TONE_MARK_CHOICES = [1, 2, 3, 4];
+
+// Tone marks drill — the word stands on screen in hanzi and the learner gives
+// EACH character its tone. Where Tone match (PhoneticsCard) trains the ear
+// ("which tones did you just hear?"), this trains recall of a word's tones from
+// its written form — the gap that decides whether a learner can actually say a
+// word they can read. So the card is silent until it's graded: hearing the word
+// would hand over the answer (the mode is in AUDIO_ALWAYS_GATED_MODES, which
+// also suppresses the runner's auto-play). Tap the word to hear it afterwards.
+//
+// GRADING — all-or-nothing, the rule every other multi-part card here already
+// uses (lookalike-match, dictation, sentence-builder, component-build): the card
+// grades the instant the last character is answered, and one wrong tone makes the
+// whole card 'again'. Partial credit would be dishonest on the phonetics track —
+// xué·xi is a mispronounced word, not half of a right one — and nothing is lost
+// pedagogically, because the debrief prints every character's true tone, so the
+// learner still sees exactly which syllable they missed.
+//
+// SANDHI — a syllable may accept MORE than one tone (see toneMarkSyllables): 一
+// and 不 are written one way and said another, and both spellings are in wide
+// teaching use, so both count and every accepted tone lights up. Whenever the
+// spoken form differs from the written one the card says so explicitly, because
+// the tap-to-hear audio always plays the spoken form and a "correct" answer must
+// never be left contradicting what the learner just heard.
+//
+// Interaction is the shared tile model: tap a tone to assign it, tap that same
+// tone again to take it back while unsolved, 1–4 on desktop assigns the next
+// unanswered character, Backspace pops the last assignment (TILE_MODES).
+export function ToneMarksCard({ word, onDone }) {
+  const { isDesktop } = useViewport();
+  const built = useMemo(() => toneMarkSyllables(word), [word.id]);
+
+  const [picks, setPicks] = useState({});     // character index → tone 1..4
+  const [order, setOrder] = useState([]);     // characters in fill order (Backspace)
+  const [result, setResult] = useState(null); // null | true | false
+  const resultRef = useRef(null);
+  resultRef.current = result;
+  useAdvanceOnKey(result != null, () => onDone(!!resultRef.current));
+  const tileKeys = useTileKeys();
+
+  if (!built) return <RecallCard word={word} revealed />; // pool filtering should prevent this
+
+  const solved = result != null;
+
+  const assign = (i, tone) => {
+    if (solved || i == null) return;
+    const next = { ...picks, [i]: tone };
+    setPicks(next);
+    setOrder(order.includes(i) ? order : [...order, i]);
+    if (Object.keys(next).length === built.length) {
+      setResult(built.every((s, k) => s.accepts.includes(next[k])));
+    }
+  };
+  const pop = (i) => {
+    if (solved || picks[i] == null) return;
+    const next = { ...picks };
+    delete next[i];
+    setPicks(next);
+    setOrder(order.filter(k => k !== i));
+  };
+  // Tapping the tone a character already holds takes it back; any other tone
+  // replaces it. Re-assigning is free until the last character locks the card.
+  const tapTone = (i, tone) => {
+    if (solved) return;
+    if (picks[i] === tone) { pop(i); return; }
+    assign(i, tone);
+  };
+
+  tileKeys.current = {
+    active: !solved,
+    tileCount: TONE_MARK_CHOICES.length,
+    place: (n) => {
+      const i = built.findIndex((_, k) => picks[k] == null);
+      if (i >= 0) assign(i, TONE_MARK_CHOICES[n]);
+    },
+    popLast: () => { if (order.length) pop(order[order.length - 1]); },
+  };
+
+  const tint = 'var(--mn-skill-phonetics)';
+  const n = built.length;
+  const colMax = isDesktop ? Math.min(200, Math.floor(620 / n)) : Math.min(150, Math.floor(340 / n));
+  const glyphPx = isDesktop ? Math.min(56, Math.round(colMax * 0.4)) : Math.min(42, Math.round(colMax * 0.38));
+  const btnH = isDesktop ? 48 : 46;
+  const arrowPx = isDesktop ? 26 : 23;
+  const gap = isDesktop ? 14 : 12;
+  const tones = built.map(s => s.tone);
+  const spokenTones = built.map(s => s.spokenTone);
+  // Wherever the word is SAID differently from how it's written, say so — the
+  // tap-to-hear audio plays the spoken form, so an unexplained "correct" 一/3rd
+  // tone would read as the card contradicting itself. One plain line per rule.
+  const sandhiNotes = []; // deduped: a 3-char word can host the same rule twice
+  for (const s of built) {
+    if (s.sandhi === 'yi' || s.sandhi === 'bu') {
+      const dir = s.spokenTone === 2 ? 'rises' : 'falls';
+      const before = s.spokenTone === 2 ? 'a 4th tone' : 'a 1st, 2nd or 3rd tone';
+      // No em-dash here: the line is already introduced by one ("said ↗ ↘ — …").
+      const line = `${s.char} ${dir} before ${before}; either tone counts here.`;
+      if (!sandhiNotes.includes(line)) sandhiNotes.push(line);
+    } else if (s.sandhi === 'third') {
+      const line = 'Two 3rd tones in a row shift the first to rising.';
+      if (!sandhiNotes.includes(line)) sandhiNotes.push(line);
+    }
+  }
+  const hasSandhi = sandhiNotes.length > 0;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, width: '100%' }}>
+      <DrillHeading label="Tone marks" color={tint} note="Give each character its tone" />
+
+      <div style={{
+        // A generous gap BETWEEN characters (wider than the 6px inside each
+        // character's own 2×2 grid) so the selectors read as one-per-character
+        // rather than a single undifferentiated bank of arrows.
+        display: 'flex', gap: isDesktop ? 22 : 16, justifyContent: 'center',
+        width: '100%', maxWidth: isDesktop ? 640 : 380,
+      }}>
+        {built.map((syl, i) => (
+          <div key={syl.char + i} style={{
+            flex: '1 1 0', maxWidth: colMax, minWidth: 0,
+            display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center',
+          }}>
+            {/* The character being marked. Silent until graded — its own sound is
+                the answer — then tap-to-hear the whole word. Rendered as a plain
+                span while silent: an inert <button> is announced as actionable by
+                screen readers when there is nothing to activate. */}
+            {solved ? (
+              <button
+                type="button"
+                onClick={() => speak(word.hanzi)}
+                aria-label={`Hear ${word.hanzi}`}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: '2px 0', color: 'var(--mn-text)', cursor: 'pointer',
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1.1 }}>
+                  {syl.char}
+                </span>
+              </button>
+            ) : (
+              <div style={{
+                width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '2px 0', color: 'var(--mn-text)',
+              }}>
+                <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1.1 }}>
+                  {syl.char}
+                </span>
+              </div>
+            )}
+
+            {/* The tone selector for THIS character. */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, width: '100%' }}>
+              {TONE_MARK_CHOICES.map((tone) => {
+                const chosen = picks[i] === tone;
+                // Every ACCEPTED tone lights up, so a 一/不 syllable shows both
+                // its written and its spoken reading as right — which is the
+                // teaching moment the sandhi note underneath then explains.
+                const showCorrect = solved && syl.accepts.includes(tone);
+                const showWrong = solved && chosen && !syl.accepts.includes(tone);
+                const border = showCorrect ? 'var(--mn-success)'
+                  : showWrong ? 'var(--mn-danger)'
+                  : chosen ? tint : 'transparent';
+                const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                  : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                  : chosen ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))`
+                  : 'var(--mn-surface-2)';
+                return (
+                  <button
+                    key={tone}
+                    type="button"
+                    onClick={() => tapTone(i, tone)}
+                    disabled={solved}
+                    className={optFeedbackClass(showCorrect, showWrong)}
+                    aria-label={`Tone ${tone} for ${syl.char}`}
+                    aria-pressed={chosen}
+                    style={{
+                      minHeight: btnH, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      borderRadius: 12, background: bg, border: `2px solid ${border}`,
+                      color: chosen && !solved ? tint : 'var(--mn-text)',
+                      cursor: solved ? 'default' : 'pointer',
+                      transition: 'border-color 200ms ease, background 200ms ease',
+                    }}
+                  >
+                    <span style={{ fontSize: arrowPx, fontWeight: 600, lineHeight: 1 }}>
+                      {TONE_ARROW[tone]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Debrief: every character's real syllable, right or wrong, so the
+                learner leaves with the whole word's tones, not just a verdict.
+                A missed syllable is emphasised by WEIGHT and full-strength text,
+                never by colour — success-green already means "this tone is
+                right" on the buttons directly above, so painting the syllable
+                the learner got WRONG green would make one colour mean two
+                opposite things in a single card. */}
+            {solved && (() => {
+              const missed = !syl.accepts.includes(picks[i]);
+              return (
+                <span className="mn-mono mn-enter" style={{
+                  fontSize: isDesktop ? 16 : 15, lineHeight: 1.2, textAlign: 'center',
+                  color: missed ? 'var(--mn-text)' : 'var(--mn-text-3)',
+                  fontWeight: missed ? 600 : 400,
+                  wordBreak: 'break-word',
+                }}>
+                  {syl.syllable}
+                </span>
+              );
+            })()}
+          </div>
+        ))}
+      </div>
+
+      {solved && (
+        <div className="mn-enter mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
+          {word.english}
+          {/* The sandhi note below prints written AND said patterns — don't
+              repeat the written one here. */}
+          {n > 1 && !hasSandhi && (
+            <>
+              <span style={{ color: 'var(--mn-text-3)' }}> · </span>
+              <span style={{ letterSpacing: '0.12em' }}>{patternArrows(tones.join('-'))}</span>
+            </>
+          )}
+        </div>
+      )}
+      {solved && hasSandhi && (
+        <div className="mn-caption mn-enter" style={{ color: 'var(--mn-text-3)', maxWidth: 380, lineHeight: 1.45, textAlign: 'center' }}>
+          Written <span style={{ letterSpacing: '0.12em' }}>{patternArrows(tones.join('-'))}</span>
+          {' · said '}
+          <span style={{ letterSpacing: '0.12em' }}>{patternArrows(spokenTones.join('-'))}</span>
+          {' — '}
+          {sandhiNotes.join(' ')}
+        </div>
+      )}
+      {solved && <ContinueButton onClick={() => onDone(!!result)} />}
+    </div>
+  );
+}
+
 // Antonym drill — "which is the opposite?" Self-grading multiple choice, same
 // interaction model as PhoneticsCard. Graded on the reading skill (an opposite
 // is a meaning relationship surfaced through reading), matching the live app.
@@ -802,25 +1081,41 @@ export function InContextCard({ word, onDone }) {
     if (!sample) return null;
     const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
     const used = new Set([norm(word.english)]);
+    const usedMeanings = [word.english];
+    const usableMeaningFoil = (english) => (
+      !used.has(norm(english))
+      && !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english))
+    );
     const distractors = [];
     // Bank-first: pedagogically confusable meanings for this exact word. Each
     // resolves to a real vocab; keep its english as the foil option. Anything
     // sharing the answer's meaning is dropped so no "wrong" option is secretly
     // right; unresolved/absent entries just leave the shortfall to the fallback.
-    for (const d of bankDistractors(word.id, { count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
+    // `excludeComponentsOf` drops nested-hanzi foils (什么 / 干 against 干什么):
+    // this card asks "what does it MEAN here", and a component's gloss is a piece
+    // of the compound's own meaning, so it can't be a meaningfully wrong option.
+    // (PickCharacterCard below deliberately does NOT pass this — see the helper.)
+    for (const d of bankDistractors(word.id, {
+      count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id],
+      excludeComponentsOf: word.hanzi,
+    })) {
       const k = norm(d.english);
-      if (used.has(k)) continue;
+      if (!usableMeaningFoil(d.english)) continue;
       used.add(k); distractors.push(d.english);
+      usedMeanings.push(d.english);
       if (distractors.length >= 2) break;
     }
-    // Fallback fill: same word-type, then any word — original behaviour, unchanged.
+    // Fallback fill: same word-type, then any word — original behaviour, plus the
+    // same nested-hanzi guard so a random draw can't reintroduce a component foil.
     if (distractors.length < 2) {
-      const sameType = vocab.filter(v => v.id !== word.id && v.type === word.type && !used.has(norm(v.english)));
-      const pool = sameType.length >= 2 ? sameType : vocab.filter(v => v.id !== word.id && !used.has(norm(v.english)));
+      const ok = v => v.id !== word.id && usableMeaningFoil(v.english) && !isComponentOverlap(word.hanzi, v.hanzi);
+      const sameType = vocab.filter(v => ok(v) && v.type === word.type);
+      const pool = sameType.length >= 2 ? sameType : vocab.filter(ok);
       for (const v of [...pool].sort(() => Math.random() - 0.5)) {
         const k = norm(v.english);
-        if (used.has(k)) continue;
+        if (!usableMeaningFoil(v.english)) continue;
         used.add(k); distractors.push(v.english);
+        usedMeanings.push(v.english);
         if (distractors.length >= 2) break;
       }
     }
@@ -2325,7 +2620,11 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
 // Sentence builder — arrange shuffled word tiles into a correct sentence.
 // Tap-to-slot (next empty) stays primary; pointer-drag onto a chosen empty slot
 // is additive (same ghost pattern as lookalike-match — not HTML5 DnD). Tap a
-// filled slot to pop it back. Grades exact order on full placement → reading.
+// filled slot to pop it back. Grades on full placement → reading: the canonical
+// order OR any reviewed alternate order for that sentence (sentenceBuilderSample's
+// `alternates`), since Chinese word order is flexible in places. An alternate match
+// is credited as correct but the debrief still shows the canonical sentence, whose
+// pinyin/translation/audio can't be re-rendered in the learner's order.
 // Sentence audio is withheld until the reveal (it would leak the order).
 export function SentenceBuilderCard({ word, studiedIds, onDone }) {
   const built = useMemo(() => {
@@ -2349,7 +2648,7 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
   const tileKeys = useTileKeys();
 
   if (!built) return <ReadingCard word={word} revealed studiedIds={studiedIds} />;
-  const { rack, tiles: correctTiles, trailing, sample } = built;
+  const { rack, tiles: correctTiles, trailing, sample, alternates = [] } = built;
   const tint = 'var(--mn-skill-reading)';
   const used = new Set(slots.filter((x) => x != null));
   const solved = graded != null;
@@ -2362,7 +2661,7 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
     next[pos] = rackIdx;
     setSlots(next);
     if (next.every((x) => x != null)) {
-      setGraded(gradeSentenceBuilder(next.map((i) => rack[i].tile), correctTiles));
+      setGraded(gradeSentenceBuilder(next.map((i) => rack[i].tile), correctTiles, alternates));
     }
   };
   const placeNext = (rackIdx) => {
@@ -2556,9 +2855,18 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
 
       {graded != null && (
         <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
+          {/* Alternate-correct: credit the learner's order, then still teach the
+              canonical one — sample.py / sample.en / the audio are all tied to
+              sample.zh specifically and can't be re-rendered in the learner's order. */}
           <div className="mn-caption" style={{ color: graded.correct ? 'var(--mn-success)' : 'var(--mn-text-2)', marginBottom: 6 }}>
-            {graded.correct ? 'Correct order' : 'One correct order:'}
+            {graded.matched === 'alternate' ? 'That order is also correct'
+              : graded.correct ? 'Correct order' : 'One correct order:'}
           </div>
+          {graded.matched === 'alternate' && (
+            <div className="mn-caption" style={{ color: 'var(--mn-text-2)', marginBottom: 4 }}>
+              More natural:
+            </div>
+          )}
           <button type="button" onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
             className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
               gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
@@ -2582,9 +2890,10 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
 // idiom as Collocation) → graded on production.
 export function RegisterCard({ word, onDone }) {
   const built = useMemo(() => {
-    const items = registerItemsFor(word);
-    if (!items.length) return null;
-    const item = items[Math.floor(Math.random() * items.length)];
+    // registerSample, not a local Math.random() pick: the pool deduped this session
+    // on the item this resolver returns, so the card MUST resolve the same one.
+    const item = registerSample(word);
+    if (!item) return null;
     const options = item.options
       .map(hz => ({ hanzi: hz, py: vocab.find(v => v.hanzi === hz)?.pinyin || '', correct: hz === item.correctHanzi }))
       .sort(() => Math.random() - 0.5);

@@ -44,10 +44,18 @@ import { allowedHskLevels } from './plan.js';
 const PREVIEW_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
 // The soonest scheduled review across a word's started tracks — pickPool's
-// `dueScore`, byte-for-byte: the lowest `nextReview` among skill tracks with
-// repetitions > 0. A word with no started track (never graded — fresh, or only
-// tale-seen) returns null and is excluded, exactly as it is from pickPool's
-// `studiedWithDue` bucket. Pure; safe on null/garbage cards.
+// `dueScore` (Study.jsx), byte-for-byte: the lowest `nextReview` among skill
+// tracks with repetitions > 0. A word with no started track (never graded —
+// fresh, or only tale-seen) returns null and is excluded, exactly as it is from
+// pickPool's `studiedWithDue` bucket. Pure; safe on null/garbage cards.
+//
+// This is deliberately NOT srs.js's `isSkillCardDue`, and should not be
+// "unified" with it. That predicate answers a boolean ("does this track owe a
+// review?") and counts a studied track with nextReview === 0 as due now; this
+// one produces an ORDERING key, and a track with no date has nothing to sort
+// by. Such words are not dropped from the session — pickPool rescues them via
+// its `introducedUngraded` bucket (see dueServable.test.js, which pins that).
+// Keeping the two in step with pickPool is what matters here, not with dueCount.
 function dueScore(card) {
   if (!card || typeof card !== 'object') return null;
   let minNext = Infinity;

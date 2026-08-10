@@ -2,20 +2,25 @@
 // Regression guard for Bug 8: Sentence Bloom TTS / setState after exit.
 //
 // generateArc() fires a fetch to /api/expand, then on the response calls
-// setSteps/setRevealed/... and speak(arc[0].hanzi). If the learner leaves Bloom
+// setSteps/setRevealed/... and speakSentence(arc[0].hanzi). If the learner leaves Bloom
 // (component unmounts) while that request is in flight, the resolved response
-// must NOT: (a) call speak() — which would play audio over Home/another tab, or
-// (b) call setState — which warns and is wasted work. On unmount the component
+// must NOT: (a) call sentence TTS — which would play audio over Home/another
+// tab, or (b) call setState — which warns and is wasted work. On unmount the component
 // also calls stopSpeaking() (like TeaHouse) to cut any audio that just started.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
-// Audio: assert speak is never called post-unmount, and stopSpeaking fires on unmount.
+// Audio: assert sentence TTS is never called post-unmount, and stopSpeaking fires on unmount.
 const speak = vi.fn();
+const speakSentence = vi.fn();
 const stopSpeaking = vi.fn();
-vi.mock('./audio.js', () => ({ speak: (...a) => speak(...a), stopSpeaking: (...a) => stopSpeaking(...a) }));
+vi.mock('./audio.js', () => ({
+  speak: (...a) => speak(...a),
+  speakSentence: (...a) => speakSentence(...a),
+  stopSpeaking: (...a) => stopSpeaking(...a),
+}));
 
 // Keep the persistence + credit side effects inert (they read/write localStorage
 // and the save file — irrelevant to the unmount race and noisy in a jsdom test).
@@ -36,6 +41,7 @@ let container, root, resolveFetch;
 
 beforeEach(() => {
   speak.mockClear();
+  speakSentence.mockClear();
   stopSpeaking.mockClear();
   // fetch resolves only when we call resolveFetch() — lets us unmount mid-flight.
   global.fetch = vi.fn(() => new Promise((res) => { resolveFetch = () => res({
@@ -68,7 +74,7 @@ describe('SentenceBloom async cleanup (Bug 8)', () => {
     await render();
     // Deep-link seed auto-starts generateArc → fetch is in flight, unresolved.
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(speak).not.toHaveBeenCalled();
+    expect(speakSentence).not.toHaveBeenCalled();
 
     // Learner leaves Bloom before the arc comes back.
     act(() => { root.unmount(); root = null; });
@@ -78,7 +84,7 @@ describe('SentenceBloom async cleanup (Bug 8)', () => {
     // Now the request resolves — the guard must swallow it: no TTS, no warning.
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
     await act(async () => { resolveFetch(); await Promise.resolve(); });
-    expect(speak).not.toHaveBeenCalled();
+    expect(speakSentence).not.toHaveBeenCalled();
     // No "setState on unmounted component" / act warnings leaked through.
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
@@ -87,6 +93,6 @@ describe('SentenceBloom async cleanup (Bug 8)', () => {
   it('DOES speak the seed sentence when still mounted when the arc arrives', async () => {
     await render();
     await act(async () => { resolveFetch(); await Promise.resolve(); });
-    expect(speak).toHaveBeenCalledWith('我喝茶。');
+    expect(speakSentence).toHaveBeenCalledWith('我喝茶。');
   });
 });

@@ -11,8 +11,8 @@
 // opened). localStorage rather than sessionStorage: finishing Smart Mix and
 // coming back an hour later should still show it ticked.
 //
-// COMPLETION BAR (not "opened" or "one card"):
-//   • Study / focused drills / refresh / smart-mix → see shouldMarkStudyPathStep
+// COMPLETION RULE (not "opened" or a card-count estimate):
+//   • Study / focused drills / refresh / smart-mix → their Results screen
 //   • Tone Gym → full round only (caller checks score.total >= roundLen)
 //   • Sentence Bloom → grew ≥2 levels (caller)
 //   • Characters today → Notebook complete, char-discover pass, or PATH_CHAR_MARKS
@@ -20,10 +20,6 @@
 
 const PREFIX = 'hanzi_path_done_';
 const PROGRESS_PREFIX = 'hanzi_path_progress_';
-const STICKY_PREFIX = 'hanzi_path_sticky_';
-
-/** Floor for any study-based path tick — one card never finishes a drill row. */
-export const PATH_MIN_STUDY_CARDS = 5;
 /** Manual hanzi marks needed to tick the Characters quest today. */
 export const PATH_CHAR_MARKS = 5;
 
@@ -65,45 +61,6 @@ function sweepOldDays(keepKey) {
   } catch { /* private mode */ }
 }
 
-// Drop every sticky-count key that isn't today's (mirrors sweepOldDays above).
-function sweepOldSticky(keepKey) {
-  try {
-    const stale = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(STICKY_PREFIX) && k !== keepKey) stale.push(k);
-    }
-    stale.forEach(k => localStorage.removeItem(k));
-  } catch { /* private mode */ }
-}
-
-/**
- * A count that only ever grows across today: read the live count, compare it to
- * the highest value seen today, and return whichever is bigger (persisting the
- * new high if it grew). Backs the "To refresh" / grammar-due path rows so a step
- * that appeared this morning never vanishes mid-day just because the learner
- * cleared the backlog it was named for — it stays until it's ticked done or the
- * calendar day rolls over. `kind` namespaces separate counters (e.g. 'refresh',
- * 'grammar-due').
- */
-export function getStickyDailyCount(kind, liveValue) {
-  const live = Math.max(0, Number(liveValue) || 0);
-  const key = `${STICKY_PREFIX}${kind}_${daySuffix()}`;
-  let stored = 0;
-  try {
-    const raw = localStorage.getItem(key);
-    stored = raw != null ? (Number(raw) || 0) : 0;
-  } catch { /* private mode */ }
-  const next = Math.max(stored, live);
-  if (next !== stored) {
-    try {
-      localStorage.setItem(key, String(next));
-      sweepOldSticky(key);
-    } catch { /* private mode */ }
-  }
-  return next;
-}
-
 /** Step keys finished today, as a Set. Empty on a fresh day or in private mode. */
 export function getPathDone() {
   return new Set(read(todayKey()));
@@ -118,31 +75,6 @@ export function markPathStepDone(stepKey) {
   done.push(stepKey);
   try { localStorage.setItem(key, JSON.stringify(done)); } catch { /* private mode */ }
   sweepOldDays(key);
-}
-
-/**
- * Did this Study sitting earn its path tick?
- * Full planned session always counts; otherwise need a solid chunk — never under
- * PATH_MIN_STUDY_CARDS. One / two / three cards of a focused drill must not cross
- * out the whole drill on Today's path.
- *
- * @param {number} answered cards graded this sitting
- * @param {number} [sessionLen] Settings session length (8 / 12 / 20)
- * @param {'mix'|'refresh'|'drill'} [kind] slightly softer bar for refresh
- */
-export function shouldMarkStudyPathStep(answered, sessionLen = 12, kind = 'mix') {
-  const n = Math.max(0, Number(answered) || 0);
-  if (n <= 0) return false;
-  const len = Math.max(1, Number(sessionLen) || 12);
-  // Finished the planned session length → always.
-  if (n >= len) return true;
-  // Refresh can be short when few forgotten words — still need a real pass.
-  if (kind === 'refresh') {
-    return n >= Math.min(PATH_MIN_STUDY_CARDS, Math.max(3, Math.ceil(len / 3)));
-  }
-  // Smart Mix + focused drills: at least half a session, and never under the floor.
-  const half = Math.ceil(len / 2);
-  return n >= Math.max(PATH_MIN_STUDY_CARDS, half);
 }
 
 function progressKey() {
@@ -200,7 +132,7 @@ export function clearPathDone() {
     const all = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith(PREFIX) || k.startsWith(PROGRESS_PREFIX) || k.startsWith(STICKY_PREFIX))) all.push(k);
+      if (k && (k.startsWith(PREFIX) || k.startsWith(PROGRESS_PREFIX))) all.push(k);
     }
     all.forEach(k => localStorage.removeItem(k));
   } catch { /* */ }

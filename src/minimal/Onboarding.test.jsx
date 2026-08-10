@@ -4,6 +4,7 @@ import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import Onboarding from './Onboarding.jsx';
+import { loadGame } from '../utils/saveLoad.js';
 
 let container;
 afterEach(() => {
@@ -53,6 +54,25 @@ describe('Onboarding', () => {
     act(() => { ear.click(); });
     expect([...container.querySelectorAll('button')]
       .some((b) => /Continue to ear training/i.test(b.textContent))).toBe(true);
+    act(() => root.unmount());
+  });
+
+  it('persists an honest HSK 2 starting focus without creating learned cards', () => {
+    const root = renderOnboarding();
+    const clickContinue = () => {
+      const b = [...container.querySelectorAll('button')].find((btn) => /^Continue/.test(btn.textContent.trim()));
+      act(() => { b.click(); });
+    };
+    clickContinue(); // skills
+    clickContinue(); // maps
+    clickContinue(); // begin
+    const hsk2 = [...container.querySelectorAll('[role="radio"]')].find((b) => b.textContent.trim() === 'HSK 2');
+    act(() => { hsk2.click(); });
+    clickContinue(); // sync (persists focus)
+    const save = loadGame();
+    expect(save.hskLevels).toEqual([2]);
+    expect(save.hskFocusLevel).toBe(2);
+    expect(save.srsMap).toEqual({});
     act(() => root.unmount());
   });
 

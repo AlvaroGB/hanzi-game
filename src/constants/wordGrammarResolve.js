@@ -10,6 +10,51 @@ const HSK_BY_ID = Object.fromEntries(
   (HSK_GRAMMAR || []).map((r) => [r.id, r]),
 );
 
+function fallbackDrillPrompt(rule, { hanzi = '', kind = 'hsk' } = {}) {
+  const pattern = String(rule?.pattern || '').trim();
+  const patternDisplay = pattern.replace(/\s+/g, ' ').replace(/\s*·\s*/g, ' · ').trim();
+  const name = hanzi || String(rule?.title || rule?.function || '').match(/[（(]([^）)]+)[）)]/)?.[1] || '';
+  const label = kind === 'particle' ? 'particle' : kind === 'preposition' ? 'grammar word' : 'pattern';
+  const role = String(rule?.function || rule?.title || '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const question = name
+    ? patternDisplay
+      ? `What job does ${name} do in ${patternDisplay}?`
+      : `What job does ${name} do as a ${label}?`
+    : patternDisplay
+      ? `What job does this ${label} do in ${patternDisplay}?`
+      : `What job does this ${label} do?`;
+  const resolvedAnswer = patternDisplay
+    ? role
+      ? `${role}: use ${patternDisplay}.`
+      : `Use ${patternDisplay}.`
+    : hanzi
+      ? `Use ${hanzi}.`
+      : String(rule?.title || 'Use this pattern.').trim();
+  return { question, answer: resolvedAnswer };
+}
+
+export function normalizeGrammarRule(rule, { kind = 'hsk', ruleId = null, hanzi = '' } = {}) {
+  if (!rule) return null;
+  const prompt = rule.drillPrompt || fallbackDrillPrompt(rule, { hanzi, kind });
+  return {
+    hsk: rule.hsk,
+    function: rule.function || rule.title,
+    pattern: rule.pattern || '',
+    tip: rule.tip || '',
+    examples: rule.examples || [],
+    ruleId: rule.id || ruleId || null,
+    title: rule.title,
+    kind,
+    drillPrompt: {
+      question: String(prompt.question || '').trim(),
+      answer: String(prompt.answer || '').trim(),
+    },
+  };
+}
+
 /**
  * @returns {'particle'|'preposition'|null}
  */
@@ -37,28 +82,14 @@ export function resolveWordGrammar(hanzi) {
 
   const rule = entry.ruleId ? HSK_BY_ID[entry.ruleId] : null;
   if (rule) {
-    return {
-      hsk: rule.hsk ?? entry.hsk,
-      function: rule.function || rule.title,
-      pattern: rule.pattern || entry.pattern || '',
-      tip: rule.tip,
-      examples: rule.examples || entry.examples || [],
-      ruleId: rule.id,
-      title: rule.title,
-      kind,
-    };
+    return normalizeGrammarRule(
+      { ...rule, hsk: rule.hsk ?? entry.hsk, pattern: rule.pattern || entry.pattern || '', examples: rule.examples || entry.examples || [] },
+      { kind, ruleId: rule.id, hanzi },
+    );
   }
 
   // No linked HSK rule — use the local teaching-style entry as written.
-  return {
-    hsk: entry.hsk,
-    function: entry.function,
-    pattern: entry.pattern || '',
-    tip: entry.tip || '',
-    examples: entry.examples || [],
-    ruleId: entry.ruleId || null,
-    kind,
-  };
+  return normalizeGrammarRule(entry, { kind, ruleId: entry.ruleId || null, hanzi });
 }
 
 export { HSK_BY_ID };
@@ -71,8 +102,22 @@ export { HSK_BY_ID };
 export function splitTeachingTip(tip, { targetLen = 160 } = {}) {
   const text = String(tip || '').replace(/\s+/g, ' ').trim();
   if (!text) return [];
-  // Keep the terminator with each sentence (handles . ! ? … and Chinese 。！？).
-  const sentences = text.match(/[^.!?…。！？]+[.!?…。！？]+(?:["”']\s*|\s+)|[^.!?…。！？]+$/g);
+  // Keep the terminator with each sentence, but do not split inside quoted
+  // fragments like “where?”, which are clauses, not paragraph breaks.
+  const sentences = [];
+  let start = 0;
+  const closers = new Set(['"', "'", '”', '’']);
+  for (let i = 0; i < text.length; i += 1) {
+    if (!'.!?…。！？'.includes(text[i])) continue;
+    let end = i + 1;
+    while (end < text.length && closers.has(text[end])) end += 1;
+    if (end < text.length && !/\s/.test(text[end])) continue;
+    sentences.push(text.slice(start, end).trim());
+    while (end < text.length && /\s/.test(text[end])) end += 1;
+    start = end;
+    i = end - 1;
+  }
+  if (start < text.length) sentences.push(text.slice(start).trim());
   if (!sentences || sentences.length <= 1) return [text];
 
   const chunks = [];

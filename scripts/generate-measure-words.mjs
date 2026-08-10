@@ -383,6 +383,10 @@ const SKIP_IDS = new Set([
   '路上', '车上', '家里', '左边', '右边', '前边', '后边', '上边', '下边',
   '东边', '西边', '南边', '北边', '对面', '旁边', '附近', '中间',
   '里面', '外面', '上面', '下面', '前面', '后面', '左面', '右面',
+  '楼上', '楼下', '底下', '背后',
+  // Direction / scope / unit expressions — grammatical nouns sometimes, but
+  // not useful classifier-drill targets.
+  '中', '前', '左', '右', '最后', '国外', '零下', '公里', '前后',
   // Pure verbs misclassified as noun
   '听到', '回去', '看病', '记得', '忘记', '帮忙', '上班', '下班', '起床',
   // Time that can't take MW in usual sense

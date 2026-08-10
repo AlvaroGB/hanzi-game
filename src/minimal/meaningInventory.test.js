@@ -26,6 +26,26 @@ describe('currentHskTarget', () => {
     expect(currentHskTarget({})).toBe(1);
     expect(beatenHskLevels({})).toEqual([]);
   });
+
+  it('honours an explicit higher starting focus without claiming lower-level mastery', () => {
+    expect(currentHskTarget({}, 2)).toBe(2);
+    expect(currentHskTarget({}, 3)).toBe(3);
+    expect(beatenHskLevels({})).toEqual([]);
+  });
+
+  it('advances the active focus once 90% of that level is officially learned', () => {
+    const ids = Object.keys(VOCAB_BY_ID).filter((id) => VOCAB_BY_ID[id].hsk === 1);
+    const learned = Object.fromEntries(ids.slice(0, Math.ceil(ids.length * 0.9)).map((id) => {
+      const entry = newMultiSrsEntry();
+      entry.everCorrect = true;
+      entry.recall.repetitions = 8;
+      entry.reading.repetitions = 8;
+      entry.listening.repetitions = 8;
+      return [id, entry];
+    }));
+    expect(beatenHskLevels(learned)).toContain(1);
+    expect(currentHskTarget(learned, 1)).toBe(2);
+  });
 });
 
 describe('cycleMeaningStatus (Characters-style soft cycle)', () => {

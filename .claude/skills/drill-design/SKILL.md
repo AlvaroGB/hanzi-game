@@ -55,6 +55,12 @@ dictation`.
 - Build options in a `useMemo(() => …, [word.id])` so they're stable per word; return `null` when the word can't host the drill and fall back: `if (!built) return <RecallCard word={word} revealed />;`.
 - Randomise option order; keep `Math.random()` **out of render** — do the coin-flip in the `useMemo` builder or a lazy `useState(() => …)` initializer (purity rule).
 - **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation, sentence-builder, lookalike-match, assemble-word) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved. Assembly is **tap-to-slot** (never the HTML5 Drag-and-Drop API — hostile to touch). Tap a rack tile then a slot (or slot first, then a tile); tap a filled slot to pop it back while unsolved; grade all-or-nothing when the last slot fills. **`lookalike-match`, `sentence-builder`, and `assemble-word` also support pointer drag** (grab a rack tile, ghost follows pointer, drop on an empty slot) as an additive path — keep tap working; use `setPointerCapture` + a ~8px move threshold + click-suppress after drag (see either card). Add the mode to `TILE_MODES` so the desktop hint bar advertises 1–9 place / Backspace undo, and fill `useTileKeys()` after the early return.
+**Fixed-rack variant** (`tone-marks`): the "rack" can be a CONSTANT option set repeated under
+every slot rather than a shuffled row of one-use tiles — each of the word's characters carries its
+own copy of the four `TONE_ARROW` contour buttons. Same rules otherwise: tap to assign, tap the
+same option again to take it back while unsolved, `useTileKeys` maps 1–N to the next unanswered
+slot, and the card grades all-or-nothing when the last slot fills. Use this shape whenever the
+answer is *one choice per unit of the word* rather than a permutation of shared tiles.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
 The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'`, `borderRadius:14`,
@@ -68,6 +74,38 @@ keyframes live in `tokens.css` under `.mn-opt*`). The badge lands correctly only
 the shared shape: `showCorrect = picked != null && opt.correct` (correct tile reveals on ANY pick) and
 `showWrong = picked === i && !opt.correct`. `useGradedAdvance` already fires the ~12ms `hapticTap()`
 on grade — don't add per-drill haptics; if a haptics setting is ever added, gate it inside `hapticTap`.
+
+### Multi-candidate acceptance (more than one right answer)
+
+Some drills have genuinely more than one correct answer — Chinese word order is flexible in
+places, so *both* 他每天下午在图书馆学习。and 每天下午他在图书馆学习。are right. `sentence-builder` is
+the first drill to grade this way, and any future drill with the same shape must follow the same
+three rules (see `gradeSentenceBuilder` / `altOrdersFor` / `sentenceBuilderSample` in `Study.jsx`):
+
+1. **Acceptance is a lookup against reviewed data, never a runtime heuristic.** Alternates live in
+   offline-generated, human-reviewed static data (`src/constants/sentenceAltOrders.json`, keyed by
+   the exact `zh` string, valued as tile arrays). The app only ever looks them up. A live "is this
+   reordering also grammatical?" rule is not acceptable: it would sometimes credit a genuinely
+   ungrammatical answer (fronting the duration complement in 我们放假三天。, splitting the single NP
+   subject 这个星期), and a wrong "Correct!" teaches bad grammar. Runtime stays a dumb, auditable
+   lookup. Key by content (`zh`), not by index — index keys **fail open** (reorder the array and
+   one sentence inherits another's alternates); content keys **fail closed** (edit the text and the
+   entry orphans, grading silently reverts to strict).
+2. **Guard the data at the point of use — fail closed.** Before trusting a stored candidate, verify
+   it's an exact multiset-permutation of the options this render actually produced, and discard any
+   that isn't. That keeps drift between the generator's tokenization and `segmentSentence` (or a bad
+   data entry) from grading the learner against choices they never had.
+3. **Tint against the CLOSEST candidate, and say which one matched.** The per-position
+   "wrong" mask is computed against whichever accepted candidate has the fewest mismatches, so a
+   near-miss on a valid alternate flags two tiles rather than five. The canonical answer wins ties,
+   so a drill with no alternates behaves exactly as before. The grader returns
+   `matched: 'canonical' | 'alternate' | null` and the card branches on it: an alternate match reads
+   **"That order is also correct"**, then still shows the canonical form under a **"More natural:"**
+   label — the pinyin, translation and audio are bound to the canonical string and cannot be
+   re-rendered in the learner's order, so the debrief must keep teaching it.
+
+Keep the extra accepted-orders argument **optional with an empty-array default** so existing
+call sites and tests keep the strict behaviour untouched.
 
 ## Renderability gating (every drill is conditional)
 
@@ -327,6 +365,39 @@ route, `mode:null`, usually `unlockAt:0`, still gets a `DRILLS` row + intro curt
 ## Refining an existing drill
 
 When polishing, preserve: the grading model (don't flip A↔B without updating `SELF_GRADED_MODES` + `modeToSkill`), the option-button look, the heading pattern, and the gate. Distractor quality is the usual lever — prefer same word-type and same character-length foils, and exclude anything that's *also* a correct answer or that leaks the answer by shared characters (see `SynonymCard` for the canonical overlap-hiding logic).
+
+### Distractor rule: what the OPTIONS render decides the filter
+
+The shared smart-distractor bank (`semanticDistractors.json` via `bankDistractors`
+in `src/utils/srs.js`) is **infrastructure shared across drill types**, so a foil
+that's right for one drill is wrong for another. The dividing line is *what the
+option buttons actually display*:
+
+| Options render as… | Wants component-overlap foils? | Drills |
+|---|---|---|
+| **English glosses** (meaning comprehension) | **No** | `context` (InContextCard), bonus-batch `context`, mock-exam `pick-meaning` |
+| **Bare hanzi** (writing / recognition) | **Yes — deliberately** | `char-pick` (PickCharacterCard), mock-exam `cloze` / `pick-character` |
+
+"Component overlap" = one word's hanzi is a proper substring of the other's
+(什么 and 干 are both inside 干什么; 听 inside 听到; 来 inside 来到). Use the shared
+predicate **`isComponentOverlap(a, b)`** (exported from `srs.js`).
+
+- For a **meaning** drill, such a foil isn't meaningfully wrong: the component's
+  gloss is by construction a piece of the compound's own meaning. The reported bug
+  was 干什么 "do what" offered against 什么 "what" and 干 "to do (colloquial)" —
+  three ways of saying the same thing. Opt in with `bankDistractors(..., {
+  excludeComponentsOf: word.hanzi })` **and** apply `isComponentOverlap` to the
+  card's own random/same-type fallback pool, or the fallback re-introduces the foil.
+- For a **writing** drill, that overlap is the point — it forces the learner to read
+  the whole written word instead of recognising one character. Never filter it there.
+
+**Never change `bankDistractors`' default (unparameterised) behaviour** to add a
+meaning-side filter: the writing callers depend on the unfiltered draw. Both flags
+(`excludeComponentsOf` in `srs.js`, `meaningFoils` in `mockExam.js`'s `wordFoils`)
+are opt-in for exactly that reason. Filtering never starves a card — shortfalls fall
+through to the existing fallback fill, which is guarded by the same predicate.
+Contract tests: `src/utils/bankDistractors.test.js`,
+`src/minimal/InContextCard.component-foils.test.jsx`.
 
 ## Keep this skill updated
 

@@ -6,7 +6,7 @@ import {
   incrementDailyWordCount,
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
-import { updateSrsSkill, updateSrsSkillWithSiblings, applyExposureCredit, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
+import { updateSrsSkill, updateSrsSkillWithSiblings, applyExposureCredit, isStruggling, isMultiEntry, newMultiSrsEntry, isSkillCardDue } from '../utils/srs.js';
 import { getDailyTier, DAILY_TIERS } from './dailyTiers.js';
 import { VOCAB_BY_ID, ALL_VOCAB, HANZI_TO_IDS, HSK_TOTALS } from '../constants/vocabData.js';
 
@@ -23,6 +23,12 @@ import {
   isProgressEverStudied,
   progressMeaningIds,
 } from './meaningOverrides.js';
+import {
+  isMeaningLearned,
+  isMeaningMastered,
+  meaningReviewState,
+  recordMeaningProof,
+} from './knowledgeState.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -204,9 +210,18 @@ export function rateWord(vocabId, skill, ratingKey, options = {}) {
   const quality = RATING_QUALITY[ratingKey];
   if (!Number.isFinite(quality)) return;
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
-  const srsMap = updateSrsSkillWithSiblings(
+  let srsMap = updateSrsSkillWithSiblings(
     save.srsMap || {}, vocabId, skill, quality, options, ALL_VOCAB, HANZI_TO_IDS,
   );
+  // One assessed response earns at most one certification sample. Secondary
+  // drill credit, sibling fan-out and soft pathways intentionally bypass this.
+  // Writing/phonetics remain valuable SRS tracks but do not certify a meaning.
+  if (['recall', 'reading', 'listening', 'production'].includes(skill) && srsMap[vocabId]) {
+    srsMap = {
+      ...srsMap,
+      [vocabId]: recordMeaningProof(srsMap[vocabId], skill, quality),
+    };
+  }
   const stats = save.stats || defaultStats();
   saveGame(srsMap, stats, save.hskLevels);
   // Daily progress + heatmap (only on successful grades — failures shouldn't count toward goal)
@@ -556,9 +571,35 @@ export const SKILLS = [
 // successful rep on any skill — NOT merely introduced (lastSeen set). Plain
 // "ever seen" overcounts words that were only shown once, which is why Home's
 // "Studied" stat and Sentence Bloom's word list disagreed. Both now use this.
+// Does this card carry per-skill sub-objects at all? Legacy v6 flat cards (and
+// anything a partial merge degrades to that shape) have none, so every
+// predicate that reads `card[skill]?.…` silently reports "never seen / never
+// studied" for them — while charExposureStats, which falls back to the card's
+// TOP-LEVEL fields, still counts the very same card. That split is what made the
+// Characters detail sheet say "Not known" directly above "1 time seen".
+export function hasSkillTracks(card) {
+  if (!card || typeof card !== 'object') return false;
+  return SKILLS.some((s) => card[s.key] && typeof card[s.key] === 'object');
+}
+
+// Evidence of study/exposure carried by a flat card's top-level fields. Only
+// meaningful when hasSkillTracks() is false — a card WITH tracks keeps its
+// top-level lastSeen as a derived rollup, and reading that rollup directly would
+// re-open the Characters-map leak that MEANING_DISCOVERY_SKILLS exists to close.
+export function legacyCardEvidence(card) {
+  if (!card || typeof card !== 'object') return { seen: false, studied: false };
+  const reps = Number(card.repetitions) || 0;
+  const lastSeen = Number(card.lastSeen) || 0;
+  return {
+    seen: lastSeen > 0 || reps > 0 || card.everCorrect === true,
+    studied: reps > 0,
+  };
+}
+
 export function isStudied(card) {
-  return !!card && typeof card === 'object' &&
-    SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0);
+  if (!card || typeof card !== 'object') return false;
+  if (SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0)) return true;
+  return !hasSkillTracks(card) && legacyCardEvidence(card).studied;
 }
 
 const MASTERY_TARGET = 7; // arbitrary "mature" threshold — repetitions ≥ this counts as mastered
@@ -586,14 +627,14 @@ export function computeSkillMastery(srsMap) {
 // strength across the skills it's been practised on is high (≥ 0.8 of the
 // mature threshold). Word-level — distinct from the per-skill mastery used on
 // the Progress radar — so it can headline a single "words mastered" figure.
+/** Official, sticky HSK milestone: multi-skill direct study evidence. */
+export function isWordLearned(card) {
+  return isMeaningLearned(card);
+}
+
+/** Current deep-retention badge. It may drop after a real lapse. */
 export function isWordMastered(card) {
-  if (!card || typeof card !== 'object') return false;
-  let sum = 0, den = 0;
-  for (const s of SKILLS) {
-    const reps = card[s.key]?.repetitions || 0;
-    if (reps > 0) { sum += Math.min(1, reps / MASTERY_TARGET); den += 1; }
-  }
-  return den > 0 && (card.recall?.repetitions || 0) > 0 && sum / den >= 0.8;
+  return isMeaningMastered(card);
 }
 
 export function masteredWordCount(srsMap) {
@@ -604,6 +645,9 @@ export function masteredWordCount(srsMap) {
   }
   return n;
 }
+
+// Compatibility name for older consumers. This is the sticky Learned count.
+export const learnedWordCount = masteredWordCount;
 
 // ── Vocabulary-progress funnel (NESTED, monotonic headlines) ─────────────────
 // Four states, scoped to HSK 1–3 by callers via inScope:
@@ -630,6 +674,10 @@ export function isWordSeen(card) {
   // A graded writing rep (Study writing drills) still counts as having met it.
   if ((card.writing?.repetitions || 0) > 0) return true;
   if (card.everCorrect === true) return true;
+  // Legacy v6 flat card: its evidence lives at the top level. Gated on having no
+  // skill tracks so a Characters-map writing stamp still can't invent a
+  // discovered meaning (that card HAS tracks and is excluded above).
+  if (!hasSkillTracks(card)) return legacyCardEvidence(card).seen;
   return false;
 }
 
@@ -666,7 +714,7 @@ export function everStudied(card) {
 // reps 0 (i.e. no longer live-studied). A rising/falling actionable subset of
 // studied — never a headline. In-scope checked by callers.
 export function isWordForgotten(card) {
-  return everStudied(card) && !isWordMastered(card) && !isStudied(card);
+  return everStudied(card) && !isWordLearned(card) && !isStudied(card);
 }
 
 // ── HSK level completion ─────────────────────────────────────────────────────
@@ -675,10 +723,15 @@ export function isWordForgotten(card) {
 // card. Totals are computed from the same vocab source the Progress screen uses
 // so the denominator matches what the learner sees there. HSK_TOTALS lives on
 // vocabData and refreshes when HSK 2/3 packs merge (see rebuildIndexes).
-const HSK_BEAT_RATIO = 0.9;
+export const HSK_BEAT_RATIO = 0.9;
 
-// Mastered-word count per HSK level (1–3). Study-earned only (isWordMastered)
-// via isProgressMastered (= study isWordMastered) — same source as Home's HSK ring.
+export const normalizeHskFocusLevel = (value) => {
+  const level = Number(value);
+  return [1, 2, 3].includes(level) ? level : null;
+};
+
+// Learned-meaning count per HSK level (1–3). Study-earned only via
+// isProgressMastered (= study isWordLearned) — same source as Home's HSK ring.
 export function masteredByHsk(srsMap) {
   const out = { 1: 0, 2: 0, 3: 0 };
   const ledger = readMeaningOverrides();
@@ -689,6 +742,8 @@ export function masteredByHsk(srsMap) {
   }
   return out;
 }
+
+export const learnedByHsk = masteredByHsk;
 
 // Studied-word count per HSK level (1–3). Looser bar than masteredByHsk: a word
 // counts once it has any successful rep (isStudied), matching the Progress
@@ -754,13 +809,17 @@ export function beatenHskLevels(srsMap) {
 
 /**
  * HSK level the learner is currently working toward (next unbeaten level).
- * HSK 1 until beaten, then 2, then 3. Used as the Meanings shelf default filter
- * so Not yet / browse stays scoped to the active band.
+ * HSK 1 until beaten, then 2, then 3. A learner who deliberately begins at a
+ * higher level carries an explicit focus floor: it opens that curriculum without
+ * pretending lower-level meanings have been learned.
  */
-export function currentHskTarget(srsMap) {
+export function currentHskTarget(srsMap, focusLevel = null) {
+  const floor = normalizeHskFocusLevel(focusLevel) || 1;
   const beaten = beatenHskLevels(srsMap);
-  const maxBeaten = beaten.length ? Math.max(...beaten) : 0;
-  return Math.min(3, maxBeaten + 1);
+  for (let level = floor; level <= 3; level += 1) {
+    if (!beaten.includes(level)) return level;
+  }
+  return 3;
 }
 
 // Given a save's current unlocked levels + srsMap, return the levels that SHOULD
@@ -783,6 +842,7 @@ export function loadSnapshot() {
   const srsMap = save?.srsMap || {};
   const stats  = save?.stats || defaultStats();
   const hsk    = save?.hskLevels || [1];
+  const hskFocusLevel = normalizeHskFocusLevel(save?.hskFocusLevel);
 
   const streak = getStreak();
   const rawDaily = getDailyWordProgress();
@@ -823,7 +883,7 @@ export function loadSnapshot() {
     }
   }
   const skillMastery = computeSkillMastery(srsMap);
-  const masteredCount = masteredWordCount(srsMap);
+  const learnedCount = learnedWordCount(srsMap);
   // HSK-1 study gate for the Tea House: Yun opens only once every HSK 1 word has
   // been studied (touched), so beginners aren't dropped into open conversation.
   // Use the MONOTONIC ever-studied count (everCorrect) rather than live reps so
@@ -834,7 +894,7 @@ export function loadSnapshot() {
   // can become re-locked; the gate can only ever open, never close.
   const studiedHsk = everStudiedByHsk(srsMap);
   const discoveredHsk = discoveredByHsk(srsMap);
-  const masteredHsk = masteredByHsk(srsMap);
+  const learnedHsk = learnedByHsk(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
   let masterySum = 0, masteryDen = 0;
@@ -851,11 +911,14 @@ export function loadSnapshot() {
     srsMap,
     stats,
     hsk,
+    hskFocusLevel,
+    activeHskFocus: currentHskTarget(srsMap, hskFocusLevel),
     streak,
     daily,        // { current, goal, percentage, remaining }
     heat,         // array<{ date, count, level }>
     studiedCount,
-    masteredCount,
+    learnedCount,
+    masteredCount: learnedCount,
     // Vocabulary-progress funnel (monotonic headlines, scoped to HSK 1–3):
     // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
     discoveredCount,    // ever seen — Library's seen-total, the headline
@@ -869,7 +932,8 @@ export function loadSnapshot() {
     hsk1Complete: studiedHsk[1] >= (HSK_TOTALS[1] || Infinity),
     studiedByHskLevel: studiedHsk,         // {1,2,3} monotonic per-level → Stats HSK bars
     discoveredByHskLevel: discoveredHsk,   // {1,2,3} monotonic per-level ever-seen → Home HSK ring (pale arc)
-    masteredByHskLevel: masteredHsk,       // {1,2,3} per-level mastered → Home HSK ring (solid arc)
+    learnedByHskLevel: learnedHsk,
+    masteredByHskLevel: learnedHsk,
     rankRecords: getRankRecords(save),     // best-ever daily form + 龙 day count
   };
 }
@@ -886,8 +950,7 @@ export function dueCount(srsMap, now = Date.now()) {
     if (!card || typeof card !== 'object') continue;
     if (!inScope(id)) continue;
     for (const s of SKILLS) {
-      const sk = card[s.key];
-      if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview <= now) { n += 1; break; }
+      if (isSkillCardDue(card[s.key], now)) { n += 1; break; }
     }
   }
   return n;
@@ -904,8 +967,7 @@ export function dueBySkill(srsMap, now = Date.now()) {
     if (!card || typeof card !== 'object') continue;
     if (!inScope(id)) continue; // scope to HSK 1–3, like dueCount / the funnel
     for (const s of SKILLS) {
-      const sk = card[s.key];
-      if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview <= now) out[s.key] += 1;
+      if (isSkillCardDue(card[s.key], now)) out[s.key] += 1;
     }
   }
   return out;
@@ -939,8 +1001,11 @@ export function dueTomorrowCount(srsMap, now = Date.now()) {
     let dueTomorrow = false;
     for (const s of SKILLS) {
       const sk = card[s.key];
-      if (!sk || !(sk.repetitions > 0) || !sk.nextReview) continue;
-      if (sk.nextReview <= now) { dueNow = true; break; } // in today's pile → skip word
+      if (!sk || !(sk.repetitions > 0)) continue;
+      // Unscheduled-but-studied (nextReview 0) is due NOW, not tomorrow — same
+      // test the counter and the session builder use (isSkillCardDue).
+      if (isSkillCardDue(sk, now)) { dueNow = true; break; } // in today's pile → skip word
+      if (!sk.nextReview) continue;
       if (sk.nextReview >= startOfTomorrow && sk.nextReview < startOfDayAfter) dueTomorrow = true;
     }
     if (!dueNow && dueTomorrow) n += 1;
@@ -1036,6 +1101,19 @@ export function forgottenIds(srsMap) {
   return out;
 }
 
+// Review is an overlay, not a fifth knowledge level. It includes historic
+// lapsed cards for compatibility and learned meanings with a recent direct
+// miss, while never taking their Learned/HSK achievement away.
+export function refreshIds(srsMap) {
+  if (!srsMap) return [];
+  const out = [];
+  for (const id of Object.keys(srsMap)) {
+    const card = srsMap[id];
+    if (isWordForgotten(card) || meaningReviewState(card) === 'refresh') out.push(id);
+  }
+  return out;
+}
+
 // Forgotten words restricted to a set of HSK levels — the refresh session's
 // ACTUAL pool membership (pickPool intersects forgotten with allowedHskLevels).
 // Home's "to refresh" CTA count must use this with the learner's allowed
@@ -1053,4 +1131,13 @@ export function forgottenIdsInLevels(srsMap, levels) {
     if (v && allowed.has(v.hsk)) out.push(id);
   }
   return out;
+}
+
+export function refreshIdsInLevels(srsMap, levels) {
+  if (!srsMap) return [];
+  const allowed = new Set(levels || []);
+  return refreshIds(srsMap).filter((id) => {
+    const word = VOCAB_BY_ID[id];
+    return !!word && allowed.has(word.hsk);
+  });
 }
