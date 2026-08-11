@@ -67,6 +67,14 @@ describe('notebookCopy timing', () => {
     expect(holdAfterMs('slow')).toBeGreaterThan(3500);
   });
 
+  it('gapBetweenCharsMs leaves a deliberate rest between multi-char ink', async () => {
+    const { gapBetweenCharsMs } = await import('./notebookCopy.js');
+    expect(gapBetweenCharsMs('normal')).toBeGreaterThanOrEqual(900);
+    expect(gapBetweenCharsMs('slow')).toBeGreaterThan(gapBetweenCharsMs('normal'));
+    expect(gapBetweenCharsMs('fast')).toBeLessThan(gapBetweenCharsMs('normal'));
+    expect(gapBetweenCharsMs('fast')).toBeGreaterThanOrEqual(700);
+  });
+
   it('handwriting windows are multi-second even for simple chars', () => {
     const simple = displayDurationMs({ strokes: 4, status: 'learning', level: 'char' });
     expect(simple).toBeGreaterThanOrEqual(MIN_ITEM_MS);

@@ -1168,6 +1168,47 @@ const UI_STRINGS = {
     'Clear all': 'Borrar todo',
     'New words from this chat · tap to hear': 'Palabras nuevas de esta conversación · toca para oírlas',
 
+    // ── Drill intro curtain (the full-screen flash before a round) ───────────
+    // Its title/sub are the drill's own label+blurb (translated above); these
+    // are the frame around them plus the session-flavour fallbacks.
+    'Drill': 'Ejercicio',
+    'Session': 'Sesión',
+    'Focus': 'Enfoque',
+    'Skill': 'Destreza',
+    'A focused practice round': 'Una ronda de práctica centrada',
+    'Bring slipped meanings back into the light': 'Saca a la luz los significados que se te han escapado',
+    'Train the skills that need care': 'Entrena las destrezas que lo necesitan',
+    'One meaning': 'Un significado',
+    'Every angle — so it sticks': 'Desde todos los ángulos, para que se te quede',
+    'Review Learning': 'Repasar lo que aprendes',
+    'Quiz words that use your Learning characters — no new glyphs': 'Preguntas con palabras que usan tus caracteres en aprendizaje, sin glifos nuevos',
+    'Focus on {skill}': 'Céntrate en {skill}',
+    'Space to continue': 'Espacio para continuar',
+    'Space to start': 'Espacio para empezar',
+    'Tap to continue': 'Toca para continuar',
+    'Tap to start': 'Toca para empezar',
+    'continue': 'continuar',
+    'start': 'empezar',
+    '{title} — tap or Space to start': '{title}: toca o pulsa Espacio para empezar',
+    'Preparing session…': 'Preparando la sesión…',
+
+    // Endless Mode toggle on the curtain. "Modo infinito" is the phrasing Spain
+    // uses for an endless/never-ending game mode; "sin fin" reads as a warning.
+    'Enable Endless Mode': 'Activar el modo infinito',
+    'Endless Mode on': 'Modo infinito activado',
+
+    // Drill-tile tooltip + belt names (martial-arts belts, kept literal).
+    'Locked': 'Bloqueado',
+    '{drill} · {belt} belt · {wins} correct · {n} to {next}': '{drill} · cinturón {belt} · {wins} aciertos · {n} para {next}',
+    '{drill} · {belt} belt · {wins} correct': '{drill} · cinturón {belt} · {wins} aciertos',
+    'White': 'blanco',
+    'Yellow': 'amarillo',
+    'Orange': 'naranja',
+    'Green': 'verde',
+    'Blue': 'azul',
+    'Brown': 'marrón',
+    'Black': 'negro',
+
     // Cloud-sync readout
     'Sync failed — check your connection': 'Fallo de sincronización: revisa tu conexión',
     'Saving to the cloud…': 'Guardando en la nube…',

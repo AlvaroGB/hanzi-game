@@ -7,6 +7,7 @@ import {
   estimateStrokeCount,
   applyPace,
   holdAfterMs,
+  gapBetweenCharsMs,
   readNotebookPace,
   writeNotebookPace,
   notebookItemMeta,
@@ -27,7 +28,7 @@ import { useUiLanguage } from './useUiLanguage.js';
  * Single-glyph: grey outline + stroke-by-stroke ink.
  * Multi-char / sentence: same, one character at a time (no left-to-right wipe).
  */
-function InkFill({ text, durationMs, size, onComplete }) {
+function InkFill({ text, durationMs, size, onComplete, pace = 'normal' }) {
   const chars = [...(text || '')];
   const hanziN = hanziCharsIn(text).length;
 
@@ -47,12 +48,47 @@ function InkFill({ text, durationMs, size, onComplete }) {
       text={text}
       durationMs={durationMs}
       size={size}
+      pace={pace}
       onComplete={onComplete}
     />
   );
 }
 
-function HanziWriterFill({ char, durationMs, size, onComplete }) {
+/** Resolve theme ink / outline for hanzi-writer (stroke engine, not a UI font). */
+function resolveWriterColors() {
+  let ink = '#2a241c';
+  let outline = 'rgba(128, 120, 110, 0.28)';
+  try {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--mn-text)';
+    document.body.appendChild(probe);
+    const resolved = getComputedStyle(probe).color;
+    document.body.removeChild(probe);
+    if (resolved) {
+      ink = resolved;
+      const m = resolved.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (m) outline = `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.22)`;
+    }
+  } catch { /* */ }
+  return { ink, outline };
+}
+
+/**
+ * Always render via hanzi-writer so pending / animating / finished glyphs share
+ * the same stroke look — never swap in --mn-font-hanzi (that flicker).
+ *
+ * mode:
+ *  - pending — faint outline only (not yet written)
+ *  - active  — stroke-by-stroke animation
+ *  - done    — full inked character
+ */
+function HanziWriterFill({
+  char,
+  size,
+  mode = 'active',
+  durationMs = 2000,
+  onComplete,
+}) {
   const ref = useRef(null);
   const doneRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
@@ -67,70 +103,64 @@ function HanziWriterFill({ char, durationMs, size, onComplete }) {
     let cancelled = false;
     const el = ref.current;
     el.innerHTML = '';
+    el.style.fontSize = '';
+    el.style.color = '';
+    el.textContent = '';
 
-    let ink = '#2a241c';
-    let outline = 'rgba(42, 36, 28, 0.22)';
-    try {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue('--mn-text').trim();
-      if (raw) {
-        ink = raw;
-        outline = `color-mix(in oklab, ${raw} 22%, transparent)`;
-      }
-    } catch { /* */ }
+    const { ink, outline } = resolveWriterColors();
+    const strokesGuess = estimateStrokeCount(char);
+    const speed = mode === 'active'
+      ? strokeAnimationSpeedFor(durationMs, strokesGuess)
+      : 1;
+    const safetyMs = mode === 'active' ? durationMs + 800 : 4000;
 
     import('hanzi-writer').then(({ default: HanziWriter }) => {
       if (cancelled || !el) return;
       try {
-        const strokesGuess = estimateStrokeCount(char);
-        const speed = strokeAnimationSpeedFor(durationMs, strokesGuess);
         const writer = HanziWriter.create(el, char, {
           width: size,
           height: size,
           padding: 8,
-          showOutline: true,
-          showCharacter: false,
-          outlineColor: outline.includes('color-mix') ? 'rgba(128, 120, 110, 0.28)' : outline,
-          strokeColor: ink.startsWith('#') || ink.startsWith('rgb') ? ink : '#2a241c',
+          // Same stroke engine for every state — only visibility differs.
+          showOutline: mode !== 'done',
+          showCharacter: mode === 'done',
+          outlineColor: outline,
+          strokeColor: ink,
           strokeAnimationSpeed: speed,
-          delayBetweenStrokes: Math.max(40, Math.round(durationMs / Math.max(4, strokesGuess) * 0.12)),
+          delayBetweenStrokes: mode === 'active'
+            ? Math.max(40, Math.round(durationMs / Math.max(4, strokesGuess) * 0.12))
+            : 0,
         });
-        try {
-          const probe = document.createElement('span');
-          probe.style.color = 'var(--mn-text)';
-          document.body.appendChild(probe);
-          const resolved = getComputedStyle(probe).color;
-          document.body.removeChild(probe);
-          if (resolved) {
-            writer.updateColor('strokeColor', resolved);
-            const m = resolved.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-            if (m) {
-              writer.updateColor('outlineColor', `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.22)`);
-            }
-          }
-        } catch { /* */ }
-
-        writer.animateCharacter({
-          onComplete: () => {
-            if (cancelled || doneRef.current) return;
-            doneRef.current = true;
-            onCompleteRef.current?.();
-          },
-        });
-      } catch {
-        if (!cancelled) {
-          el.textContent = char;
-          el.style.fontSize = `${Math.round(size * 0.72)}px`;
-          el.style.color = 'var(--mn-text)';
-          setTimeout(() => {
-            if (!cancelled && !doneRef.current) {
+        if (mode === 'active') {
+          writer.animateCharacter({
+            onComplete: () => {
+              if (cancelled || doneRef.current) return;
               doneRef.current = true;
               onCompleteRef.current?.();
-            }
-          }, durationMs);
+            },
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          // Last resort: still avoid mismatched UI fonts — use kai if available.
+          el.textContent = char;
+          el.style.fontFamily = 'var(--mn-font-kai), var(--mn-font-hanzi), sans-serif';
+          el.style.fontSize = `${Math.round(size * 0.72)}px`;
+          el.style.color = mode === 'pending'
+            ? 'color-mix(in oklab, var(--mn-text) 28%, transparent)'
+            : 'var(--mn-text)';
+          if (mode === 'active') {
+            setTimeout(() => {
+              if (!cancelled && !doneRef.current) {
+                doneRef.current = true;
+                onCompleteRef.current?.();
+              }
+            }, durationMs);
+          }
         }
       }
     }).catch(() => {
-      if (cancelled) return;
+      if (cancelled || mode !== 'active') return;
       setTimeout(() => {
         if (!doneRef.current) {
           doneRef.current = true;
@@ -139,18 +169,20 @@ function HanziWriterFill({ char, durationMs, size, onComplete }) {
       }, durationMs);
     });
 
-    const safety = setTimeout(() => {
-      if (!doneRef.current) {
-        doneRef.current = true;
-        onCompleteRef.current?.();
-      }
-    }, durationMs + 800);
+    const safety = mode === 'active'
+      ? setTimeout(() => {
+          if (!doneRef.current) {
+            doneRef.current = true;
+            onCompleteRef.current?.();
+          }
+        }, safetyMs)
+      : null;
 
     return () => {
       cancelled = true;
-      clearTimeout(safety);
+      if (safety) clearTimeout(safety);
     };
-  }, [char, durationMs, size]);
+  }, [char, durationMs, size, mode]);
 
   return (
     <div
@@ -164,12 +196,13 @@ function HanziWriterFill({ char, durationMs, size, onComplete }) {
         justifyContent: 'center',
       }}
       aria-label={char}
+      aria-hidden={mode === 'pending' || mode === 'done' ? true : undefined}
     />
   );
 }
 
 /** Sequential stroke-by-stroke fill across every hanzi in a word/sentence. */
-function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
+function MultiCharStrokeFill({ text, durationMs, size, onComplete, pace = 'normal' }) {
   const steps = useMemo(() => (
     [...(text || '')].map((ch, i) => {
       const isHanzi = /[\u4e00-\u9fff]/.test(ch);
@@ -186,11 +219,13 @@ function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
   const totalStrokes = Math.max(1, hanziSteps.reduce((a, s) => a + s.strokes, 0));
   const n = Math.max(1, hanziSteps.length);
   const charSize = Math.max(44, Math.min(size, Math.round((size * 1.15) / Math.sqrt(n))));
+  const gapMs = gapBetweenCharsMs(pace);
 
   const [step, setStep] = useState(0);
   const [inked, setInked] = useState(() => new Set());
   const doneRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
+  const gapTimerRef = useRef(null);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -200,7 +235,15 @@ function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
     doneRef.current = false;
     setStep(0);
     setInked(new Set());
-  }, [text, durationMs]);
+    if (gapTimerRef.current) {
+      clearTimeout(gapTimerRef.current);
+      gapTimerRef.current = null;
+    }
+  }, [text, durationMs, pace]);
+
+  useEffect(() => () => {
+    if (gapTimerRef.current) clearTimeout(gapTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (step >= steps.length) {
@@ -227,6 +270,25 @@ function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
     ? Math.max(500, Math.round(durationMs * (current.strokes / totalStrokes)))
     : 0;
 
+  const advanceAfterChar = (i) => {
+    setInked((prev) => {
+      const next = new Set(prev);
+      next.add(i);
+      return next;
+    });
+    // Rest between characters (pen up → next box). No delay after the last hanzi.
+    const moreHanzi = steps.slice(i + 1).some((s) => s.isHanzi);
+    if (!moreHanzi) {
+      setStep(i + 1);
+      return;
+    }
+    if (gapTimerRef.current) clearTimeout(gapTimerRef.current);
+    gapTimerRef.current = setTimeout(() => {
+      gapTimerRef.current = null;
+      setStep(i + 1);
+    }, gapMs);
+  };
+
   return (
     <div
       style={{
@@ -241,45 +303,44 @@ function MultiCharStrokeFill({ text, durationMs, size, onComplete }) {
       aria-label={text}
     >
       {steps.map((s, i) => {
-        if (i === step && s.isHanzi) {
+        if (!s.isHanzi) {
+          // Punctuation / spacing only — not stroke glyphs.
+          const shown = inked.has(i) || i < step;
           return (
-            <HanziWriterFill
-              key={`${s.ch}-${i}-${durationMs}`}
-              char={s.ch}
-              durationMs={currentBudget}
-              size={charSize}
-              onComplete={() => {
-                setInked((prev) => {
-                  const next = new Set(prev);
-                  next.add(i);
-                  return next;
-                });
-                setStep(i + 1);
+            <span
+              key={`${s.ch}-${i}`}
+              aria-hidden
+              style={{
+                width: Math.max(12, charSize * 0.35),
+                height: charSize,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--mn-font-hanzi, "PingFang SC", "Noto Sans SC", sans-serif)',
+                fontSize: Math.round(charSize * 0.55),
+                lineHeight: 1,
+                color: shown
+                  ? 'var(--mn-text)'
+                  : 'color-mix(in oklab, var(--mn-text) 22%, transparent)',
               }}
-            />
+            >
+              {s.ch}
+            </span>
           );
         }
-        const shown = inked.has(i) || i < step;
+        // Hanzi always through hanzi-writer (pending outline / active animate / done ink).
+        const mode = (inked.has(i) || i < step)
+          ? 'done'
+          : (i === step ? 'active' : 'pending');
         return (
-          <span
+          <HanziWriterFill
             key={`${s.ch}-${i}`}
-            aria-hidden
-            style={{
-              width: s.isHanzi ? charSize : Math.max(12, charSize * 0.35),
-              height: charSize,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: 'var(--mn-font-hanzi, "PingFang SC", "Noto Sans SC", sans-serif)',
-              fontSize: Math.round(charSize * (s.isHanzi ? 0.72 : 0.55)),
-              lineHeight: 1,
-              color: shown
-                ? 'var(--mn-text)'
-                : 'color-mix(in oklab, var(--mn-text) 22%, transparent)',
-            }}
-          >
-            {s.ch}
-          </span>
+            char={s.ch}
+            size={charSize}
+            mode={mode}
+            durationMs={mode === 'active' ? currentBudget : 0}
+            onComplete={mode === 'active' ? () => advanceAfterChar(i) : undefined}
+          />
         );
       })}
     </div>
@@ -449,7 +510,9 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [srsMap, Array.isArray(focusStatuses) ? focusStatuses.join(',') : ''],
   );
-  const items = session.items;
+  // Live list so Endless Mode can append another draw mid-round.
+  const [items, setItems] = useState(() => session.items);
+  useEffect(() => { setItems(session.items); }, [session.items]);
   // Handwriting is always Learning-only (no discovery of unknown forms).
   const isLearningOnly = !Array.isArray(focusStatuses)
     || focusStatuses.length === 0
@@ -457,6 +520,8 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
 
   const [phase, setPhase] = useState(session.empty ? 'empty' : 'intro');
   const [shinyDone, setShinyDone] = useState(session.empty);
+  // Per-round only — set on the flash curtain, never persisted.
+  const [endlessMode, setEndlessMode] = useState(false);
   const [index, setIndex] = useState(0);
   const [, setHolding] = useState(false);
   const [history, setHistory] = useState([]);
@@ -470,6 +535,9 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
   const indexRef = useRef(0);
   const roundRef = useRef(0);
   indexRef.current = index;
+  const endlessModeRef = useRef(endlessMode);
+  endlessModeRef.current = endlessMode;
+  const focusStatusesKey = Array.isArray(focusStatuses) ? focusStatuses.join(',') : '';
 
   const item = phase === 'run' ? items[index] : null;
   const total = items.length;
@@ -502,12 +570,25 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
     setIndex((i) => {
       const next = i + 1;
       if (next >= items.length) {
+        // Endless: draw another Learning batch and keep writing; grade screen
+        // only when the learner finishes a finite round (or leaves via Back).
+        if (endlessModeRef.current) {
+          const more = buildNotebookSession(srsMap, {
+            focusStatuses: focusStatusesKey
+              ? focusStatusesKey.split(',')
+              : undefined,
+          }).items;
+          if (more.length) {
+            setItems((prev) => [...prev, ...more]);
+            return next;
+          }
+        }
         setPhase('done');
         return i;
       }
       return next;
     });
-  }, [items.length, commitCurrentToHistory]);
+  }, [items.length, commitCurrentToHistory, srsMap, focusStatusesKey]);
 
   const onFillComplete = useCallback(() => {
     const round = roundRef.current;
@@ -592,21 +673,24 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
   if (!shinyDone && phase === 'intro') {
     const drill = getDrill('notebook-copy');
     const tint = drillSkillColor(drill) || 'var(--mn-skill-writing)';
-    const title = drill?.label || 'Handwriting';
+    const title = t(drill?.label || 'Handwriting');
     const sub = isLearningOnly
-      ? (drill?.blurb || 'Use pen and paper: copy Learning characters before they fade')
-      : (drill?.blurb || 'Use pen and paper: copy known characters before they fade');
+      ? t(drill?.blurb || 'Use pen and paper: copy Learning characters before they fade')
+      : t(drill?.blurb || 'Use pen and paper: copy known characters before they fade');
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
           title={title}
           sub={sub}
-          tag="Drill"
+          tag={t('Drill')}
           glyph={drill?.glyph || '本'}
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
-          ariaLabel={`${title} — tap or Space to start`}
+          ariaLabel={t('{title} — tap or Space to start', { title })}
+          allowEndless={!session.empty}
+          endless={endlessMode}
+          onEndlessChange={setEndlessMode}
           onDone={() => setShinyDone(true)}
         />
       </div>
@@ -634,9 +718,11 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
           {phase === 'run' ? (
             <span className="mn-pill mn-mono mn-session-crest-count">
               <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
-                {Math.min(history.length + 1, total)}
+                {Math.min(history.length + 1, Math.max(1, total))}
               </span>
-              <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>
+              {endlessMode
+                ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
+                : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>}
             </span>
           ) : (
             <span className="mn-pill mn-mono mn-session-crest-count" style={{ opacity: 0.55 }}>
@@ -682,35 +768,46 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
           <HistoryRail history={history} isDesktop />
         )}
 
-        <div className="mn-drill-slot" style={{ flex: '1 1 auto', minWidth: 0, width: '100%' }}>
+        {/* Content-size the Logged / empty / intro card so a short summary
+            isn't trapped in the tall drill-slot min-height cavern. */}
+        <div
+          className={`mn-drill-slot${phase !== 'run' ? ' is-content-sized' : ''}`}
+          style={{ flex: phase === 'run' ? '1 1 auto' : '0 0 auto', minWidth: 0, width: '100%' }}
+        >
           <div
-            className="mn-card-lg"
+            className={`mn-card-lg${phase !== 'run' ? ' is-content-sized' : ''}`}
             style={{
               padding: isDesktop
-                ? (phase === 'done' ? '28px 24px 24px' : '44px 28px 32px')
-                : (phase === 'done' ? '16px 12px 16px' : '24px 18px 20px'),
+                ? (phase === 'done' || phase === 'intro' ? '22px 24px 20px' : '44px 28px 32px')
+                : (phase === 'done' || phase === 'intro' ? '16px 16px 14px' : '24px 18px 20px'),
               width: '100%',
-              maxWidth: phase === 'done' ? (isDesktop ? 760 : 560) : (isDesktop ? 520 : 480),
+              maxWidth: phase === 'done' || phase === 'intro'
+                ? (isDesktop ? 560 : 440)
+                : (isDesktop ? 520 : 480),
               textAlign: 'center',
               marginInline: 'auto',
             }}
           >
             {phase === 'intro' && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
-                <DrillHeading
-                  label={t('Handwriting')}
-                  color="var(--mn-skill-writing)"
-                  note="Grab a pen and paper before you start. Copy each character by hand as the strokes fill in — you’ll hear it too. History stacks on the left."
-                />
-                <div className="mn-hanzi" style={{ fontSize: 72, lineHeight: 1, color: 'var(--mn-skill-writing)', opacity: 0.85 }}>
-                  本
+              // Curtain already sold the drill — this beat is only pace + a short tip.
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+                <div
+                  className="mn-body"
+                  style={{
+                    color: 'var(--mn-text-2)',
+                    maxWidth: '30ch',
+                    lineHeight: 1.45,
+                    margin: 0,
+                  }}
+                >
+                  {t('Start on Slow — step up to Normal or Fast once the strokes feel comfortable.')}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                  <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>Pace</div>
+                  <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{t('Pace')}</div>
                   <PaceSelector pace={pace} onChange={setPaceAndRemember} />
                 </div>
                 <button type="button" className="mn-cta" onClick={() => { setIndex(0); setHistory([]); setPhase('run'); }}>
-                  Ready
+                  {t('Ready')}
                 </button>
               </div>
             )}
@@ -738,6 +835,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
                   text={item.text}
                   durationMs={durationMs}
                   size={item.level === 'sentence' ? (isDesktop ? 200 : 168) : box}
+                  pace={pace}
                   onComplete={onFillComplete}
                 />
                 {isDesktop && (
@@ -750,90 +848,40 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
             )}
 
             {phase === 'done' && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
                 {!credited ? (
                   <>
                     <DrillHeading
                       label="Check your handwriting"
                       color="var(--mn-skill-writing)"
                       note={history.length
-                        ? 'Tap what you wrote correctly. Writing practice (plus a light reading credit) follows your taps.'
+                        ? 'Tap what you wrote correctly.'
                         : 'Nothing to grade — next time, stay for a few characters.'}
                     />
                     {history.length > 0 && (
                       <>
-                        <div style={{
-                          width: '100%',
-                          display: 'grid',
-                          gridTemplateColumns: history.some((h) => h.level === 'sentence')
-                            ? '1fr'
-                            : 'repeat(auto-fill, minmax(108px, 1fr))',
-                          gap: 6,
-                          textAlign: 'left',
-                        }}>
+                        {/* Compact fixed tiles — never stretch to full card width. */}
+                        <div className="mn-notebook-grade-grid">
                           {history.map((h, i) => {
                             const on = gotRight.has(i);
                             const meta = notebookItemMeta(h);
-                            const long = h.level === 'sentence' || (h.text || '').length > 4;
+                            const isSentence = h.level === 'sentence';
+                            const isWord = h.level === 'word' || (h.text || '').length > 1;
                             return (
                               <button
                                 key={`${h.text}-${i}`}
                                 type="button"
-                                className="mn-pressable"
+                                className={`mn-notebook-grade-tile mn-pressable${on ? ' is-on' : ''}${isSentence ? ' is-sentence' : isWord ? ' is-word' : ' is-char'}`}
                                 aria-pressed={on}
                                 onClick={() => toggleGotRight(i)}
-                                style={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: long ? 'flex-start' : 'center',
-                                  gap: 2,
-                                  padding: long ? '7px 10px' : '6px 6px 7px',
-                                  borderRadius: 10,
-                                  border: on
-                                    ? '1.5px solid color-mix(in oklab, var(--mn-success) 55%, transparent)'
-                                    : '1.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
-                                  background: on
-                                    ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface))'
-                                    : 'var(--mn-surface-2)',
-                                  color: 'var(--mn-text)',
-                                  cursor: 'pointer',
-                                  minWidth: 0,
-                                }}
+                                title={[h.text, meta.pinyin, meta.english].filter(Boolean).join(' · ')}
                               >
-                                <span
-                                  className="mn-hanzi"
-                                  style={{
-                                    fontSize: long ? 15 : 18,
-                                    lineHeight: 1.25,
-                                    fontWeight: 500,
-                                    wordBreak: 'break-word',
-                                  }}
-                                >
-                                  {h.text}
-                                </span>
+                                <span className="mn-hanzi mn-notebook-grade-hanzi">{h.text}</span>
                                 {meta.pinyin ? (
-                                  <span className="mn-mono" style={{
-                                    fontSize: 12, lineHeight: 1.25,
-                                    color: 'var(--mn-text-2)',
-                                    overflow: 'hidden', textOverflow: 'ellipsis',
-                                    whiteSpace: long ? 'normal' : 'nowrap',
-                                    maxWidth: '100%',
-                                  }}>
-                                    {meta.pinyin}
-                                  </span>
+                                  <span className="mn-mono mn-notebook-grade-py">{meta.pinyin}</span>
                                 ) : null}
                                 {meta.english ? (
-                                  <span style={{
-                                    fontSize: 12, lineHeight: 1.3,
-                                    color: 'var(--mn-text-3)',
-                                    overflow: 'hidden', textOverflow: 'ellipsis',
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: long ? 2 : 1,
-                                    WebkitBoxOrient: 'vertical',
-                                    maxWidth: '100%',
-                                  }}>
-                                    {meta.english}
-                                  </span>
+                                  <span className="mn-notebook-grade-en">{meta.english}</span>
                                 ) : null}
                               </button>
                             );
@@ -854,6 +902,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
                         <button
                           type="button"
                           className="mn-cta"
+                          style={{ width: '100%', maxWidth: 280 }}
                           disabled={saving}
                           onClick={saveRoundGrades}
                         >
@@ -865,6 +914,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
                       <button
                         type="button"
                         className="mn-cta"
+                        style={{ width: '100%', maxWidth: 280 }}
                         onClick={() => onExit?.({ completed: true })}
                       >
                         {t('Done')}
@@ -872,7 +922,10 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
                     )}
                   </>
                 ) : (
-                  <>
+                  <div style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center',
+                    gap: 12, width: '100%',
+                  }}>
                     <DrillHeading
                       label="Logged"
                       color="var(--mn-skill-writing)"
@@ -885,11 +938,12 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
                     <button
                       type="button"
                       className="mn-cta"
+                      style={{ width: '100%', maxWidth: 320 }}
                       onClick={() => onExit?.({ completed: true })}
                     >
                       {t('Done')}
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             )}

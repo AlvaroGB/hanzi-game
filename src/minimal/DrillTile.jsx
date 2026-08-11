@@ -28,10 +28,14 @@ export default function DrillTile({
   const { belt, next, progress, toNext } = beltFor(wins);
   const label = t(drill.label);
   const title = locked
-    ? `${label} — ${lockHint || 'Locked'}`
+    ? `${label} — ${lockHint || t('Locked')}`
     : next
-      ? `${label} · ${belt.label} belt · ${wins} correct · ${toNext} to ${next.label}`
-      : `${label} · ${belt.label} belt · ${wins} correct`;
+      ? t('{drill} · {belt} belt · {wins} correct · {n} to {next}', {
+        drill: label, belt: t(belt.label), wins, n: toNext, next: t(next.label),
+      })
+      : t('{drill} · {belt} belt · {wins} correct', {
+        drill: label, belt: t(belt.label), wins,
+      });
 
   return (
     <button

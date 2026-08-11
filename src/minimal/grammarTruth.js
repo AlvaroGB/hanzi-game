@@ -67,21 +67,52 @@ export function isGrammarWordDue(word) {
   return isGrammarDue(gid);
 }
 
-/** Count practiced, overdue particle/prep (+ linked HSK) patterns within unlock gate. */
-export function countDueGrammarPatterns(studiedWordCount = 0, allowedHsk = null) {
+/** True when a grammar index entry is unlocked for this learner. */
+function isGrammarIndexUnlocked(g, studiedWordCount, allowedHsk) {
+  if (g.grammarType === 'hsk') {
+    return !!(g.raw && isGrammarRuleUnlocked(g.raw, studiedWordCount, allowedHsk));
+  }
+  return (g.wordsRequired || 0) <= studiedWordCount;
+}
+
+/**
+ * Long-term grammar inventory for Progress: unlocked bank, practice stages,
+ * and due-now (same gate as countDueGrammarPatterns).
+ */
+export function grammarKnowledgeSummary(studiedWordCount = 0, allowedHsk = null) {
   const index = buildGrammarIndex(PARTICLE_GRAMMAR, HSK_GRAMMAR, PREPOSITION_GRAMMAR);
-  let n = 0;
+  let unlocked = 0;
+  let met = 0;
+  let learning = 0;
+  let solid = 0;
+  let due = 0;
   for (const g of index) {
-    if (g.grammarType === 'hsk') {
-      if (!g.raw || !isGrammarRuleUnlocked(g.raw, studiedWordCount, allowedHsk)) continue;
-    } else if ((g.wordsRequired || 0) > studiedWordCount) {
-      continue;
-    }
+    if (!isGrammarIndexUnlocked(g, studiedWordCount, allowedHsk)) continue;
+    unlocked += 1;
     const card = getGrammarCard(g.id);
     if (!card?.lastSeen) continue;
-    if (isGrammarDue(g.id)) n += 1;
+    met += 1;
+    if (isGrammarDue(g.id)) {
+      due += 1;
+    } else if ((card.repetitions || 0) >= 2) {
+      solid += 1;
+    } else {
+      learning += 1;
+    }
   }
-  return n;
+  return {
+    bank: index.length,
+    unlocked,
+    met,
+    learning,
+    solid,
+    due,
+  };
+}
+
+/** Count practiced, overdue particle/prep (+ linked HSK) patterns within unlock gate. */
+export function countDueGrammarPatterns(studiedWordCount = 0, allowedHsk = null) {
+  return grammarKnowledgeSummary(studiedWordCount, allowedHsk).due;
 }
 
 export function focusedGrammarStudyCards(studiedWordCount = 0, allowedHsk = null, limit = GRAMMAR_SESSION_CAP) {

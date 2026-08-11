@@ -14,7 +14,7 @@ describe('NotebookCopy screen', () => {
     host?.remove();
   });
 
-  it('shows intro or empty-pool guidance on first paint', () => {
+  it('shows empty-pool guidance when nothing is Learning', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -30,8 +30,6 @@ describe('NotebookCopy screen', () => {
     });
 
     const text = host.textContent || '';
-    expect(
-      text.includes('Grab a pen and paper') || text.includes('Mark a few characters'),
-    ).toBe(true);
+    expect(text.includes('Mark a few characters')).toBe(true);
   });
 });

@@ -41,7 +41,7 @@ import CardSwap from './CardSwap.jsx';
 import SentenceDiscovery from './SentenceDiscovery.jsx';
 import SessionResults from './SessionResults.jsx';
 import { buildSentenceDiscovery, sessionWantsDiscovery } from './sentenceDiscovery.js';
-import DrillIntroCurtain, { sessionWantsDrillIntro } from './DrillIntroCurtain.jsx';
+import DrillIntroCurtain, { sessionWantsDrillIntro, sessionAllowsEndlessMode } from './DrillIntroCurtain.jsx';
 import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
@@ -3840,10 +3840,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  // Rebuild pool once HSK 2/3 entries have merged (boot only has HSK ≤1).
+  // Rebuild base pool once HSK 2/3 entries have merged (boot only has HSK ≤1).
   // Before vocabReady, pickPool still works on HSK1; after ready we re-freeze
   // once so Pro sessions include higher levels without mid-session reshuffles.
-  const pool = useMemo(
+  // Live `pool` is state so Endless Mode can append more cards mid-round.
+  const basePool = useMemo(
     () => {
       if (!vocabReady) return [];
       // Post-path extra Smart Mix: long digestion round (50–100, default 80).
@@ -3863,6 +3864,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [vocabReady]
   );
+  const [pool, setPool] = useState([]);
+  useEffect(() => {
+    if (vocabReady) setPool(basePool);
+  }, [vocabReady, basePool]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   // Smart Mix finale — null until discovery finishes (or skipped when empty).
@@ -3873,7 +3878,53 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const wantsDrillIntro = sessionWantsDrillIntro({
     focusDrill, focusSkill, weakOnly, refreshOnly, wordId, reviewLearning,
   });
+  const allowEndless = sessionAllowsEndlessMode({ focusDrill, wordId });
+  // Per-round only — set on the flash curtain, never persisted.
+  const [endlessMode, setEndlessMode] = useState(false);
   const [drillIntroDone, setDrillIntroDone] = useState(!wantsDrillIntro);
+  // When unique cards run dry, stop re-calling pickPool every render tick.
+  const endlessStallRef = useRef(false);
+
+  // Endless Mode: top up the pool before the learner runs out of cards.
+  // Prefer cards not already in this sitting; if the bank is exhausted, re-sample
+  // (skipping only the immediate last card) so the round never hard-stops.
+  const growEndlessPool = useCallback(() => {
+    if (!endlessMode || endlessStallRef.current) return;
+    setPool((prev) => {
+      if (!prev.length) return prev;
+      const cardKey = (c) => `${c.mode}:${c.word?.id}`;
+      const used = new Set(prev.map(cardKey));
+      const chunk = Math.max(8, getSessionLength() || 12);
+      const draw = () => pickPool(
+        startSnapshot.hsk,
+        startSnapshot.srsMap,
+        chunk,
+        focusSkill,
+        weakOnly,
+        wordId,
+        focusDrill,
+        refreshOnly,
+        { fillNewcomerSession: extraSmartMix, reviewLearning },
+      );
+      let batch = draw().filter((c) => c?.word?.id && !used.has(cardKey(c)));
+      if (!batch.length) {
+        const lastKey = prev.length ? cardKey(prev[prev.length - 1]) : null;
+        batch = draw().filter((c) => c?.word?.id && cardKey(c) !== lastKey);
+      }
+      if (!batch.length) {
+        endlessStallRef.current = true;
+        return prev;
+      }
+      return [...prev, ...batch];
+    });
+  }, [endlessMode, focusSkill, weakOnly, wordId, focusDrill, refreshOnly, extraSmartMix, reviewLearning, startSnapshot.hsk, startSnapshot.srsMap]);
+
+  useEffect(() => {
+    if (!endlessMode || !pool.length) return;
+    // Keep ~2 cards of headroom so advance never lands on an empty index.
+    if (pool.length - idx > 2) return;
+    growEndlessPool();
+  }, [idx, endlessMode, pool.length, growEndlessPool]);
   // Highest daily-rank index already celebrated this session — so mid-session
   // rank-ups fire once per climb, and the end-of-session overlay can skip them.
   const celebratedRankRef = useRef(
@@ -4227,7 +4278,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   if (!vocabReady) {
     return (
       <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }} aria-busy="true" aria-label={t('Loading vocabulary')}>
-        <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>Preparing session…</div>
+        <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{t('Preparing session…')}</div>
       </div>
     );
   }
@@ -4236,45 +4287,45 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   if (wantsDrillIntro && !drillIntroDone) {
     const drill = focusDrill ? getDrill(focusDrill) : null;
     const skill = focusSkill ? SKILLS.find((s) => s.key === focusSkill) : null;
-    let title = 'Study';
-    let sub = 'A focused practice round';
-    let tag = 'Drill';
+    let title = t('Study');
+    let sub = t('A focused practice round');
+    let tag = t('Drill');
     let glyph = '练';
     let tint = 'var(--mn-tint)';
     if (drill) {
-      title = drill.label;
-      sub = drill.blurb;
-      tag = 'Drill';
+      title = t(drill.label);
+      sub = t(drill.blurb);
+      tag = t('Drill');
       glyph = drill.glyph || '练';
       tint = drillSkillColor(drill);
     } else if (refreshOnly) {
-      title = 'To refresh';
-      sub = 'Bring slipped meanings back into the light';
-      tag = 'Session';
+      title = t('To refresh');
+      sub = t('Bring slipped meanings back into the light');
+      tag = t('Session');
       glyph = '复';
       tint = 'var(--mn-warn)';
     } else if (weakOnly) {
-      title = 'Weak words';
-      sub = 'Train the skills that need care';
-      tag = 'Session';
+      title = t('Weak words');
+      sub = t('Train the skills that need care');
+      tag = t('Session');
       glyph = '炼';
       tint = 'var(--mn-skill-recall)';
     } else if (wordId) {
-      title = 'One meaning';
-      sub = 'Every angle — so it sticks';
-      tag = 'Focus';
+      title = t('One meaning');
+      sub = t('Every angle — so it sticks');
+      tag = t('Focus');
       glyph = '意';
       tint = 'var(--mn-skill-recall)';
     } else if (reviewLearning) {
-      title = 'Review Learning';
-      sub = 'Quiz words that use your Learning characters — no new glyphs';
-      tag = 'Characters';
+      title = t('Review Learning');
+      sub = t('Quiz words that use your Learning characters — no new glyphs');
+      tag = t('Characters');
       glyph = '字';
       tint = 'var(--mn-skill-writing)';
     } else if (skill) {
-      title = skill.label;
-      sub = skill.hint || `Focus on ${skill.label.toLowerCase()}`;
-      tag = 'Skill';
+      title = t(skill.label);
+      sub = skill.hint ? t(skill.hint) : t('Focus on {skill}', { skill: t(skill.label).toLowerCase() });
+      tag = t('Skill');
       glyph = skill.glyph || '练';
       tint = skill.color;
     }
@@ -4288,7 +4339,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
-          ariaLabel={`${title} — tap or Space to start`}
+          ariaLabel={t('{title} — tap or Space to start', { title })}
+          allowEndless={allowEndless}
+          endless={endlessMode}
+          onEndlessChange={setEndlessMode}
           onDone={() => setDrillIntroDone(true)}
         />
       </div>
@@ -4394,8 +4448,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const viewCard = pool[viewIdx];
 
   // Episode mid-beats — quiet captions on the painted card only (not chrome flash).
+  // Endless sittings have no halfway / last-card — the round only ends when you leave.
   const episodeBeat = (() => {
-    if (pool.length < 4) return null;
+    if (endlessMode || pool.length < 4) return null;
     const n = viewIdx + 1;
     if (n === Math.ceil(pool.length / 2)) return 'Halfway · finish strong';
     if (n === pool.length && pool.length >= 3) return 'Last card · close it out';
@@ -4674,8 +4729,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           <span
             className={`mn-pill mn-mono mn-session-crest-count${crestPulse ? ' is-tick' : ''}`}
           >
-            <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{Math.min(idx, pool.length - 1) + 1}</span>
-            <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{pool.length}</span>
+            <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{Math.min(idx, Math.max(0, pool.length - 1)) + 1}</span>
+            {endlessMode
+              ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
+              : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{pool.length}</span>}
           </span>
           <div className="mn-session-crest-slot is-end">
             {onOpenFeedback && (
@@ -4707,7 +4764,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         <div className={`mn-session-crest-ink${crestPulse ? ' is-pulse' : ''}`}>
           <div
             className="mn-session-crest-ink-fill mn-ink-fill"
-            style={{ width: `${(Math.min(idx + 1, pool.length) / pool.length) * 100}%` }}
+            style={{
+              width: endlessMode
+                ? `${(((Math.min(idx, Math.max(0, pool.length - 1))) % Math.max(1, getSessionLength() || 12)) + 1) / Math.max(1, getSessionLength() || 12) * 100}%`
+                : `${(Math.min(idx + 1, pool.length) / Math.max(1, pool.length)) * 100}%`,
+            }}
           />
         </div>
         {/* Cold-open intent — out of flow on desktop so it never shoves the card. */}

@@ -7,6 +7,7 @@ import { hapticTap } from './drillCards.jsx';
 import Kbd from './keyboard/Kbd.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 import { playUiSfx } from './uiSfx.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 /** Crossfade out — keep in sync with tokens.css `.mn-discover-curtain-out`. */
 export const CURTAIN_FADE_MS = 560;
@@ -53,6 +54,21 @@ export function sessionWantsDrillIntro({
 }
 
 /**
+ * Per-round Endless Mode on the flash screen. Session-scoped only (never saved).
+ * Hidden for closed / discovery banks where “keep pulling cards” isn’t meaningful:
+ *   • char-discover — next-frontier glyphs are a finite meet set
+ *   • single-word focus — fixed mini-session of modes for one meaning
+ */
+export function sessionAllowsEndlessMode({
+  focusDrill = null,
+  wordId = null,
+} = {}) {
+  if (wordId) return false;
+  if (focusDrill === 'char-discover') return false;
+  return true;
+}
+
+/**
  * @param {{
  *   title: string,
  *   sub?: string,
@@ -64,6 +80,9 @@ export function sessionWantsDrillIntro({
  *   holdMs?: number,
  *   isDesktop?: boolean,
  *   ariaLabel?: string,
+ *   allowEndless?: boolean,
+ *   endless?: boolean,
+ *   onEndlessChange?: (next: boolean) => void,
  *   onDone: () => void,
  * }} props
  */
@@ -78,8 +97,12 @@ export default function DrillIntroCurtain({
   holdMs = CURTAIN_HOLD_MS,
   isDesktop = false,
   ariaLabel,
+  allowEndless = false,
+  endless = false,
+  onEndlessChange,
   onDone,
 }) {
+  const { t } = useUiLanguage();
   const [phase, setPhase] = useState('intro'); // intro | outro
   const drops = useMemo(() => makeCurtainDrops(12), []);
   const { pressedKey, flashKey } = usePressedKeyFlash();
@@ -149,8 +172,8 @@ export default function DrillIntroCurtain({
   }, [phase, isDesktop, dismissCurtain, flashKey]);
 
   const hint = isDesktop
-    ? (dismiss === 'hold' ? 'Space to continue' : 'Space to start')
-    : (dismiss === 'hold' ? 'Tap to continue' : 'Tap to start');
+    ? (dismiss === 'hold' ? t('Space to continue') : t('Space to start'))
+    : (dismiss === 'hold' ? t('Tap to continue') : t('Tap to start'));
 
   return (
     <div
@@ -204,9 +227,23 @@ export default function DrillIntroCurtain({
         </div>
         <div className="mn-caption mn-discover-curtain-hint">
           {isDesktop
-            ? <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> {dismiss === 'hold' ? 'continue' : 'start'}</span>
+            ? <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> {dismiss === 'hold' ? t('continue') : t('start')}</span>
             : hint}
         </div>
+        {allowEndless ? (
+          <button
+            type="button"
+            className={`mn-discover-endless${endless ? ' is-on' : ''}`}
+            aria-pressed={endless}
+            onClick={(e) => {
+              // Curtain root also listens for click-to-dismiss — keep this local.
+              e.stopPropagation();
+              onEndlessChange?.(!endless);
+            }}
+          >
+            {endless ? t('Endless Mode on') : t('Enable Endless Mode')}
+          </button>
+        ) : null}
       </div>
     </div>
   );

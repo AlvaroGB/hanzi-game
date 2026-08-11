@@ -116,8 +116,14 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(current).toBeTruthy();
     expect(current.textContent).toContain('Smart Mix');
     expect(c.textContent).not.toContain('Then: Smart Mix');
-    // Zero-progress path: place-hanzi quest wins over free Tone Gym (tracked < 40).
-    expect(c.textContent).toContain('Mark known hanzi');
+    // Zero-progress path: the character pillar only appears when there is real
+    // HAND work (handwriting / next-characters). Map self-assessment — "Mark
+    // known hanzi" / "Train exposed hanzi" — is proactive map work you open
+    // Characters for, not path homework, so it must NOT be assigned here (see
+    // pickCharacterPathStep). The ear pillar fills the slot instead.
+    expect(c.textContent).not.toContain('Mark known hanzi');
+    expect(c.textContent).not.toContain('Train exposed hanzi');
+    expect(c.textContent).toContain('Tone Gym');
     // Hero keeps domain funnels as drill-down links (incl. Grammar).
     expect(c.textContent).toMatch(/Meanings/);
     expect(c.textContent).toMatch(/Characters/);

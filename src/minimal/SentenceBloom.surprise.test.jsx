@@ -100,7 +100,7 @@ async function renderBloom(props = {}) {
 }
 
 describe('SentenceBloom auto-start', () => {
-  it('starts an arc without crashing before the intro is dismissed', async () => {
+  it('does not fetch or speak under the intro curtain', async () => {
     const reactErrors = [];
     const errSpy = vi.spyOn(console, 'error').mockImplementation((...a) => {
       reactErrors.push(a.map(String).join(' '));
@@ -108,11 +108,13 @@ describe('SentenceBloom auto-start', () => {
 
     await renderBloom();
 
-    expect(global.fetch).toHaveBeenCalled();
+    // Curtain is up — no expand request yet.
+    expect(global.fetch).not.toHaveBeenCalled();
     expect(container.textContent).toMatch(/Sentence Bloom/);
     await dismissCurtain();
     await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
 
+    expect(global.fetch).toHaveBeenCalled();
     expect(container.textContent).toMatch(/Planting|Growing|Level|喝茶|Sentence Bloom/);
     const fatal = reactErrors.filter((m) => /Cannot read|undefined|TypeError|Minified React/i.test(m));
     expect(fatal).toEqual([]);
@@ -128,6 +130,8 @@ describe('SentenceBloom auto-start', () => {
         },
       },
     });
+    await dismissCurtain();
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
 
     const body = JSON.parse(global.fetch.mock.calls[0][1].body);
     expect(body.seed.hanzi).toBe('茶');

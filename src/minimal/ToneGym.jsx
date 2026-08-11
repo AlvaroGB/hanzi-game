@@ -410,7 +410,9 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   const [audioMissing, setAudioMissing] = useState(false);
   // Round length = the Smart Mix session length, read ONCE per round (not per
   // render) so a mid-round Settings change never resizes the round in flight.
+  // Endless Mode (flash-screen toggle) ignores this cap for the sitting only.
   const [roundLen, setRoundLen] = useState(getSessionLength);
+  const [endlessMode, setEndlessMode] = useState(false);
   const [finished, setFinished] = useState(false);       // round-complete screen
   const [finishNote, setFinishNote] = useState('');      // reassurance line, computed when the round finishes
   const [introDone, setIntroDone] = useState(false);      // shiny onboard curtain
@@ -426,8 +428,13 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   const viewTrial = transitioning && leaveSnapRef.current.trial ? leaveSnapRef.current.trial : trial;
   const viewPicked = transitioning ? leaveSnapRef.current.picked : picked;
   // Trial counter (Study-style n/N): still on answered card while picked; next blank is total+1.
-  const trialNum = Math.min(roundLen, Math.max(1, viewPicked ? score.total : score.total + 1));
-  const progressPct = (trialNum / Math.max(1, roundLen)) * 100;
+  // Endless: free-running count (no cap at roundLen).
+  const trialNum = endlessMode
+    ? Math.max(1, viewPicked ? score.total : score.total + 1)
+    : Math.min(roundLen, Math.max(1, viewPicked ? score.total : score.total + 1));
+  const progressPct = endlessMode
+    ? (((trialNum - 1) % Math.max(1, roundLen)) + 1) / Math.max(1, roundLen) * 100
+    : (trialNum / Math.max(1, roundLen)) * 100;
   const isPair = viewTrial.kind === 'pair';
   const focusCaption = activeFocus ? focusLabel(activeFocus) : null;
 
@@ -486,9 +493,10 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   // Advance to the next trial — or, once the round's worth of trials have been
   // answered (score.total is the count of answered trials this round, reset on a
   // new round), show the completion screen instead of building another trial.
+  // Endless Mode never auto-finishes; leave via Back when you're done.
   const next = useCallback(() => {
     if (transitioning) return;
-    if (score.total >= roundLen) {
+    if (!endlessMode && score.total >= roundLen) {
       // Freeze the reassurance line from the best milestone hit this round. Done
       // here (not in render) so the completion screen never reads a ref mid-render.
       const ev = roundEvent.current;
@@ -513,12 +521,14 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
     setPicked(null);
     setTrial(t => makeTrial(t));
     setSwapKey(k => k + 1);
-  }, [makeTrial, score.total, roundLen, trial, picked, transitioning]);
+  }, [makeTrial, score.total, roundLen, endlessMode, trial, picked, transitioning]);
 
   // Start a fresh round: same focus/bias logic and the persisted adaptive level,
   // but reset score + streaks and re-read the (possibly changed) session length.
+  // Endless is per-round from the flash only — a new round starts finite again.
   const newRound = useCallback(() => {
     setRoundLen(getSessionLength());
+    setEndlessMode(false);
     setScore({ correct: 0, total: 0 });
     streaks.current = { correct: 0, wrong: 0 };
     roundEvent.current = null;
@@ -650,6 +660,9 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           dismiss="confirm"
           isDesktop={isDesktop}
           ariaLabel="Tone Gym — tap or Space to start"
+          allowEndless
+          endless={endlessMode}
+          onEndlessChange={setEndlessMode}
           onDone={() => setIntroDone(true)}
         />
       </div>
@@ -676,9 +689,11 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           </div>
           <span className="mn-pill mn-mono mn-session-crest-count">
             <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
-              {finished ? roundLen : trialNum}
+              {finished && !endlessMode ? roundLen : trialNum}
             </span>
-            <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{roundLen}</span>
+            {endlessMode
+              ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
+              : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{roundLen}</span>}
           </span>
           <div className="mn-session-crest-slot is-end" style={{ gap: 10 }}>
             <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"

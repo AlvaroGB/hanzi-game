@@ -8,7 +8,7 @@ import { charProgressCounts } from './charLedger.js';
 import { computeCoverage } from './charCoverage.js';
 import { CHAR_TOTAL } from '../constants/charFrequency.js';
 import { masterySummary } from './phoneticsLedger.js';
-import { countDueGrammarPatterns } from './grammarTruth.js';
+import { grammarKnowledgeSummary } from './grammarTruth.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
@@ -104,14 +104,32 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
   const charCounts = useMemo(() => charProgressCounts(srsMap), [srsMap]);
   const charCov = useMemo(() => computeCoverage(srsMap), [srsMap]);
   const ear = masterySummary();
-  const grammarDue = useMemo(
-    () => countDueGrammarPatterns(itemsStudied, snapshot?.hsk || [1, 2, 3]),
+  const grammarKnow = useMemo(
+    () => grammarKnowledgeSummary(itemsStudied, snapshot?.hsk || [1, 2, 3]),
     [itemsStudied, snapshot?.hsk],
   );
   const todayTier = daily.tier?.current;
-  const soundPct = ear.total ? ear.passed / Math.max(1, ear.total) : 0;
-  const meaningProgress = discoveredCount ? earnedLearnedCount / Math.max(1, discoveredCount) : 0;
-  const charTrackPct = charCounts.tracked / Math.max(1, CHAR_TOTAL);
+  // HSK 1–3 bank size — same scope as Today’s meanings funnel.
+  const hskBankTotal = useMemo(
+    () => [1, 2, 3].reduce((sum, lvl) => sum + (HSK_TOTALS[lvl] || 0), 0),
+    [],
+  );
+  // Funnel slices — identical math to FunnelBar / Today so numbers never disagree.
+  const funnelSlices = useMemo(() => {
+    const masteredN = Math.max(0, earnedLearnedCount);
+    const forgottenN = Math.max(0, forgottenCount);
+    const learningN = Math.max(0, studiedEverCount - masteredN - forgottenN);
+    const seenN = Math.max(0, discoveredCount - studiedEverCount);
+    return { seenN, learningN, forgottenN, masteredN };
+  }, [discoveredCount, studiedEverCount, earnedLearnedCount, forgottenCount]);
+  // Written-Chinese reach: Learning + Learned tokens among frequency-ranked HSK chars.
+  const textReachPct = Math.min(
+    1,
+    (charCov.tokenPct || 0) + (charCov.learningTokenPct || 0),
+  );
+  const soundElementPct = ear.elementsTotal
+    ? (ear.elementsPassed || 0) / Math.max(1, ear.elementsTotal)
+    : 0;
 
   return (
     <div className="mn-stagger">
@@ -272,74 +290,103 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
         </div>
       </div>
 
-      {/* ── 2. KNOWLEDGE — the long-term inventory at a glance ─────────────── */}
+      {/* ── 2. KNOWLEDGE — long-term Chinese foundation (bridges from Today) ─ */}
       <div className="mn-section" style={isDesktop ? { marginTop: 24, padding: 0 } : undefined}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
           {t('Knowledge overview')}
           <HelpTip title={t('Knowledge overview')}>
-            Your long-term learning footprint across meanings, characters, sounds, and grammar. This is the big picture, separate from today’s habit streak.
+            Your long-term Chinese foundation — meanings, characters, sounds, and patterns.
+            Meanings use the same Seen → Learning → To refresh → Learned stages as Today’s funnel.
+            Character reach estimates how much everyday writing those glyphs unlock (frequency-ranked HSK 1–3).
           </HelpTip>
         </div>
+        <div className="mn-caption" style={{ marginBottom: 10, maxWidth: 52 * 8 }}>
+          {t('Where you stand in Chinese overall — not just today’s streak. Same funnel language as above.')}
+        </div>
         <div
-          className="mn-card-lg"
+          className="mn-card-lg mn-knowledge-grid"
           style={{
-            padding: isDesktop ? 20 : 16,
+            padding: isDesktop ? '6px 4px' : 4,
             display: 'grid',
             gridTemplateColumns: isDesktop ? 'repeat(4, minmax(0, 1fr))' : '1fr',
-            gap: isDesktop ? 16 : 14,
+            gap: 0,
           }}
         >
-          <KnowledgeOverviewItem
-            title={t('Meanings')}
-            label={t('Vocabulary')}
-            value={progressReady ? discoveredCount : '—'}
-            valueLabel="met"
+          <KnowledgePillar
+            domain={t('Meanings')}
             color="var(--mn-rank-dragon)"
-            progress={progressReady ? meaningProgress : 0}
-            detail={progressReady ? `${earnedLearnedCount} learned · ${forgottenCount} to refresh` : 'Loading progress'}
-            stats={[
-              { value: studiedEverCount, label: 'practiced' },
-              { value: earnedLearnedCount, label: 'learned' },
-            ]}
+            value={progressReady ? discoveredCount : '—'}
+            total={progressReady ? hskBankTotal : null}
+            totalLabel={t('HSK 1–3 bank')}
+            progress={progressReady && hskBankTotal ? discoveredCount / hskBankTotal : 0}
+            stages={progressReady ? [
+              { n: funnelSlices.seenN, label: t('Seen'), color: 'color-mix(in oklab, var(--mn-text-3) 55%, transparent)' },
+              { n: funnelSlices.learningN, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: funnelSlices.forgottenN, label: t('To refresh'), color: 'var(--mn-warn)' },
+              { n: funnelSlices.masteredN, label: t('Learned'), color: 'var(--mn-success)' },
+            ] : []}
+            insight={progressReady
+              ? t('{pct}% of the high-frequency word bank that unlocks everyday conversation', {
+                pct: hskBankTotal ? Math.round((discoveredCount / hskBankTotal) * 100) : 0,
+              })
+              : t('Loading…')}
+            isDesktop={isDesktop}
           />
-          <KnowledgeOverviewItem
-            title={t('Characters')}
-            label={t('Hanzi')}
-            value={charCounts.tracked}
-            valueLabel={`of ${CHAR_TOTAL}`}
+          <KnowledgePillar
+            domain={t('Characters')}
             color="var(--mn-skill-writing)"
-            progress={charTrackPct}
-            detail={`${(charCov.tokenPct * 100).toFixed(1)}% text coverage`}
-            stats={[
-              { value: charCounts.learned, label: 'learned' },
-              { value: charCounts.learning, label: 'learning' },
-              { value: charCounts.exposed || 0, label: 'exposed' },
+            value={charCounts.tracked}
+            total={CHAR_TOTAL}
+            totalLabel={t('frequency-ranked hanzi')}
+            progress={charCounts.tracked / Math.max(1, CHAR_TOTAL)}
+            stages={[
+              { n: charCounts.exposed || 0, label: t('Seen'), color: 'color-mix(in oklab, var(--mn-text-3) 55%, transparent)' },
+              { n: charCounts.learning, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: charCounts.learned, label: t('Learned'), color: 'var(--mn-success)' },
             ]}
+            insight={t('~{pct}% of everyday writing — Learning + Learned glyphs, by real Chinese frequency', {
+              pct: Math.round(textReachPct * 100),
+            })}
+            accentNote={charCov.tokenPct > 0
+              ? t('{pct}% solid (Learned only)', { pct: Math.round(charCov.tokenPct * 100) })
+              : null}
+            isDesktop={isDesktop}
           />
-          <KnowledgeOverviewItem
-            title={t('Sounds')}
-            label={t('Listening')}
-            value={ear.mastered ? 'Done' : `${Math.round(soundPct * 100)}%`}
-            valueLabel="complete"
+          <KnowledgePillar
+            domain={t('Sounds')}
             color="var(--mn-skill-phonetics)"
-            progress={soundPct}
-            detail={`${ear.passed} of ${ear.total} sound units passed`}
-            stats={[
-              { value: `${ear.elementsPassed ?? 0}/${ear.elementsTotal ?? 0}`, label: 'elements' },
-              { value: `${ear.syllablesPassed ?? 0}/${ear.syllablesTotal ?? 0}`, label: 'syllables' },
+            value={ear.mastered ? t('Done') : (ear.elementsPassed ?? 0)}
+            total={ear.mastered ? null : (ear.elementsTotal ?? 0)}
+            totalLabel={ear.mastered ? t('sound system mastered') : t('Sound Map elements')}
+            progress={ear.mastered ? 1 : soundElementPct}
+            stages={[
+              { n: ear.passed, label: t('units'), color: 'var(--mn-skill-phonetics)', of: ear.total },
+              { n: ear.syllablesPassed ?? 0, label: t('syllables'), color: 'var(--mn-tint)', of: ear.syllablesTotal ?? 0 },
             ]}
+            insight={ear.mastered
+              ? t('Full Mandarin sound system — tones, initials, finals, pairs')
+              : t('{n} of {total} curriculum units passed · ear training for all of Mandarin', {
+                n: ear.passed,
+                total: ear.total,
+              })}
+            isDesktop={isDesktop}
           />
-          <KnowledgeOverviewItem
-            title={t('Grammar')}
-            label={t('Patterns')}
-            value={grammarDue}
-            valueLabel="due now"
-            color={grammarDue > 0 ? 'var(--mn-warn)' : 'var(--mn-success)'}
-            progress={grammarDue > 0 ? 0.35 : 1}
-            detail={grammarDue > 0 ? 'review queue needs attention' : 'review queue clear'}
-            stats={[
-              { value: itemsStudied, label: 'words practiced' },
+          <KnowledgePillar
+            domain={t('Grammar')}
+            color={grammarKnow.due > 0 ? 'var(--mn-warn)' : 'var(--mn-skill-reading)'}
+            value={grammarKnow.met}
+            total={grammarKnow.unlocked}
+            totalLabel={t('patterns unlocked')}
+            progress={grammarKnow.unlocked ? grammarKnow.met / grammarKnow.unlocked : 0}
+            stages={[
+              { n: grammarKnow.learning, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: grammarKnow.solid, label: t('Learned'), color: 'var(--mn-success)' },
+              { n: grammarKnow.due, label: t('To refresh'), color: 'var(--mn-warn)' },
             ]}
+            insight={grammarKnow.due > 0
+              ? t('{n} need review · patterns that make sentences work in Chinese', { n: grammarKnow.due })
+              : t('Review queue clear · sentence patterns for clear Chinese')}
+            isDesktop={isDesktop}
           />
         </div>
       </div>
@@ -714,58 +761,119 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
   );
 }
 
-function KnowledgeOverviewItem({ title, label, value, valueLabel, color, progress, detail, stats = [] }) {
+/**
+ * One domain pillar in Knowledge overview.
+ * Shared layout so Meanings / Characters / Sounds / Grammar read as one system,
+ * with stages that mirror Today’s funnel where applicable.
+ */
+function KnowledgePillar({
+  domain,
+  color,
+  value,
+  total = null,
+  totalLabel = '',
+  progress = 0,
+  stages = [],
+  insight = '',
+  accentNote = null,
+  isDesktop = false,
+}) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const liveStages = stages.filter((s) => (s.n || 0) > 0 || s.of != null);
   return (
     <div
+      className="mn-knowledge-pillar"
       style={{
         minWidth: 0,
-        padding: 12,
-        borderRadius: 8,
-        background: `color-mix(in oklab, ${color} 8%, var(--mn-surface-2))`,
-        border: `0.5px solid color-mix(in oklab, ${color} 22%, transparent)`,
+        padding: isDesktop ? '16px 14px 18px' : '16px 14px',
+        borderTop: isDesktop ? 'none' : '0.5px solid var(--mn-divider)',
       }}
     >
-      <div className="mn-eyebrow" style={{ color }}>{label}</div>
-      <div style={{ fontSize: 16, fontWeight: 650, marginTop: 4 }}>{title}</div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
+      {/* Color rail — shared identity without competing tinted cards */}
+      <div
+        aria-hidden="true"
+        style={{
+          height: 3,
+          width: 28,
+          borderRadius: 99,
+          background: color,
+          marginBottom: 12,
+          opacity: 0.9,
+        }}
+      />
+      <div className="mn-eyebrow" style={{ color, letterSpacing: '0.06em' }}>{domain}</div>
+
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
         <span
           className="mn-mono"
           style={{
-            fontSize: 26,
+            fontSize: isDesktop ? 28 : 26,
             lineHeight: 1,
             fontWeight: 750,
-            color,
+            color: 'var(--mn-text)',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
           {value}
         </span>
-        <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>
-          {valueLabel}
-        </span>
+        {total != null && total !== '' && (
+          <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-3)', fontWeight: 500 }}>
+            / {total}
+          </span>
+        )}
       </div>
-      <div className="mn-skillbar" style={{ marginTop: 10 }}>
+      {totalLabel ? (
+        <div className="mn-caption" style={{ marginTop: 4, fontSize: 12, color: 'var(--mn-text-3)' }}>
+          {totalLabel}
+        </div>
+      ) : null}
+
+      <div className="mn-skillbar" style={{ marginTop: 12, height: 6 }}>
         <span style={{ width: `${pct * 100}%`, background: color }} />
       </div>
-      <div className="mn-caption" style={{ marginTop: 8, fontSize: 12 }}>
-        {detail}
-      </div>
-      {stats.length > 0 && (
+
+      {liveStages.length > 0 && (
         <div style={{
-          display: 'flex', flexWrap: 'wrap', gap: '8px 12px',
-          marginTop: 10, paddingTop: 10, borderTop: '0.5px solid var(--mn-divider)',
+          display: 'flex', flexWrap: 'wrap', gap: '6px 10px',
+          marginTop: 12,
         }}>
-          {stats.map((s) => (
-            <span key={`${s.label}-${s.value}`} style={{ minWidth: 0 }}>
-              <span className="mn-mono" style={{ fontSize: 12, fontWeight: 700 }}>{s.value}</span>
-              <span className="mn-callout" style={{ marginLeft: 4, color: 'var(--mn-text-3)', fontSize: 11 }}>
+          {liveStages.map((s) => (
+            <span key={s.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 7, height: 7, borderRadius: 2, flexShrink: 0,
+                  background: s.color || color,
+                }}
+              />
+              <span className="mn-mono" style={{ fontSize: 12, fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+                {s.of != null ? `${s.n}/${s.of}` : s.n}
+              </span>
+              <span className="mn-caption" style={{ fontSize: 11, color: 'var(--mn-text-3)' }}>
                 {s.label}
               </span>
             </span>
           ))}
         </div>
       )}
+
+      <div
+        className="mn-caption"
+        style={{
+          marginTop: 12,
+          fontSize: 12,
+          lineHeight: 1.4,
+          color: 'var(--mn-text-2)',
+          maxWidth: '32ch',
+        }}
+      >
+        {insight}
+      </div>
+      {accentNote ? (
+        <div className="mn-caption" style={{ marginTop: 4, fontSize: 11, color: 'var(--mn-text-3)' }}>
+          {accentNote}
+        </div>
+      ) : null}
     </div>
   );
 }

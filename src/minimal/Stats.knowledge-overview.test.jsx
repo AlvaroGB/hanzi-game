@@ -69,8 +69,13 @@ describe('Stats knowledge overview', () => {
     for (const label of ['Meanings', 'Characters', 'Sounds', 'Grammar']) {
       expect(container.textContent).toContain(label);
     }
-    expect(container.textContent).not.toContain('Map');
+    // Stages align with Today’s funnel language.
+    expect(container.textContent).toMatch(/Learning/);
+    expect(container.textContent).toMatch(/Learned|Seen/);
+    // Overall-Chinese insight, not HSK-only labels.
+    expect(container.textContent).toMatch(/everyday|Sound Map|patterns/i);
     expect(container.textContent).not.toContain('Tone Gym');
     expect(container.querySelectorAll('.mn-row-tap')).toHaveLength(0);
+    expect(container.querySelectorAll('.mn-knowledge-pillar').length).toBe(4);
   });
 });

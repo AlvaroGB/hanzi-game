@@ -703,6 +703,24 @@
   transition: width 600ms cubic-bezier(.2,.7,.2,1);
 }
 
+/* Progress · Knowledge overview — four equal pillars in one shell */
+.mn-knowledge-grid {
+  overflow: hidden;
+}
+.mn-knowledge-pillar:first-child {
+  border-top: none !important;
+}
+.mn-app.is-desktop .mn-knowledge-grid {
+  align-items: stretch;
+}
+.mn-app.is-desktop .mn-knowledge-pillar {
+  border-top: none !important;
+  border-left: 0.5px solid var(--mn-divider);
+}
+.mn-app.is-desktop .mn-knowledge-pillar:first-child {
+  border-left: none;
+}
+
 /* ── Brand signature: the "brush ink" fill ─────────────────────────────
  * ONE reusable treatment that gives any horizontal progress fill a subtle
  * inked-brush character instead of a flat rectangle. It only touches the
@@ -1307,6 +1325,38 @@
   color: var(--mn-text-3);
 }
 
+/* Per-round Endless Mode toggle — quiet secondary action under the start hint.
+   Not a setting: only applies to the sitting that starts from this curtain. */
+.mn-discover-endless {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in oklab, var(--mn-text-3) 88%, transparent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: color 160ms ease, opacity 160ms ease, background 160ms ease;
+  animation: mn-fade-up 360ms var(--mn-ease-out) 820ms both;
+  -webkit-tap-highlight-color: transparent;
+}
+.mn-discover-endless:hover,
+.mn-discover-endless:focus-visible {
+  opacity: 1;
+  color: var(--mn-text-2);
+  outline: none;
+}
+.mn-discover-endless.is-on {
+  opacity: 1;
+  color: var(--mn-curtain-tint, var(--mn-tint));
+  background: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-tint)) 12%, transparent);
+}
+
 /* After the curtain — the discovery cards keep a finale accent.
    Stage enter is a soft settle (not a slam). Do NOT pair with
    `:not(.is-entering) { animation: none }` — stripping the class at the
@@ -1389,6 +1439,7 @@
   .mn-discover-curtain-sub,
   .mn-discover-curtain-bar > span,
   .mn-discover-curtain-hint,
+  .mn-discover-endless,
   .mn-discover-curtain.is-leaving,
   .mn-discover-stage.is-entering { animation: none !important; }
   .mn-discover-curtain-mark { opacity: 0.1; }
@@ -4533,6 +4584,97 @@
   flex: 0 0 auto;
   box-sizing: border-box;
 }
+/* ── Handwriting self-check tiles (compact tiles, roomy board) ───────────── */
+.mn-notebook-grade-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: min(520px, 100%);
+  /* Tall enough for a typical round without an internal scrollbar. */
+  max-height: min(58vh, 440px);
+  overflow-y: auto;
+  padding: 2px;
+  box-sizing: border-box;
+}
+.mn-notebook-grade-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
+  background: var(--mn-surface-2);
+  color: var(--mn-text);
+  cursor: pointer;
+  min-width: 0;
+  padding: 6px 7px 7px;
+}
+.mn-notebook-grade-tile.is-char {
+  width: 76px;
+  min-height: 76px;
+}
+.mn-notebook-grade-tile.is-word {
+  width: 100px;
+  min-height: 80px;
+}
+.mn-notebook-grade-tile.is-sentence {
+  width: 168px;
+  min-height: 72px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 7px 9px;
+}
+.mn-notebook-grade-tile.is-on {
+  border-color: color-mix(in oklab, var(--mn-success) 55%, transparent);
+  background: color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface));
+}
+.mn-notebook-grade-hanzi {
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-notebook-grade-tile.is-sentence .mn-notebook-grade-hanzi {
+  font-size: 14px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.mn-notebook-grade-py {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--mn-text-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-notebook-grade-en {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--mn-text-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-notebook-grade-tile.is-sentence .mn-notebook-grade-en {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
 /* ── Feedback: chrome triggers + centered dialog ─────────────────────────── */
 .mn-feedback-trigger {
   width: 36px;

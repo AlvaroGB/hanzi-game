@@ -156,6 +156,8 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   // Deep-link ("Grow another" from Library) skips the onboard curtain — the
   // learner already chose the word. Fresh visits still get the confirm beat.
   const [introDone, setIntroDone] = useState(() => Boolean(initialSeed?.hanzi));
+  const introDoneRef = useRef(introDone);
+  useEffect(() => { introDoneRef.current = introDone; }, [introDone]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showPinyin, setShowPinyin] = useState(true);
@@ -168,6 +170,8 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
+    // Never let leftover TTS from another screen play under the intro curtain.
+    if (!introDoneRef.current) stopSpeaking();
     return () => { mountedRef.current = false; stopSpeaking(); };
   }, []);
 
@@ -256,8 +260,11 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       setRevealed(1);          // level 1 is on screen; the rest unlock on tap
       setCursor(0);
       setBloomKey(k => k + 1);
-      // Auto-play the seed sentence so the learner hears the target.
-      speakSentence(arc[0].hanzi);
+      // Auto-play only once the intro curtain is gone — never under the flashy
+      // title screen (a race used to start generateArc while intro was still up).
+      if (introDoneRef.current && mountedRef.current) {
+        speakSentence(arc[0].hanzi);
+      }
     } catch (e) {
       if (!mountedRef.current || generation !== generationRef.current) return;
       setError(e.message || 'Could not reach the sentence garden');
@@ -281,11 +288,15 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
   };
 
   const startedRef = useRef(false);
+  // Wait until the intro curtain is dismissed before auto-picking a seed and
+  // fetching/playing the first sentence. Otherwise TTS bleeds under the title.
   useEffect(() => {
+    if (!introDone) return;
     if (startedRef.current || !autoSeed?.hanzi || !user) return;
     startedRef.current = true;
     startWith(autoSeed);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once after intro
+  }, [introDone, autoSeed, user]);
 
   const upgradePromptedRef = useRef(false);
   useEffect(() => {
@@ -362,15 +373,19 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
-          title={drill?.label || 'Sentence Bloom'}
-          sub={drill?.blurb || 'Grow one word into a full sentence'}
-          tag="Drill"
+          title={drill?.label ? t(drill.label) : 'Sentence Bloom'}
+          sub={t(drill?.blurb || 'Grow one word into a full sentence')}
+          tag={t('Drill')}
           glyph={drill?.glyph || '长'}
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
           ariaLabel="Sentence Bloom — tap or Space to start"
-          onDone={() => setIntroDone(true)}
+          // Bloom is a single-seed grow arc, not a card queue — no Endless Mode.
+          onDone={() => {
+            stopSpeaking();
+            setIntroDone(true);
+          }}
         />
       </div>
     );

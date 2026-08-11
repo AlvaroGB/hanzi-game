@@ -67,6 +67,16 @@ export function holdAfterMs(pace = 'normal') {
   return Math.round(HOLD_AFTER_MS * Math.min(2.4, Math.max(0.65, factor)));
 }
 
+/**
+ * Pause after one character finishes inking before the next starts —
+ * mimics lifting the pen and moving to the next box on the page.
+ * Slow pace gets a longer rest; fast stays brief but still deliberate.
+ */
+export function gapBetweenCharsMs(pace = 'normal') {
+  const factor = PACE_FACTOR[pace] ?? 1;
+  return Math.round(1100 * Math.min(2.2, Math.max(0.75, factor)));
+}
+
 export const CHAR_COUNT = 10;
 export const WORD_COUNT = 5;
 export const SENTENCE_COUNT = 3;
