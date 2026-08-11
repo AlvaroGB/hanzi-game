@@ -19,6 +19,7 @@ import DrillHeading from './DrillHeading.jsx';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
 import { CheckCircle2, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // ── Sentence Bloom ───────────────────────────────────────────────────────────
 // A speaking-practice drill: start from a seed word the learner is studying and
@@ -111,6 +112,7 @@ function glossDict() {
 }
 
 export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed = null, user = null, onUpgrade }) {
+  const { t } = useUiLanguage();
   const srsMap = snapshot?.srsMap || {};
   const [skippedSeedIds, setSkippedSeedIds] = useState(() => new Set());
   const seeds = useMemo(() => pickSeeds(srsMap, skippedSeedIds), [srsMap, skippedSeedIds]);
@@ -782,7 +784,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
               onClick={() => current && speakSentence(current.hanzi)}
               disabled={!current}
               className="mn-pill"
-              aria-label="Hear sentence"
+              aria-label={t('Hear sentence')}
               style={footerPillStyle}
             ><Volume2 size={18} /></button>
 
@@ -922,6 +924,7 @@ function BloomCrest({
   showEn,
   setShowEn,
 }) {
+  const { t } = useUiLanguage();
   const pct = total > 0 ? (Math.min(Math.max(progress, current), total) / total) * 100 : 0;
   return (
     <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
@@ -961,11 +964,11 @@ function BloomCrest({
               )}
               <button className="mn-pill" onClick={() => setShowPinyin(p => !p)}
                 style={showPinyin ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-                Pinyin
+                {t('Pinyin')}
               </button>
               <button className="mn-pill" onClick={() => setShowEn(p => !p)}
                 style={showEn ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-                English
+                {t('English')}
               </button>
             </>
           )}

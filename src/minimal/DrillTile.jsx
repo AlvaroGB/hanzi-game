@@ -8,6 +8,7 @@
 // ============================================================
 
 import { beltFor } from './belts.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 /**
  * <DrillTile drill={d} color="…" wins={12} onClick={fn} />
@@ -23,8 +24,9 @@ export default function DrillTile({
   drill, color, wins = 0, locked = false, lockLabel = null, lockHint = null,
   highlight = false, isNew = false, onClick,
 }) {
+  const { t } = useUiLanguage();
   const { belt, next, progress, toNext } = beltFor(wins);
-  const label = drill.label;
+  const label = t(drill.label);
   const title = locked
     ? `${label} — ${lockHint || 'Locked'}`
     : next

@@ -10,10 +10,14 @@ import { pickComprehensibleSentence, rerollSentenceVariety } from '../utils/srs.
 import { buildStatusMap } from './charLedger.js';
 import { isStudied } from './data.js';
 
-export const KNOWN_STATUSES = new Set(['exposed', 'learning', 'learned']);
+// Handwriting only practices glyphs already in Learning — never unknown/exposed
+// discovery, and not “already solid” Learned (those stay on the map). Review
+// Learning (quiz) is a separate Study path from Characters.
+export const KNOWN_STATUSES = new Set(['learning']);
+export const HANDWRITING_STATUSES = new Set(['learning']);
 
-/** Pool weights: exposed + learning dominate; learned is occasional recall. */
-export const STATUS_POOL_WEIGHT = { exposed: 3, learning: 3, learned: 1 };
+/** Pool weights — handwriting is Learning-only. */
+export const STATUS_POOL_WEIGHT = { learning: 1 };
 
 /** Display-time multipliers — fresher glyphs get more time. */
 export const STATUS_TIME_FACTOR = { exposed: 1.35, learning: 1.0, learned: 0.85 };
@@ -189,20 +193,36 @@ function worstStatus(chars, statusByChar) {
 
 /**
  * Build a full session queue: chars → words → sentences (skip empty levels).
- * @returns {{ items: Array, empty: boolean }}
+ *
+ * @param {object} srsMap
+ * @param {object} [opts]
+ * @param {Map} [opts.statusMap]
+ * @param {() => number} [opts.rng]
+ * @param {string[]} [opts.focusStatuses] — optional; defaults to Learning-only.
+ *   Handwriting never pulls unknown/exposed (no discovery through this surface).
+ * @returns {{ items: Array, empty: boolean, focusStatuses: string[]|null }}
  */
 export function buildNotebookSession(srsMap = {}, opts = {}) {
   const rng = opts.rng || Math.random;
   const statusMap = opts.statusMap || buildStatusMap(srsMap);
+  // Default Learning-only. Callers may pass a subset of HANDWRITING_STATUSES.
+  const focusStatuses = Array.isArray(opts.focusStatuses) && opts.focusStatuses.length
+    ? opts.focusStatuses.filter((s) => HANDWRITING_STATUSES.has(s))
+    : ['learning'];
+  const allow = new Set(focusStatuses.length ? focusStatuses : ['learning']);
   rerollSentenceVariety();
 
-  const glyphs = eligibleGlyphs(statusMap);
+  const glyphs = eligibleGlyphs(statusMap).filter((g) => allow.has(g.status));
   const statusByChar = new Map(glyphs.map((g) => [g.char, g.status]));
   const knownSet = new Set(glyphs.map((g) => g.char));
+  // Learning stock may be small — still run a short round.
+  const charGate = glyphs.length >= CHAR_GATE ? CHAR_GATE : 1;
+  const wordGate = glyphs.length >= WORD_GATE ? WORD_GATE : 1;
+  const sentenceGate = glyphs.length >= SENTENCE_GATE ? SENTENCE_GATE : 1;
 
   const items = [];
 
-  if (glyphs.length >= CHAR_GATE) {
+  if (glyphs.length >= charGate) {
     const picked = weightedShuffle(
       glyphs,
       (g) => STATUS_POOL_WEIGHT[g.status] || 1,
@@ -225,10 +245,11 @@ export function buildNotebookSession(srsMap = {}, opts = {}) {
   }
 
   const words = eligibleWords(srsMap, knownSet);
-  if (words.length >= WORD_GATE) {
+  if (words.length >= wordGate) {
     const picked = weightedShuffle(words, () => 1, rng).slice(0, Math.min(WORD_COUNT, words.length));
     for (const { word, chars } of picked) {
       const status = worstStatus(chars, statusByChar);
+      if (chars.some((c) => !knownSet.has(c))) continue;
       const strokes = estimateStrokeCount(word.hanzi);
       const meta = metaForVocab(word);
       items.push({
@@ -244,8 +265,8 @@ export function buildNotebookSession(srsMap = {}, opts = {}) {
     }
   }
 
-  // Sentence level: only examples where *every* hanzi is already known.
-  if (words.length >= SENTENCE_GATE || glyphs.length >= CHAR_GATE) {
+  // Sentence level: only examples where *every* hanzi is already Learning.
+  if (words.length >= sentenceGate || glyphs.length >= charGate) {
     const candidates = weightedShuffle(
       ALL_VOCAB.filter((w) => isStudied(srsMap?.[w.id]) && (sentences[w.id] || sentences[w.hanzi])),
       () => 1,
@@ -277,15 +298,16 @@ export function buildNotebookSession(srsMap = {}, opts = {}) {
       added += 1;
     }
     // Gate: drop sentence level if we couldn't gather enough.
+    const minSentences = glyphs.length >= SENTENCE_GATE ? SENTENCE_GATE : 1;
     const sentenceItems = items.filter((i) => i.level === 'sentence');
-    if (sentenceItems.length < SENTENCE_GATE) {
+    if (sentenceItems.length < minSentences) {
       for (let i = items.length - 1; i >= 0; i--) {
         if (items[i].level === 'sentence') items.splice(i, 1);
       }
     }
   }
 
-  return { items, empty: items.length === 0 };
+  return { items, empty: items.length === 0, focusStatuses: [...allow] };
 }
 
 export const LEVEL_LABEL = {

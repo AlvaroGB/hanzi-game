@@ -165,8 +165,23 @@ export const sm2Update = (card, quality) => {
 // ============================================================
 // MULTI-DIMENSIONAL MASTERY SYSTEM
 // ============================================================
-// Each word has 3 independent skill tracks: recall, reading, listening
-// Plus enhancement dimensions: context, speed, confusable pairs
+// Each word has SIX independent skill tracks — see ALL_SKILLS below:
+//   recall · reading · listening · production · phonetics · writing
+// Each carries its own SM-2 state (interval, repetitions, easeFactor,
+// nextReview, lastSeen) and its own tuning in SKILL_SRS_PARAMS, so a word can
+// be mature for reading and overdue for production at the same time.
+// Plus enhancement dimensions: context, speed, confusable pairs.
+//
+// (This said "3 tracks: recall, reading, listening" long after the other three
+// shipped. That was stale doc, not the model — but note two DELIBERATE
+// asymmetries that are easy to mistake for the same thing:
+//   • the top-level `lastSeen` rollup excludes phonetics, so a phonetics-only
+//     encounter doesn't mark a word studied in the main vocab flow;
+//   • MEANING_DISCOVERY_SKILLS excludes writing's lastSeen, so a Characters-map
+//     glyph mark can't invent a discovered meaning — writing REPS still count.
+// The v6→v7 migration and toMultiEntry also seed only recall/reading/listening,
+// because a v6 save predates the other three tracks; they start empty and fill
+// as those drills are played.)
 
 // SM-2 with per-skill tuning parameters (see SKILL_SRS_PARAMS above)
 // params shape: { initialInterval, easeFloor }
@@ -351,7 +366,9 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
 };
 
 // Unified SRS update: routes to the correct skill track + tracks context/speed/confusables
-// skill: 'recall' | 'reading' | 'listening'
+// skill: any of ALL_SKILLS —
+//   'recall' | 'reading' | 'listening' | 'production' | 'phonetics' | 'writing'
+// ('recognition' is accepted as a legacy alias for 'reading'; see below.)
 // options: { isContext?: boolean, responseTimeMs?: number, confusedWithId?: string }
 export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const normalizedSkill = skill === 'recognition' ? 'reading' : skill;

@@ -47,8 +47,9 @@ export function sessionWantsDrillIntro({
   weakOnly = false,
   refreshOnly = false,
   wordId = null,
+  reviewLearning = false,
 } = {}) {
-  return !!(focusDrill || focusSkill || weakOnly || refreshOnly || wordId);
+  return !!(focusDrill || focusSkill || weakOnly || refreshOnly || wordId || reviewLearning);
 }
 
 /**

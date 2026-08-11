@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { getDailyTier, DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
+import { getDailyTier, DAILY_TIERS, GOAL_TIER, tierThreshold, ladderThresholds, safeDailyGoal } from './dailyTiers.js';
 
 describe('getDailyTier', () => {
   it('is "not started" with zero words', () => {
@@ -89,5 +89,23 @@ describe('getDailyTier', () => {
   it('falls back to a sane goal when given 0', () => {
     const t = getDailyTier(20, 0); // treated as default 20
     expect(t.current.id).toBe('alligator');
+  });
+
+  it('floors tiny goals so 2 cards cannot reach dragon', () => {
+    expect(safeDailyGoal(1)).toBe(5);
+    expect(safeDailyGoal(0.5)).toBe(5);
+    // With floor 5: snake 3, alligator 5, … dragon ≥ 20
+    expect(getDailyTier(2, 1).current).toBeNull();
+    expect(getDailyTier(2, 1).next?.id).toBe('snake');
+    expect(getDailyTier(2, 0.5).current).toBeNull();
+  });
+
+  it('keeps ladder thresholds strictly increasing for small goals', () => {
+    const th = ladderThresholds(5);
+    for (let i = 1; i < th.length; i += 1) {
+      expect(th[i]).toBeGreaterThan(th[i - 1]);
+    }
+    // 2 cards at min goal: still below snake (3)
+    expect(getDailyTier(2, 5).current).toBeNull();
   });
 });

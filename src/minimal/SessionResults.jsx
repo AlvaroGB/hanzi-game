@@ -13,6 +13,7 @@ import { nextLockedDrill } from './drills.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -145,6 +146,7 @@ export default function SessionResults({
   pathContinue = null,
   onContinuePath = null,
 }) {
+  const { t } = useUiLanguage();
   // Parent uses this to unlock the fixed Today's-path completion only after the
   // session genuinely reached Results (rather than inferring it from a counter).
   const reportedComplete = useRef(false);
@@ -159,6 +161,10 @@ export default function SessionResults({
   const pct = Math.round((correct / Math.max(1, total)) * 100);
   const pctShown = useCountUp(pct, 900, 280);
   const correctShown = useCountUp(correct, 820, 320);
+  const newLearning = stats.newLearning || 0;
+  const newLearned = stats.newLearned || 0;
+  const introduced = stats.introduced || 0;
+  const hasKnowledgeDelta = newLearning > 0 || newLearned > 0 || introduced > 0;
 
   const storyTitle = pct >= 90 ? 'Sharp session'
     : pct >= 70 ? 'Solid session'
@@ -217,6 +223,38 @@ export default function SessionResults({
             <span className="mn-results-score-of">/{total}</span>
             <span className="mn-results-score-label"> right first try</span>
           </div>
+          {hasKnowledgeDelta && (
+            <div
+              className="mn-results-knowledge mn-result-in"
+              style={{
+                '--mn-stagger': '440ms',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '8px 14px',
+                justifyContent: 'center',
+                marginTop: 10,
+              }}
+            >
+              {introduced > 0 && (
+                <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
+                  <strong className="mn-mono" style={{ color: 'var(--mn-teach, var(--mn-tint))' }}>+{introduced}</strong>
+                  {' '}new
+                </span>
+              )}
+              {newLearning > 0 && (
+                <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
+                  <strong className="mn-mono" style={{ color: 'var(--mn-skill-recall)' }}>+{newLearning}</strong>
+                  {' '}Learning
+                </span>
+              )}
+              {newLearned > 0 && (
+                <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
+                  <strong className="mn-mono" style={{ color: 'var(--mn-success)' }}>+{newLearned}</strong>
+                  {' '}Learned
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {bySkill.length > 0 && (
@@ -283,7 +321,7 @@ export default function SessionResults({
 
           {nextUnlock && (
             <div className="mn-results-meta mn-results-unlock">
-              <div className="mn-eyebrow" style={{ marginBottom: 4 }}>Next unlock</div>
+              <div className="mn-eyebrow" style={{ marginBottom: 4 }}>{t('Next unlock')}</div>
               <div className="mn-body" style={{ fontWeight: 700 }}>
                 <span className="mn-hanzi" style={{ marginRight: 6 }}>{nextUnlock.glyph}</span>
                 {nextUnlock.label}

@@ -2,10 +2,13 @@
 
 ## Two meters (do not unify)
 
-| Meter | Unit | Speed | Job |
-|---|---|---|---|
-| **Daily rank** | Successful **cards** graded today | Fast (8–20 per session) | “I worked today” |
-| **Drill unlock** | Distinct **meanings** studied | Slow (reviews don’t count) | “My toolkit grew” |
+| Meter | Unit | Speed | Job | Hero surface |
+|---|---|---|---|---|
+| **Daily rank** | Successful **cards** graded today | Fast (8–20 per session) | “I worked today” | Compact **Today** strip under campaign |
+| **HSK campaign** | Met / Learning / Learned on active HSK | Medium → slow | “I’m conquering this level” | Stacked campaign bar + unlock line |
+| **Drill unlock** | Distinct **meanings** studied | Slow (reviews don’t count) | “My toolkit grew” | All drills / path (not hero primary) |
+
+Hero display rules live in `docs/LEARNING_FUNNEL.md` (Today hero section).
 
 A **card** is one (word × mode) grade. A **meaning** is one vocab entry with ≥1 successful skill rep.
 
@@ -45,5 +48,7 @@ Front-loaded for W0/W1; specialty after. See `unlockAt` on each entry in `src/mi
 4. Mature modes: cooldown every ~2–3 study days when skill has many modes.
 5. Cap ~5 distinct modes per 12-card session.
 6. All-drills picker always offers full unlocked set for deliberate practice.
+7. **New vs review funnel** — introduce → learning → learned; see `docs/LEARNING_FUNNEL.md`.
+8. **Post-path extra Smart Mix** is a long round (50–100 cards, default 80), not another short sitting.
 
 Meta storage: `localStorage` key `hanzi_mode_mix_meta` (see `src/minimal/modeMix.js`).

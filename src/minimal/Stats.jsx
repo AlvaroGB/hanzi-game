@@ -12,6 +12,7 @@ import { countDueGrammarPatterns } from './grammarTruth.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // HSK_TOTALS is the live object from vocabData (refreshed when packs 2/3 merge).
 const HSK_PALETTE = {
@@ -30,6 +31,7 @@ function heatLabel(dateStr) {
 }
 
 export default function Stats({ snapshot, progressReady = true, isDesktop, onStudy }) {
+  const { t } = useUiLanguage();
   const {
     learnedCount, masteredCount = 0, streak, heat, skillMastery, srsMap,
     // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
@@ -114,14 +116,14 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
   return (
     <div className="mn-stagger">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
-        <div className="mn-display">Progress</div>
+        <div className="mn-display">{t('Progress')}</div>
       </div>
 
       {/* ── 1. TODAY (priority) — habit, goal, calendar ───────────────────── */}
       <div className="mn-section" style={isDesktop ? { paddingTop: 8 } : undefined}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-          Today
-          <HelpTip title="Today’s progress">
+          {t('Today')}
+          <HelpTip title={t('Today’s progress')}>
             Your daily habit first: streak, cards toward the goal, and the animal form you earned. The calendar shows which form each day became — 蛇 to 龙.
           </HelpTip>
         </div>
@@ -139,7 +141,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               }}>
                 <TierEmblem id={todayTier.id} size={44} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="mn-eyebrow" style={{ color: todayTier.color }}>Today’s form</div>
+                  <div className="mn-eyebrow" style={{ color: todayTier.color }}>{t('Today’s form')}</div>
                   <div style={{ fontSize: 18, fontWeight: 650, color: todayTier.color, marginTop: 2 }}>
                     <span className="mn-hanzi" style={{ marginRight: 6 }}>{todayTier.hanzi}</span>
                     {todayTier.en}
@@ -159,18 +161,18 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              <Big label="Day streak" value={streak.count}
+              <Big label={t('Day streak')} value={streak.count}
                 emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
                 flameLevel={flameLevel}
                 help="Consecutive days studied. A little every day beats a lot once a week." />
-              <Big label="Today" value={`${daily.current} / ${daily.goal}`}
+              <Big label={t('Today')} value={`${daily.current} / ${daily.goal}`}
                 sub={todayRank}
                 emphasis accent={todayTier?.color || undefined}
                 help="Cards done today against your daily goal, and the animal form you’ve reached." />
-              <Big label="Skill strength" value={`${Math.round(skillStrength * 100)}%`}
+              <Big label={t('Skill strength')} value={`${Math.round(skillStrength * 100)}%`}
                 accent="var(--mn-success)"
                 help="Average of your six skills — same numbers as the radar below." />
-              <Big label="Meanings" value={progressReady ? discoveredCount : '—'}
+              <Big label={t('Meanings')} value={progressReady ? discoveredCount : '—'}
                 sub={progressReady ? `${earnedLearnedCount} learned · ${forgottenCount} to refresh` : '…'}
                 help="Meanings you’ve met across HSK 1–3. The top of your learning funnel." />
             </div>
@@ -257,7 +259,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 {bestTier && <TierEmblem id={bestTier.id} size={28} />}
                 <div className="mn-caption" style={{ color: 'var(--mn-text-2)', flex: 1 }}>
                   {bestTier && (
-                    <>Best form: <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
+                    <>{t('Best form:')} <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
                   )}
                   {bestTier && rankRecords.dragonDays > 0 ? ' · ' : null}
                   {rankRecords.dragonDays > 0 && (
@@ -273,8 +275,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
       {/* ── 2. KNOWLEDGE — the long-term inventory at a glance ─────────────── */}
       <div className="mn-section" style={isDesktop ? { marginTop: 24, padding: 0 } : undefined}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-          Knowledge overview
-          <HelpTip title="Knowledge overview">
+          {t('Knowledge overview')}
+          <HelpTip title={t('Knowledge overview')}>
             Your long-term learning footprint across meanings, characters, sounds, and grammar. This is the big picture, separate from today’s habit streak.
           </HelpTip>
         </div>
@@ -288,8 +290,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
           }}
         >
           <KnowledgeOverviewItem
-            title="Meanings"
-            label="Vocabulary"
+            title={t('Meanings')}
+            label={t('Vocabulary')}
             value={progressReady ? discoveredCount : '—'}
             valueLabel="met"
             color="var(--mn-rank-dragon)"
@@ -301,8 +303,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             ]}
           />
           <KnowledgeOverviewItem
-            title="Characters"
-            label="Hanzi"
+            title={t('Characters')}
+            label={t('Hanzi')}
             value={charCounts.tracked}
             valueLabel={`of ${CHAR_TOTAL}`}
             color="var(--mn-skill-writing)"
@@ -315,8 +317,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             ]}
           />
           <KnowledgeOverviewItem
-            title="Sounds"
-            label="Listening"
+            title={t('Sounds')}
+            label={t('Listening')}
             value={ear.mastered ? 'Done' : `${Math.round(soundPct * 100)}%`}
             valueLabel="complete"
             color="var(--mn-skill-phonetics)"
@@ -328,8 +330,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             ]}
           />
           <KnowledgeOverviewItem
-            title="Grammar"
-            label="Patterns"
+            title={t('Grammar')}
+            label={t('Patterns')}
             value={grammarDue}
             valueLabel="due now"
             color={grammarDue > 0 ? 'var(--mn-warn)' : 'var(--mn-success)'}
@@ -346,8 +348,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
       {confusionPairs.length > 0 && (
         <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
           <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            Mixed-up pairs
-            <HelpTip title="Mixed-up pairs">
+            {t('Mixed-up pairs')}
+            <HelpTip title={t('Mixed-up pairs')}>
               Characters or words you&apos;ve confused in Look-alikes and similar drills. The count is how often you mixed each pair — drill the hard ones until they stick.
             </HelpTip>
           </div>
@@ -383,7 +385,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 style={{ width: '100%', marginTop: 12 }}
                 onClick={() => onStudy(null, { drill: 'look-alikes' })}
               >
-                Drill look-alikes
+                {t('Drill look-alikes')}
               </button>
             )}
           </div>
@@ -393,8 +395,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
       {/* By HSK level */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          By HSK level
-          <HelpTip title="HSK levels">
+          {t('By HSK level')}
+          <HelpTip title={t('HSK levels')}>
             HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level is officially learned through spaced Study.
           </HelpTip>
         </div>
@@ -436,8 +438,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
           below, which counts only fully-mastered words. */}
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          Skill strength
-          <HelpTip title="Skill strength">
+          {t('Skill strength')}
+          <HelpTip title={t('Skill strength')}>
             How mature each skill's spacing is — the average gap your reviews have earned, as a share of the 14-day “locked in” interval. It rises gradually with every correct review, so a skill you've half-learned still shows real progress here. The same word can be strong in one skill and weak in another; tap a skill to drill only that.
           </HelpTip>
         </div>
@@ -454,8 +456,8 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
           than strength above because a word must be fully mastered to count. */}
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          Skill mastery
-          <HelpTip title="Skill mastery">
+          {t('Skill mastery')}
+          <HelpTip title={t('Skill mastery')}>
             The share of the words you've studied in each skill that are fully mastered — survived enough correctly-spaced reviews to count as locked in. It's stricter than the strength radar above: a word only counts once it crosses the line, so this naturally reads lower while words are still on their way.
           </HelpTip>
         </div>
@@ -505,6 +507,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
 // Meter is itemsStudied (monotonic high-water), same as unlock notifications —
 // NOT studiedCount, which can shrink after lapses.
 function Journey({ itemsStudied, isDesktop, onStudy }) {
+  const { t } = useUiLanguage();
   const live = useMemo(
     () => DRILLS.filter(d => d.status === 'live').sort((a, b) => a.unlockAt - b.unlockAt),
     [],
@@ -525,8 +528,8 @@ function Journey({ itemsStudied, isDesktop, onStudy }) {
   return (
     <div className="mn-section" style={{ marginBottom: 28, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
       <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-        Your journey
-        <HelpTip title="Your journey">
+        {t('Your journey')}
+        <HelpTip title={t('Your journey')}>
           Every drill unlocks at a milestone of distinct words studied. This is the road ahead — what you've already earned and exactly what each next milestone buys you, so a session always moves you toward something.
         </HelpTip>
       </div>
@@ -549,7 +552,7 @@ function Journey({ itemsStudied, isDesktop, onStudy }) {
             >
               <JourneyNode glyph={next.glyph} color={colorFor(next)} state="next" />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="mn-eyebrow" style={{ color: colorFor(next) }}>Next unlock</div>
+                <div className="mn-eyebrow" style={{ color: colorFor(next) }}>{t('Next unlock')}</div>
                 <div style={{ fontSize: 16, fontWeight: 600, marginTop: 1 }}>{next.label}</div>
                 <div className="mn-caption" style={{ fontSize: 12, marginTop: 1 }}>{next.blurb}</div>
                 <div className="mn-skillbar" style={{ marginTop: 8 }}>
@@ -582,7 +585,7 @@ function Journey({ itemsStudied, isDesktop, onStudy }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <JourneyNode glyph="✓" color="var(--mn-success)" state="done" />
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>Every drill unlocked</div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{t('Every drill unlocked')}</div>
               <div className="mn-caption" style={{ fontSize: 12, marginTop: 2 }}>
                 You've earned all {live.length} drills — now it's about depth. Keep your streak and mastery climbing.
               </div>
@@ -641,6 +644,7 @@ function JourneyRow({ glyph, color, label, target, last }) {
 //   to-refresh ⊂ studied (disjoint from mastered), mastered ⊂ studied.
 // Colours reuse the design tokens already used for these states elsewhere.
 function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
+  const { t } = useUiLanguage();
   // Clamp so rounding/edge data can never produce a negative slice.
   const masteredN = Math.max(0, mastered);
   const forgottenN = Math.max(0, forgotten);
@@ -663,13 +667,13 @@ function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
           so the legend below reads unmistakably as slices of one number. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 }}>
         <span className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          Your funnel
-          <HelpTip size={13} title="Your four stages" label="About the funnel">
+          {t('Your funnel')}
+          <HelpTip size={13} title={t('Your four stages')} label={t('About the funnel')}>
             Every meaning you meet moves through four stages, and they always add
-            up to your {discovered} discovered: <strong>Seen</strong> — you've met
-            it; <strong>Learning</strong> — answered right at least once, now in
-            rotation; <strong>To refresh</strong> — it slipped, so it's due for a
-            review; <strong>Mastered</strong> — locked in for the long term.
+            up to your {discovered} discovered: <strong>{t('Seen')}</strong> — you've met
+            it; <strong>{t('Learning')}</strong> — answered right at least once, now in
+            rotation; <strong>{t('To refresh')}</strong> — it slipped, so it's due for a
+            review; <strong>{t('Mastered')}</strong> — locked in for the long term.
           </HelpTip>
         </span>
         <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>

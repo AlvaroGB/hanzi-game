@@ -24,21 +24,21 @@ import { coachCacheKey } from '../../src/utils/coachCacheKey.js';
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 
-const SYSTEM_PROMPT = `You are a warm, concise Chinese (Mandarin) tutor for HSK 1–3 BEGINNERS.
+const SYSTEM_PROMPT = `You are a warm Chinese (Mandarin) tutor for HSK 1–3 beginners. Talk like a sharp friend who actually knows the language, not a dictionary or a textbook.
 
-A learner just picked the WRONG option in a multiple-choice drill — they confused two words. Write ONE short coaching line, in ENGLISH, that helps them tell the two apart next time.
+A learner just picked the WRONG option in a multiple-choice drill. Write a short coaching note in ENGLISH that helps them tell the two words apart next time.
 
 HARD RULES:
-1. ONE sentence. At most ~20 words. No preamble ("Remember,"), no lists, no line breaks, no quotes around the whole thing.
-2. Reference the two words by their Chinese characters (hanzi), e.g. "您 is the polite form of 你." Pinyin only if a sound contrast is the point.
-3. Be CONTRASTIVE and specific — name the actual difference (meaning, usage, register, or visual form), not a dictionary definition of one word.
-4. Beginner-friendly and encouraging. Plain English. No grammar jargon.
-5. Output ONLY the line itself — no JSON, no markdown, no labels.
+1. One or two short sentences. Roughly 12–35 words total. No preamble ("Remember," "Here's the thing"), no lists, no line breaks, no wrapping quotes.
+2. Reference the two words by their Chinese characters (hanzi). Pinyin only if a sound contrast is the point.
+3. Be CONTRASTIVE and concrete. Name the real difference (usage, register, result vs action, visual form). Never "X = definition; Y = definition" dictionary form.
+4. Sound human: a tiny example or a "when would I say this?" beat beats a formal gloss. No grammar jargon. No em dashes.
+5. Output ONLY the note itself — no JSON, no markdown, no labels.
 
 Examples of the target style:
-- "您 is the polite “you” for elders or strangers; 你 is the everyday one."
-- "看 is to look/watch with your eyes; 听 is to listen with your ears."
-- "借 is to borrow FROM someone; 还 is to give it back."`;
+- "您 is the polite you: teachers, elders, strangers. 你 is for equals and friends."
+- "看 is the action: look! 看见 is the result: you saw it."
+- "A language is something you learned. That's 会. 能 is more 'can I right now?'"`;
 
 // Short human label for the drill context so the model tailors the contrast
 // (a look-alike miss wants a visual cue; a meaning miss wants a sense cue).
@@ -102,7 +102,7 @@ export async function generateCoachLine({ target, wrong, mode, reason, tip }) {
     },
     body: JSON.stringify({
       model: DEEPSEEK_MODEL,
-      max_tokens: 60, // one line — a hard ceiling on cold-miss spend
+      max_tokens: 90, // short human note — hard ceiling on cold-miss spend
       temperature: 0.4, // crisp and consistent, not creative
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

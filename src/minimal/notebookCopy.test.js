@@ -86,7 +86,7 @@ describe('notebookCopy pool', () => {
     expect(a).toEqual(b);
   });
 
-  it('eligibleGlyphs keeps only exposed/learning/learned', () => {
+  it('eligibleGlyphs keeps only Learning (no discovery of exposed/unknown)', () => {
     const map = new Map([
       ['我', 'learning'],
       ['你', 'unknown'],
@@ -94,33 +94,56 @@ describe('notebookCopy pool', () => {
       ['的', 'learned'],
     ]);
     const el = eligibleGlyphs(map);
-    expect(el.map((g) => g.char).sort()).toEqual(['好', '我', '的'].sort());
+    expect(el.map((g) => g.char)).toEqual(['我']);
   });
 
-  it('buildNotebookSession returns empty when nothing is known', () => {
+  it('buildNotebookSession returns empty when nothing is Learning', () => {
     const statusMap = new Map();
-    // Fill with unknowns only (no known glyphs)
     statusMap.set('我', 'unknown');
-    statusMap.set('你', 'unknown');
+    statusMap.set('你', 'exposed');
+    statusMap.set('的', 'learned');
     const { items, empty } = buildNotebookSession({}, { statusMap, rng: () => 0.5 });
     expect(empty).toBe(true);
     expect(items).toEqual([]);
   });
 
-  it('buildNotebookSession yields char items when enough glyphs are known', () => {
+  it('buildNotebookSession yields Learning char items only (never exposed/learned)', () => {
     const statusMap = new Map();
-    const chars = ['的', '是', '一', '不', '有', '了', '人', '我', '在', '大', '就', '上'];
-    chars.forEach((c, i) => {
-      statusMap.set(c, i % 3 === 0 ? 'exposed' : i % 3 === 1 ? 'learning' : 'learned');
-    });
-    expect(chars.length).toBeGreaterThanOrEqual(CHAR_GATE);
+    const learning = ['的', '是', '一', '不', '有', '了', '人', '我', '在', '大', '就', '上'];
+    learning.forEach((c) => statusMap.set(c, 'learning'));
+    statusMap.set('中', 'exposed');
+    statusMap.set('国', 'learned');
     const { items, empty } = buildNotebookSession({}, { statusMap, rng: () => 0.42 });
     expect(empty).toBe(false);
     expect(items.some((i) => i.level === 'char')).toBe(true);
-    expect(items.filter((i) => i.level === 'char').length).toBeLessThanOrEqual(10);
     for (const it of items.filter((i) => i.level === 'char')) {
       expect(it.text).toHaveLength(1);
+      expect(it.status).toBe('learning');
+      expect(it.text).not.toBe('中');
+      expect(it.text).not.toBe('国');
       expect(it.durationMs).toBeGreaterThanOrEqual(MIN_ITEM_MS);
+    }
+  });
+
+  it('works with a short Learning set below CHAR_GATE', () => {
+    const statusMap = new Map([
+      ['的', 'learning'],
+      ['是', 'learning'],
+      ['一', 'learning'],
+      ['不', 'exposed'],
+    ]);
+    const { items, empty, focusStatuses } = buildNotebookSession({}, {
+      statusMap,
+      rng: () => 0.3,
+    });
+    expect(empty).toBe(false);
+    expect(focusStatuses).toEqual(['learning']);
+    const chars = items.filter((i) => i.level === 'char');
+    expect(chars.length).toBeGreaterThan(0);
+    expect(chars.length).toBeLessThanOrEqual(3);
+    for (const it of chars) {
+      expect(it.status).toBe('learning');
+      expect(['的', '是', '一']).toContain(it.text);
     }
   });
 

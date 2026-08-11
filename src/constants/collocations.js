@@ -4,7 +4,7 @@
 // Each pair: a sentence where only ONE of two similar-meaning words fits.
 // The sentence uses ＿＿ as the blank placeholder.
 // correctHanzi = the word that belongs; foilHanzi = the plausible wrong choice.
-// note = one-line rule explanation shown after answering.
+// note = short human explanation shown after answering (plain English, no "X = Y; A = B" dictionary form).
 //
 // Trigger condition (in srs.js): both words must appear in the learner's srsMap
 // with recognition repetitions >= 2 (knows them in isolation).
@@ -21,7 +21,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿你不来了',
     pinyin: 'Wǒ ___ nǐ bù lái le.',
     english: 'I thought you weren\'t coming.',
-    note: '以为 = mistaken belief (you were wrong); 认为 = considered opinion (neutral)',
+    note: '以为 is \'I thought… and I was wrong.\' 认为 is just a calm opinion. No oops required.',
   },
   {
     correctHanzi: '觉得',
@@ -29,7 +29,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿有点冷',
     pinyin: 'Wǒ ___ yǒudiǎn lěng.',
     english: 'I feel a bit cold.',
-    note: '觉得 = sense/feel (physical or intuitive); 认为 = think/believe (formal opinion)',
+    note: '觉得 is what your body or gut says. 认为 is more \'in my opinion,\' a bit stiff for \'I feel cold.\'',
   },
   {
     correctHanzi: '认识',
@@ -37,7 +37,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿很多汉字',
     pinyin: 'Wǒ ___ hěn duō hànzì.',
     english: 'I can recognise many characters.',
-    note: '认识 = recognise (people, characters); 知道 = know facts — can\'t 知道 a character',
+    note: '认识 is knowing a face or a character when you see it. 知道 is knowing a fact. You don\'t 知道 a hanzi.',
   },
 
   // ── Result vs. action verbs ───────────────────────────────────────────────
@@ -47,7 +47,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '快来＿＿！',
     pinyin: 'Kuài lái ___!',
     english: 'Come and look!',
-    note: '看 = to look (action, can command); 看见 = to have seen (result, can\'t be commanded)',
+    note: '看 is the action: look! You can tell someone to 看. 看见 is the result: you saw it.',
   },
   {
     correctHanzi: '找到',
@@ -55,7 +55,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我终于＿＿了！',
     pinyin: 'Wǒ zhōngyú ___ le!',
     english: 'I finally found it!',
-    note: '找到 = found (success); 找 = searched (no result implied) — 终于 demands a successful result',
+    note: '终于 wants a win. 找到 means you actually found it. 找 alone is just looking.',
   },
   {
     correctHanzi: '学会',
@@ -63,7 +63,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿游泳了',
     pinyin: 'Wǒ ___ yóuyǒng le.',
     english: 'I\'ve learned to swim.',
-    note: '学会 = have mastered; 学 = am studying — 了 here marks completion, not just activity',
+    note: '学会 is \'got it, I can do it now.\' 学 is still studying. 了 here finishes the job.',
   },
   {
     correctHanzi: '记得',
@@ -71,7 +71,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我还＿＿他的名字',
     pinyin: 'Wǒ hái ___ tā de míngzi.',
     english: 'I still remember his name.',
-    note: '记得 = remember (ongoing state); 记住 = memorise (completed act of committing to memory)',
+    note: '记得 is still knowing it. 记住 is locking it into memory.',
   },
 
   // ── Wear verbs ────────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '她＿＿着眼镜',
     pinyin: 'Tā ___ zhe yǎnjìng.',
     english: 'She is wearing glasses.',
-    note: '戴 = wear accessories (glasses, hat, ring); 穿 = wear clothing on the body',
+    note: '戴 is glasses, hats, rings, things you hang on. 穿 is clothes and shoes on the body.',
   },
 
   // ── Transport verbs ───────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿自行车上班',
     pinyin: 'Wǒ ___ zìxíngchē shàngbān.',
     english: 'I cycle to work.',
-    note: '骑 = ride astride (bike, horse); 开 = drive/operate — you can\'t 开 a bicycle',
+    note: '骑 is straddle-and-go: bike, horse. 开 is drive a machine. You don\'t 开 a bicycle.',
   },
   {
     correctHanzi: '坐',
@@ -99,7 +99,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我们＿＿地铁去',
     pinyin: 'Wǒmen ___ dìtiě qù.',
     english: 'We\'ll take the subway.',
-    note: '坐 = take/ride (public transport you sit in); 开 = drive — you can\'t drive the subway',
+    note: '坐 is ride as a passenger. 开 is drive. Nobody drives the subway.',
   },
 
   // ── Quantifiers and degree words ─────────────────────────────────────────
@@ -109,7 +109,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '等＿＿',
     pinyin: 'Děng ___.',
     english: 'Wait a moment.',
-    note: '一下 = a brief moment (duration); 一次 = one time/occurrence — you wait a moment, not "once"',
+    note: '一下 is a quick beat of doing something. 一次 is one occurrence. Waiting is a moment, not a count.',
   },
   {
     correctHanzi: '有点',
@@ -117,7 +117,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿不舒服',
     pinyin: 'Wǒ ___ bù shūfu.',
     english: 'I\'m feeling a bit unwell.',
-    note: '有点 + adj/verb = slight degree (often negative feeling); 一点 modifies nouns or follows adj',
+    note: '有点 sits in front of a feeling, often a slightly annoying one. 一点 usually nips at a noun, or follows an adjective.',
   },
   {
     correctHanzi: '太',
@@ -125,7 +125,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这＿＿贵了！',
     pinyin: 'Zhè ___ guì le!',
     english: 'This is way too expensive!',
-    note: '太…了 is a fixed exclamatory structure; 很 = very (standalone, no 了 at end)',
+    note: '太…了 is the fixed \'way too…!\' shape. 很 is plain \'very\' and doesn\'t want that 了.',
   },
 
   // ── Time and manner adverbs ───────────────────────────────────────────────
@@ -135,7 +135,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿在等你',
     pinyin: 'Tā ___ zài děng nǐ.',
     english: 'He\'s been waiting for you all along.',
-    note: '一直 = continuously/all along (duration); 马上 = right away (a point in time, not a duration)',
+    note: '一直 is all along, without stopping. 马上 is \'in a second\', a point, not a stretch.',
   },
   {
     correctHanzi: '马上',
@@ -143,7 +143,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿就来',
     pinyin: 'Wǒ ___ jiù lái.',
     english: 'I\'ll be right there.',
-    note: '马上 = right away (future); 刚才 = just now (past) — can\'t use a past word for a future promise',
+    note: '马上 looks forward. 刚才 already happened. You can\'t promise the past.',
   },
   {
     correctHanzi: '刚才',
@@ -151,7 +151,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿还在这里',
     pinyin: 'Tā ___ hái zài zhèlǐ.',
     english: 'He was still here just now.',
-    note: '刚才 = just now (past moment); 马上 = right away (future) — 还在 describes past state',
+    note: '刚才 is a moment ago. 马上 is about to. Past ongoing state wants 刚才.',
   },
   {
     correctHanzi: '突然',
@@ -159,7 +159,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '她＿＿哭了起来',
     pinyin: 'Tā ___ kū le qǐlái.',
     english: 'She suddenly burst into tears.',
-    note: '突然 = suddenly (abrupt change); 慢慢 = slowly/gradually — crying doesn\'t start slowly',
+    note: '突然 is out of nowhere. 慢慢 is gradual. Tears don\'t usually ease themselves in.',
   },
   {
     correctHanzi: '曾经',
@@ -167,7 +167,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他们＿＿是恋人',
     pinyin: 'Tāmen ___ shì liànrén.',
     english: 'They were once a couple.',
-    note: '曾经 = used to / once (past, no longer true); 已经 = already (current completed state)',
+    note: '曾经 is \'used to / once\' and implies it\'s over. 已经 is \'already\' and still counts now.',
   },
   {
     correctHanzi: '又',
@@ -175,7 +175,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿迟到了',
     pinyin: 'Tā ___ chídào le.',
     english: 'He was late again.',
-    note: '又 = again (past/repeated event with 了); 再 = again (future/hypothetical) — past tense needs 又',
+    note: '又 is \'again\' for something that already repeated (often with 了). 再 is for next time.',
   },
   {
     correctHanzi: '再',
@@ -183,7 +183,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿说一遍',
     pinyin: 'Qǐng ___ shuō yī biàn.',
     english: 'Please say it again.',
-    note: '再 = again (future/requested action); 又 = again (past occurrence) — requests use 再',
+    note: '再 is \'do it again later\' or \'please say that again.\' 又 reports a past repeat.',
   },
   {
     correctHanzi: '才',
@@ -191,7 +191,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '等了很久他＿＿来',
     pinyin: 'Děng le hěn jiǔ tā ___ lái.',
     english: 'After waiting a long time, he finally came.',
-    note: '才 = not until / only then (implies delay or difficulty); 就 = right away/as early as (implies speed)',
+    note: '才 is \'not until\', late or hard-won. 就 is \'right away / as early as\', quick and easy.',
   },
 
   // ── Connectives and conjunctions ─────────────────────────────────────────
@@ -201,7 +201,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '＿＿天气不好我没去',
     pinyin: '___ tiānqì bù hǎo wǒ méi qù.',
     english: 'Because the weather was bad, I didn\'t go.',
-    note: '因为 introduces the cause; 所以 introduces the result — they swap the logic completely',
+    note: '因为 is the reason. 所以 is the result. Swap them and the whole logic flips.',
   },
   {
     correctHanzi: '所以',
@@ -209,7 +209,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '天气不好，＿＿我没去',
     pinyin: 'Tiānqì bù hǎo, ___ wǒ méi qù.',
     english: 'The weather was bad, so I didn\'t go.',
-    note: '所以 introduces the result; 因为 introduces the cause — they come in opposite positions',
+    note: '所以 is what follows. 因为 is why. Different seats at the table.',
   },
   {
     correctHanzi: '而且',
@@ -217,7 +217,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他聪明＿＿很努力',
     pinyin: 'Tā cōngming ___ hěn nǔlì.',
     english: 'He\'s smart and moreover very hardworking.',
-    note: '而且 = and moreover (adds similar info); 但是 = but (introduces contrast) — no contrast here',
+    note: '而且 piles on more of the same. 但是 turns a corner. No contrast here, so 而且.',
   },
   {
     correctHanzi: '但是',
@@ -225,7 +225,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他很努力＿＿没通过',
     pinyin: 'Tā hěn nǔlì ___ méi tōngguò.',
     english: 'He worked hard but didn\'t pass.',
-    note: '但是 introduces contrast; 而且 adds more of the same — effort and failure are contrasting',
+    note: '但是 turns the story. 而且 keeps adding. Effort then failure is a turn.',
   },
   {
     correctHanzi: '虽然',
@@ -233,7 +233,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '＿＿忙，他还是来了',
     pinyin: '___ máng, tā háishi lái le.',
     english: 'Although he was busy, he still came.',
-    note: '虽然 = although (concession, leads to 还是); 因为 = because — 还是 signals concession, not cause',
+    note: '虽然 sets up a concession (often with 还是 later). 因为 is plain cause. 还是 is your clue.',
   },
   {
     correctHanzi: '还是',
@@ -241,7 +241,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你喝茶＿＿咖啡？',
     pinyin: 'Nǐ hē chá ___ kāfēi?',
     english: 'Do you want tea or coffee?',
-    note: '还是 = or (in questions); 或者 = or (in statements) — this is a question, so 还是',
+    note: 'In a question, \'or\' is 还是. In a statement, \'or\' is 或者. This is a question.',
   },
   {
     correctHanzi: '只有',
@@ -249,7 +249,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '＿＿努力才能成功',
     pinyin: '___ nǔlì cái néng chénggōng.',
     english: 'Only through hard work can you succeed.',
-    note: '只有…才 is a fixed correlative pattern meaning "only if…then"; 只 is just an adverb and breaks the pattern',
+    note: '只有…才 is a locked pair: \'only if… then.\' Bare 只 is just \'only\' and breaks the frame.',
   },
 
   // ── Directed at vs given to ───────────────────────────────────────────────
@@ -259,7 +259,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿我笑了笑',
     pinyin: 'Tā ___ wǒ xiào le xiào.',
     english: 'He smiled at me.',
-    note: '对 + person = directed at someone; 给 = give/for — smiling is directed at, not given to',
+    note: '对 + person aims something at them. 给 is give or for. A smile aims; it isn\'t handed over.',
   },
 
   // ── Direction vs destination ──────────────────────────────────────────────
@@ -269,7 +269,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿左拐',
     pinyin: 'Qǐng ___ zuǒ guǎi.',
     english: 'Please turn left.',
-    note: '往 = toward (a direction); 到 = reach (a destination) — 左 is a direction, not a place',
+    note: '往 is toward a direction. 到 is arrive at a place. 左 is a direction, not a destination.',
   },
 
   // ── Existence vs identity ─────────────────────────────────────────────────
@@ -279,7 +279,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '教室里＿＿很多人',
     pinyin: 'Jiàoshì lǐ ___ hěn duō rén.',
     english: 'There are many people in the classroom.',
-    note: '有 = there is/are (existence); 是 = is/are (identity/equation) — existence uses 有',
+    note: '有 is \'there is.\' 是 equates two things. Existence takes 有.',
   },
 
   // ── Rent vs borrow ────────────────────────────────────────────────────────
@@ -289,7 +289,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我想＿＿一套公寓',
     pinyin: 'Wǒ xiǎng ___ yī tào gōngyù.',
     english: 'I want to rent an apartment.',
-    note: '租 = rent (pay for use over time); 借 = borrow (free, returned — you can\'t borrow a flat)',
+    note: '租 is pay to use for a while. 借 is free and you give it back. Flats are 租.',
   },
 
   // ── Help vs allow ─────────────────────────────────────────────────────────
@@ -299,7 +299,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你能＿＿我搬东西吗',
     pinyin: 'Nǐ néng ___ wǒ bān dōngxi ma?',
     english: 'Can you help me move things?',
-    note: '帮 = help (you do something for me); 让 = let/ask (I do it myself) — direction is opposite',
+    note: '帮 is you do it for me. 让 is you let me do it myself. Opposite direction of effort.',
   },
 
   // ── Together vs total ─────────────────────────────────────────────────────
@@ -309,7 +309,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我们＿＿去吧',
     pinyin: 'Wǒmen ___ qù ba.',
     english: 'Let\'s go together.',
-    note: '一起 = together (joint action); 一共 = in total (a sum) — going together is not a calculation',
+    note: '一起 is doing it together. 一共 is adding up a total. Going out isn\'t arithmetic.',
   },
 
   // ── Pick up vs see off ────────────────────────────────────────────────────
@@ -319,7 +319,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '飞机到了，快去＿＿他',
     pinyin: 'Fēijī dào le, kuài qù ___ tā.',
     english: 'The plane has landed — go and pick him up.',
-    note: '接 = pick up (arriving person); 送 = see off or take there (departing person)',
+    note: '接 is pick someone up when they arrive. 送 is see them off or take them there.',
   },
 
   // ── From vs away from ────────────────────────────────────────────────────
@@ -329,7 +329,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '她＿＿北京来的',
     pinyin: 'Tā ___ Běijīng lái de.',
     english: 'She came from Beijing.',
-    note: '从 = from (starting point/origin); 离 = away from (distance) — origins use 从',
+    note: '从 is the starting point. 离 is how far away. Origins use 从.',
   },
 
   // ── Continue vs start ─────────────────────────────────────────────────────
@@ -339,7 +339,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '休息后请大家＿＿',
     pinyin: 'Xiūxi hòu qǐng dàjiā ___.',
     english: 'Please everyone continue after the break.',
-    note: '继续 = continue (resume something paused); 开始 = begin (a fresh start) — after a break you resume',
+    note: '继续 is pick up where you left off. 开始 is a fresh start. After a break you 继续.',
   },
 
   // ── Fixed speech collocations ────────────────────────────────────────────
@@ -349,7 +349,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '新年＿＿！',
     pinyin: 'Xīnnián ___!',
     english: 'Happy New Year!',
-    note: '快乐 is used in fixed seasonal greetings (新年快乐, 生日快乐); 高兴 describes a momentary feeling',
+    note: '快乐 lives in fixed greetings: 新年快乐, 生日快乐. 高兴 is a momentary mood.',
   },
   {
     correctHanzi: '讲',
@@ -357,7 +357,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '老师在＿＿课',
     pinyin: 'Lǎoshī zài ___ kè.',
     english: 'The teacher is giving a lecture.',
-    note: '讲课 = give a lesson (fixed phrase); 说课 means to demonstrate one\'s teaching method — different meaning',
+    note: '讲课 is give a class. 说课 is a different thing (demo your teaching plan).',
   },
   {
     correctHanzi: '吃',
@@ -365,7 +365,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你＿＿药了吗？',
     pinyin: 'Nǐ ___ yào le ma?',
     english: 'Did you take your medicine?',
-    note: '吃药 = take medicine (fixed collocation in Mandarin); 喝药 is non-standard in mainland Chinese',
+    note: '吃药 is how Mandarin says take medicine. 喝药 sounds off on the mainland.',
   },
   {
     correctHanzi: '说话',
@@ -373,7 +373,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请不要在这里＿＿',
     pinyin: 'Qǐng bùyào zài zhèlǐ ___.',
     english: 'Please don\'t talk here.',
-    note: '说话 = talk (intransitive, the act of speaking); 说 = say (needs an object — say what?)',
+    note: '说话 is the act of talking. No object needed. 说 wants something said: say what?',
   },
 
   // ── Return direction ─────────────────────────────────────────────────────
@@ -383,7 +383,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你什么时候＿＿？',
     pinyin: 'Nǐ shénme shíhou ___?',
     english: 'When are you coming back?',
-    note: '回来 = come back (toward speaker); 回去 = go back (away from speaker) — speaker is asking from home',
+    note: '回来 is come back toward the speaker. 回去 is go back away. Asking from home? 回来.',
   },
 
   // ── Play sports ──────────────────────────────────────────────────────────
@@ -393,7 +393,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我们去＿＿篮球吧',
     pinyin: 'Wǒmen qù ___ lánqiú ba.',
     english: 'Let\'s go play basketball.',
-    note: '打 = play (hand-contact sports: 篮球, 羽毛球, 网球); 踢 = kick (足球 only)',
+    note: '打 is hand sports: basketball, badminton, tennis. 踢 is kick, basically football only.',
   },
 
   // ════════════════════════════════════════════════════════════════════════
@@ -408,7 +408,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿说三种语言',
     pinyin: 'Tā ___ shuō sān zhǒng yǔyán.',
     english: 'He can speak three languages.',
-    note: '会 = can (a learned skill); 能 = can (capacity/circumstance) — a language is a learned skill',
+    note: 'A language is something you learned. That\'s 会. 能 is more \'can I right now / am I free to?\'',
   },
   {
     correctHanzi: '能',
@@ -416,7 +416,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我今天不＿＿来',
     pinyin: 'Wǒ jīntiān bù ___ lái.',
     english: 'I can\'t come today.',
-    note: '能 = can (circumstance allows it); 会 = can (a skill) — availability is circumstance, not a skill',
+    note: '能 is about the situation: free, healthy, allowed by the moment. 会 is \'I know how.\' Free this evening? 能.',
   },
   {
     correctHanzi: '可以',
@@ -424,7 +424,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这里＿＿抽烟吗？',
     pinyin: 'Zhèlǐ ___ chōuyān ma?',
     english: 'Is smoking allowed here?',
-    note: '可以 = may/be permitted; 会 = know how to — asking about permission, not skill',
+    note: '可以 is permission: may I? 会 is \'do I know how?\' This one\'s about being allowed.',
   },
   {
     correctHanzi: '要',
@@ -432,7 +432,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿一杯咖啡',
     pinyin: 'Wǒ ___ yī bēi kāfēi.',
     english: 'I\'ll have a cup of coffee.',
-    note: '要 = want/will have (a concrete request); 想 = would like / feel like — ordering uses 要',
+    note: 'Ordering food is a concrete 要. 想 is a softer \'feel like.\' Waiters hear 要.',
   },
   {
     correctHanzi: '想',
@@ -440,7 +440,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿去看看',
     pinyin: 'Wǒ ___ qù kàn kan.',
     english: 'I\'d like to go take a look.',
-    note: '想 = would like to (a wish/inclination); 要 = want/will (a firm intention) — a tentative wish uses 想',
+    note: '想 is a wish or inclination. 要 is firmer, almost a plan. Soft desire stays with 想.',
   },
   {
     correctHanzi: '应该',
@@ -448,7 +448,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你＿＿早点休息',
     pinyin: 'Nǐ ___ zǎodiǎn xiūxi.',
     english: 'You should rest earlier.',
-    note: '应该 = should (advice); 必须 = must (obligation) — friendly advice uses 应该, not a command',
+    note: '应该 is friendly should. 必须 is must. Advice sounds better as 应该.',
   },
 
   // ── Knowing and understanding ────────────────────────────────────────────
@@ -458,7 +458,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这句话我没听＿＿',
     pinyin: 'Zhè jù huà wǒ méi tīng ___.',
     english: 'I didn\'t understand this sentence.',
-    note: '懂 = understand/comprehend (as a result complement 听懂); 知道 = know a fact — comprehension uses 懂',
+    note: '听懂 is understand what you heard. 知道 is know a fact. Comprehension of speech wants 懂.',
   },
   {
     correctHanzi: '明白',
@@ -466,7 +466,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '老师一说我就＿＿了',
     pinyin: 'Lǎoshī yī shuō wǒ jiù ___ le.',
     english: 'As soon as the teacher explained, I understood.',
-    note: '明白 = understand/get it (grasp a point); 认识 = recognise/be acquainted — grasping a point uses 明白',
+    note: '明白 is \'got it, I grasp the point.\' 认识 is recognise a person or a character.',
   },
   {
     correctHanzi: '忘记',
@@ -474,7 +474,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿带词典了',
     pinyin: 'Wǒ ___ dài cídiǎn le.',
     english: 'I forgot to bring my dictionary.',
-    note: '忘记 = forget; 记得 = remember — leaving the dictionary behind is forgetting',
+    note: 'Leaving something behind is forgetting: 忘记. 记得 is still having it.',
   },
 
   // ── Hearing/seeing: action vs result ─────────────────────────────────────
@@ -484,7 +484,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我没＿＿你说什么',
     pinyin: 'Wǒ méi ___ nǐ shuō shénme.',
     english: 'I didn\'t hear what you said.',
-    note: '听见 = hear (perceive a sound, a result); 听 = listen (the action) — "didn\'t catch it" is a result',
+    note: '听见 is you caught the sound. 听 is just listening. \'Didn\'t catch it\' is a result.',
   },
   {
     correctHanzi: '看见',
@@ -492,7 +492,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿他进来了',
     pinyin: 'Wǒ ___ tā jìnlái le.',
     english: 'I saw him come in.',
-    note: '看见 = see (perceive, a result); 看 = look/watch (the action) — perceiving something is 看见',
+    note: '看见 is you saw it. 看 is looking or watching. Noticing something is 看见.',
   },
 
   // ── Speech verbs ─────────────────────────────────────────────────────────
@@ -502,7 +502,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿我你的电话',
     pinyin: 'Qǐng ___ wǒ nǐ de diànhuà.',
     english: 'Please tell me your phone number.',
-    note: '告诉 = tell (someone something — takes a listener); 说 = say — "tell me" needs 告诉',
+    note: '告诉 needs a listener: tell someone. 说 is just say. \'Tell me\' wants 告诉.',
   },
   {
     correctHanzi: '问',
@@ -510,7 +510,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我想＿＿你一个问题',
     pinyin: 'Wǒ xiǎng ___ nǐ yí gè wèntí.',
     english: 'I want to ask you a question.',
-    note: '问 = ask (a question); 请 = please/invite — posing a question uses 问',
+    note: '问 is ask a question. 请 is please or invite. Posing a question uses 问.',
   },
   {
     correctHanzi: '讲',
@@ -518,7 +518,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '奶奶给我们＿＿故事',
     pinyin: 'Nǎinai gěi wǒmen ___ gùshi.',
     english: 'Grandma tells us stories.',
-    note: '讲故事 = tell a story (narrate, fixed phrase); 告诉 = tell (inform of a fact) — narrating uses 讲',
+    note: '讲故事 is narrate a story. 告诉 is inform of a fact. Stories get 讲.',
   },
 
   // ── Help / let / teach ───────────────────────────────────────────────────
@@ -528,7 +528,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '王老师＿＿我们汉语',
     pinyin: 'Wáng lǎoshī ___ wǒmen Hànyǔ.',
     english: 'Teacher Wang teaches us Chinese.',
-    note: '教 = teach (give knowledge to others); 学 = learn (receive it) — the teacher gives, so 教',
+    note: '教 is give knowledge. 学 is receive it. The teacher 教s.',
   },
   {
     correctHanzi: '让',
@@ -536,7 +536,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '妈妈不＿＿我玩手机',
     pinyin: 'Māma bù ___ wǒ wán shǒujī.',
     english: 'Mum won\'t let me play on my phone.',
-    note: '让 = let/allow (permission); 叫 = tell/call (an instruction) — granting/denying permission uses 让',
+    note: '让 is allow. 叫 is tell someone to. Permission uses 让.',
   },
 
   // ── Study verbs ──────────────────────────────────────────────────────────
@@ -546,7 +546,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '考试前要好好＿＿',
     pinyin: 'Kǎoshì qián yào hǎohāo ___.',
     english: 'You should review well before the exam.',
-    note: '复习 = review (go over what you learned); 练习 = practise (drill a skill) — going over material is 复习',
+    note: '复习 is go back over what you learned. 练习 is drill the skill. Material review is 复习.',
   },
   {
     correctHanzi: '准备',
@@ -554,7 +554,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我在＿＿明天的考试',
     pinyin: 'Wǒ zài ___ míngtiān de kǎoshì.',
     english: 'I\'m preparing for tomorrow\'s exam.',
-    note: '准备 = prepare (get ready for); 开始 = begin — getting ready for something uses 准备',
+    note: '准备 is get ready for something. 开始 is start it. Getting ready is 准备.',
   },
 
   // ── Open / close / turn on-off ───────────────────────────────────────────
@@ -564,7 +564,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '太热了，请＿＿空调',
     pinyin: 'Tài rè le, qǐng ___ kōngtiáo.',
     english: 'It\'s too hot, please turn on the AC.',
-    note: '开 = turn on / open; 关 = turn off / close — to start the AC you 开 it',
+    note: '开 turns something on or opens it. 关 turns it off. AC goes 开.',
   },
   {
     correctHanzi: '关',
@@ -572,7 +572,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '走的时候请＿＿灯',
     pinyin: 'Zǒu de shíhou qǐng ___ dēng.',
     english: 'Please turn off the light when you leave.',
-    note: '关 = turn off / close; 开 = turn on / open — switching the light off is 关',
+    note: '关 is off or closed. 开 is on or open. Lights out: 关.',
   },
 
   // ── Buy / sell / spend ───────────────────────────────────────────────────
@@ -582,7 +582,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这家店＿＿水果',
     pinyin: 'Zhè jiā diàn ___ shuǐguǒ.',
     english: 'This shop sells fruit.',
-    note: '卖 = sell (give goods, take money); 买 = buy (the reverse) — a shop sells, so 卖',
+    note: '卖 is sell. 买 is buy. Shops 卖.',
   },
   {
     correctHanzi: '花',
@@ -590,7 +590,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿了一百块',
     pinyin: 'Wǒ ___ le yìbǎi kuài.',
     english: 'I spent a hundred yuan.',
-    note: '花 = spend (money/time); 用 = use — spending money uses 花',
+    note: '花 is spend money or time. 用 is use. Money gets 花.',
   },
 
   // ── Carry / take / bring ─────────────────────────────────────────────────
@@ -600,7 +600,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '出门别忘了＿＿书包',
     pinyin: 'Chūmén bié wàng le ___ shūbāo.',
     english: 'Don\'t forget to bring your bag when you go out.',
-    note: '带 = bring/take along (carry with you); 拿 = pick up/hold (grasp in hand) — taking it along is 带',
+    note: '带 is bring along with you. 拿 is pick up or hold. Taking it with you is 带.',
   },
   {
     correctHanzi: '放',
@@ -608,7 +608,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请把书＿＿在桌子上',
     pinyin: 'Qǐng bǎ shū ___ zài zhuōzi shàng.',
     english: 'Please put the book on the table.',
-    note: '放 = put/place down (set onto a surface); 拿 = pick up/take — setting it down is 放',
+    note: '放 is put down on a surface. 拿 is pick up. Setting it down is 放.',
   },
 
   // ── Borrow / lend / rent / return ────────────────────────────────────────
@@ -618,7 +618,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我能＿＿你的笔吗？',
     pinyin: 'Wǒ néng ___ nǐ de bǐ ma?',
     english: 'Can I borrow your pen?',
-    note: '借 = borrow (free, returned); 租 = rent (pay for use) — a pen is borrowed, not rented',
+    note: '借 is borrow free and return it. 租 is pay for use. A pen is 借.',
   },
   {
     correctHanzi: '还',
@@ -626,7 +626,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这本书我明天＿＿你',
     pinyin: 'Zhè běn shū wǒ míngtiān ___ nǐ.',
     english: 'I\'ll return this book to you tomorrow.',
-    note: '还 (huán) = return/give back; 借 = borrow — giving it back is 还',
+    note: '还 (huán) is give it back. 借 is take it in the first place.',
   },
 
   // ── Wear: clothing vs nothing else here ──────────────────────────────────
@@ -636,7 +636,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '今天冷，多＿＿点衣服',
     pinyin: 'Jīntiān lěng, duō ___ diǎn yīfu.',
     english: 'It\'s cold today, wear more clothes.',
-    note: '穿 = wear / put on (clothes, shoes); 带 = bring — clothing on the body uses 穿',
+    note: '穿 is clothes and shoes on the body. 带 is bring along. Clothing is 穿.',
   },
 
   // ── Pick up / send off (people & things) ─────────────────────────────────
@@ -646,7 +646,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿你回家吧',
     pinyin: 'Wǒ ___ nǐ huí jiā ba.',
     english: 'Let me see you home.',
-    note: '送 = see off / take someone somewhere; 接 = pick up (a person arriving) — taking you home is 送',
+    note: '送 is take someone somewhere or see them off. 接 is pick up an arrival.',
   },
 
   // ── Become / change ──────────────────────────────────────────────────────
@@ -656,7 +656,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我想＿＿一个大房间',
     pinyin: 'Wǒ xiǎng ___ yí gè dà fángjiān.',
     english: 'I\'d like to switch to a bigger room.',
-    note: '换 = swap/exchange (one thing for another); 改 = alter/correct — swapping rooms uses 换',
+    note: '换 is swap one thing for another. 改 is revise or correct. Rooms get 换.',
   },
 
   // ── Verb + object fixed pairings ─────────────────────────────────────────
@@ -666,7 +666,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '吃完饭要＿＿碗',
     pinyin: 'Chī wán fàn yào ___ wǎn.',
     english: 'You should wash the bowls after eating.',
-    note: '洗碗 = wash the dishes (clean them); 换 = swap/replace — after a meal you wash bowls, not swap them',
+    note: '洗碗 is wash the dishes. 换 is swap. After dinner you wash.',
   },
   {
     correctHanzi: '开',
@@ -674,7 +674,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他每天＿＿车上班',
     pinyin: 'Tā měitiān ___ chē shàngbān.',
     english: 'He drives to work every day.',
-    note: '开车 = drive (operate the car yourself); 坐车 = ride (as a passenger) — at the wheel you 开',
+    note: '开车 is drive, hands on the wheel. 坐车 is ride as a passenger.',
   },
   {
     correctHanzi: '坐',
@@ -682,7 +682,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我们＿＿飞机去北京',
     pinyin: 'Wǒmen ___ fēijī qù Běijīng.',
     english: 'We\'re flying to Beijing.',
-    note: '坐 = take/ride (sit inside: plane, train, bus); 骑 = ride astride (bike/horse) — a plane is 坐',
+    note: '坐 is ride as a passenger. 开 is drive. Nobody drives the subway.',
   },
   {
     correctHanzi: '骑',
@@ -690,7 +690,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿马很厉害',
     pinyin: 'Tā ___ mǎ hěn lìhai.',
     english: 'He rides horses very well.',
-    note: '骑 = ride astride (horse, bike); 坐 = sit in — you straddle a horse, so 骑',
+    note: '骑 is straddle-and-go: bike, horse. 开 is drive a machine. You don\'t 开 a bicycle.',
   },
 
   // ── 在 / 是 / 有 existence & location ─────────────────────────────────────
@@ -700,7 +700,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我的手机＿＿桌子上',
     pinyin: 'Wǒ de shǒujī ___ zhuōzi shàng.',
     english: 'My phone is on the table.',
-    note: '在 = is located at (a known thing\'s location); 有 = there is/exists — locating a specific thing uses 在',
+    note: '在 locates something you already have in mind. 有 is \'there exists.\' Where is it? 在.',
   },
 
   // ── Adjective + noun fixed pairings ──────────────────────────────────────
@@ -710,7 +710,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '今天的雨很＿＿',
     pinyin: 'Jīntiān de yǔ hěn ___.',
     english: 'The rain is heavy today.',
-    note: '雨大 = heavy rain (Chinese describes rain as 大/小, not 多/少); 多 = many — rain intensity is 大',
+    note: 'Rain is 大 or 小 in Chinese, not 多 or 少. Heavy rain is 雨大.',
   },
   {
     correctHanzi: '高',
@@ -718,7 +718,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他长得很＿＿',
     pinyin: 'Tā zhǎng de hěn ___.',
     english: 'He is very tall.',
-    note: '高 = tall (height of a person); 大 = big (size/age) — for a person\'s height use 高',
+    note: 'People are 高 for height. 大 is big or old. Height of a person: 高.',
   },
   {
     correctHanzi: '长',
@@ -726,7 +726,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '她的头发很＿＿',
     pinyin: 'Tā de tóufa hěn ___.',
     english: 'Her hair is very long.',
-    note: '长 (cháng) = long (length); 高 = tall (vertical height) — hair length uses 长',
+    note: 'Hair length is 长. 高 is vertical height. Long hair uses 长.',
   },
   {
     correctHanzi: '重',
@@ -734,7 +734,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这个书包太＿＿了',
     pinyin: 'Zhège shūbāo tài ___ le.',
     english: 'This school bag is too heavy.',
-    note: '重 = heavy (weight); 大 = big (size) — a bag you can\'t lift is 重, not 大',
+    note: 'Weight is 重. Size is 大. A bag you can\'t lift is 重.',
   },
   {
     correctHanzi: '贵',
@@ -742,7 +742,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这件衣服很＿＿',
     pinyin: 'Zhè jiàn yīfu hěn ___.',
     english: 'This piece of clothing is expensive.',
-    note: '贵 = expensive (price is high); 多 = many — price uses 贵, not 多',
+    note: 'Price is 贵 or 便宜, not 多 or 少. A pricey jacket is 贵.',
   },
   {
     correctHanzi: '干净',
@@ -750,7 +750,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '把手洗＿＿再吃饭',
     pinyin: 'Bǎ shǒu xǐ ___ zài chīfàn.',
     english: 'Wash your hands clean before eating.',
-    note: '干净 = clean; 新 = new — washing makes things clean, not new',
+    note: '干净 is clean. 新 is new. Washing makes things clean, not new.',
   },
 
   // ── Hot/cold and weather ─────────────────────────────────────────────────
@@ -760,7 +760,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '夏天的天气很＿＿',
     pinyin: 'Xiàtiān de tiānqì hěn ___.',
     english: 'Summer weather is hot.',
-    note: '热 = hot; 冷 = cold — summer weather is 热, the opposite of 冷',
+    note: 'Summer is 热. Winter is 冷. Simple as that.',
   },
   {
     correctHanzi: '下',
@@ -768,7 +768,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '外面在＿＿雨',
     pinyin: 'Wàimiàn zài ___ yǔ.',
     english: 'It\'s raining outside.',
-    note: '下雨 = rain (fixed: rain "comes down"); 出 = come out — falling weather uses 下',
+    note: 'Rain \'falls\' in Chinese: 下雨. Not 出雨.',
   },
 
   // ── Feelings / physical state ────────────────────────────────────────────
@@ -778,7 +778,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我没吃早饭，好＿＿',
     pinyin: 'Wǒ méi chī zǎofàn, hǎo ___.',
     english: 'I skipped breakfast, I\'m so hungry.',
-    note: '饿 = hungry (need food); 渴 = thirsty (need water) — skipping a meal makes you 饿',
+    note: '饿 is hungry (need food). 渴 is thirsty (need water). Skipping a meal makes you 饿.',
   },
   {
     correctHanzi: '渴',
@@ -786,7 +786,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我想喝水，太＿＿了',
     pinyin: 'Wǒ xiǎng hē shuǐ, tài ___ le.',
     english: 'I want water, I\'m so thirsty.',
-    note: '渴 = thirsty (need water); 饿 = hungry (need food) — wanting water means 渴',
+    note: '渴 is thirsty (need water). 饿 is hungry (need food). Wanting water means 渴.',
   },
   {
     correctHanzi: '疼',
@@ -794,7 +794,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我的头有点＿＿',
     pinyin: 'Wǒ de tóu yǒudiǎn ___.',
     english: 'My head hurts a little.',
-    note: '疼 = hurt/ache (a sore body part); 病 = be ill — a sore head is 疼',
+    note: '头疼 is a sore head. 病 is being ill in general.',
   },
   {
     correctHanzi: '累',
@@ -802,7 +802,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '走了一天，我很＿＿',
     pinyin: 'Zǒu le yì tiān, wǒ hěn ___.',
     english: 'I walked all day, I\'m exhausted.',
-    note: '累 = tired (physically worn out); 困 = sleepy (need sleep) — worn out from effort is 累',
+    note: '累 is worn out from effort. 困 is sleepy. Different kinds of tired.',
   },
   {
     correctHanzi: '困',
@@ -810,7 +810,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '太晚了，我很＿＿',
     pinyin: 'Tài wǎn le, wǒ hěn ___.',
     english: 'It\'s so late, I\'m sleepy.',
-    note: '困 = sleepy (want to sleep); 累 = tired (physically worn out) — late at night you feel 困',
+    note: '困 is sleepy (want to sleep). 累 is tired (physically worn out). Late at night you feel 困.',
   },
 
   // ── Degree adverbs ───────────────────────────────────────────────────────
@@ -820,7 +820,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他是班里＿＿高的',
     pinyin: 'Tā shì bān lǐ ___ gāo de.',
     english: 'He is the tallest in the class.',
-    note: '最 = most (superlative, "the -est"); 很 = very — picking out the single highest uses 最',
+    note: '最 is most (superlative, "the -est"). 很 is very. Picking out the single highest uses 最.',
   },
   {
     correctHanzi: '更',
@@ -828,7 +828,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '今天比昨天＿＿冷',
     pinyin: 'Jīntiān bǐ zuótiān ___ lěng.',
     english: 'Today is even colder than yesterday.',
-    note: '更 = even more (comparative, used with 比); 最 = most (superlative) — comparing two days uses 更',
+    note: '更 is even more (comparative, used with 比). 最 is most (superlative). Comparing two days uses 更.',
   },
   {
     correctHanzi: '非常',
@@ -836,7 +836,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这个菜＿＿好吃',
     pinyin: 'Zhège cài ___ hǎochī.',
     english: 'This dish is extremely delicious.',
-    note: '非常 = extremely (plain intensifier); 太…了 = too (fixed pattern needing 了) — without 了, use 非常',
+    note: '非常 is extremely (plain intensifier). 太…了 is too (fixed pattern needing 了). Without 了, use 非常.',
   },
 
   // ── Time adverbs ─────────────────────────────────────────────────────────
@@ -846,7 +846,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '电影＿＿开始了',
     pinyin: 'Diànyǐng ___ kāishǐ le.',
     english: 'The movie has already started.',
-    note: '已经…了 = already (completed); 还 = still (ongoing) — completion with 了 uses 已经',
+    note: '已经…了 is already (completed). 还 is still (ongoing). Completion with 了 uses 已经.',
   },
   {
     correctHanzi: '还',
@@ -854,7 +854,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿没回来',
     pinyin: 'Tā ___ méi huílái.',
     english: 'He still hasn\'t come back.',
-    note: '还没 = still hasn\'t (ongoing absence); 已经 = already — "not yet" pairs with 还, not 已经',
+    note: '还没 is still hasn\'t (ongoing absence). 已经 is already. "not yet" pairs with 还, not 已经.',
   },
   {
     correctHanzi: '先',
@@ -862,7 +862,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我们＿＿吃饭再去',
     pinyin: 'Wǒmen ___ chīfàn zài qù.',
     english: 'Let\'s eat first, then go.',
-    note: '先…再 = first…then (sequence); 才 = only then — ordering steps uses 先, paired with 再',
+    note: '先…再 is first…then (sequence). 才 is only then. Ordering steps uses 先, paired with 再.',
   },
   {
     correctHanzi: '常常',
@@ -870,7 +870,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿来这家店',
     pinyin: 'Tā ___ lái zhè jiā diàn.',
     english: 'He often comes to this shop.',
-    note: '常常 = often (repeated habit); 马上 = right away (a single moment) — a habit uses 常常',
+    note: '常常 is often (repeated habit). 马上 is right away (a single moment). A habit uses 常常.',
   },
   {
     correctHanzi: '终于',
@@ -878,7 +878,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '等了很久，车＿＿来了',
     pinyin: 'Děng le hěn jiǔ, chē ___ lái le.',
     english: 'After a long wait, the bus finally came.',
-    note: '终于 = finally (after long anticipation); 突然 = suddenly (abrupt) — a long-awaited result uses 终于',
+    note: '终于 is finally (after long anticipation). 突然 is suddenly (abrupt). A long-awaited result uses 终于.',
   },
 
   // ── Connectives ──────────────────────────────────────────────────────────
@@ -888,7 +888,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '先洗手，＿＿吃饭',
     pinyin: 'Xiān xǐshǒu, ___ chīfàn.',
     english: 'Wash your hands first, then eat.',
-    note: '然后 = then/next (sequence); 但是 = but (contrast) — listing steps in order uses 然后',
+    note: '然后 is then/next (sequence). 但是 is but (contrast). Listing steps in order uses 然后.',
   },
   {
     correctHanzi: '或者',
@@ -896,7 +896,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '喝茶＿＿咖啡都行',
     pinyin: 'Hē chá ___ kāfēi dōu xíng.',
     english: 'Either tea or coffee is fine.',
-    note: '或者 = or (in statements); 还是 = or (in questions) — a statement of options uses 或者',
+    note: '或者 is or (in statements). 还是 is or (in questions). A statement of options uses 或者.',
   },
   {
     correctHanzi: '如果',
@@ -904,7 +904,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '＿＿下雨我就不去',
     pinyin: '___ xiàyǔ wǒ jiù bú qù.',
     english: 'If it rains, I won\'t go.',
-    note: '如果…就 = if…then (condition); 因为 = because (cause) — a hypothetical condition uses 如果',
+    note: '如果…就 is if…then (condition). 因为 is because (cause). A hypothetical condition uses 如果.',
   },
 
   // ── Measure words ────────────────────────────────────────────────────────
@@ -914,7 +914,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我买了三＿＿书',
     pinyin: 'Wǒ mǎi le sān ___ shū.',
     english: 'I bought three books.',
-    note: '本 = measure word for books; 个 = the general one — books take the specific 本',
+    note: '本 is measure word for books. 个 is the general one. Books take the specific 本.',
   },
   {
     correctHanzi: '条',
@@ -922,7 +922,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '河里有一＿＿鱼',
     pinyin: 'Hé lǐ yǒu yì ___ yú.',
     english: 'There\'s a fish in the river.',
-    note: '条 = measure word for long, thin things (fish, roads, rivers); 个 = the general one',
+    note: '条 is measure word for long, thin things (fish, roads, rivers). 个 is the general one.',
   },
   {
     correctHanzi: '张',
@@ -930,7 +930,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '给我一＿＿纸',
     pinyin: 'Gěi wǒ yì ___ zhǐ.',
     english: 'Give me a sheet of paper.',
-    note: '张 = measure word for flat sheets (paper, tickets, tables); 个 = the general one',
+    note: '张 is measure word for flat sheets (paper, tickets, tables). 个 is the general one.',
   },
   {
     correctHanzi: '杯',
@@ -938,7 +938,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我要一＿＿水',
     pinyin: 'Wǒ yào yì ___ shuǐ.',
     english: 'I\'d like a glass of water.',
-    note: '杯 = a cup/glass of (container measure for liquids); 个 = the general one — liquids use 杯',
+    note: '杯 is a cup/glass of (container measure for liquids). 个 is the general one. Liquids use 杯.',
   },
   {
     correctHanzi: '位',
@@ -946,7 +946,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '来了一＿＿老师',
     pinyin: 'Lái le yí ___ lǎoshī.',
     english: 'A teacher has arrived.',
-    note: '位 = polite measure word for people (teachers, guests); 个 = the plain one — respect uses 位',
+    note: '位 is polite measure word for people (teachers, guests). 个 is the plain one. Respect uses 位.',
   },
   {
     correctHanzi: '件',
@@ -954,7 +954,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我买了一＿＿衣服',
     pinyin: 'Wǒ mǎi le yí ___ yīfu.',
     english: 'I bought a piece of clothing.',
-    note: '件 = measure word for clothing/matters; 个 = the general one — clothes take 件',
+    note: '件 is measure word for clothing/matters. 个 is the general one. Clothes take 件.',
   },
   {
     correctHanzi: '辆',
@@ -962,7 +962,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '门口停着一＿＿车',
     pinyin: 'Ménkǒu tíng zhe yí ___ chē.',
     english: 'A car is parked at the entrance.',
-    note: '辆 = measure word for vehicles; 个 = the general one — cars and bikes take 辆',
+    note: '辆 is measure word for vehicles. 个 is the general one. Cars and bikes take 辆.',
   },
   {
     correctHanzi: '双',
@@ -970,7 +970,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我买了一＿＿鞋',
     pinyin: 'Wǒ mǎi le yì ___ xié.',
     english: 'I bought a pair of shoes.',
-    note: '双 = a pair of (things in twos: shoes, chopsticks); 个 = the general one — shoes come in 双',
+    note: '双 is a pair of (things in twos: shoes, chopsticks). 个 is the general one. Shoes come in 双.',
   },
 
   // ── Existence/possession nuances ─────────────────────────────────────────
@@ -980,7 +980,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他＿＿我的老师',
     pinyin: 'Tā ___ wǒ de lǎoshī.',
     english: 'He is my teacher.',
-    note: '是 = is (identity, A equals B); 有 = has/there is — equating two things uses 是',
+    note: '是 links two identities: A is B. 有 is \'there is / has.\' \'He is my teacher\' wants 是.',
   },
 
   // ── Direction complements: come vs go ────────────────────────────────────
@@ -990,7 +990,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '太晚了，我该＿＿了',
     pinyin: 'Tài wǎn le, wǒ gāi ___ le.',
     english: 'It\'s late, I should head back.',
-    note: '回去 = go back (away from where you are now); 回来 = come back (toward here) — leaving for home is 回去',
+    note: '回去 is go back away from here. 回来 is come back toward you. Heading home from here? 回去.',
   },
   {
     correctHanzi: '进来',
@@ -998,7 +998,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿坐',
     pinyin: 'Qǐng ___ zuò.',
     english: 'Please come in and sit.',
-    note: '进来 = come in (toward the speaker inside); 出去 = go out — inviting someone inside uses 进来',
+    note: '进来 is come in (toward the speaker inside). 出去 is go out. Inviting someone inside uses 进来.',
   },
   {
     correctHanzi: '出去',
@@ -1006,7 +1006,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '天气好，我们＿＿走走',
     pinyin: 'Tiānqì hǎo, wǒmen ___ zǒuzou.',
     english: 'The weather\'s nice, let\'s go out for a stroll.',
-    note: '出去 = go out (leave to outside); 进来 = come in — heading outdoors uses 出去',
+    note: '出去 is go out (leave to outside). 进来 is come in. Heading outdoors uses 出去.',
   },
 
   // ── Comparison ───────────────────────────────────────────────────────────
@@ -1016,7 +1016,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '哥哥＿＿弟弟高',
     pinyin: 'Gēge ___ dìdi gāo.',
     english: 'The older brother is taller than the younger.',
-    note: '比 = than (comparison, A 比 B + adj); 跟 = with — stating who is taller uses 比',
+    note: 'Comparing height is A 比 B 高. 跟 is \'with,\' not the comparison word.',
   },
   {
     correctHanzi: '跟',
@@ -1024,7 +1024,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿朋友一起去',
     pinyin: 'Wǒ ___ péngyou yìqǐ qù.',
     english: 'I\'m going together with a friend.',
-    note: '跟 = with (accompaniment, often with 一起); 比 = than — doing something together uses 跟',
+    note: '跟 is with (accompaniment, often with 一起). 比 is than. Doing something together uses 跟.',
   },
 
   // ── 对 / 给 / 向 directed actions ─────────────────────────────────────────
@@ -1034,7 +1034,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我＿＿你买了礼物',
     pinyin: 'Wǒ ___ nǐ mǎi le lǐwù.',
     english: 'I bought you a gift.',
-    note: '给 = for/to (give to a recipient); 对 = toward (face someone) — buying for someone uses 给',
+    note: '给 is for/to (give to a recipient). 对 is toward (face someone). Buying for someone uses 给.',
   },
   {
     correctHanzi: '向',
@@ -1042,7 +1042,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿前走',
     pinyin: 'Qǐng ___ qián zǒu.',
     english: 'Please walk forward.',
-    note: '向 = toward (a direction); 到 = reach (a destination) — "forward" is a direction, so 向',
+    note: '向 is toward a direction (向前). 到 is arrive at a place.',
   },
 
   // ── 离 / 从 distance vs origin ────────────────────────────────────────────
@@ -1052,7 +1052,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '学校＿＿我家很近',
     pinyin: 'Xuéxiào ___ wǒ jiā hěn jìn.',
     english: 'The school is close to my home.',
-    note: '离 = distance from (A 离 B + far/near); 从 = from (a starting point) — measuring distance uses 离',
+    note: '离 is distance from (A 离 B + far/near). 从 is from (a starting point). Measuring distance uses 离.',
   },
 
   // ── 又 / 再 again ────────────────────────────────────────────────────────
@@ -1062,7 +1062,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '欢迎下次＿＿来',
     pinyin: 'Huānyíng xià cì ___ lái.',
     english: 'Welcome to come again next time.',
-    note: '再 = again (future); 又 = again (past, with 了) — a future invitation uses 再',
+    note: '再 is \'do it again later\' or \'please say that again.\' 又 reports a past repeat.',
   },
 
   // ── 才 / 就 timing ────────────────────────────────────────────────────────
@@ -1072,7 +1072,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '他六点＿＿起床了',
     pinyin: 'Tā liù diǎn ___ qǐchuáng le.',
     english: 'He got up as early as six.',
-    note: '就 = as early as / right away (sooner than expected); 才 = not until (later than expected) — "already by six" uses 就',
+    note: '就 is as early as / right away (sooner than expected). 才 is not until (later than expected). "already by six" uses 就.',
   },
 
   // ── 一起 / 一共 ──────────────────────────────────────────────────────────
@@ -1082,7 +1082,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '这些＿＿多少钱？',
     pinyin: 'Zhèxiē ___ duōshao qián?',
     english: 'How much is this all together?',
-    note: '一共 = in total (a sum); 一起 = together (joint action) — adding up a price uses 一共',
+    note: '一共 is in total (a sum). 一起 is together (joint action). Adding up a price uses 一共.',
   },
 
   // ── 多 / 少 quantity verbs ───────────────────────────────────────────────
@@ -1092,7 +1092,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '请＿＿吃一点',
     pinyin: 'Qǐng ___ chī yìdiǎn.',
     english: 'Please eat a bit more.',
-    note: '多 + verb = do more of (多吃 = eat more); 很 = very (modifies adjectives, not this) — "eat more" uses 多',
+    note: '多吃 is \'eat more.\' 很 only amps adjectives, not verbs like this.',
   },
 
   // ── Finish / result complements ──────────────────────────────────────────
@@ -1102,7 +1102,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我还没做＿＿作业',
     pinyin: 'Wǒ hái méi zuò ___ zuòyè.',
     english: 'I haven\'t finished the homework yet.',
-    note: '完 = finish (complete to the end, 做完); 好 = done well — "not done yet" uses 完',
+    note: '完 is finish (complete to the end, 做完). 好 is done well. "not done yet" uses 完.',
   },
   {
     correctHanzi: '到',
@@ -1110,7 +1110,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '我没找＿＿手机',
     pinyin: 'Wǒ méi zhǎo ___ shǒujī.',
     english: 'I couldn\'t find my phone.',
-    note: '找到 = find (result: located it); 找见 is non-standard — a successful search uses 到',
+    note: '终于 wants a win. 找到 means you actually found it. 找 alone is just looking.',
   },
 
   // ── 真 / 太 exclamations ─────────────────────────────────────────────────
@@ -1120,7 +1120,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你的中文＿＿好！',
     pinyin: 'Nǐ de Zhōngwén ___ hǎo!',
     english: 'Your Chinese is really good!',
-    note: '真 = really (sincere praise, no 了 needed); 太…了 = too (needs 了) — without 了, use 真',
+    note: '真 is really (sincere praise, no 了 needed). 太…了 is too (needs 了). Without 了, use 真.',
   },
 
   // ── Fixed greetings & set phrases ────────────────────────────────────────
@@ -1130,7 +1130,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '你吃＿＿饭了吗？',
     pinyin: 'Nǐ chī ___ fàn le ma?',
     english: 'Have you eaten yet?',
-    note: '过 = experiential aspect (have you ever / yet); 看 = look — asking "have you eaten" uses 过',
+    note: '过 is experiential aspect (have you ever / yet). 看 is look. Asking "have you eaten" uses 过.',
   },
   {
     correctHanzi: '请',
@@ -1138,7 +1138,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '今天我＿＿你吃饭',
     pinyin: 'Jīntiān wǒ ___ nǐ chīfàn.',
     english: 'Today I\'ll treat you to a meal.',
-    note: '请 = treat/invite (请客 = host a meal); 让 = let/allow — treating someone uses 请',
+    note: '请客 is treat someone to a meal. 让 is let or allow. Different job.',
   },
 
   // ── 慢 / 快 speed ────────────────────────────────────────────────────────
@@ -1148,7 +1148,7 @@ export const COLLOCATION_PAIRS = [
     sentence: '＿＿点，要迟到了！',
     pinyin: '___ diǎn, yào chídào le!',
     english: 'Hurry up, we\'re going to be late!',
-    note: '快点 = hurry up (do it faster); 早 = early — urging speed uses 快',
+    note: '快点 is hurry up (do it faster). 早 is early. Urging speed uses 快.',
   },
 
   // ── Verb + 觉 / 步 / 班 collocations ──────────────────────────────────────
@@ -1158,6 +1158,6 @@ export const COLLOCATION_PAIRS = [
     sentence: '太晚了，快去＿＿觉',
     pinyin: 'Tài wǎn le, kuài qù ___ jiào.',
     english: 'It\'s late, go to sleep.',
-    note: '睡觉 = sleep (fixed verb-object); 坐 = sit — "sleep" pairs only with 睡',
+    note: '睡觉 is sleep (fixed verb-object). 坐 is sit. "sleep" pairs only with 睡.',
   },
 ];

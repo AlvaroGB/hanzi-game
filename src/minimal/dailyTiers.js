@@ -43,9 +43,33 @@ export const GOAL_TIER = DAILY_TIERS.find(t => t.mult === 1);
 /** The entry rank — the first creature earned each day (蛇 snake). */
 export const FIRST_TIER = DAILY_TIERS[0];
 
+/** Normalize goal for rank math (never collapse the ladder). */
+export function safeDailyGoal(goal) {
+  const n = Number(goal);
+  // Floor at 5 — matches Settings min, and keeps 0.5× / 4× steps distinct.
+  if (Number.isFinite(n) && n > 0) return Math.max(5, n);
+  return 20;
+}
+
 /** Word count at which a tier unlocks for a given goal (≥ 1). */
 export const tierThreshold = (tier, goal) =>
-  Math.max(1, Math.ceil(goal * tier.mult));
+  Math.max(1, Math.ceil(safeDailyGoal(goal) * tier.mult));
+
+/**
+ * Strictly increasing thresholds for the full ladder.
+ * Small goals used to collapse several mults onto the same ceil() value, so one
+ * card could skip multiple ranks (or even land on 龙 after a handful of cards).
+ */
+export function ladderThresholds(goal = 20) {
+  const safeGoal = safeDailyGoal(goal);
+  let prev = 0;
+  return DAILY_TIERS.map((t) => {
+    let th = Math.max(1, Math.ceil(safeGoal * t.mult));
+    if (th <= prev) th = prev + 1;
+    prev = th;
+    return th;
+  });
+}
 
 /**
  * Resolve today's rank from words studied + the daily goal.
@@ -60,12 +84,13 @@ export const tierThreshold = (tier, goal) =>
  *  - toNext:       words remaining to the next rank (0 at apex)
  */
 export function getDailyTier(count = 0, goal = 20) {
-  const safeGoal = goal > 0 ? goal : 20;
-  const thresholds = DAILY_TIERS.map(t => tierThreshold(t, safeGoal));
+  const safeGoal = safeDailyGoal(goal);
+  const thresholds = ladderThresholds(safeGoal);
+  const n = Math.max(0, Number(count) || 0);
 
   let index = -1;
   for (let i = 0; i < DAILY_TIERS.length; i++) {
-    if (count >= thresholds[i]) index = i;
+    if (n >= thresholds[i]) index = i;
   }
 
   const current = index >= 0 ? DAILY_TIERS[index] : null;
@@ -79,7 +104,7 @@ export function getDailyTier(count = 0, goal = 20) {
   const ringValue = atApex
     ? 1
     : span > 0
-      ? Math.max(0, Math.min(1, (count - prevThreshold) / span))
+      ? Math.max(0, Math.min(1, (n - prevThreshold) / span))
       : 0;
 
   return {
@@ -87,10 +112,10 @@ export function getDailyTier(count = 0, goal = 20) {
     index,
     next,
     atApex,
-    goalMet: count >= safeGoal,
+    goalMet: n >= safeGoal,
     prevThreshold,
     nextThreshold,
     ringValue,
-    toNext: next ? Math.max(0, nextThreshold - count) : 0,
+    toNext: next ? Math.max(0, nextThreshold - n) : 0,
   };
 }

@@ -12,6 +12,7 @@ import InventoryLegend from './InventoryLegend.jsx';
 import { masterySummary, takeSuggestions, TONE_GYM_UNITS, unitProgress, consumeSuggestion } from './phoneticsLedger.js';
 import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -28,6 +29,7 @@ function reinforceLabel(key) {
 }
 
 export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
+  const { t } = useUiLanguage();
   // Fresh read on each visit (Tone Gym updates ledger while overlay is open).
   const summary = useMemo(() => masterySummary(), [overlayOpen]);
   const units = useMemo(
@@ -181,16 +183,18 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
     >
       <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
         <div className="mn-inv-main mn-sounds-main">
-          <div className="mn-sounds-map-stage" data-tour="sounds-map">
-            <div className="mn-sounds-map-col">
+          <div className="mn-sounds-map-stage">
+            {/* Tour spotlight targets the content column, not the full-height
+                stage (which uses justify-content:center and leaves empty air). */}
+            <div className="mn-sounds-map-col" data-tour="sounds-map">
               <header className="mn-sounds-head">
                 <div className="mn-sounds-title-row">
                   <div className="mn-display" style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8,
                     fontSize: isDesktop ? 28 : 22, lineHeight: 1.15,
                   }}>
-                    Sounds
-                    <HelpTip title="Sounds">
+                    {t('Sounds')}
+                    <HelpTip title={t('Sounds')}>
                       Tap any map tile (tones, initials, endings, pairs) to train it in Tone Gym.
                       Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
                       for audio preview of every base — colours there update from Tone Gym answers, not browsing.
@@ -278,6 +282,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
 }
 
 function SoundsEarSheet({ onClose, rail }) {
+  const { t } = useUiLanguage();
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
     window.addEventListener('keydown', onKey);
@@ -321,13 +326,13 @@ function SoundsEarSheet({ onClose, rail }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div className="mn-title-3" style={{ flex: 1 }}>Your ear</div>
-            <button type="button" onClick={onClose} aria-label="Close"
+            <button type="button" onClick={onClose} aria-label={t('Close')}
               className="mn-sheet-close mn-pressable">✕</button>
           </div>
         </div>
         <div className="mn-sheet-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {rail}
-          <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 4 }}>Done</button>
+          <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 4 }}>{t('Done')}</button>
         </div>
       </div>
     </div>,

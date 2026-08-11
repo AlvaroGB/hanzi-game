@@ -10,6 +10,7 @@ import { markTaleStorySeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
 import { annotateTaleLine, taleCharStats } from './taleCharHighlight.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // How many more of a tale's unique words must be studied before it becomes
 // eligible to unlock (the unlock MODEL itself lives in utils/tales.js and is
@@ -74,6 +75,7 @@ function saveHighlightUnknown(on) {
 }
 
 export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false }) {
+  const { t } = useUiLanguage();
   const [hsk, setHsk] = useState('all');
   const [size, setSize] = useState('all');
   const [topic, setTopic] = useState('all');
@@ -224,8 +226,8 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     <div className="mn-enter" data-tour="tales-grid">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          Tales
-          <HelpTip title="Tales" size={17}>
+          {t('Tales')}
+          <HelpTip title={t('Tales')} size={17}>
             Short stories written entirely from HSK 1–3 words, so you read real Chinese — not flashcards — without constantly hitting unknown characters. Reading in context is how words stop being isolated facts and start feeling natural. Tap any sentence to hear it; new tales unlock as you study.
           </HelpTip>
         </div>
@@ -280,7 +282,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
           <select
             value={topic}
             onChange={e => setTopic(e.target.value)}
-            aria-label="Filter tales by topic"
+            aria-label={t('Filter tales by topic')}
             className="mn-pill"
             style={{
               appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none',
@@ -365,7 +367,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                     <span className="mn-pill" style={{
                       fontSize: 12, padding: '0 8px', height: 22,
                       background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
-                    }}>New</span>
+                    }}>{t('New')}</span>
                   )}
                   {read.has(s.id) && <ReadCheck />}
                   <span className="mn-pill" style={{ fontSize: 12, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
@@ -377,7 +379,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                   <span className="mn-pill" style={{
                     fontSize: 12, padding: '0 8px', height: 22, fontWeight: 600,
                     background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)',
-                  }}>Unlock with Pro</span>
+                  }}>{t('Unlock with Pro')}</span>
                 </div>
               ) : unlocked ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'center' }}>
@@ -401,7 +403,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                     }} />
                   </div>
                   <span className="mn-caption" style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
-                    Study more words to unlock
+                    {t('Study more words to unlock')}
                   </span>
                 </div>
               )}
@@ -420,7 +422,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         </div>
         {shown.length === 0 && sealedShown.length === 0 && (
           <div className="mn-caption" style={{ fontSize: 13, marginTop: 16, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-            No tales match these filters.
+            {t('No tales match these filters.')}
           </div>
         )}
         {lockedHidden > 0 && (
@@ -440,6 +442,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
 // target) — presentational only; the unlock model is untouched. On desktop a
 // quiet ink-sheen sweeps on hover so it feels sealed, not disabled.
 function SealedTaleCard({ story, share, counts }) {
+  const { t } = useUiLanguage();
   const pct = Math.round(Math.min(share, 1) * 100);
   // Prefer the concrete count; fall back to % if segmentation yields nothing.
   const hint = counts.needed > 0
@@ -468,7 +471,7 @@ function SealedTaleCard({ story, share, counts }) {
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span className="mn-caption" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.02em', color: 'var(--mn-text-2)' }}>
-            Sealed tale
+            {t('Sealed tale')}
           </span>
           <span className="mn-pill" style={{ fontSize: 12, padding: '0 8px', height: 22 }}>HSK {story.hsk}</span>
         </div>
@@ -482,6 +485,7 @@ function SealedTaleCard({ story, share, counts }) {
 }
 
 function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }) {
+  const { t } = useUiLanguage();
   const [pinyin, setPinyin] = useState(true);
   const [highlightUnknown, setHighlightUnknown] = useState(loadHighlightUnknown);
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
@@ -595,7 +599,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
               ? { background: 'color-mix(in oklab, var(--mn-skill-writing) 16%, transparent)', color: 'var(--mn-skill-writing)' }
               : {}}
             aria-pressed={highlightUnknown}
-            title="Underline characters not yet SRS-mastered on your Characters map"
+            title={t('Underline characters not yet SRS-mastered on your Characters map')}
           >
             Unknown chars {highlightUnknown ? 'on' : 'off'}
           </button>
@@ -611,7 +615,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
           {Math.round(charStats.learnedShare * 100)}% of characters in this tale are SRS-mastered
           {' · '}
           {charStats.unknown + charStats.learning} still unmarked
-          <HelpTip title="Unknown characters">
+          <HelpTip title={t('Unknown characters')}>
             Underlines use your Characters map. Only SRS-mastered glyphs stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on words studied, not this map.
           </HelpTip>
         </div>
@@ -634,14 +638,14 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
           }}
         >
           {playingAll
-            ? <><PauseGlyph /> Stop</>
-            : <><PlayGlyph /> Play all</>}
+            ? <><PauseGlyph /> {t('Stop')}</>
+            : <><PlayGlyph /> {t('Play all')}</>}
         </button>
         <button
           onClick={() => setSlow(s => !s)}
           className="mn-pill mn-pressable"
           aria-pressed={slow}
-          title="Play more slowly"
+          title={t('Play more slowly')}
           style={slow
             ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)', fontWeight: 600 }
             : {}}
@@ -728,7 +732,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
                   // Tappable so a learner can re-hide it and self-test the line again.
                   <button
                     onClick={() => toggleEn(i)}
-                    title="Tap to hide"
+                    title={t('Tap to hide')}
                     style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--mn-text-2)',
                              marginTop: 7, background: 'transparent',
                              textAlign: 'left', display: 'block', width: '100%', cursor: 'pointer' }}
@@ -741,7 +745,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
                     style={{ marginTop: 7, color: 'var(--mn-tint)', background: 'transparent',
                              fontSize: 15, fontWeight: 500 }}
                   >
-                    Tap for translation
+                    {t('Tap for translation')}
                   </button>
                 )}
               </div>
@@ -753,7 +757,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
       {/* New words footer */}
       {Array.isArray(story.newWords) && story.newWords.length > 0 && (
         <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginBottom: 32 }}>
-          <div className="mn-section-head">New words</div>
+          <div className="mn-section-head">{t('New words')}</div>
           <div className="mn-list">
             {story.newWords.map((w, i) => (
               <div key={i} className="mn-row">
@@ -778,7 +782,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
             ? { background: 'color-mix(in oklab, var(--mn-success) 16%, transparent)', color: 'var(--mn-success)', boxShadow: 'none', gap: 8 }
             : { gap: 8 }}
         >
-          {isRead ? <><ReadCheck /> Read</> : 'Mark as read'}
+          {isRead ? <><ReadCheck /> {t('Read')}</> : 'Mark as read'}
         </button>
         {/* Subtle "added to Library" feedback — only when this reading actually
             introduced new words (a re-read adds nothing, so we stay silent). */}
@@ -814,12 +818,13 @@ function PauseGlyph() {
 }
 
 function ReadCheck() {
+  const { t } = useUiLanguage();
   return (
     <span style={{
       width: 18, height: 18, borderRadius: 999, flexShrink: 0,
       background: 'var(--mn-success)',
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    }} aria-label="Read">
+    }} aria-label={t('Read')}>
       <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
         <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>

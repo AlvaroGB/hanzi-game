@@ -152,7 +152,10 @@ describe('Characters mobile chrome', () => {
     expect(document.body.textContent).not.toContain('Review status');
   });
 
-  it('normalizes old saved prefs that combined Parts known with other filters', () => {
+  // Filters are session-only: opening Characters always starts neutral, so a
+  // narrow filter set on another device (the char ledger is cloud-synced) can
+  // never greet the learner with a near-empty grid and no visible cause.
+  it('ignores saved filter prefs and opens on the neutral view', () => {
     localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify({
       version: 1,
       chars: {
@@ -170,7 +173,9 @@ describe('Characters mobile chrome', () => {
 
     const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
     expect(c.querySelector('[data-testid="char-grid"]').childElementCount).toBeGreaterThan(0);
-    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
+    // No active-filter badge — the saved filter/group/hsk/radical/range are all
+    // discarded, not restored and not merely "normalized".
+    expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).not.toMatch(/Filters\s*\d/);
   });
 });
 

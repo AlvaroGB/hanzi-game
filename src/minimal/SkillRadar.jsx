@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SKILLS } from './data.js';
 import { computeSkillProfile } from '../utils/srs.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Colorful hexagonal skill radar — one axis per skill, drawn in that skill's
 // accent. Reads computeSkillProfile (the same 0–1 strength metric the live app
@@ -46,6 +47,7 @@ function easeRadius(score) {
 }
 
 export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSelectSkill }) {
+  const { t } = useUiLanguage();
   const profile = computeSkillProfile(srsMap || {});
 
   // Unique gradient/filter ids so multiple radars on one page (Home hero + any
@@ -279,7 +281,7 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
                 key={s.key}
                 onClick={onSelectSkill ? () => onSelectSkill(s.key) : undefined}
                 className={onSelectSkill ? 'mn-row-tap mn-pressable' : undefined}
-                aria-label={onSelectSkill ? `Practice ${s.label}` : undefined}
+                aria-label={onSelectSkill ? t('Practice {skill}', { skill: t(s.label) }) : undefined}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)',
                   padding: 'var(--mn-sp-1) var(--mn-sp-2)', borderRadius: 10, width: '100%',
@@ -302,7 +304,7 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
                   flex: 1, minWidth: 0, fontSize: 13,
                   fontWeight: isStrongest ? 600 : 500,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>{s.label}</span>
+                }}>{t(s.label)}</span>
                 {/* Fixed-width, right-aligned tabular column so every percentage
                     sits on the same right edge and reads as a clean column down
                     both halves of the legend. */}

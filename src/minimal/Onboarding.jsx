@@ -8,6 +8,7 @@ import { DAILY_TIERS } from './dailyTiers.js';
 import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
 import { paywallEnabled, isTrialing, TRIAL_DAYS } from './plan.js';
 import { INVENTORY_ACCENT } from './inventoryStatus.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Welcome · Skills · Maps · Begin · Sync
 const LAST_STEP = 4;
@@ -56,6 +57,7 @@ const START_PATHS = [
 ];
 
 export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, signingIn = false, authError, cloudSettled = true }) {
+  const { t } = useUiLanguage();
   const [step, setStep] = useState(0);
   // Chosen on the Begin step — hand off to Tone Gym after Sync if ear path selected.
   const [toTones, setToTones] = useState(false);
@@ -140,7 +142,7 @@ export default function Onboarding({ onDone, onDoneToTones, user, onSignIn, sign
             className="mn-callout"
             style={{ color: 'var(--mn-text-2)', alignSelf: 'center', padding: 8 }}
           >
-            Back
+            {t('Back')}
           </button>
         )}
       </div>

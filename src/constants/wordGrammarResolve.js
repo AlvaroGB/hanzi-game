@@ -5,6 +5,7 @@
 import HSK_GRAMMAR from './hskGrammar.js';
 import PARTICLE_GRAMMAR from './particleGrammar.js';
 import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
+import { getUiLanguage, localizeGrammarRule } from '../utils/grammarLocale.js';
 
 const HSK_BY_ID = Object.fromEntries(
   (HSK_GRAMMAR || []).map((r) => [r.id, r]),
@@ -36,17 +37,23 @@ function fallbackDrillPrompt(rule, { hanzi = '', kind = 'hsk' } = {}) {
   return { question, answer: resolvedAnswer };
 }
 
-export function normalizeGrammarRule(rule, { kind = 'hsk', ruleId = null, hanzi = '' } = {}) {
+export function normalizeGrammarRule(rule, { kind = 'hsk', ruleId = null, hanzi = '', lang } = {}) {
   if (!rule) return null;
-  const prompt = rule.drillPrompt || fallbackDrillPrompt(rule, { hanzi, kind });
+  // Overlay Castilian Spanish (or keep English) so map + study drill stay aligned.
+  const loc = localizeGrammarRule(rule, lang ?? getUiLanguage()) || rule;
+  const prompt = loc.drillPrompt || rule.drillPrompt || fallbackDrillPrompt(loc, { hanzi, kind });
   return {
     hsk: rule.hsk,
-    function: rule.function || rule.title,
-    pattern: rule.pattern || '',
-    tip: rule.tip || '',
-    examples: rule.examples || [],
+    function: loc.function || loc.title || rule.function || rule.title,
+    pattern: loc.pattern || rule.pattern || '',
+    tip: loc.tip || rule.tip || '',
+    examples: (loc.examples || rule.examples || []).map((ex) => ({
+      zh: ex.zh,
+      py: ex.py,
+      en: ex.en || ex.gloss || '',
+    })),
     ruleId: rule.id || ruleId || null,
-    title: rule.title,
+    title: loc.title || rule.title,
     kind,
     drillPrompt: {
       question: String(prompt.question || '').trim(),

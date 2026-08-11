@@ -33,6 +33,7 @@ import { isHskLevelLocked } from './plan.js';
 import { saveMockExamResult } from '../utils/saveLoad.js';
 import { creditMockExamEvidence } from './examTruth.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // English labels for the engine's Chinese section keys/labels.
 const SECTION_EN = { listening: 'Listening', reading: 'Reading', writing: 'Writing' };
@@ -91,10 +92,11 @@ function optColors(showCorrect, showWrong) {
 // button — the established pattern for pure-listening drills. Reading items keep
 // the convention of making the hanzi itself the tap target (no separate icon).
 function PlayButton({ onClick, color, size = 100 }) {
+  const { t } = useUiLanguage();
   return (
     <button
       onClick={onClick}
-      aria-label="Play audio"
+      aria-label={t('Play audio')}
       style={{
         width: size, height: size, borderRadius: '50%',
         background: `color-mix(in oklab, ${color} 14%, transparent)`,
@@ -567,6 +569,7 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
 
 // ── Intro: pick a level, preview the structure ───────────────────────────────
 function IntroScreen({ isDesktop, selectedLevel, onSelectLevel, onStart }) {
+  const { t } = useUiLanguage();
   const bp = EXAM_BLUEPRINTS[selectedLevel];
   const totalItems = bp.sections.reduce((n, s) => n + s.items, 0);
   const locked = isHskLevelLocked(selectedLevel);
@@ -577,7 +580,7 @@ function IntroScreen({ isDesktop, selectedLevel, onSelectLevel, onStart }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
           <div className="mn-hanzi" style={{ fontSize: 44, lineHeight: 1, color: 'var(--mn-tint)' }} aria-hidden="true">考</div>
           <div>
-            <div className="mn-title-1">Mock exam</div>
+            <div className="mn-title-1">{t('Mock exam')}</div>
             <div className="mn-caption" style={{ marginTop: 4, maxWidth: 340, lineHeight: 1.5 }}>
               A timed, exam-style run — sections, a countdown, one shot per question. Sit it end to end.
             </div>
@@ -674,6 +677,7 @@ function SectionInterstitial({ isDesktop, section, index, total, color, onBegin 
 
 // ── Results ──────────────────────────────────────────────────────────────────
 function ResultsScreen({ isDesktop, exam, result, onBack }) {
+  const { t } = useUiLanguage();
   const v = verdict(result);
   const vColor = v.passed ? 'var(--mn-success)' : 'var(--mn-danger)';
   const pct = result.scaledMax > 0 ? Math.round((result.scaledTotal / result.scaledMax) * 100) : 0;
@@ -725,7 +729,7 @@ function ResultsScreen({ isDesktop, exam, result, onBack }) {
             })}
           </div>
 
-          <button className="mn-cta" onClick={onBack} style={{ width: '100%', marginTop: 4 }}>Back</button>
+          <button className="mn-cta" onClick={onBack} style={{ width: '100%', marginTop: 4 }}>{t('Back')}</button>
         </div>
       </div>
     </div>

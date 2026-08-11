@@ -53,9 +53,7 @@ export function pickMapEarStepMeta({
   showToneHero,
 }) {
   if (suggestion?.key) {
-    const from = suggestion.wordId && VOCAB_BY_ID[suggestion.wordId]
-      ? `from ${VOCAB_BY_ID[suggestion.wordId].hanzi}`
-      : 'from a missed meaning';
+    const from = 'Practise the sound that tripped you up';
     return {
       key: 'reinforce',
       glyph: '耳',
@@ -72,7 +70,7 @@ export function pickMapEarStepMeta({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Train exposed hanzi',
-      blurb: `${charProg.exposed} yellow · review into learning or study`,
+      blurb: 'Turn characters you have met into ones you know',
       launch: { kind: 'characters', opts: { focus: 'exposed' } },
     };
   }
@@ -83,7 +81,7 @@ export function pickMapEarStepMeta({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Mark known hanzi',
-      blurb: 'Top 100 · tap once learning, twice learned',
+      blurb: 'Tell us which common characters you already know',
       launch: { kind: 'characters', opts: { focus: 'place' } },
     };
   }
@@ -96,7 +94,7 @@ export function pickMapEarStepMeta({
       title: 'Tone Gym',
       blurb: showToneHero
         ? 'Hear the four tones apart, so meanings stop blurring'
-        : 'Tones and contrasts · pure ear training',
+        : 'Train your ear to tell tones and sounds apart',
       launch: { kind: 'tones', opts: {} },
     };
   }
@@ -107,7 +105,7 @@ export function pickMapEarStepMeta({
       glyph: '耳',
       color: 'var(--mn-skill-phonetics)',
       title: 'Tone Gym',
-      blurb: 'Tones and contrasts · pure ear training',
+      blurb: 'Train your ear to tell tones and sounds apart',
       launch: { kind: 'tones', opts: {} },
     };
   }
@@ -139,7 +137,7 @@ export function pickCharacterPathStep({
       glyph: '本',
       color: 'var(--mn-skill-writing)',
       title: 'Handwriting',
-      blurb: 'Use pen and paper: copy known characters before they fade',
+      blurb: 'Use pen and paper: copy Learning characters before they fade',
       launch: { kind: 'notebook' },
       weight: (charProg.exposed || 0) >= 4 ? 3 : 2,
     });
@@ -161,7 +159,7 @@ export function pickCharacterPathStep({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Train exposed hanzi',
-      blurb: `${charProg.exposed} yellow · review into learning or study`,
+      blurb: 'Turn characters you have met into ones you know',
       launch: { kind: 'characters', opts: { focus: 'exposed' } },
       weight: 2,
     });
@@ -172,7 +170,7 @@ export function pickCharacterPathStep({
       glyph: '字',
       color: 'var(--mn-skill-writing)',
       title: 'Mark known hanzi',
-      blurb: 'Top 100 · tap once learning, twice learned',
+      blurb: 'Tell us which common characters you already know',
       launch: { kind: 'characters', opts: { focus: 'place' } },
       weight: mapPlaceReady ? 2 : 1,
     });
@@ -217,9 +215,7 @@ export function pickSoundPathStep({
   const candidates = [];
 
   if (suggestion?.key) {
-    const from = suggestion.wordId && VOCAB_BY_ID[suggestion.wordId]
-      ? `from ${VOCAB_BY_ID[suggestion.wordId].hanzi}`
-      : 'from a missed meaning';
+    const from = 'Practise the sound that tripped you up';
     candidates.push({
       key: PATH_SOUNDS_TODAY,
       glyph: '耳',
@@ -264,8 +260,8 @@ export function pickSoundPathStep({
     blurb: showToneHero
       ? 'Hear the four tones apart, so meanings stop blurring'
       : gym?.mastered
-        ? 'Tones and contrasts · keep the ear sharp'
-        : 'Tones and contrasts · pure ear training',
+        ? 'Keep your ear sharp on tones and tricky sounds'
+        : 'Train your ear to tell tones and sounds apart',
     launch: { kind: 'tones', opts: {} },
     weight: gym?.mastered ? 1 : 3,
   });
@@ -318,8 +314,8 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     color: 'var(--mn-tint)',
     title: 'Smart Mix',
     blurb: due > 0
-      ? 'Catch them right before you’d forget — then the Final trial'
-      : 'New meanings, plus the ones about to slip away — then the Final trial',
+      ? 'Catch your reviews right before you’d forget them'
+      : 'Meet new meanings and catch the ones slipping away',
     launch: { kind: 'daily' },
   });
 
@@ -329,7 +325,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       glyph: '复',
       color: 'var(--mn-warn)',
       title: 'To refresh',
-      blurb: `${refreshCount} ${refreshCount === 1 ? 'meaning needs' : 'meanings need'} a refresh`,
+      blurb: 'Bring back the meanings that have started to slip',
       launch: { kind: 'study', opts: { refreshOnly: true } },
     });
   }
@@ -346,7 +342,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       glyph: '法',
       color: 'var(--mn-skill-reading)',
       title: 'Grammar patterns',
-      blurb: `${grammarDue} pattern${grammarDue === 1 ? '' : 's'} due · particles & prep`,
+      blurb: 'Practise the sentence patterns you have met',
       launch: { kind: 'study', opts: { focusDrill: 'grammar' } },
     });
   }
@@ -399,7 +395,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
   for (const d of featured) {
     let caption = d.blurb;
     if (d.id === 'sentence-bloom' && grownBlooms > 0) {
-      caption = `${grownBlooms} sentence${grownBlooms > 1 ? 's' : ''} grown · grow another`;
+      caption = 'Grow another short sentence into a longer one';
     }
     let launch;
     if (d.launch === 'bloom') launch = { kind: 'bloom' };

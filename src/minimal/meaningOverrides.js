@@ -307,6 +307,40 @@ export function cycleMeaningOverride(vocabId, card) {
   return next;
 }
 
+/**
+ * Label for the Meanings detail-popup button — the exact mirror of
+ * charLearningActionLabel in Characters.jsx. The button names the outcome
+ * ("Move to Learning") instead of describing the mechanism ("Cycle status"),
+ * so the learner knows what one tap will do before making it.
+ */
+export function meaningLearningActionLabel(status) {
+  return status === 'learning' ? 'Remove from Learning' : 'Move to Learning';
+}
+
+/**
+ * Two-state Learning toggle for the Meanings detail popup — mirrors
+ * cycleCharStatus: Learning ↔ Seen, and green is never created here.
+ *
+ * Distinct from cycleMeaningOverride (the tile hold / right-click gesture),
+ * which still walks the full unseen → seen → learning ring for fast browsing.
+ * A popup button is a deliberate, one-shot action, so it toggles the single
+ * state its label promises rather than advancing an invisible ring.
+ *
+ * A meaning already Learned through Study is left untouched: effectiveMeaningStatus
+ * returns 'learned' ahead of any override, so an annotation could not move it
+ * anyway — the caller disables the button rather than offering a no-op.
+ *
+ * @returns {string} the resulting effective status
+ */
+export function toggleMeaningLearning(vocabId, card) {
+  if (!vocabId) return null;
+  if (isWordLearned(card)) return 'learned';
+  const cur = effectiveMeaningStatus(vocabId, card);
+  const next = cur === 'learning' ? 'seen' : 'learning';
+  setMeaningOverride(vocabId, next);
+  return next;
+}
+
 /** Map effective status → inventory colour key. */
 export function meaningStatusToInventory(status) {
   if (status === 'learned') return 'trained';

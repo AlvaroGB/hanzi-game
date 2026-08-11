@@ -1,7 +1,12 @@
 // ── HSK grammar rules (Knowledge → Grammar rules) ─────────────────────────
 // Learner-facing patterns for HSK 1–3, written in plain language.
-// Informed by standard reference grammars (e.g. Yip & Rimmington essentials,
-// AllSet / integrated textbook progressions) — no linguistic jargon.
+// Curriculum coverage is guided by standard HSK 1–3 inventories (topic lists
+// only — never copy third-party wiki/textbook wording or examples). Tips and
+// examples are original teaching copy. Extra gap-fill rules live in
+// hskGrammarExtras.js so core IDs stay stable for SRS.
+//
+// Voice: human and precise — English contrast, concrete examples, no lab jargon
+// ("counting word" not "classifier", "finish-word" not "complement", etc.).
 //
 // Unlock: rule.hsk must be in the learner's selected study levels, AND
 // wordsRequired = high-water studied-word count (same axis as drills),
@@ -9,7 +14,12 @@
 // isGrammarRuleUnlocked in grammarTruth.js). Paced so early rules open in the
 // first sessions; HSK 2/3 stay locked until those levels are in the plan.
 
-const HSK_GRAMMAR = [
+import {
+  HSK_GRAMMAR_EXTRAS,
+  HSK_DRILL_PROMPTS_EXTRAS,
+} from './hskGrammarExtras.js';
+
+const HSK_GRAMMAR_CORE = [
   {
     id: "svo_order",
     title: "I do something",
@@ -17,7 +27,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 0,
     function: "Build a simple sentence: who does what to what",
     pattern: "Who + does + what",
-    tip: "The good news first: for the bare bones — who, does, what — Chinese and English agree. 我喝水 is I-drink-water, in that order. The trouble starts with everything else. English lets you tack circumstances onto the end: “I eat at home,” “I’m going tomorrow.” Chinese won’t. Anything that frames the action — when, where — arrives before the verb, because the sentence is built like a funnel: you set the scene first, then act inside it. So 我在家吃饭, literally “I at-home eat.” If a sentence of yours feels right but lands wrong, check the tail: that’s usually where an English speaker has left the time or the place stranded.",
+    tip: "The good news first: for the bare bones — who, does, what — Chinese and English agree. 我喝水 is I-drink-water, in that order. The trouble starts with everything else. English lets you tack circumstances onto the end: “I eat at home,” “I’m going tomorrow.” Chinese won’t. Anything that patterns the action — when, where — arrives before the verb, because the sentence is built like a funnel: you set the scene first, then act inside it. So 我在家吃饭, literally “I at-home eat.” If a sentence of yours feels right but lands wrong, check the tail: that’s usually where an English speaker has left the time or the place stranded.",
     examples: [
       { zh: "我喝水。", py: "Wǒ hē shuǐ.", en: "I drink water." },
       { zh: "她学中文。", py: "Tā xué Zhōngwén.", en: "She studies Chinese." },
@@ -96,12 +106,12 @@ const HSK_GRAMMAR = [
   },
   {
     id: "measure_words",
-    title: "Numbers need a counter",
+    title: "Numbers need a counting word",
     hsk: 1,
     wordsRequired: 48,
-    function: "Put a small “counter” word between number and noun",
-    pattern: "Number + counter + thing",
-    tip: "English does this too, quietly: you don’t ask for “two bread,” you ask for two loaves of bread; not “three furniture,” but three pieces of furniture. Chinese simply applies that logic to every countable noun, with no exceptions. Between a number (or 这/那) and the thing itself sits a small classifier saying what kind of thing it is: 三本书 (three volumes of book), 两杯茶 (two cups of tea), 五件衣服 (five garments). 个 is the general-purpose one and will get you understood anywhere, so reach for it when memory fails rather than dropping the slot — a missing classifier jars far more than a wrong one.",
+    function: "Put a small counting word between number and noun",
+    pattern: "Number + counting word + thing",
+    tip: "English does this too, quietly: you don’t ask for “two bread,” you ask for two loaves of bread; not “three furniture,” but three pieces of furniture. Chinese simply applies that logic to every thing you can count. Between a number (or 这/那) and the thing itself sits a small counting word that fits the kind of thing: 三本书 (three books — 本 for bound things), 两杯茶 (two cups of tea), 五件衣服 (five pieces of clothing). 个 is the general-purpose one and will get you understood anywhere, so reach for it when memory fails rather than dropping the seat entirely — a missing counting word jars far more than a wrong one.",
     examples: [
       { zh: "一个人", py: "yí gè rén", en: "one person" },
       { zh: "三本书", py: "sān běn shū", en: "three books" },
@@ -113,9 +123,9 @@ const HSK_GRAMMAR = [
     title: "两 vs 二 for counting",
     hsk: 1,
     wordsRequired: 55,
-    function: "Use 两 before counters, 二 in numbers and math",
-    pattern: "两 + counter  ·  二 in phone numbers, floors, math",
-    tip: "Chinese keeps two words for “two” and gives them different jobs. 二 is the digit — it lives in numbers you read aloud (二十, 十二), phone numbers, dates, floors (二楼) and arithmetic. 两 is the quantity — the “two” you use when pointing at two actual things, which in practice means right before a classifier: 两个人, 两本书, 两杯茶. English hides the distinction inside one word, so the slip is predictable: 二个人 for “two people.” A useful reflex: if a classifier is about to leave your mouth, the number in front of it is 两. Above twenty the problem vanishes — 二十二个人.",
+    function: "Use 两 before counting words, 二 in numbers and math",
+    pattern: "两 + counting word  ·  二 in phone numbers, floors, math",
+    tip: "Chinese keeps two words for “two” and gives them different jobs. 二 is the digit — it lives in numbers you read aloud (二十, 十二), phone numbers, dates, floors (二楼) and arithmetic. 两 is the quantity — the “two” you use when pointing at two actual things, which in practice means right before a counting word: 两个人, 两本书, 两杯茶. English hides the distinction inside one word, so the slip is predictable: 二个人 for “two people.” A useful reflex: if a counting word is about to leave your mouth, the number in front of it is 两. Above twenty the problem vanishes — 二十二个人.",
     examples: [
       { zh: "两个人", py: "liǎng gè rén", en: "two people" },
       { zh: "二十块钱", py: "èrshí kuài qián", en: "twenty yuan" },
@@ -143,7 +153,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 75,
     function: "Say where someone or something is",
     pattern: "A + 在 + place",
-    tip: "在 answers “where.” On its own it is the whole verb — 我在家 is a complete sentence, “I’m at home,” with nothing else needed. Put it before another verb and it frames that action: 我在家吃饭, “I eat at home.” Notice the order once more: the place is settled before the action happens, never after, so “he works in Beijing” comes out as 他在北京工作. Two things to file away. Chinese wants a position word after the noun for surfaces and insides — 书在桌子上, not bare 桌子. And this 在 is not the “in progress” 在 you meet at HSK 2: same character, different job.",
+    tip: "在 answers “where.” On its own it is the whole verb — 我在家 is a complete sentence, “I’m at home,” with nothing else needed. Put it before another verb and it patterns that action: 我在家吃饭, “I eat at home.” Notice the order once more: the place is settled before the action happens, never after, so “he works in Beijing” comes out as 他在北京工作. Two things to file away. Chinese wants a position word after the noun for surfaces and insides — 书在桌子上, not bare 桌子. And this 在 is not the “in progress” 在 you meet at HSK 2: same character, different job.",
     examples: [
       { zh: "我在家。", py: "Wǒ zài jiā.", en: "I’m at home." },
       { zh: "书在桌子上。", py: "Shū zài zhuōzi shàng.", en: "The book is on the table." },
@@ -171,7 +181,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 100,
     function: "Add “also / too” — always right before the verb",
     pattern: "Who + 也 + verb",
-    tip: "“Too” is a word English throws to the end of a sentence: “I’m going too.” Chinese won’t let it wander there. 也 belongs immediately before the verb and nowhere else: 我也去. Because the position is fixed, what 也 points at is whatever changed just before it — after someone says 我去, your 我也去 means “me as well.” It can’t mean “I want tea and also coffee”; for piling extras onto one person you want 还. Negation slots in behind it, not in front: 我也不去, “I’m not going either.”",
+    tip: "“Too” is a word English throws to the end of a sentence: “I’m going too.” Chinese won’t let it wander there. 也 belongs immediately before the verb and nowhere else: 我也去. Because the position is fixed, what 也 points at is whatever changed just before it — after someone says 我去, your 我也去 means “me as well.” It can’t mean “I want tea and also coffee”; for piling extras onto one person you want 还. Negation places in behind it, not in front: 我也不去, “I’m not going either.”",
     examples: [
       { zh: "我也去。", py: "Wǒ yě qù.", en: "I’m going too." },
       { zh: "他也是学生。", py: "Tā yě shì xuéshēng.", en: "He’s a student too." },
@@ -213,7 +223,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 125,
     function: "Mark a change or a completed event",
     pattern: "Verb + 了  ·  sentence + 了",
-    tip: "了 is the particle that scares people, and it helps to know why: it isn’t a past tense. English marks when something happened; Chinese marks whether something has become the case. 下雨了 doesn’t put the rain in the past — it says the situation has flipped: it wasn’t raining, now it is. 他来了 works the same way, which is why it covers both “he came” and “he’s here now.” After a verb with a counted object it does report a finished event: 我买了一本书. Two guardrails while your intuition builds: habits take no 了 (我每天喝茶), and negating with 没 removes it — 我没买书, never 没买了.",
+    tip: "了 is the little word that scares people, and it helps to know why: it isn’t a past tense. English marks when something happened; Chinese marks whether something has become the case. 下雨了 doesn’t put the rain in the past — it says the situation has flipped: it wasn’t raining, now it is. 他来了 works the same way, which is why it covers both “he came” and “he’s here now.” After a verb with a counted object it does report a finished event: 我买了一本书. Two guardrails while your intuition builds: habits take no 了 (我每天喝茶), and negating with 没 removes it — 我没买书, never 没买了.",
     examples: [
       { zh: "他来了。", py: "Tā lái le.", en: "He’s here / he came." },
       { zh: "下雨了。", py: "Xià yǔ le.", en: "It’s raining (started)." },
@@ -241,7 +251,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 100,
     function: "Say an action didn’t take place, or you don’t have something",
     pattern: "没(有) + verb  ·  没有 + noun",
-    tip: "English bends one word — not — to cover don’t, won’t and didn’t, and lets the auxiliary carry the time. Chinese splits the job in two, and the split is about reality rather than time. 不 refuses, describes or predicts: matters of will and habit. 没 reports that an event simply never happened: 他没去学校. Once you hear it that way the rest falls out on its own. 没 removes the 了 that would have marked the event (我没去, not 我没去了); it joins 有 to mean “don’t have” (我没有时间); and it’s the only option for the past — a 我不去 about yesterday will be heard as a plan, not a memory.",
+    tip: "English bends one word — not — to cover don’t, won’t and didn’t, and lets helping words like do/did carry the time. Chinese splits the job in two, and the split is about reality rather than time. 不 refuses, describes or predicts: matters of will and habit. 没 reports that an event simply never happened: 他没去学校. Once you hear it that way the rest falls out on its own. 没 removes the 了 that would have marked the event (我没去, not 我没去了); it joins 有 to mean “don’t have” (我没有时间); and it’s the only option for the past — a 我不去 about yesterday will be heard as a plan, not a memory.",
     examples: [
       { zh: "他没去学校。", py: "Tā méi qù xuéxiào.", en: "He didn’t go to school." },
       { zh: "我没有时间。", py: "Wǒ méiyǒu shíjiān.", en: "I don’t have time." },
@@ -264,11 +274,11 @@ const HSK_GRAMMAR = [
   },
   {
     id: "de_relative",
-    title: "The book he wrote (的 clauses)",
+    title: "The book he wrote (的)",
     hsk: 2,
     wordsRequired: 130,
-    function: "Hang a whole clause on a noun with 的",
-    pattern: "Clause + 的 + noun",
+    function: "Hang a whole describing bit on a noun with 的",
+    pattern: "Describing bit + 的 + noun",
     tip: "English describes a noun from behind: the book he wrote, the person who lives upstairs. Chinese does it from the front, always. Everything that describes the noun is loaded in first, 的 acts as the hinge, and the noun lands at the end: 他写的书, literally “he-wrote 的 book.” There’s no who, which or that to choose between, and the verb doesn’t change form. The difficulty is purely mechanical: you have to know which noun you’re heading for before you start speaking, then say everything else about it first. When a sentence feels backwards, that’s this — read it right to left and it snaps into place.",
     examples: [
       { zh: "他写的书很好。", py: "Tā xiě de shū hěn hǎo.", en: "The book he wrote is very good." },
@@ -339,7 +349,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 210,
     function: "Show that looking, listening, or searching succeeded",
     pattern: "Verb + 见 / 到",
-    tip: "English hides this distinction inside pairs of separate verbs: look versus see, listen versus hear. Chinese builds it from one verb plus a result. 看 is the effort of pointing your eyes somewhere; 看见 is the moment the image arrives. 听 is listening; 听见 is hearing. 见 covers the senses. 到 covers reaching a target of any kind: 找到 (found it), 买到 (managed to buy it), 想到 (it occurred to me). Negate with 没, never 不 — 我没找到, “I didn’t find it.” And note that 到 implies the effort paid off, which is why 买到 carries a small note of relief.",
+    tip: "English hides this distinction inside pairs of separate verbs: look versus see, listen versus hear. Chinese builds it from one verb plus a finish-word. 看 is the effort of pointing your eyes somewhere; 看见 is the moment the image arrives. 听 is listening; 听见 is hearing. 见 covers the senses. 到 covers reaching a target of any kind: 找到 (found it), 买到 (managed to buy it), 想到 (it occurred to me). Negate with 没, never 不 — 我没找到, “I didn’t find it.” And note that 到 implies the effort paid off, which is why 买到 carries a small note of relief.",
     examples: [
       { zh: "你看见他了吗？", py: "Nǐ kànjiàn tā le ma?", en: "Did you see him?" },
       { zh: "我没找到我的书。", py: "Wǒ méi zhǎodào wǒ de shū.", en: "I couldn’t find my book." },
@@ -353,7 +363,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 220,
     function: "Say you understood, not just that you listened or read",
     pattern: "听 / 看 + 懂",
-    tip: "“Did you hear me?” and “did you understand me?” are different questions, and in a foreign language that difference comes up constantly. 懂 is the result complement for comprehension: the sound or the page arrived and it made sense. 听懂 is understanding by ear, 看懂 by reading — the first verb tells you which channel the information came through, a distinction English collapses into the single word “understand.” Negate a past attempt with 没 (我没听懂). And keep 不懂 apart: it’s broader, “I don’t get it” about the whole idea, not about one sentence that slipped past you.",
+    tip: "“Did you hear me?” and “did you understand me?” are different questions, and in a foreign language that difference comes up constantly. 懂 is the finish-word for “got it”: the sound or the page arrived and it made sense. 听懂 is understanding by ear, 看懂 by reading — the first verb tells you which channel the information came through, a distinction English collapses into the single word “understand.” Negate a past attempt with 没 (我没听懂). And keep 不懂 apart: it’s broader, “I don’t get it” about the whole idea, not about one sentence that slipped past you.",
     examples: [
       { zh: "你听懂了吗？", py: "Nǐ tīngdǒng le ma?", en: "Did you understand what was said?" },
       { zh: "老师说的话我听懂了。", py: "Lǎoshī shuō de huà wǒ tīngdǒng le.", en: "I understood what the teacher said." },
@@ -381,7 +391,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 250,
     function: "Insert 了 / 过 / details into verb–object pairs",
     pattern: "Verb part + detail + object part",
-    tip: "Some words that look like single verbs are secretly a verb plus its own object. 吃饭 is “eat rice,” 睡觉 is “sleep a sleep,” 见面 is “meet face.” You won’t notice until you try to add something, because anything that would normally follow the verb has to go inside the pair. 了 lands between the halves: 你吃了饭吗？ So does 过: 我们见过面. So does duration: 睡了八个小时的觉. The clearest tell is that these verbs can’t take a second object — you can’t say 见面他, you say 跟他见面. 帮忙 and 结婚 behave the same way.",
+    tip: "Some words that look like single verbs are secretly a verb plus its own object. 吃饭 is “eat rice,” 睡觉 is “sleep a sleep,” 见面 is “meet face.” You won’t notice until you try to add something, because anything that would normally follow the verb has to go inside the pair. 了 lands between the halves: 你吃了饭吗？ So does 过: 我们见过面. So does how long it lasted: 睡了八个小时的觉. The clearest tell is that these verbs can’t take a second object — you can’t say 见面他, you say 跟他见面. 帮忙 and 结婚 behave the same way.",
     examples: [
       { zh: "你吃了饭吗？", py: "Nǐ chī le fàn ma?", en: "Have you eaten?" },
       { zh: "我们见过面。", py: "Wǒmen jiàn guo miàn.", en: "We’ve met." },
@@ -437,7 +447,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 330,
     function: "Always, often, sometimes, never — before the verb",
     pattern: "Frequency word + verb",
-    tip: "Frequency adverbs have exactly one home in Chinese: after the subject, before the verb. 我经常去跑步. English lets them roam — “I go running often,” “often I go running,” “I often go running” — and that freedom is what makes the Chinese slot easy to forget, especially at the end of a sentence, where English is happiest. 从来 is a special case: it almost always arrives with a negative attached, 从来不 for habits and 从来没 for experience, so “she never drinks” is 她从来不喝酒. 有时候 is the one that may also open the sentence, and it often shows up twice for balance: 有时候…有时候….",
+    tip: "Words for how often have exactly one home in Chinese: after the subject, before the verb. 我经常去跑步. English lets them roam — “I go running often,” “often I go running,” “I often go running” — and that freedom is what makes the Chinese place easy to forget, especially at the end of a sentence, where English is happiest. 从来 is a special case: it almost always arrives with a negative attached, 从来不 for habits and 从来没 for experience, so “she never drinks” is 她从来不喝酒. 有时候 is the one that may also open the sentence, and it often shows up twice for balance: 有时候…有时候….",
     examples: [
       { zh: "我经常去跑步。", py: "Wǒ jīngcháng qù pǎobù.", en: "I often go running." },
       { zh: "他总是迟到。", py: "Tā zǒngshì chídào.", en: "He’s always late." },
@@ -451,7 +461,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 350,
     function: "Strong feeling — too much or wonderfully so",
     pattern: "太 + description + 了",
-    tip: "太 isn’t a stronger 很 — it’s a different kind of statement. 很 describes; 太…了 reacts. 这件衣服太贵了 isn’t a price report, it’s a complaint: too expensive for me, more than it ought to be. That built-in “more than it ought to be” is why the frame closes with 了, which here marks your realisation rather than any past event. The surprise is that the same frame is the standard way to praise: 太好了！ is “brilliant!” and 太漂亮了 is admiration, not criticism — tone and context sort it out. Drop the 了 and the phrase sounds clipped and unfinished.",
+    tip: "太 isn’t a stronger 很 — it’s a different kind of statement. 很 describes; 太…了 reacts. 这件衣服太贵了 isn’t a price report, it’s a complaint: too expensive for me, more than it ought to be. That built-in “more than it ought to be” is why the pattern closes with 了, which here marks your realisation rather than any past event. The surprise is that the same shape is the standard way to praise: 太好了！ is “brilliant!” and 太漂亮了 is admiration, not criticism — tone and context sort it out. Drop the 了 and the phrase sounds clipped and unfinished.",
     examples: [
       { zh: "太好了！", py: "Tài hǎo le!", en: "That’s wonderful!" },
       { zh: "这件衣服太贵了。", py: "Zhè jiàn yīfu tài guì le.", en: "These clothes are too expensive." },
@@ -521,7 +531,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 370,
     function: "Say whether a result is possible",
     pattern: "Verb + 得 + result  ·  Verb + 不 + result",
-    tip: "Chinese has a compact way of saying whether a result is within reach, and it works by wedging 得 or 不 into a verb–result pair you already know. 看见 becomes 看得见 (“I can see it”) or 看不见 (“I can’t”). 吃完 becomes 吃得完 / 吃不完. No modal verb is involved, and that’s the whole point: 我不能看见 isn’t how anyone talks. This form is about the circumstances cooperating — the room is too dark, the plate is too full — rather than about permission or skill, so it isn’t interchangeable with 能. In practice the negative is far more common; the positive turns up mostly in questions: 听得懂吗？",
+    tip: "Chinese has a compact way of saying whether a result is within reach, and it works by wedging 得 or 不 into a verb plus its finish-word that you already know. 看见 becomes 看得见 (“I can see it”) or 看不见 (“I can’t”). 吃完 becomes 吃得完 / 吃不完. No extra “can” word is involved, and that’s the whole point: 我不能看见 isn’t how anyone talks. This form is about the circumstances cooperating — the room is too dark, the plate is too full — rather than about permission or skill, so it isn’t interchangeable with 能. In practice the negative is far more common; the positive turns up mostly in questions: 听得懂吗？",
     examples: [
       { zh: "你看得见吗？", py: "Nǐ kàn de jiàn ma?", en: "Can you see it?" },
       { zh: "这么多我吃不完。", py: "Zhème duō wǒ chī bu wán.", en: "I can’t finish this much." },
@@ -577,7 +587,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 480,
     function: "Two actions in parallel",
     pattern: "一边 + A，一边 + B",
-    tip: "一边…一边 is for two actions genuinely running at once, both of them yours and both deliberate: 他一边吃饭一边看电视. Keep 一边 on both halves — drop the second and the pattern goes lopsided, because the frame is what carries the meaning of English “while.” One limit worth knowing: both slots need real activities, so a state won’t fit; “while I was tired” has no home here. And for a background action that merely accompanies the main one, 着 is the lighter option: 笑着说 rather than 一边笑一边说, unless the laughing and the talking really do deserve equal billing.",
+    tip: "一边…一边 is for two actions genuinely running at once, both of them yours and both deliberate: 他一边吃饭一边看电视. Keep 一边 on both halves — drop the second and the pattern goes lopsided, because the shape is what carries the meaning of English “while.” One limit worth knowing: both places need real activities, so a pure state won’t fit; “while I was tired” has no home here. And for a background action that merely accompanies the main one, 着 is the lighter option: 笑着说 rather than 一边笑一边说, unless the laughing and the talking really do deserve equal billing.",
     examples: [
       { zh: "他一边吃饭一边看电视。", py: "Tā yìbiān chī fàn yìbiān kàn diànshì.", en: "He eats while watching TV." },
       { zh: "我喜欢一边走路一边听音乐。", py: "Wǒ xǐhuān yìbiān zǒu lù yìbiān tīng yīnyuè.", en: "I like walking while listening to music." },
@@ -591,7 +601,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 500,
     function: "Pile two qualities or actions",
     pattern: "又 + A + 又 + B",
-    tip: "又…又 stacks two qualities on the same thing and serves them as a single impression: 又便宜又好看 — cheap and good-looking, offered together as the verdict. The two slots have to match in kind: two adjectives, or two verbs, never one of each. It’s the natural way to deliver a small enthusiastic review, which is why it turns up constantly in talk about food, prices and people. When the two qualities pull against each other instead of reinforcing, 又 stops fitting — for “cheap but ugly” you want 虽然…但是. And keep both 又s: drop one and the sentence sounds like an afterthought.",
+    tip: "又…又 stacks two qualities on the same thing and serves them as a single impression: 又便宜又好看 — cheap and good-looking, offered together as the verdict. The two places have to match in kind: two adjectives, or two verbs, never one of each. It’s the natural way to deliver a small enthusiastic review, which is why it turns up constantly in talk about food, prices and people. When the two qualities pull against each other instead of reinforcing, 又 stops fitting — for “cheap but ugly” you want 虽然…但是. And keep both 又s: drop one and the sentence sounds like an afterthought.",
     examples: [
       { zh: "这件衣服又便宜又好看。", py: "Zhè jiàn yīfu yòu piányi yòu hǎokàn.", en: "These clothes are cheap and look good." },
       { zh: "他又高又帅。", py: "Tā yòu gāo yòu shuài.", en: "He’s tall and handsome." },
@@ -605,7 +615,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 525,
     function: "Set a condition and its result",
     pattern: "如果 + condition，就 + result",
-    tip: "Chinese conditionals are refreshingly flat: no subjunctive, no tense shift, no “would.” 如果下雨，我就不去 uses exactly the verb forms you’d use in a plain statement. What the structure does ask for is a signpost on each side — 如果 opening the condition, 就 opening the consequence — and 就 has to sit before the verb, after its subject: 我就不去. In speech 如果 often drops out entirely, because 就 alone is enough to signal “then.” Two variants worth carrying: 要是 is the casual spoken 如果, and 的话 can close the condition instead — 下雨的话，我就不去.",
+    tip: "Chinese “if… then…” is refreshingly flat: no special “would” form, no tense shift. 如果下雨，我就不去 uses exactly the verb forms you’d use in a plain statement. What the pattern does ask for is a signpost on each side — 如果 opening the condition, 就 opening the consequence — and 就 has to sit before the verb, after its subject: 我就不去. In speech 如果 often drops out entirely, because 就 alone is enough to signal “then.” Two variants worth carrying: 要是 is the casual spoken 如果, and 的话 can close the condition instead — 下雨的话，我就不去.",
     examples: [
       { zh: "如果下雨，我就不去。", py: "Rúguǒ xià yǔ, wǒ jiù bú qù.", en: "If it rains, I won’t go." },
       { zh: "如果你累了，就休息一下。", py: "Rúguǒ nǐ lèi le, jiù xiūxi yíxià.", en: "If you’re tired, rest a bit." },
@@ -633,7 +643,7 @@ const HSK_GRAMMAR = [
     wordsRequired: 575,
     function: "Give a reason and its result",
     pattern: "因为 reason，所以 result",
-    tip: "The same pairing habit, this time for cause and effect: 因为下雨，所以我没去. In English “because… so…” is a schoolroom error, so it feels wrong to write at first — it isn’t. The reason comes first and the result follows, which reverses the English default (“I didn’t go because it rained”) and sits closer to the order the thought actually unfolds in. Either half can be dropped. Reason-last is possible too when the reason is the news: 他没来是因为生病了, with 是 spotlighting it. What you shouldn’t do is put 所以 in the first clause — it belongs to the outcome.",
+    tip: "The same pairing habit, this time for cause and effect: 因为下雨，所以我没去. In English “because… so…” is a schoolroom error, so it feels wrong to write at first — it isn’t. The reason comes first and the result follows, which reverses the English default (“I didn’t go because it rained”) and sits closer to the order the thought actually unfolds in. Either half can be dropped. Reason-last is possible too when the reason is the news: 他没来是因为生病了, with 是 spotlighting it. What you shouldn’t do is put 所以 in the first half — it belongs to the outcome.",
     examples: [
       { zh: "因为下雨，所以我没去。", py: "Yīnwèi xià yǔ, suǒyǐ wǒ méi qù.", en: "It rained, so I didn’t go." },
       { zh: "因为太贵，所以我没买。", py: "Yīnwèi tài guì, suǒyǐ wǒ méi mǎi.", en: "It was too expensive, so I didn’t buy it." },
@@ -687,7 +697,7 @@ const HSK_GRAMMAR = [
 const HSK_DRILL_PROMPTS = {
   svo_order: {
     question: "How do you build a plain who-does-what sentence?",
-    answer: "Use who + verb + object, with time/place before the verb when they frame the action.",
+    answer: "Use who + verb + object, with time/place before the verb when they pattern the action.",
   },
   shi_identity: {
     question: "Which word links a person or thing to a noun like a job, name, or type?",
@@ -702,7 +712,7 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 不 before the verb or description.",
   },
   yes_no_ma: {
-    question: "Which particle turns a statement into a yes/no question without changing word order?",
+    question: "Which little word turns a statement into a yes/no question without changing word order?",
     answer: "Use 吗 at the end of the statement.",
   },
   question_words: {
@@ -711,14 +721,14 @@ const HSK_DRILL_PROMPTS = {
   },
   measure_words: {
     question: "What has to sit between a number or 这/那 and a countable noun?",
-    answer: "Use a counter/classifier: number or 这/那 + counter + noun.",
+    answer: "Use a counting word: number or 这/那 + counting word + noun.",
   },
   liang_vs_er: {
-    question: "Which 'two' do you use before a counter?",
-    answer: "Use 两 before counters; use 二 for digits, math, phone numbers, floors, and similar numbering.",
+    question: "Which 'two' do you use before a counting word?",
+    answer: "Use 两 before counting words; use 二 for digits, math, phone numbers, floors, and similar numbering.",
   },
   time_before_verb: {
-    question: "Where does time go when it frames an action?",
+    question: "Where does time go when it patterns an action?",
     answer: "Put the time before the verb, either before or after the subject.",
   },
   zai_location: {
@@ -726,7 +736,7 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 在 for location: A + 在 + place.",
   },
   de_possession: {
-    question: "Which particle attaches an owner or description to a noun?",
+    question: "Which little word attaches an owner or description to a noun?",
     answer: "Use 的 before the noun: owner/description + 的 + noun.",
   },
   ye_also: {
@@ -742,11 +752,11 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 和 between nouns.",
   },
   le_change: {
-    question: "Which particle marks that a new situation or completed event has landed?",
+    question: "Which little word marks that a new situation or completed event has landed?",
     answer: "Use 了 after the verb or at the end of the sentence, depending on what changed.",
   },
   ne_followup: {
-    question: "Which particle can bounce a question back as 'and you?' or ask about a missing topic?",
+    question: "Which little word can bounce a question back as 'and you?' or ask about a missing topic?",
     answer: "Use 呢 after the topic or short question.",
   },
   meiyou_past: {
@@ -758,8 +768,8 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use A + 比 + B + adjective.",
   },
   de_relative: {
-    question: "How do you attach a whole clause before the noun it describes?",
-    answer: "Use clause + 的 + noun.",
+    question: "How do you attach a whole describing bit before the noun it describes?",
+    answer: "Use describing bit + 的 + noun.",
   },
   degree_de: {
     question: "Which de lets you say how well or badly an action is done?",
@@ -774,15 +784,15 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 在 before the verb.",
   },
   result_wan_hao: {
-    question: "Which result complements show something is finished or ready?",
+    question: "Which words after the verb show something is finished or ready?",
     answer: "Use 完 for finished and 好 for done/ready after the verb.",
   },
   result_jian_dao: {
-    question: "Which complements show that the action actually reached its result?",
+    question: "Which finish-words show that the action actually reached its result?",
     answer: "Use 见 or 到 after the verb.",
   },
   result_dong: {
-    question: "Which complement shows you managed to understand?",
+    question: "Which finish-word shows you managed to understand?",
     answer: "Use 懂 after the verb, as in 听懂 or 看懂.",
   },
   shi_de_focus: {
@@ -790,7 +800,7 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 是 ... 的 around the focused detail and action.",
   },
   separable_verbs: {
-    question: "What happens to verb-object words like 见面 when you add time, aspect, or objects?",
+    question: "What happens to verb-plus-object words like 见面 when you add time, 了/过, or objects?",
     answer: "Treat them as split verbs: the extra grammar often goes between or after the two parts.",
   },
   yue_lai_yue: {
@@ -831,14 +841,14 @@ const HSK_DRILL_PROMPTS = {
   },
   potential_bu_de: {
     question: "How do you say an action can or cannot reach its result?",
-    answer: "Put 得 or 不 between the verb and result complement.",
+    answer: "Put 得 or 不 between the verb and its finish-word.",
   },
   guo_experience: {
-    question: "Which particle says someone has had an experience before?",
+    question: "Which little word says someone has had an experience before?",
     answer: "Use 过 after the verb.",
   },
   zhe_state: {
-    question: "Which particle shows a state is continuing?",
+    question: "Which little word shows a state is continuing?",
     answer: "Use 着 after the verb.",
   },
   lian_dong: {
@@ -874,13 +884,16 @@ const HSK_DRILL_PROMPTS = {
     answer: "Use 就 for earlier/easier than expected and 才 for later/only after.",
   },
   qilai_xiaqu: {
-    question: "Which complements show an action starting up or carrying on?",
+    question: "Which endings show an action starting up or carrying on?",
     answer: "Use 起来 for starting up and 下去 for continuing.",
   },
 };
 
+const HSK_GRAMMAR = [...HSK_GRAMMAR_CORE, ...HSK_GRAMMAR_EXTRAS];
+const ALL_DRILL_PROMPTS = { ...HSK_DRILL_PROMPTS, ...HSK_DRILL_PROMPTS_EXTRAS };
+
 for (const rule of HSK_GRAMMAR) {
-  if (HSK_DRILL_PROMPTS[rule.id]) rule.drillPrompt = HSK_DRILL_PROMPTS[rule.id];
+  if (ALL_DRILL_PROMPTS[rule.id]) rule.drillPrompt = ALL_DRILL_PROMPTS[rule.id];
 }
 
 export default HSK_GRAMMAR;

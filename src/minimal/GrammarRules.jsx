@@ -37,9 +37,11 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     };
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', sync);
+    window.addEventListener('hanzi-ui-language-changed', sync);
     return () => {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', sync);
+      window.removeEventListener('hanzi-ui-language-changed', sync);
     };
   }, []);
 

@@ -27,13 +27,14 @@ import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
-  measureWordKeys, collocationPairsFor, pickCharDistractors, buildWordParts,
+  measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
   RecallCard, ListeningCard, ReadingCard,
 } from './Study.jsx';
 import { useViewport } from './useViewport.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 
 // Once a self-grading drill is answered, Enter/Space advances on desktop —
@@ -228,6 +229,7 @@ export function tipForPair(a, b) {
 // Visual is byte-for-byte the LookAlikes curated-tip box, so a coach line and a
 // static tip read identically. Fires exactly once per mount (a fresh miss);
 function MicroCoach({ target, wrong, mode, reason, tip }) {
+  const { t } = useUiLanguage();
   // Prefer a curated "how to tell them apart" tip when the pair has one — same
   // visual as Look-alikes, and we still pass it into the LLM path as context so
   // cold-miss Yun lines can cite the contrast (P3 confusables).
@@ -253,18 +255,10 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
 
   if (curated?.tip) {
     return (
-      <div className="mn-enter" style={{
-        width: '100%', padding: '12px 14px', borderRadius: 12,
-        background: 'var(--mn-surface-2)', textAlign: 'left',
-        display: 'flex', flexDirection: 'column', gap: 4,
-      }}>
-        <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
-          {curated.tip}
-        </span>
+      <div className="mn-enter mn-drill-tip" role="note">
+        <div className="mn-drill-tip-body">{curated.tip}</div>
         {curated.contrast && (
-          <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
-            {curated.contrast}
-          </span>
+          <span className="mn-drill-tip-sub">{curated.contrast}</span>
         )}
       </div>
     );
@@ -273,14 +267,19 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
   if (!line) return null; // loading or failed → render nothing (no empty box)
 
   return (
-    <div className="mn-enter" style={{
-      width: '100%', padding: '12px 14px', borderRadius: 12,
-      background: 'var(--mn-surface-2)', textAlign: 'left',
-      display: 'flex', flexDirection: 'column', gap: 4,
-    }}>
-      <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
-        {line}
-      </span>
+    <div className="mn-enter mn-drill-tip" role="note">
+      <div className="mn-drill-tip-body">{line}</div>
+    </div>
+  );
+}
+
+/** Shared post-answer teaching line (collocation / register / sandhi). */
+export function DrillTip({ children, sub }) {
+  if (!children) return null;
+  return (
+    <div className="mn-enter mn-drill-tip" role="note">
+      <div className="mn-drill-tip-body">{children}</div>
+      {sub ? <span className="mn-drill-tip-sub">{sub}</span> : null}
     </div>
   );
 }
@@ -293,6 +292,7 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
 // convention). Reveals each option's pinyin + meaning after answering so the
 // learner sees exactly how the sounds differed → graded on listening.
 export function ListenChoiceCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const foils = soundAlikeFoils(word).slice(0, 2);
     if (foils.length < 2) return null;
@@ -318,11 +318,11 @@ export function ListenChoiceCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Which word" color="var(--mn-skill-listening)"
+      <DrillHeading label={t('Which word')} color="var(--mn-skill-listening)"
         note="Listen, then pick the word you heard" />
       <button
         onClick={() => speak(word.hanzi)}
-        aria-label="Play audio"
+        aria-label={t('Play audio')}
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -358,6 +358,7 @@ export function ListenChoiceCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -398,6 +399,7 @@ export function ListenChoiceCard({ word, onDone }) {
 // tones" mode (play the real word, pick its pinyin from text) — never broken.
 // `onDone(correct)` advances; the parent maps correct→"good", wrong→"again".
 export function PhoneticsCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   // Deterministic foil (seeded by word id) so it always matches the baked file.
   const pair = useMemo(() => makeMultiTonePairSeeded(word.pinyin, word.id), [word.id]);
 
@@ -464,10 +466,10 @@ export function PhoneticsCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label="Phonetics" color="var(--mn-skill-phonetics)" note={note} />
+      <DrillHeading label={t('Phonetics')} color="var(--mn-skill-phonetics)" note={note} />
       <button
         onClick={() => playKey(plan.targetKey)}
-        aria-label="Replay what you heard"
+        aria-label={t('Replay what you heard')}
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
@@ -497,6 +499,7 @@ export function PhoneticsCard({ word, onDone }) {
               key={key}
               onClick={() => (picked ? playKey(key) : pick(key))}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
                 padding: '16px', borderRadius: 14, background: bg,
@@ -529,7 +532,7 @@ export function PhoneticsCard({ word, onDone }) {
           background: 'var(--mn-surface-2)', textAlign: 'left',
         }}>
           <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
-            Hear the contrast: <span className="mn-mono">{pair.correct}</span>
+            {t('Hear the contrast:')} <span className="mn-mono">{pair.correct}</span>
             {' · '}
             <span className="mn-mono">{pair.wrong}</span>
             {' — only the tones differ.'}
@@ -564,17 +567,16 @@ const TONE_MARK_CHOICES = [1, 2, 3, 4];
 // pedagogically, because the debrief prints every character's true tone, so the
 // learner still sees exactly which syllable they missed.
 //
-// SANDHI — a syllable may accept MORE than one tone (see toneMarkSyllables): 一
-// and 不 are written one way and said another, and both spellings are in wide
-// teaching use, so both count and every accepted tone lights up. Whenever the
-// spoken form differs from the written one the card says so explicitly, because
-// the tap-to-hear audio always plays the spoken form and a "correct" answer must
-// never be left contradicting what the learner just heard.
+// SANDHI — when spoken tone ≠ written tone, only the SPOKEN tone is correct
+// (one option per character — see toneMarkSyllables). After grade, a note shows
+// Written vs said patterns and names the rule (一/不/3-3). That matches audio
+// (`speak()` is keyed on hanzi) and trains the sandhi itself, not citation marks.
 //
 // Interaction is the shared tile model: tap a tone to assign it, tap that same
 // tone again to take it back while unsolved, 1–4 on desktop assigns the next
 // unanswered character, Backspace pops the last assignment (TILE_MODES).
 export function ToneMarksCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const built = useMemo(() => toneMarkSyllables(word), [word.id]);
 
@@ -633,19 +635,21 @@ export function ToneMarksCard({ word, onDone }) {
   const gap = isDesktop ? 14 : 12;
   const tones = built.map(s => s.tone);
   const spokenTones = built.map(s => s.spokenTone);
-  // Wherever the word is SAID differently from how it's written, say so — the
-  // tap-to-hear audio plays the spoken form, so an unexplained "correct" 一/3rd
-  // tone would read as the card contradicting itself. One plain line per rule.
-  const sandhiNotes = []; // deduped: a 3-char word can host the same rule twice
+  // Wherever the word is SAID differently from how it's written, explain the
+  // rule after grade — grading already required the spoken tone. One plain
+  // line per rule (deduped: a 3-char word can host the same rule twice).
+  const sandhiNotes = [];
   for (const s of built) {
     if (s.sandhi === 'yi' || s.sandhi === 'bu') {
       const dir = s.spokenTone === 2 ? 'rises' : 'falls';
       const before = s.spokenTone === 2 ? 'a 4th tone' : 'a 1st, 2nd or 3rd tone';
+      const writtenArrow = TONE_ARROW[s.tone] || '';
+      const saidArrow = TONE_ARROW[s.spokenTone] || '';
       // No em-dash here: the line is already introduced by one ("said ↗ ↘ — …").
-      const line = `${s.char} ${dir} before ${before}; either tone counts here.`;
+      const line = `${s.char} is written ${writtenArrow} but ${dir} to ${saidArrow} before ${before}.`;
       if (!sandhiNotes.includes(line)) sandhiNotes.push(line);
     } else if (s.sandhi === 'third') {
-      const line = 'Two 3rd tones in a row shift the first to rising.';
+      const line = 'Two 3rd tones in a row: the first is said rising (↗), not 3rd.';
       if (!sandhiNotes.includes(line)) sandhiNotes.push(line);
     }
   }
@@ -653,7 +657,7 @@ export function ToneMarksCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, width: '100%' }}>
-      <DrillHeading label="Tone marks" color={tint} note="Give each character its tone" />
+      <DrillHeading label={t('Tone marks')} color={tint} note="Give each character its tone" />
 
       <div style={{
         // A generous gap BETWEEN characters (wider than the 6px inside each
@@ -698,11 +702,10 @@ export function ToneMarksCard({ word, onDone }) {
 
             {/* The tone selector for THIS character. */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, width: '100%' }}>
-              {TONE_MARK_CHOICES.map((tone) => {
+              {TONE_MARK_CHOICES.map((tone, toneIdx) => {
                 const chosen = picks[i] === tone;
-                // Every ACCEPTED tone lights up, so a 一/不 syllable shows both
-                // its written and its spoken reading as right — which is the
-                // teaching moment the sandhi note underneath then explains.
+                // Exactly one correct tone per syllable (spoken form). Written
+                // citation is never co-lit — the sandhi note teaches that contrast.
                 const showCorrect = solved && syl.accepts.includes(tone);
                 const showWrong = solved && chosen && !syl.accepts.includes(tone);
                 const border = showCorrect ? 'var(--mn-success)'
@@ -719,6 +722,7 @@ export function ToneMarksCard({ word, onDone }) {
                     onClick={() => tapTone(i, tone)}
                     disabled={solved}
                     className={optFeedbackClass(showCorrect, showWrong)}
+                    data-n={toneIdx + 1}
                     aria-label={`Tone ${tone} for ${syl.char}`}
                     aria-pressed={chosen}
                     style={{
@@ -775,13 +779,15 @@ export function ToneMarksCard({ word, onDone }) {
         </div>
       )}
       {solved && hasSandhi && (
-        <div className="mn-caption mn-enter" style={{ color: 'var(--mn-text-3)', maxWidth: 380, lineHeight: 1.45, textAlign: 'center' }}>
-          Written <span style={{ letterSpacing: '0.12em' }}>{patternArrows(tones.join('-'))}</span>
-          {' · said '}
-          <span style={{ letterSpacing: '0.12em' }}>{patternArrows(spokenTones.join('-'))}</span>
-          {' — '}
-          {sandhiNotes.join(' ')}
-        </div>
+        <DrillTip
+          sub={sandhiNotes.join(' ')}
+        >
+          <>
+            {t('Written')} <span style={{ letterSpacing: '0.12em' }}>{patternArrows(tones.join('-'))}</span>
+            {' · said '}
+            <span style={{ letterSpacing: '0.12em' }}>{patternArrows(spokenTones.join('-'))}</span>
+          </>
+        </DrillTip>
       )}
       {solved && <ContinueButton onClick={() => onDone(!!result)} />}
     </div>
@@ -792,6 +798,7 @@ export function ToneMarksCard({ word, onDone }) {
 // interaction model as PhoneticsCard. Graded on the reading skill (an opposite
 // is a meaning relationship surfaced through reading), matching the live app.
 export function AntonymCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const answers = antonymsFor(word);
     if (!answers.length) return null;
@@ -824,7 +831,7 @@ export function AntonymCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Opposite" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('Opposite')} color="var(--mn-skill-reading)"
         note="Pick the word that means the opposite" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         {/* Standard hero ladder — the focus word must read at the same scale
@@ -852,6 +859,7 @@ export function AntonymCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -887,6 +895,7 @@ export function AntonymCard({ word, onDone }) {
 // holds, we require the distractors to also share a character, hiding the tell.
 // Graded on the reading skill, like the antonym drill.
 export function SynonymCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const answers = synonymsFor(word);
     if (!answers.length) return null;
@@ -945,7 +954,7 @@ export function SynonymCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Same meaning" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('Same meaning')} color="var(--mn-skill-reading)"
         note="Pick the word that means the same" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
         {/* Standard hero ladder — the focus word must read at the same scale
@@ -973,6 +982,7 @@ export function SynonymCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1006,6 +1016,7 @@ export function SynonymCard({ word, onDone }) {
 // classifiers from MW_DEFS; the correct one(s) come from the noun's NOUN_MW
 // entry. Graded on recall (knowing a noun's classifier is lexical knowledge).
 export function MeasureWordCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const keys = measureWordKeys(word);
     if (!keys.length) return null;
@@ -1026,7 +1037,7 @@ export function MeasureWordCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Measure word" color="var(--mn-skill-recall)"
+      <DrillHeading label={t('Measure word')} color="var(--mn-skill-recall)"
         note="Which measure word does this noun take?" />
       <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
               style={{ fontSize: 56, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
@@ -1047,6 +1058,7 @@ export function MeasureWordCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                 padding: '14px 16px', borderRadius: 14, background: bg,
@@ -1076,6 +1088,7 @@ export function MeasureWordCard({ word, onDone }) {
 // reading comprehension (working a word's sense out from its context), so it's
 // graded on reading. Reuses clozeSample for a sentence that contains the word.
 export function InContextCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const sample = clozeSample(word);
     if (!sample) return null;
@@ -1147,7 +1160,7 @@ export function InContextCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="In context" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('In context')} color="var(--mn-skill-reading)"
         note="What does the highlighted word mean here?" />
       <button onClick={audio.playSentence} className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
         style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
@@ -1172,6 +1185,7 @@ export function InContextCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 padding: '14px 16px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1200,6 +1214,7 @@ export function InContextCard({ word, onDone }) {
 // plausible wrong choice. Self-grading 2-option MC; the rule note is revealed
 // after answering. Production output practice → graded on production.
 export function CollocationCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const pairs = collocationPairsFor(word);
     if (!pairs.length) return null;
@@ -1222,7 +1237,7 @@ export function CollocationCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Collocation" color="var(--mn-skill-production)"
+      <DrillHeading label={t('Collocation')} color="var(--mn-skill-production)"
         note="Which word completes the sentence?" />
       <div className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
         {before}
@@ -1246,6 +1261,7 @@ export function CollocationCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1261,11 +1277,9 @@ export function CollocationCard({ word, onDone }) {
         })}
       </div>
       {picked != null && (
-        <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <div className="mn-gloss">{pair.english}</div>
-          {pair.note && (
-            <div className="mn-caption" style={{ color: 'var(--mn-text-3)', marginTop: 6 }}>{pair.note}</div>
-          )}
+        <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
+          <div className="mn-gloss" style={{ marginBottom: pair.note ? 10 : 0 }}>{pair.english}</div>
+          {pair.note ? <DrillTip>{pair.note}</DrillTip> : null}
         </div>
       )}
       {picked != null && <ContinueButton onClick={advance} />}
@@ -1278,6 +1292,7 @@ export function CollocationCard({ word, onDone }) {
 // the character actually has (so there's exactly one right answer). Reveals the
 // radical's meaning. Character-structure awareness → graded on writing.
 export function SpotRadicalCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const r = radicalForWord(word);
     if (!r) return null;
@@ -1310,7 +1325,7 @@ export function SpotRadicalCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Spot the radical" color="var(--mn-skill-writing)"
+      <DrillHeading label={t('Spot the radical')} color="var(--mn-skill-writing)"
         note="Which radical does this character contain?" />
       <button onClick={() => speak(built.char)} className="mn-hanzi"
         style={{ fontSize: 80, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
@@ -1330,6 +1345,7 @@ export function SpotRadicalCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 padding: '14px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1358,6 +1374,7 @@ export function SpotRadicalCard({ word, onDone }) {
 // doesn't belong. Self-grading; the family name is revealed after. Trains the
 // semantic grouping that aids reading recall → graded on reading.
 export function WordFamilyCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const wf = wordFamilyFor(word);
     if (!wf) return null;
@@ -1388,7 +1405,7 @@ export function WordFamilyCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Word family" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('Word family')} color="var(--mn-skill-reading)"
         note="Which word doesn't belong?" />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
@@ -1406,6 +1423,7 @@ export function WordFamilyCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 padding: '16px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1437,6 +1455,7 @@ export function WordFamilyCard({ word, onDone }) {
 // On a wrong pick we also surface the curated "how to tell them apart" tip (when
 // one exists) — that's the teaching moment. Visual identification → graded on reading.
 export function LookAlikesCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const foil = confusableFoilFor(word);
     if (!foil) return null;
@@ -1464,7 +1483,7 @@ export function LookAlikesCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Look-alikes" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('Look-alikes')} color="var(--mn-skill-reading)"
         note={`Which character means “${built.meaning}”?`} />
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
@@ -1484,6 +1503,7 @@ export function LookAlikesCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 flex: 1, padding: '20px 12px', borderRadius: 16, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1510,20 +1530,7 @@ export function LookAlikesCard({ word, onDone }) {
           Both degrade cleanly to nothing (no tip / not signed in / cold miss). */}
       {picked != null && !built.options[picked].correct && (
         built.tip ? (
-          <div className="mn-enter" style={{
-            width: '100%', padding: '12px 14px', borderRadius: 12,
-            background: 'var(--mn-surface-2)', textAlign: 'left',
-            display: 'flex', flexDirection: 'column', gap: 4,
-          }}>
-            <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
-              {built.tip.tip}
-            </span>
-            {built.tip.contrast && (
-              <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
-                {built.tip.contrast}
-              </span>
-            )}
-          </div>
+          <DrillTip sub={built.tip.contrast || null}>{built.tip.tip}</DrillTip>
         ) : built.foilVocabId ? (
           <MicroCoach
             target={word}
@@ -1551,6 +1558,7 @@ export function LookAlikesCard({ word, onDone }) {
 // screen. Graded all-or-nothing on reading; a wrong grid reveals the full
 // mapping so the mix-up is corrected on the spot.
 export function LookAlikeMatchCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const built = useMemo(() => {
     // Both the variant choice and the two shuffles happen ONCE per word, here —
@@ -1734,7 +1742,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
       display: 'flex', flexDirection: 'column', alignItems: 'center',
       gap: isDesktop ? 22 : 16, width: '100%',
     }}>
-      <DrillHeading label="Match twins" color={tint}
+      <DrillHeading label={t('Match twins')} color={tint}
         note={variant === 'pinyin'
           ? 'Give each look-alike its own pinyin'
           : 'Give each look-alike its own meaning'} />
@@ -1896,6 +1904,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
 // four. The inverse of Recall (which goes character → meaning); tests that the
 // learner can summon a word's WRITTEN form, so it's graded on writing.
 export function PickCharacterCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const random = pickCharDistractors(word);
     if (!random) return null; // gate: need 3 meaning-distinct foils
@@ -1913,7 +1922,8 @@ export function PickCharacterCard({ word, onDone }) {
     const bankFoils = [];
     for (const d of bankDistractors(word.id, { count: 3, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id] })) {
       const k = norm(d.english);
-      if (usedEn.has(k) || usedHanzi.has(d.hanzi)) continue;
+      // Drop 学/学习-style traps: related English + shared glyph with no context.
+      if (usedEn.has(k) || usedHanzi.has(d.hanzi) || isAmbiguousCharPickFoil(word, d)) continue;
       usedEn.add(k); usedHanzi.add(d.hanzi); bankFoils.push(d);
     }
     // Merge bank foils + random fill to 3 meaning-distinct foils.
@@ -1921,7 +1931,8 @@ export function PickCharacterCard({ word, onDone }) {
     const mergedIds = new Set([word.id, ...merged.map(v => v.id)]);
     for (const v of random) {
       if (merged.length >= 3) break;
-      if (mergedIds.has(v.id) || usedEn.has(norm(v.english)) || usedHanzi.has(v.hanzi)) continue;
+      if (mergedIds.has(v.id) || usedEn.has(norm(v.english)) || usedHanzi.has(v.hanzi)
+          || isAmbiguousCharPickFoil(word, v)) continue;
       merged.push(v); mergedIds.add(v.id); usedEn.add(norm(v.english)); usedHanzi.add(v.hanzi);
     }
     const baseFoils = merged.slice(0, 3);
@@ -1929,9 +1940,11 @@ export function PickCharacterCard({ word, onDone }) {
     // confusable) so this MC also trains look-alike discrimination. Capped at one;
     // the rest stay meaning-distinct foils so difficulty holds. The confusable is
     // real vocab (id:null sub-character foils are filtered out), never the answer
-    // or a duplicate of another option.
+    // or a duplicate of another option — and never a near-synonym trap.
     const used = new Set([word.id, ...baseFoils.map(v => v.id)]);
-    const confusable = confusableVocabDistractor(word, used);
+    const confusableRaw = confusableVocabDistractor(word, used);
+    const confusable = confusableRaw && !isAmbiguousCharPickFoil(word, confusableRaw)
+      ? confusableRaw : null;
     const distractors = confusable ? [confusable, ...baseFoils.slice(0, 2)] : baseFoils;
     const options = [word, ...distractors]
       .map(w => ({ word: w, correct: w.id === word.id }))
@@ -1945,11 +1958,24 @@ export function PickCharacterCard({ word, onDone }) {
 
   const pick = (i) => choose(i, built.options[i].correct);
 
+  // Single-character headwords often have a multi-char synonym (学 / 学习). When
+  // we still have a short gloss, hint the form length so the prompt isn't bare.
+  const formHint = [...(word.hanzi || '')].length === 1
+    ? 'one character'
+    : [...(word.hanzi || '')].length > 1
+      ? `${[...word.hanzi].length} characters`
+      : null;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Pick character" color="var(--mn-skill-writing)"
+      <DrillHeading label={t('Pick character')} color="var(--mn-skill-writing)"
         note="Choose the Chinese for this meaning — no pinyin cue" />
       <div className="mn-title-2">{word.english}</div>
+      {formHint && (
+        <div className="mn-caption" style={{ color: 'var(--mn-text-3)', marginTop: -6 }}>
+          {formHint}
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1964,6 +1990,7 @@ export function PickCharacterCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 padding: '16px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -1991,6 +2018,7 @@ export function PickCharacterCard({ word, onDone }) {
 // No pinyin cue (that's the point of the L1→Chinese lane). Multi-char only;
 // distractors are other single characters. Self-grading → production.
 export function AssembleWordCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const chars = assembleWordChars(word);
     if (!chars) return null;
@@ -2122,7 +2150,7 @@ export function AssembleWordCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Assemble" color="var(--mn-skill-production)"
+      <DrillHeading label={t('Assemble')} color="var(--mn-skill-production)"
         note="Tap or drag the characters into order" />
       <div className="mn-title-2" style={{ textAlign: 'center', maxWidth: 360 }}>{word.english}</div>
 
@@ -2235,6 +2263,7 @@ export function AssembleWordCard({ word, onDone }) {
 // distractor characters) into the slots; it auto-grades when full. Tapping a
 // placed tile pops it back while you're still filling. Self-grading → writing.
 export function ComponentBuildCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const parts = buildWordParts(word);
     if (!parts) return null;
@@ -2278,7 +2307,7 @@ export function ComponentBuildCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Build the word" color="var(--mn-skill-writing)"
+      <DrillHeading label={t('Build the word')} color="var(--mn-skill-writing)"
         note="Tap the characters in order to build the word" />
       <div className="mn-title-2">{word.english}</div>
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
@@ -2341,6 +2370,7 @@ export function ComponentBuildCard({ word, onDone }) {
 // orthography → graded on listening. Reveals the word + pinyin + meaning once
 // solved. Multi-character words only (gated by dictationChars).
 export function DictationCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const chars = dictationChars(word);
     if (!chars) return null;
@@ -2391,11 +2421,11 @@ export function DictationCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Dictation" color="var(--mn-skill-listening)"
+      <DrillHeading label={t('Dictation')} color="var(--mn-skill-listening)"
         note="Listen, then spell the word with the tiles" />
       <button
         onClick={() => speak(word.hanzi)}
-        aria-label="Play audio"
+        aria-label={t('Play audio')}
         style={{
           width: 96, height: 96, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -2465,7 +2495,7 @@ export function DictationCard({ word, onDone }) {
 
       {result != null && (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <button onClick={() => speak(word.hanzi)} className="mn-mono" aria-label="Play pronunciation"
+          <button onClick={() => speak(word.hanzi)} className="mn-mono" aria-label={t('Play pronunciation')}
             style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 16, cursor: 'pointer' }}>
             {word.hanzi} · {word.pinyin}
           </button>
@@ -2482,6 +2512,7 @@ export function DictationCard({ word, onDone }) {
 // a listening task; self-grades on an exact match → graded on listening. The item
 // is generated once per word (Math.random kept out of render via useMemo).
 export function NumberTimeCard({ word, studiedIds, onDone }) {
+  const { t } = useUiLanguage();
   const item = useMemo(() => generateNumberTimeItem(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [input, setInput] = useState('');
   const [result, setResult] = useState(null); // null | true | false
@@ -2538,11 +2569,11 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-      <DrillHeading label="Numbers & time" color="var(--mn-skill-listening)"
+      <DrillHeading label={t('Numbers & time')} color="var(--mn-skill-listening)"
         note="Type the number, time, date, price, year, age or temperature you hear" />
       <button
         onClick={audio.playSentence}
-        aria-label="Play audio"
+        aria-label={t('Play audio')}
         className={audio.playing === 'sentence' ? 'mn-speaking' : undefined}
         style={{
           width: 96, height: 96, borderRadius: '50%',
@@ -2595,12 +2626,12 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
             ))}
           </div>
           <button className="mn-cta" onClick={check} disabled={!input.length} style={{ opacity: input.length ? 1 : 0.5 }}>
-            Check
+            {t('Check')}
           </button>
         </>
       ) : (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <button onClick={audio.playSentence} className="mn-hanzi" aria-label="Play sentence"
+          <button onClick={audio.playSentence} className="mn-hanzi" aria-label={t('Play sentence')}
             style={{ display: 'inline-flex', alignItems: 'center', fontSize: 30, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {item.chineseText}
           </button>
@@ -2627,6 +2658,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
 // pinyin/translation/audio can't be re-rendered in the learner's order.
 // Sentence audio is withheld until the reveal (it would leak the order).
 export function SentenceBuilderCard({ word, studiedIds, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     const s = sentenceBuilderSample(word, studiedIds);
     if (!s) return null;
@@ -2754,7 +2786,7 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Sentence builder" color="var(--mn-skill-reading)"
+      <DrillHeading label={t('Sentence builder')} color="var(--mn-skill-reading)"
         note="Tap or drag the words into order" />
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
 
@@ -2864,10 +2896,10 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
           </div>
           {graded.matched === 'alternate' && (
             <div className="mn-caption" style={{ color: 'var(--mn-text-2)', marginBottom: 4 }}>
-              More natural:
+              {t('More natural:')}
             </div>
           )}
-          <button type="button" onClick={() => speakSentence(sample.zh)} aria-label="Play sentence"
+          <button type="button" onClick={() => speakSentence(sample.zh)} aria-label={t('Play sentence')}
             className="mn-hanzi" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center',
               gap: 2, fontSize: 28, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {correctTiles.map((t, i) => (
@@ -2889,6 +2921,7 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
 // one-line explanation of the register/usage distinction. Self-grading MC (same
 // idiom as Collocation) → graded on production.
 export function RegisterCard({ word, onDone }) {
+  const { t } = useUiLanguage();
   const built = useMemo(() => {
     // registerSample, not a local Math.random() pick: the pool deduped this session
     // on the item this resolver returns, so the card MUST resolve the same one.
@@ -2910,7 +2943,7 @@ export function RegisterCard({ word, onDone }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Register" color="var(--mn-skill-production)"
+      <DrillHeading label={t('Register')} color="var(--mn-skill-production)"
         note="Which word fits this situation?" />
       <div className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.6, textAlign: 'center' }}>
         {before}
@@ -2933,6 +2966,7 @@ export function RegisterCard({ word, onDone }) {
               onClick={() => pick(i)}
               disabled={picked != null}
               className={optFeedbackClass(showCorrect, showWrong)}
+              data-n={i + 1}
               style={{
                 flex: 1, padding: '14px 12px', borderRadius: 14, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
@@ -2947,11 +2981,7 @@ export function RegisterCard({ word, onDone }) {
           );
         })}
       </div>
-      {picked != null && (
-        <div className="mn-enter mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-2)', lineHeight: 1.5 }}>
-          {item.note}
-        </div>
-      )}
+      {picked != null && item.note ? <DrillTip>{item.note}</DrillTip> : null}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );

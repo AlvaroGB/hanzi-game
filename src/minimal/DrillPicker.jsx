@@ -17,15 +17,17 @@ import HelpTip from './HelpTip.jsx';
 import DrillTile from './DrillTile.jsx';
 import Kbd from './keyboard/Kbd.jsx';
 import { getBeltWins } from './belts.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // A small celebratory "New" tag for a freshly-unlocked, not-yet-practised drill.
 function NewTag({ color }) {
+  const { t } = useUiLanguage();
   return (
     <span style={{
       fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
       color: '#fff', background: color, padding: '2px 7px', borderRadius: 999,
       lineHeight: 1.5, flexShrink: 0,
-    }}>New</span>
+    }}>{t('New')}</span>
   );
 }
 
@@ -39,6 +41,7 @@ function NewTag({ color }) {
 //   'study'  payload = skill key (null = Smart Mix) → blended skill session.
 //   'drill'  payload = drill id → that one drill, every card.
 export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null }) {
+  const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const { srsMap } = snapshot;
   const hskLevels = snapshot.hsk || [1, 2, 3];
@@ -112,13 +115,13 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           className="mn-drill-picker-shell"
           onClick={e => e.stopPropagation()}
           role="dialog"
-          aria-label="Choose a drill"
+          aria-label={t('Choose a drill')}
         >
           <header className="mn-drill-picker-top">
             <div>
               <div className="mn-drill-picker-title">
-                All drills
-                <HelpTip title="Drills & unlocks" size={14}>
+                {t('All drills')}
+                <HelpTip title={t('Drills & unlocks')} size={14}>
                   Each drill trains a specific skill — and most build several at once. New drills unlock as you study.
                 </HelpTip>
               </div>
@@ -133,14 +136,14 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
                 <Kbd>Esc</Kbd>
               </span>
               <button type="button" onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)', height: 32 }}>
-                Done
+                {t('Done')}
               </button>
             </div>
           </header>
 
           <div className="mn-drill-picker-body">
-            <aside className="mn-drill-picker-rail" aria-label="Skills">
-              <div className="mn-drill-picker-rail-label">Start</div>
+            <aside className="mn-drill-picker-rail" aria-label={t('Skills')}>
+              <div className="mn-drill-picker-rail-label">{t('Start')}</div>
               <button
                 type="button"
                 className="mn-drill-picker-rail-item is-action"
@@ -162,7 +165,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
                 >
                   <span className="mn-drill-picker-rail-glyph" style={{ '--g': 'var(--mn-danger)' }}>!</span>
                   <span className="mn-drill-picker-rail-copy">
-                    <span className="mn-drill-picker-rail-name">Weak words</span>
+                    <span className="mn-drill-picker-rail-name">{t('Weak words')}</span>
                     <span className="mn-caption">{weak} need work</span>
                   </span>
                 </button>
@@ -175,14 +178,14 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
                 <span className="mn-drill-picker-rail-glyph mn-hanzi" style={{ '--g': 'var(--mn-tint)' }}>考</span>
                 <span className="mn-drill-picker-rail-copy">
                   <span className="mn-drill-picker-rail-name">
-                    Mock exam
-                    <span className="mn-drill-picker-timed">Timed</span>
+                    {t('Mock exam')}
+                    <span className="mn-drill-picker-timed">{t('Timed')}</span>
                   </span>
-                  <span className="mn-caption">Full HSK sitting</span>
+                  <span className="mn-caption">{t('Full HSK sitting')}</span>
                 </span>
               </button>
 
-              <div className="mn-drill-picker-rail-label" style={{ marginTop: 10 }}>By skill</div>
+              <div className="mn-drill-picker-rail-label" style={{ marginTop: 10 }}>{t('By skill')}</div>
               {orderedSkills.map(s => {
                 const d = due[s.key] || 0;
                 const unlocked = unlockedDrillCountForSkill(s.key, itemsStudied);
@@ -236,7 +239,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
                         }}
                         onClick={() => onPick('study', skill.key)}
                       >
-                        Mixed
+                        {t('Mixed')}
                       </button>
                     )}
                   </div>
@@ -272,7 +275,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
         onClick={e => e.stopPropagation()}
         className="mn-card-lg mn-sheet"
         role="dialog"
-        aria-label="Choose a drill"
+        aria-label={t('Choose a drill')}
         style={{
           maxWidth: 560,
           margin: '0 auto',
@@ -294,8 +297,8 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
               <div className="mn-title-1" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                All drills
-                <HelpTip title="Drills & unlocks" size={16}>
+                {t('All drills')}
+                <HelpTip title={t('Drills & unlocks')} size={16}>
                   Each drill trains a specific skill — and most build several at once. New drills unlock as you study.
                 </HelpTip>
               </div>
@@ -303,7 +306,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
                 {totalDue > 0 ? `${totalDue} due across all skills` : 'Pick what to practise'}
               </div>
             </div>
-            <button type="button" onClick={onClose} className="mn-sheet-close mn-pressable" aria-label="Close">✕</button>
+            <button type="button" onClick={onClose} className="mn-sheet-close mn-pressable" aria-label={t('Close')}>✕</button>
           </div>
         </div>
 
@@ -330,19 +333,19 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           >考</div>
           <div style={{ flex: 1, textAlign: 'left' }}>
             <div style={{ fontSize: 16, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              Mock exam
+              {t('Mock exam')}
               <span style={{
                 fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
                 color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 15%, transparent)',
                 padding: '2px 7px', borderRadius: 999,
-              }}>Timed</span>
+              }}>{t('Timed')}</span>
             </div>
-            <div className="mn-caption" style={{ marginTop: 2 }}>A full HSK sitting — sections, a clock, one shot each</div>
+            <div className="mn-caption" style={{ marginTop: 2 }}>{t('A full HSK sitting — sections, a clock, one shot each')}</div>
           </div>
           <Chevron />
         </button>
 
-        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>Adaptive</div>
+        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>{t('Adaptive')}</div>
         <div className="mn-list">
           <Row
             glyph="◐" color="var(--mn-tint)" hanzi={false}
@@ -353,14 +356,14 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
           {weak > 0 && (
             <Row
               glyph="!" color="var(--mn-danger)" hanzi={false}
-              title="Weak words"
+              title={t('Weak words')}
               sub={`${weak} ${weak === 1 ? 'word needs' : 'words need'} work`}
               onClick={() => onPick('weak')}
             />
           )}
         </div>
 
-        <div className="mn-section-head" style={{ padding: '20px 4px 0' }}>By skill</div>
+        <div className="mn-section-head" style={{ padding: '20px 4px 0' }}>{t('By skill')}</div>
         <div className="mn-list">
           {orderedSkills.map(s => (
             <SkillGroup
@@ -480,6 +483,7 @@ function SkillGroup({
 }
 
 function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', lockCount = null, highlight = false, isNew = false, onClick }) {
+  const { t } = useUiLanguage();
   const disabled = state !== 'unlocked';
   const ref = useRef(null);
   useEffect(() => {
@@ -531,7 +535,7 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
           textTransform: 'uppercase', color: 'var(--mn-text-3)',
           background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
           padding: '2px 8px', borderRadius: 999,
-        }}>Soon</span>
+        }}>{t('Soon')}</span>
       ) : state === 'locked' ? (
         lockCount ? (
           <span className="mn-mono" style={{

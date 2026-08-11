@@ -76,6 +76,26 @@ describe('SessionResults', () => {
     expect(c.querySelector('.mn-results-pct')).toBeTruthy();
   });
 
+  it('shows new Learning and Learned deltas when present', () => {
+    const c = render({
+      stats: {
+        recall: 4,
+        reading: 2,
+        listening: 0,
+        phonetics: 0,
+        writing: 0,
+        production: 0,
+        correct: 5,
+        introduced: 2,
+        newLearning: 3,
+        newLearned: 1,
+      },
+    });
+    expect(c.textContent).toMatch(/\+2\s*new/);
+    expect(c.textContent).toMatch(/\+3\s*Learning/);
+    expect(c.textContent).toMatch(/\+1\s*Learned/);
+  });
+
   it('labels path continue as Today’s path and passes the frozen meta on click', () => {
     const onContinuePath = vi.fn();
     const pathContinue = {

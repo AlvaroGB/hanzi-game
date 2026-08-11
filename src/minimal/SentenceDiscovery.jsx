@@ -7,6 +7,7 @@ import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 import { playUiSfx, playGradeSfx } from './uiSfx.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 /** Curtain fade-out. Keep in sync with tokens.css `.mn-discover-curtain-out`. */
 const CURTAIN_FADE_MS = 560;
@@ -49,6 +50,7 @@ export default function SentenceDiscovery({
   onDone,
   isDesktop = false,
 }) {
+  const { t } = useUiLanguage();
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [grades, setGrades] = useState([]); // { wordId, correct }[]
@@ -158,6 +160,8 @@ export default function SentenceDiscovery({
 
   // Desktop keys — same shape as Study: Space reveal, then 1/2 grade; Q replay.
   // Curtain: Space/Enter skips the hold. flashKey lights the shared KbdBar chips.
+  // Keys are live as soon as the play stage is painted (phase play OR outro) so the
+  // 560ms curtain fade doesn't leave a "dead keyboard" window over visible CTAs.
   useEffect(() => {
     if (!isDesktop) return undefined;
     const onKey = (e) => {
@@ -178,7 +182,8 @@ export default function SentenceDiscovery({
         }
         return;
       }
-      if (phase !== 'play') return;
+      // Stage is interactive in both outro (curtain leaving) and play.
+      if (phase !== 'play' && phase !== 'outro') return;
 
       const k = e.key.toLowerCase();
       if (k === 'q' && item?.zh) {
@@ -186,7 +191,7 @@ export default function SentenceDiscovery({
         speakSentence(item.zh);
         return;
       }
-      if (!revealed && e.key === ' ') {
+      if (!revealed && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         playUiSfx('reveal');
         setRevealed(true);
@@ -248,7 +253,7 @@ export default function SentenceDiscovery({
                     marginTop: 18, border: 'none', background: 'transparent', cursor: 'pointer',
                     padding: '8px 4px', width: '100%', textAlign: 'center',
                   }}
-                  aria-label="Play sentence"
+                  aria-label={t('Play sentence')}
                 >
                   <div className="mn-hanzi" style={{ fontSize: item.zh.length > 10 ? 26 : 32, lineHeight: 1.4 }}>
                     {item.zh}
@@ -268,7 +273,7 @@ export default function SentenceDiscovery({
                     disabled={phase !== 'play'}
                     onClick={() => { playUiSfx('reveal'); setRevealed(true); }}
                   >
-                    Show meaning
+                    {t('Show meaning')}
                   </button>
                 ) : (
                   <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
@@ -312,7 +317,7 @@ export default function SentenceDiscovery({
                         }}
                         onClick={() => grade(true)}
                       >
-                        Got it
+                        {t('Got it')}
                       </button>
                     </div>
                   </div>

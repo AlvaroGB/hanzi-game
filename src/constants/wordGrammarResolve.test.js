@@ -9,7 +9,7 @@ describe('resolveWordGrammar', () => {
     const g = resolveWordGrammar('吗');
     expect(g).toBeTruthy();
     expect(g.ruleId).toBe('yes_no_ma');
-    expect(g.drillPrompt.question).toMatch(/Which particle/i);
+    expect(g.drillPrompt.question).toMatch(/Which little word/i);
     expect(g.drillPrompt.answer).toContain('吗');
     const rule = HSK_GRAMMAR.find((r) => r.id === 'yes_no_ma');
     expect(g.tip).toBe(rule.tip);
@@ -20,15 +20,16 @@ describe('resolveWordGrammar', () => {
   it('pulls 了 from le_change teaching tip', () => {
     const g = resolveWordGrammar('了');
     expect(g.ruleId).toBe('le_change');
-    expect(g.drillPrompt.question).toMatch(/Which particle/i);
+    expect(g.drillPrompt.question).toMatch(/Which little word/i);
     expect(g.drillPrompt.answer).toContain('了');
     expect(g.tip).toMatch(/isn.t a past tense/i);
   });
 
-  it('keeps teaching-style local tip when no HSK rule', () => {
+  it('pulls 吧 from ba_suggestion teaching tip', () => {
     const g = resolveWordGrammar('吧');
-    expect(g.ruleId).toBeNull();
-    expect(g.tip).toMatch(/sharp edge|suggestion/i);
+    expect(g.ruleId).toBe('ba_suggestion');
+    expect(g.drillPrompt.question).toMatch(/suggestion|吧/i);
+    expect(g.tip).toMatch(/edge|suggestion|吧/i);
     expect(g.tip.length).toBeGreaterThan(120);
   });
 
@@ -95,13 +96,22 @@ describe('resolveWordGrammar', () => {
     }
   });
 
-  it('makes fallback grammar prompts answerable by naming the pattern boundary', () => {
+  it('pulls 给 from gei_for teaching tip', () => {
     const g = resolveWordGrammar('给');
+    expect(g.ruleId).toBe('gei_for');
+    expect(g.kind).toBe('preposition');
+    expect(g.drillPrompt.question).toMatch(/receive|给|person/i);
+    expect(g.drillPrompt.answer).toMatch(/给/);
+    expect(g.tip).toMatch(/recipient|给/);
+  });
+
+  it('makes fallback grammar prompts answerable by naming the pattern boundary', () => {
+    const g = resolveWordGrammar('外');
     expect(g.ruleId).toBeNull();
-    expect(g.drillPrompt.question).toBe('What job does 给 do in 给 + person + verb · verb + 给 + person?');
-    expect(g.drillPrompt.answer).toContain('For / to someone');
-    expect(g.drillPrompt.answer).toContain('给 + person + verb');
-    expect(g.drillPrompt.question).not.toContain('here');
+    expect(g.drillPrompt.question).toMatch(/外/);
+    expect(g.drillPrompt.answer).toBeTruthy();
+    expect(g.drillPrompt.question).not.toMatch(/helps you/i);
+    expect(g.drillPrompt.answer).toMatch(/外|门外/);
   });
 
   it('gates unknown hanzi', () => {

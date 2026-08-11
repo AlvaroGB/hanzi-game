@@ -21,6 +21,7 @@ import { getDrill, drillSkillColor } from './drills.js';
 import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 /**
  * Single-glyph: grey outline + stroke-by-stroke ink.
@@ -439,10 +440,20 @@ function HistoryRail({ history, isDesktop, fill = false }) {
   );
 }
 
-export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
+export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuses = null }) {
+  const { t } = useUiLanguage();
   const srsMap = snapshot?.srsMap || {};
-  const session = useMemo(() => buildNotebookSession(srsMap), [srsMap]);
+  const session = useMemo(
+    () => buildNotebookSession(srsMap, { focusStatuses: focusStatuses || undefined }),
+    // focusStatuses is a small string[] or null — join for stable memo identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [srsMap, Array.isArray(focusStatuses) ? focusStatuses.join(',') : ''],
+  );
   const items = session.items;
+  // Handwriting is always Learning-only (no discovery of unknown forms).
+  const isLearningOnly = !Array.isArray(focusStatuses)
+    || focusStatuses.length === 0
+    || (focusStatuses.length === 1 && focusStatuses[0] === 'learning');
 
   const [phase, setPhase] = useState(session.empty ? 'empty' : 'intro');
   const [shinyDone, setShinyDone] = useState(session.empty);
@@ -581,17 +592,21 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
   if (!shinyDone && phase === 'intro') {
     const drill = getDrill('notebook-copy');
     const tint = drillSkillColor(drill) || 'var(--mn-skill-writing)';
+    const title = drill?.label || 'Handwriting';
+    const sub = isLearningOnly
+      ? (drill?.blurb || 'Use pen and paper: copy Learning characters before they fade')
+      : (drill?.blurb || 'Use pen and paper: copy known characters before they fade');
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
-          title={drill?.label || 'Handwriting'}
-          sub={drill?.blurb || 'Use pen and paper: copy known characters before they fade'}
+          title={title}
+          sub={sub}
           tag="Drill"
           glyph={drill?.glyph || '本'}
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
-          ariaLabel="Handwriting — tap or Space to start"
+          ariaLabel={`${title} — tap or Space to start`}
           onDone={() => setShinyDone(true)}
         />
       </div>
@@ -703,7 +718,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
             {phase === 'intro' && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
                 <DrillHeading
-                  label="Handwriting"
+                  label={t('Handwriting')}
                   color="var(--mn-skill-writing)"
                   note="Grab a pen and paper before you start. Copy each character by hand as the strokes fill in — you’ll hear it too. History stacks on the left."
                 />
@@ -723,7 +738,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
             {phase === 'empty' && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
                 <DrillHeading
-                  label="Handwriting"
+                  label={t('Handwriting')}
                   color="var(--mn-skill-writing)"
                   note="Mark a few characters as exposed or learning first — then come back to copy them."
                 />
@@ -853,7 +868,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
                             className="mn-pill"
                             onClick={() => setGotRight(new Set())}
                           >
-                            Clear
+                            {t('Clear')}
                           </button>
                         </div>
                         <button
@@ -872,7 +887,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
                         className="mn-cta"
                         onClick={() => onExit?.({ completed: true })}
                       >
-                        Done
+                        {t('Done')}
                       </button>
                     )}
                   </>
@@ -892,7 +907,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop }) {
                       className="mn-cta"
                       onClick={() => onExit?.({ completed: true })}
                     >
-                      Done
+                      {t('Done')}
                     </button>
                   </>
                 )}

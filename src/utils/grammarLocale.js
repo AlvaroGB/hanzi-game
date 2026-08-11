@@ -6,6 +6,8 @@
 import HSK_GRAMMAR_ES from '../constants/hskGrammar.es.js';
 
 export const UI_LANGUAGE_STORAGE_KEY = 'hanzi_ui_language';
+/** Same-tab notify so Grammar / Settings update without a full reload. */
+export const UI_LANGUAGE_CHANGED_EVENT = 'hanzi-ui-language-changed';
 
 /** Normalize stored / passed language to `en` | `spanish`. */
 export function normalizeUiLanguage(lang) {
@@ -15,14 +17,37 @@ export function normalizeUiLanguage(lang) {
   return 'en';
 }
 
-/** Read app language from localStorage (same key as HanziSamurai.jsx). */
+/** Read app language from localStorage (unscoped key + scoped save variants). */
 export function getUiLanguage() {
   try {
     if (typeof localStorage === 'undefined') return 'en';
-    return normalizeUiLanguage(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY));
-  } catch {
-    return 'en';
+    const direct = localStorage.getItem(UI_LANGUAGE_STORAGE_KEY);
+    if (direct != null && direct !== '') return normalizeUiLanguage(direct);
+    // HanziSamurai may write scoped keys like `<saveKey>:hanzi_ui_language`.
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k || !k.includes(UI_LANGUAGE_STORAGE_KEY)) continue;
+      const v = localStorage.getItem(k);
+      if (v != null && v !== '') return normalizeUiLanguage(v);
+    }
+  } catch { /* private mode */ }
+  return 'en';
+}
+
+/**
+ * Persist app language for meanings, grammar tips, and UI strings.
+ * @returns {'en'|'spanish'}
+ */
+export function setUiLanguage(lang) {
+  const code = normalizeUiLanguage(lang);
+  const value = code === 'spanish' ? 'spanish' : 'en';
+  try {
+    localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, value);
+  } catch { /* private mode */ }
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent(UI_LANGUAGE_CHANGED_EVENT, { detail: { lang: value } }));
   }
+  return code;
 }
 
 /**
@@ -39,6 +64,7 @@ export function localizeGrammarRule(rule, lang) {
       examples: (rule.examples || []).map((ex) => ({
         zh: ex.zh,
         py: ex.py,
+        en: ex.en || '',
         gloss: ex.en || '',
       })),
       uiLabels: UI_LABELS.en,
@@ -46,11 +72,12 @@ export function localizeGrammarRule(rule, lang) {
   }
 
   const es = HSK_GRAMMAR_ES[rule.id] || {};
-  const examples = (rule.examples || []).map((ex, i) => ({
-    zh: ex.zh,
-    py: ex.py,
-    gloss: (es.examples && es.examples[i]) || ex.es || ex.en || '',
-  }));
+  const examples = (rule.examples || []).map((ex, i) => {
+    const gloss = (es.examples && es.examples[i]) || ex.es || ex.en || '';
+    return { zh: ex.zh, py: ex.py, en: gloss, gloss };
+  });
+
+  const drillPrompt = es.drillPrompt || rule.drillPrompt || null;
 
   return {
     ...rule,
@@ -59,6 +86,12 @@ export function localizeGrammarRule(rule, lang) {
     pattern: es.pattern || rule.pattern,
     tip: es.tip || rule.tip,
     examples,
+    drillPrompt: drillPrompt
+      ? {
+          question: String(drillPrompt.question || '').trim(),
+          answer: String(drillPrompt.answer || '').trim(),
+        }
+      : rule.drillPrompt,
     uiLabels: UI_LABELS.spanish,
   };
 }

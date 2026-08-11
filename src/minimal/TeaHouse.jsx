@@ -12,6 +12,7 @@ import { buildHighlightKnownSet } from './teaHouseKnown.js';
 import HelpTip from './HelpTip.jsx';
 import { buildSessionPersona, saveYunPrefs, loadYunSoul, saveYunSoul, clearYunSoulOverride, getCanonSoul, YUN_ATTITUDES, YUN_INTERESTS, YUN_MOODS, resolveAttitude } from './yunPrefs.js';
 import { normalizeCorrection } from '../../api/_ai/yunPersona.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // How long to wait for Yun before giving up and offering a retry. Without this the
 // fetch can hang forever on a stalled serverless cold-start and the typing dots
@@ -226,6 +227,7 @@ const readTapHintSeen = () => {
 };
 
 export default function TeaHouse({ isDesktop, onUpgrade }) {
+  const { t } = useUiLanguage();
   // Restore the prior conversation so scrolling up shows past chats (and Yun
   // picks up where she left off). Brand-new learners get just her greeting.
   const [messages, setMessages] = useState(() => {
@@ -609,7 +611,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           className="mn-pill"
           onClick={() => setShowSoul(false)}
           style={{ fontSize: 12, height: 22, padding: '0 9px' }}
-        >Close</button>
+        >{t('Close')}</button>
       </div>
       <textarea
         value={soulDraft}
@@ -647,7 +649,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           className="mn-pill"
           onClick={resetSoulToCanon}
           style={{ fontSize: 12 }}
-        >Reset to canon</button>
+        >{t('Reset to canon')}</button>
       </div>
       <div className="mn-caption" style={{ marginTop: 8, fontSize: 11, lineHeight: 1.4 }}>
         Edits stay on this device and ride with each chat request. Repo file: api/_ai/yunSoul.md
@@ -668,7 +670,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
       gap: isDesktop && showSoul ? 16 : 0,
       overflow: 'hidden',
     }}>
-    <div className="mn-enter mn-teahouse" style={{
+    <div className="mn-enter mn-teahouse" data-tour="teahouse-panel" style={{
       display: 'flex', flexDirection: 'column',
       // Fill the fixed `.mn-scroll.is-teahouse` frame — never grow past it
       // (that would re-enable outer page scroll). Only `.mn-teahouse-thread` scrolls.
@@ -756,7 +758,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
                 onClick={() => (showSoul ? setShowSoul(false) : openSoulEditor())}
                 className="mn-pill"
                 aria-expanded={showSoul}
-                title="Soul"
+                title={t('Soul')}
                 style={{
                   fontSize: 12, height: 22, padding: '0 8px',
                   background: showSoul
@@ -765,7 +767,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
                   color: showSoul ? 'var(--mn-tint)' : 'var(--mn-text-2)',
                 }}
               >
-                Soul
+                {t('Soul')}
               </button>
             )}
             {isDesktop && newWordsMet.length > 0 && (
@@ -834,7 +836,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           maxHeight: isDesktop ? 220 : 200, overflowY: 'auto',
         }}>
           <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
-            How she talks · applies to the next reply
+            {t('How she talks · applies to the next reply')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
             {YUN_ATTITUDES.map((a) => {
@@ -855,7 +857,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             })}
           </div>
           <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
-            Topics she can lean on
+            {t('Topics she can lean on')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {YUN_INTERESTS.map((interest) => {
@@ -898,7 +900,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
                 onClick={clearAllMemory}
                 className="mn-caption"
                 style={{ fontSize: 12, color: 'var(--mn-danger)', flexShrink: 0 }}
-              >Clear all</button>
+              >{t('Clear all')}</button>
             )}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -935,7 +937,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
           background: 'var(--mn-surface-2)', flexShrink: 0, maxHeight: 180, overflowY: 'auto',
         }}>
           <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
-            New words from this chat · tap to hear
+            {t('New words from this chat · tap to hear')}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {newWordsMet.map((w, i) => (
@@ -1112,7 +1114,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
               fontSize: 16, fontWeight: 600,
               transition: 'background 120ms ease, color 120ms ease',
             }}
-          >Send</button>
+          >{t('Send')}</button>
         </div>
         <div className="mn-caption" style={{ marginTop: 6, fontSize: 12, textAlign: 'center' }}>
           {micSupported ? 'Type or tap 🎤 to speak — Yun adapts to your level' : 'Try in Chinese — Yun adapts to your level'}
@@ -1125,6 +1127,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
 }
 
 function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
+  const { t } = useUiLanguage();
   const isUser = message.role === 'user';
   // Tapped word (token.start) → inline gloss. Local per-bubble so each message
   // shows at most one open gloss.
@@ -1234,7 +1237,7 @@ function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
           <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
             <button
               onClick={() => speakYun(message.content)}
-              aria-label="Replay"
+              aria-label={t('Replay')}
               className="mn-pill"
               style={{ fontSize: 12, padding: '1px 9px', height: 22, color: 'var(--mn-text-2)' }}
             >🔊 Replay</button>

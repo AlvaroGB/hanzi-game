@@ -54,6 +54,7 @@ import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { markToneWarmupDone } from './toneWarmup.js';
 import { markPathStepDone } from './pathProgress.js';
 import { recordBeltWin } from './belts.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Friendly names for the curriculum units (for the round-complete debrief).
 const UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Tone pairs' };
@@ -363,6 +364,7 @@ function focusLabel(focus) {
  * isDesktop, focus — as before
  */
 export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, focus = null }) {
+  const { t } = useUiLanguage();
   const [level, setLevel] = useState(readLevel);         // 2 | 3 | 4 — chosen FOR the learner
   const levelRef = useRef(level); levelRef.current = level;
 
@@ -663,7 +665,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
             <button
               type="button"
               onClick={() => onExit?.({ completed: finished })}
-              aria-label="Exit Tone Gym"
+              aria-label={t('Exit Tone Gym')}
               className="mn-session-back"
             >
               <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
@@ -680,14 +682,14 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           </span>
           <div className="mn-session-crest-slot is-end" style={{ gap: 10 }}>
             <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
-              aria-label="Open your Sound Map"
+              aria-label={t('Open your Sound Map')}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent',
                 color: 'var(--mn-skill-phonetics)', fontSize: 12, fontWeight: 600, padding: '4px 0',
               }}
             >
               <span className="mn-hanzi" style={{ fontSize: 13 }}>声</span>
-              <span>Sound map</span>
+              <span>{t('Sound map')}</span>
             </button>
             {score.total > 0 && (
               <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
@@ -710,7 +712,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
               <div className="mn-hanzi" style={{ fontSize: 46, lineHeight: 1, color: 'var(--mn-skill-phonetics)' }} aria-hidden="true">听</div>
               <div>
-                <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Round complete</div>
+                <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>{t('Round complete')}</div>
                 <div className="mn-caption" style={{ marginTop: 3 }}>{roundLen} trials · your ear, one round sharper</div>
               </div>
               <div style={{
@@ -724,7 +726,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 340, lineHeight: 1.5 }}>{finishNote}</div>
               {/* Primary: learn words next — new users need Smart Mix progress, not only ear loops. */}
               <button className="mn-cta" style={{ marginTop: 2, width: '100%' }} onClick={goSmartMix}>
-                Continue to Smart Mix
+                {t('Continue to Smart Mix')}
               </button>
               <button
                 type="button"
@@ -732,7 +734,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                 style={{ width: '100%' }}
                 onClick={newRound}
               >
-                Another Tone Gym round
+                {t('Another Tone Gym round')}
               </button>
               <button
                 type="button"
@@ -743,7 +745,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                   cursor: 'pointer', padding: 8,
                 }}
               >
-                Back to Today
+                {t('Back to Today')}
               </button>
             </div>
           </div>
@@ -770,7 +772,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
             <div style={{ width: '100%' }}>
               <DrillHeading
-                label="Tone Gym"
+                label={t('Tone Gym')}
                 color="var(--mn-skill-phonetics)"
                 note={isPair ? 'Listen, then tap the tone pattern you heard' : 'Listen, then tap the one you heard'}
               />
@@ -783,7 +785,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
 
             <button
               onClick={() => playTarget()}
-              aria-label="Play sound"
+              aria-label={t('Play sound')}
               style={{
                 width: 108, height: 108, borderRadius: '50%',
                 background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
@@ -954,6 +956,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
 // return to the drill. Tapping any tile calls onTrain, which refocuses
 // the live round and closes this — the drill underneath never unmounts.
 function SoundMapOverlay({ onClose, onTrain, isDesktop }) {
+  const { t } = useUiLanguage();
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose?.(); }
@@ -967,7 +970,7 @@ function SoundMapOverlay({ onClose, onTrain, isDesktop }) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Sound Map"
+      aria-label={t('Sound Map')}
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.42)',
         backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
@@ -1007,15 +1010,15 @@ function SoundMapOverlay({ onClose, onTrain, isDesktop }) {
             }} />
           )}
           <div style={{ marginTop: isDesktop ? 0 : 8 }}>
-            <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>Sound Map</div>
+            <div className="mn-title-2" style={{ color: 'var(--mn-skill-phonetics)', fontWeight: 700 }}>{t('Sound Map')}</div>
             <div className="mn-caption" style={{ marginTop: 2 }}>Tap to hear · Train › to drill it here</div>
           </div>
           <button
             onClick={onClose}
             className="mn-pill mn-pressable"
-            aria-label="Close Sound Map"
+            aria-label={t('Close Sound Map')}
             style={{ flex: '0 0 auto', background: 'var(--mn-surface-2)', marginTop: isDesktop ? 0 : 8 }}
-          >Done</button>
+          >{t('Done')}</button>
         </div>
 
         {/* Scroll body — the Sound Map itself, kept in the same idiom as Library */}

@@ -22,9 +22,10 @@ import { buildStudiedIdSet } from '../utils/srs.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
 import { beltFor, getBeltWins } from './belts.js';
-import { getDailyTier } from './dailyTiers.js';
-import RankMedallion from './RankMedallion.jsx';
+import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import HelpTip from './HelpTip.jsx';
+import TierEmblem from './TierEmblem.jsx';
+import EmptyRankBadge from './EmptyRankBadge.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
 import {
@@ -37,10 +38,39 @@ import { ALL_VOCAB, VOCAB_BY_ID, ensureHskLevels } from '../constants/vocabData.
 import { buildCompoundExposureSet, charStatus, readLedger as readCharLedger } from './charLedger.js';
 import { splitPinyinSyllables, stripTones } from './pinyinTone.js';
 import { getTodayPathSteps } from './todayPath.js';
+import { useUiLanguage } from './useUiLanguage.js';
+import {
+  funnelFromBreakdown,
+  hskCampaignFromBreakdown,
+  stackedBarPercents,
+  campaignGoalCopy,
+  todayEffortCopy,
+  soundStageFromEvidence,
+  globalDomainProgress,
+} from './homeProgress.js';
+import HSK_GRAMMAR from '../constants/hskGrammar.js';
+import { grammarRuleStrength, isGrammarRuleUnlocked } from './grammarTruth.js';
 
 
 function blankBreakdown() {
   return { learned: 0, learning: 0, linedUp: 0, unseen: 0 };
+}
+
+/** HSK-level grammar rules → same four funnel buckets as meanings/chars/sounds. */
+function focusGrammarBreakdown(hskLevel, studiedWordCount, allowedHsk) {
+  const rules = HSK_GRAMMAR.filter((r) => Number(r.hsk) === Number(hskLevel));
+  const b = blankBreakdown();
+  for (const rule of rules) {
+    const strength = grammarRuleStrength(rule.id);
+    if (strength === 'learned') b.learned += 1;
+    else if (strength === 'learning' || strength === 'refresh') b.learning += 1;
+    else if (strength === 'seen' || isGrammarRuleUnlocked(rule, studiedWordCount, allowedHsk)) {
+      b.linedUp += 1;
+    } else {
+      b.unseen += 1;
+    }
+  }
+  return b;
 }
 
 // These three inventories deliberately share the same four stages, but each
@@ -72,9 +102,9 @@ function focusBreakdowns(vocab, srsMap) {
     else characters.unseen += 1;
   }
 
-  // A sound is "lined up" once it occurs in a focus-level meaning the learner
-  // has met, even if they have not trained that syllable in Tone Gym yet. That
-  // gives Sounds a genuine next frontier instead of borrowing a global percent.
+  // Sounds: toneless bases that appear in focus-level vocab. Progress is painted
+  // from everyday study exposure + listening/phonetics tracks + Tone Gym — gym
+  // alone under-counted real hearing progress (see soundStageFromEvidence).
   const soundWords = new Map();
   for (const word of vocab) {
     for (const raw of splitPinyinSyllables(word.pinyin)) {
@@ -87,61 +117,52 @@ function focusBreakdowns(vocab, srsMap) {
   const sounds = blankBreakdown();
   const statuses = syllableStatuses(soundWords.keys());
   for (const [base, words] of soundWords) {
-    const status = statuses.get(base);
-    if (status === 'passed') sounds.learned += 1;
-    else if (status === 'learning' || status === 'weak') sounds.learning += 1;
-    else if (words.some((word) => isWordSeen(srsMap?.[word.id]))) sounds.linedUp += 1;
+    const stage = soundStageFromEvidence({
+      gymStatus: statuses.get(base),
+      carrierCards: words.map((word) => srsMap?.[word.id]),
+      isWordSeen,
+      everStudied,
+      isWordLearned,
+    });
+    if (stage === 'learned') sounds.learned += 1;
+    else if (stage === 'learning') sounds.learning += 1;
+    else if (stage === 'met') sounds.linedUp += 1;
     else sounds.unseen += 1;
   }
 
   return { meanings, characters, sounds };
 }
 
-/** Compact, level-scoped progress measures: meanings · glyphs · ear. */
-function TerritoryStrip({
-  breakdowns,
-  hskLevel,
-  onOpenLibrary,
-  onOpenCharacters,
-  onOpenSounds,
+/** One domain row: label + stacked funnel bar + compact counts. */
+function DomainFunnelRow({
+  label,
+  accent,
+  funnel,
+  showBar,
+  onClick,
+  ready = true,
 }) {
-  const maps = [
-    { key: 'meanings', label: 'Meanings', accent: 'var(--mn-skill-recall)', onClick: onOpenLibrary },
-    { key: 'characters', label: 'Characters', accent: 'var(--mn-skill-writing)', onClick: onOpenCharacters },
-    { key: 'sounds', label: 'Sounds', accent: 'var(--mn-skill-phonetics)', onClick: onOpenSounds },
-  ];
+  const pct = stackedBarPercents(funnel || {});
   return (
-    <div
-      className="mn-territory"
-      style={{ padding: 0, marginTop: 0 }}
-      aria-label="Meanings, Characters, Sounds"
+    <button
+      type="button"
+      className="mn-domain-funnel mn-pressable"
+      onClick={() => onClick?.()}
+      disabled={!onClick}
+      style={{ '--mn-domain-accent': accent }}
     >
-      <div className="mn-territory-heading">Progress toward HSK {hskLevel}</div>
-      <div className="mn-territory-row">
-        {maps.map(({ key, label, accent, onClick }) => {
-          const progress = breakdowns?.[key];
-          return (
-            <button
-              key={key}
-              type="button"
-              className="mn-pressable mn-territory-card"
-              onClick={() => onClick?.()}
-              disabled={!onClick}
-              style={{ '--mn-territory-accent': accent }}
-            >
-              <span className="mn-territory-label">{label}</span>
-              {progress ? (
-                <span className="mn-territory-summary-value">
-                  <span>{progress.learned} Learned</span>
-                  <span>{progress.learning} Learning</span>
-                </span>
-              ) : <span className="mn-territory-summary-value">Loading progress</span>}
-              <span className="mn-territory-card-link">Open <span>›</span></span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+      <span className="mn-domain-funnel-label">{label}</span>
+      <span className="mn-domain-funnel-track" aria-hidden="true">
+        <span className="mn-domain-funnel-layer is-met" style={{ width: showBar ? `${pct.metPct}%` : '0%' }} />
+        <span className="mn-domain-funnel-layer is-working" style={{ width: showBar ? `${pct.workingPct}%` : '0%' }} />
+        <span className="mn-domain-funnel-layer is-learned" style={{ width: showBar ? `${pct.learnedPct}%` : '0%' }} />
+      </span>
+      <span className="mn-domain-funnel-n">
+        {ready
+          ? <><strong>{funnel?.learned ?? 0}</strong>/{funnel?.total ?? 0}</>
+          : '—'}
+      </span>
+    </button>
   );
 }
 
@@ -150,93 +171,6 @@ function TerritoryStrip({
 // constants may be absent.
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
-
-// The hero progress ring. Normally a partial arc filling toward the daily goal.
-// When `complete` (goal met), the ring closes into a full, glowing band of the
-// tier colour and the centre gains a small check badge — so the ring itself
-// unmistakably reads "goal reached" at a glance, no separate label needed.
-// `contextValue` is an OPTIONAL second, always-larger fraction drawn as a pale
-// band beneath the main fill on the SAME circle. It exists for the HSK ring,
-// where two nested quantities share one track: pale = meanings discovered,
-// solid = meanings mastered. Because mastered ⊆ discovered the solid arc can
-// never overtake the pale one, so the containment is enforced by the geometry
-// rather than by a legend — the eye reads "met this much, locked in this much",
-// and the gap between the two arc ends IS the work remaining. Omit the prop and
-// the ring behaves exactly as before (rank ring, unchanged).
-function ProgressRing({ value, contextValue = null, size = 132, stroke = 10, label, sub, color, contextColor = null, complete = false, swept = true, emblem = null, labelSize = null, subColor = null }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = complete ? 1 : (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
-  // On the first paint (`swept` false) the fill sits at 0; once the parent has
-  // mounted it flips to the real offset, and the .mn-ring-fill CSS transition
-  // (stroke-dashoffset 600ms) sweeps today's progress in. Gated once per mount
-  // by the parent, so a data refresh never restarts the sweep. If the goal is
-  // met, the seal (mn-ring-complete) is likewise held until after the sweep so
-  // the closing band lands into the arriving fill rather than popping at 0.
-  const off = swept ? c * (1 - v) : c;
-  // Clamped to [v, 1]: the pale band is context for the fill, so it must never
-  // render shorter than the arc it sits behind even if the caller's two numbers
-  // disagree for a frame during a data refresh.
-  const ctx = Number.isFinite(contextValue)
-    ? Math.max(v, Math.min(1, contextValue))
-    : null;
-  const sealed = complete && swept;
-  // Badge scales gently with the ring so it stays proportional on mobile (132) vs desktop (144).
-  const badge = Math.round(size * 0.2);
-  return (
-    <div style={{ position: 'relative', width: size, height: size, '--mn-ring-glow': color || 'var(--mn-success)' }}>
-      <svg className={sealed ? 'mn-ring mn-ring-complete' : 'mn-ring'} width={size} height={size}>
-        <circle className={sealed ? 'mn-ring-track mn-ring-track-met' : 'mn-ring-track'}
-                cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
-        {ctx != null && (
-          // Pale context band, same radius/width so it reads as one track. Drawn
-          // before the fill so the solid arc always sits on top of it.
-          <circle className="mn-ring-context" cx={size/2} cy={size/2} r={r} fill="none"
-                  strokeWidth={stroke}
-                  strokeLinecap="round"
-                  strokeDasharray={c}
-                  strokeDashoffset={swept ? c * (1 - ctx) : c}
-                  style={contextColor ? { stroke: contextColor } : undefined} />
-        )}
-        <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none"
-                strokeWidth={sealed ? stroke + 1 : stroke}
-                strokeLinecap="round"
-                strokeDasharray={c}
-                strokeDashoffset={off}
-                style={color ? { stroke: color } : undefined} />
-      </svg>
-      <div style={{
-        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', textAlign: 'center'
-      }}>
-        {/* The rank emblem is the hero, large and centred in the ring. The count
-            lives outside now ("X cards studied"), so the ring stays clean. */}
-        {emblem && <div style={{ lineHeight: 0 }}>{emblem}</div>}
-        {label != null && <div style={{ fontSize: labelSize ?? (emblem ? 22 : 30), fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, opacity: emblem ? 0.85 : 1 }}>{label}</div>}
-        {sub && <div className="mn-caption" style={{ marginTop: 3, color: subColor ?? (emblem ? 'var(--mn-text-3)' : (color || undefined)) }}>{sub}</div>}
-      </div>
-      {sealed && (
-        // Check seal anchored to the ring's top edge — a small earned mark, not
-        // a sticker. Tier-coloured fill, surface-coloured glyph for crisp legibility.
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute', top: -badge * 0.18, left: '50%', transform: 'translateX(-50%)',
-            width: badge, height: badge, borderRadius: 999,
-            background: color || 'var(--mn-success)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 1px 4px color-mix(in oklab, var(--mn-text) 22%, transparent), 0 0 0 3px var(--mn-surface)',
-          }}
-        >
-          <svg width={badge * 0.58} height={badge * 0.58} viewBox="0 0 14 14" fill="none">
-            <path d="M2.5 7.5l3 3 6-7" stroke="var(--mn-surface)" strokeWidth="2"
-                  strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      )}
-    </div>
-  );
-}
 
 // Compact relative time for a notification's timestamp ("now", "3h", "2d").
 function timeAgo(ts) {
@@ -347,7 +281,8 @@ function groupNotifications(list) {
 
 export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
-                               onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds }) {
+                               onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar }) {
+  const { t } = useUiLanguage();
   const { srsMap } = snapshot;
   const studiedEverCount = snapshot.studiedEverCount ?? snapshot.studiedCount ?? 0;
   // Count only forgotten words the learner can actually refresh right now
@@ -365,12 +300,21 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Daily rank ladder for the day (蛇 → 龙). Falls back to a fresh
   // compute if an older snapshot lacks the field.
   const tier = snapshot.daily?.tier ?? getDailyTier(daily.current, daily.goal);
-  // Before the first card of the day the day starts EMPTY — no creature shown.
-  // The 蛇 snake is earned with the very first card, and you climb the ladder
-  // from there. At zero the ring, count and accent go neutral so it reads as a
-  // clean "not started yet", not a dimmed rank sitting there unearned.
+  // Before the first rank of the day the seal is empty (ghost + progress arc).
+  // 蛇 unlocks at 0.5× the daily goal — empty slot invites filling it.
   const notStarted = !tier.current;
   const heroColor = notStarted ? 'var(--mn-text-3)' : tier.current.color;
+  // Progress toward the next unearned crest (snake while empty).
+  const rankToward = useMemo(() => {
+    if (tier.current) return null;
+    const need = Math.max(1, tier.nextThreshold || tier.toNext || 1);
+    const have = Math.max(0, daily.current);
+    return {
+      progress: Math.min(1, have / need),
+      toNext: Math.max(0, need - have),
+      next: tier.next || FIRST_TIER,
+    };
+  }, [tier.current, tier.nextThreshold, tier.toNext, tier.next, daily.current]);
   // Right hero ring — every met meaning (seen, learning, or learned) fills the
   // light-blue arc; untouched meanings stay dark on the track.
   // Home normally starts with HSK 1 bundled. A learner focused on a later level
@@ -401,11 +345,35 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     const focusVocab = ALL_VOCAB.filter((word) => word.hsk === hsk.level);
     return focusBreakdowns(focusVocab, srsMap);
   }, [hsk.level, srsMap, focusVocabVersion]);
-  const hskLearned = territoryBreakdowns.meanings.learned;
-  const hskLearnedTarget = Math.ceil(hsk.total * HSK_BEAT_RATIO);
-  const hskLearnedRatio = hskLearnedTarget > 0 ? Math.min(1, hskLearned / hskLearnedTarget) : 0;
+  const grammarBreakdown = useMemo(() => {
+    const studied = snapshot.itemsStudied ?? studiedEverCount;
+    return focusGrammarBreakdown(hsk.level, studied, allowedHskLevels(snapshot.hsk));
+  }, [hsk.level, snapshot.itemsStudied, studiedEverCount, snapshot.hsk]);
   const hskNextLevel = hsk.level < 3 ? hsk.level + 1 : null;
-  const hskRemaining = Math.max(0, hskLearnedTarget - hskLearned);
+  const campaign = useMemo(
+    () => hskCampaignFromBreakdown(territoryBreakdowns.meanings, hsk.total, HSK_BEAT_RATIO),
+    [territoryBreakdowns.meanings, hsk.total],
+  );
+  const domainFunnels = useMemo(() => ({
+    meanings: funnelFromBreakdown(territoryBreakdowns.meanings, hsk.total),
+    // Characters / Sounds / Grammar: denominator is their own inventory at this HSK.
+    characters: funnelFromBreakdown(territoryBreakdowns.characters),
+    sounds: funnelFromBreakdown(territoryBreakdowns.sounds),
+    grammar: funnelFromBreakdown(grammarBreakdown),
+  }), [territoryBreakdowns, grammarBreakdown, hsk.total]);
+  const campaignCopy = useMemo(
+    () => campaignGoalCopy(hsk.level, hskNextLevel, campaign.remaining, campaign.target, campaign.learned, t),
+    [hsk.level, hskNextLevel, campaign.remaining, campaign.target, campaign.learned, t],
+  );
+  // Equal-weight blend of Meanings / Characters / Sounds / Grammar at focus HSK.
+  const hskDomainPct = useMemo(
+    () => globalDomainProgress(domainFunnels),
+    [domainFunnels],
+  );
+  const todayEffort = useMemo(
+    () => todayEffortCopy(daily.current, daily.goal, tier),
+    [daily.current, daily.goal, tier],
+  );
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
   // Quiet forecast: words that fall due tomorrow (local day) and aren't already in
   // today's Due pile. Zero → render nothing (no visual noise for an empty forecast).
@@ -452,10 +420,10 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const nextStep = useMemo(() => (
     {
       kind: 'study',
-      cta: pathComplete ? 'Study an extra Smart Mix round!' : "Take today's path",
+      cta: pathComplete ? t('Long Smart Mix · 80 cards') : t("Take today's path"),
       run: () => pathComplete ? onStudy?.(null, { extraSmartMix: true }) : startPrimary?.(),
     }
-  ), [pathComplete, onStudy, startPrimary]);
+  ), [pathComplete, onStudy, startPrimary, t]);
 
   const itemsStudied = snapshot.itemsStudied || studiedEverCount || 0;
   // Every live drill the ladder has unlocked so far, in unlock order — the grid
@@ -505,22 +473,22 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const worldLine = (() => {
     // No “N due” here — that number lives only on the Due stat.
     if (due > 0) {
-      return 'Meanings are ready to review — catch them while they’re warm';
+      return t('Meanings are ready to review — catch them while they’re warm');
     }
     if (forgottenCount > 0) {
       return forgottenCount === 1
-        ? 'A meaning slipped — a quick refresh brings it back'
-        : 'Some meanings slipped — a quick refresh brings them back';
+        ? t('A meaning slipped — a quick refresh brings it back')
+        : t('Some meanings slipped — a quick refresh brings them back');
     }
     if (notStarted) {
-      return `Start today’s climb — first stop ${tier.next.hanzi} ${tier.next.en}`;
+      return t('Start today’s climb — first stop {rank}', { rank: `${tier.next.hanzi} ${tier.next.en}` });
     }
     if (tier.goalMet) {
       return tier.atApex
-        ? '龙 Dragon day — the highest form. Legendary work.'
-        : `${tier.current.hanzi} ${tier.current.en} · ${tier.toNext} more to ${tier.next.hanzi} ${tier.next.en}`;
+        ? t('龙 Dragon day — the highest form. Legendary work.')
+        : t('{rank} · {n} more to {next}', { rank: `${tier.current.hanzi} ${tier.current.en}`, n: tier.toNext, next: `${tier.next.hanzi} ${tier.next.en}` });
     }
-    return `${tier.toNext} ${tier.toNext === 1 ? 'card' : 'cards'} to ${tier.next.hanzi} ${tier.next.en}`;
+    return t(tier.toNext === 1 ? '{n} card to {next}' : '{n} cards to {next}', { n: tier.toNext, next: `${tier.next.hanzi} ${tier.next.en}` });
   })();
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
   // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
@@ -557,11 +525,11 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
   const greeting = useMemo(() => {
     const h = new Date().getHours();
-    if (h < 5) return 'Late night';
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
+    if (h < 5) return t('Late night');
+    if (h < 12) return t('Good morning');
+    if (h < 18) return t('Good afternoon');
+    return t('Good evening');
+  }, [t]);
 
   // Sweep the hero ring in on mount so returning users see today's progress
   // *arrive*. Same discipline as the skill radar: an rAF-gated `swept` flag
@@ -582,49 +550,11 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     return () => cancelAnimationFrame(t);
   }, [reduceMotion]);
 
-  // Both hero rings share one size so they read as a symmetric pair. On mobile
-  // they shrink and sit together above the text (see the hero layout below) so
-  // two rings never crowd the copy or force horizontal scroll on small phones.
-  const ringSize = isDesktop ? 144 : 104;
-  const ringDisc = ringSize - 22;
-  const ringEmblem = Math.round(ringSize * 0.64);
-
-  // Left ring — today's rank medallion (unchanged content, responsive size).
-  const rankRing = (
-    <ProgressRing
-      value={tier.ringValue}
-      size={ringSize}
-      color={heroColor}
-      complete={tier.goalMet}
-      swept={ringSwept}
-      label={null}
-      sub={null}
-      emblem={(
-        <RankMedallion
-          disc={ringDisc}
-          emblemSize={ringEmblem}
-          tierId={tier.current ? tier.current.id : null}
-          active={tier.atApex}
-        />
-      )}
-    />
-  );
-
-  // Right ring — overall HSK-level coverage, mirrored on the far side. The
-  // centre stays label-only; the two-colour border carries the progress.
-  const hskRing = (
-    <ProgressRing
-      value={progressReady ? hsk.value : 0}
-      size={ringSize}
-      color="var(--mn-tint)"
-      swept={ringSwept}
-      label={`HSK ${hsk.level}`}
-      labelSize={isDesktop ? 28 : 24}
-      sub={hsk.total > 0 && hsk.discovered >= hsk.total
-        ? 'All meanings met'
-        : hsk.total > 0 ? `${hsk.discovered} / ${hsk.total} met` : null}
-    />
-  );
+  // Funnel bars: hold at 0 until first paint so the fill can sweep in.
+  // Reduced-motion starts full-width.
+  const showBar = ringSwept && progressReady;
+  // Language flag + rank icon share one size so the pair reads as matched badges.
+  const heroBadgeSize = isDesktop ? 72 : 60;
 
   return (
     <div className="mn-stagger">
@@ -635,7 +565,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
               Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
               title, so the header row (title vs settings gear) looked off-center. */}
-          <h1 className="mn-display" style={{ margin: '2px 0 0' }}>Today</h1>
+          <h1 className="mn-display" style={{ margin: '2px 0 0' }}>{t('Today')}</h1>
           <div className="mn-caption" style={{
             marginTop: 6, maxWidth: isDesktop ? 420 : 280, lineHeight: 1.4,
             color: 'var(--mn-text-2)',
@@ -647,7 +577,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           {onStartTour && (
             <button
               onClick={onStartTour}
-              aria-label="Guided tour"
+              aria-label={t('Guided tour')}
               data-tour="guided-tour-button"
               className="mn-pressable"
               style={{
@@ -657,11 +587,12 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 color: 'var(--mn-tint)',
               }}
             >
+              {/* Compass — “show me around” without looking like Settings or Maps. */}
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
                    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3l7 3-7 15-7-15 7-3z" />
-                <path d="M12 3v18" />
-                <path d="M5 6l7 3 7-3" />
+                <circle cx="12" cy="12" r="9" />
+                <path d="M14.5 9.5l-1.8 4.7-4.7 1.8 1.8-4.7 4.7-1.8z" fill="currentColor" stroke="none" opacity="0.9" />
+                <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21" opacity="0.55" />
               </svg>
             </button>
           )}
@@ -703,7 +634,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           {onOpenSettings && (
             <button
               onClick={onOpenSettings}
-              aria-label="Settings"
+              aria-label={t('Settings')}
               className="mn-pressable"
               style={{
                 width: 36, height: 36, borderRadius: 999,
@@ -731,96 +662,186 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
-      {/* Hero card — today's progress */}
+      {/* Hero — rank flag + titles, then full-width domain funnels under the flag */}
       <div className="mn-section mn-home-hero-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
         <div className="mn-card-lg mn-home-hero-card" data-tour="today-hero" style={{
           padding: 'var(--mn-card-pad)',
         }}>
-          <div style={
-            isDesktop
-              ? { display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-7)' }
-              : { display: 'flex', flexDirection: 'column', gap: 'var(--mn-sp-5)' }
-          }>
-            {/* On mobile the two rings sit together above the copy so neither
-                crowds the text nor overflows narrow phones; on desktop they flank
-                it (rank left, HSK-level right). */}
-            {!isDesktop && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 'var(--mn-sp-5)' }}>
-                {rankRing}
-                {hskRing}
+          <div className="mn-hero-head">
+            {/* Language being studied (China flag for now; multi-language later). */}
+            <div
+              className="mn-hero-lang"
+              title={t('Studying Chinese')}
+              aria-label={t('Language: Chinese')}
+            >
+              <TierEmblem variant="flag" size={heroBadgeSize} />
+            </div>
+            <div className="mn-campaign-titles" aria-label={campaignCopy.title}>
+              <div className="mn-campaign-title">{campaignCopy.title}</div>
+              <div className="mn-campaign-rank">
+                {todayEffort.notStarted && rankToward
+                  ? (rankToward.toNext > 0
+                    ? t('Study {n} more cards to {rank}', {
+                        n: rankToward.toNext,
+                        rank: rankToward.next.en,
+                      })
+                    : t('Study a card to reach {rank}', { rank: rankToward.next.en }))
+                  : todayEffort.goalMet && tier.atApex
+                    ? `${todayEffort.rankLabel} · ${t('Apex')}`
+                    : todayEffort.rankLabel}
               </div>
-            )}
-            {isDesktop && rankRing}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-                Daily rank
-                <HelpTip title="Daily rank">
-                  Each card you finish today raises your scholar rank, from 蛇 (snake) up to 龙 (dragon) — a card is any drill answered, so a word you review in three drills counts three. The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
+            </div>
+            {/* Domain-blend Learned/Learning % + rank seal (shared mid-line). */}
+            <div className="mn-hero-rank-cluster">
+              {progressReady && (
+                <div
+                  className="mn-campaign-level-pcts"
+                  title={t('Average of Meanings, Characters, Sounds, and Grammar at HSK {level}. Learned = solid; Learning = in progress only.', {
+                    level: hsk.level,
+                  })}
+                >
+                  <div className="mn-campaign-level-pct is-learned">
+                    <strong>{hskDomainPct.learnedPct}%</strong>
+                    <span>{t('Learned')}</span>
+                  </div>
+                  <div className="mn-campaign-level-pct is-learning">
+                    <strong>{hskDomainPct.learningPct}%</strong>
+                    <span>{t('Learning')}</span>
+                  </div>
+                </div>
+              )}
+              <div
+                className="mn-hero-rank"
+                title={todayEffort.rankLabel || (rankToward
+                  ? rankToward.next.en
+                  : t('Daily rank'))}
+                aria-label={todayEffort.notStarted
+                  ? (rankToward
+                    ? t('Study {n} more cards to {rank}', {
+                        n: rankToward.toNext,
+                        rank: rankToward.next.en,
+                      })
+                    : t('Daily rank not started'))
+                  : `Rank ${todayEffort.rankLabel || ''}`}
+              >
+                {tier.current ? (
+                  <TierEmblem
+                    variant="icon"
+                    id={tier.current.id}
+                    size={heroBadgeSize}
+                    active={!!tier.atApex}
+                    // White animal on a circular seal — rank colour lives on the
+                    // progress ring (toward next creature), not the glyph.
+                    iconColor="#fff"
+                    progress={tier.atApex ? 1 : (tier.ringValue ?? 0)}
+                    progressColor={
+                      tier.atApex
+                        ? 'var(--mn-gold)'
+                        : (tier.next?.color || tier.current.color)
+                    }
+                  />
+                ) : (
+                  <EmptyRankBadge
+                    size={heroBadgeSize}
+                    progress={rankToward?.progress ?? 0}
+                    nextTierId={rankToward?.next?.id || FIRST_TIER.id}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mn-campaign" aria-label={`HSK ${hsk.level} knowledge funnels`}>
+            <div className="mn-campaign-legend" aria-hidden="true">
+              <span><i className="mn-campaign-stat-dot is-learned" />{t('Learned')}</span>
+              <span><i className="mn-campaign-stat-dot is-working" />{t('Learning')}</span>
+              <span><i className="mn-campaign-stat-dot is-met" />{t('Met')}</span>
+            </div>
+            <div className="mn-domain-funnels" aria-label={t('Meanings, characters, sounds, and grammar')}>
+              <DomainFunnelRow
+                label={t('Meanings')}
+                accent="var(--mn-skill-recall)"
+                funnel={domainFunnels.meanings}
+                showBar={showBar}
+                ready={progressReady}
+                onClick={onOpenLibrary}
+              />
+              <DomainFunnelRow
+                label={t('Characters')}
+                accent="var(--mn-skill-writing)"
+                funnel={domainFunnels.characters}
+                showBar={showBar}
+                ready={progressReady}
+                onClick={onOpenCharacters}
+              />
+              <DomainFunnelRow
+                label={t('Sounds')}
+                accent="var(--mn-skill-phonetics)"
+                funnel={domainFunnels.sounds}
+                showBar={showBar}
+                ready={progressReady}
+                onClick={onOpenSounds}
+              />
+              <DomainFunnelRow
+                label={t('Grammar')}
+                accent="var(--mn-skill-reading)"
+                funnel={domainFunnels.grammar}
+                showBar={showBar}
+                ready={progressReady}
+                onClick={onOpenGrammar}
+              />
+            </div>
+          </div>
+
+          <div
+            className="mn-today-effort"
+            style={{ '--mn-today-effort-color': heroColor }}
+            aria-label={t('Today\'s cards')}
+          >
+            <div className="mn-today-effort-row">
+              <div className="mn-today-effort-label">
+                {t('Today')} · <strong>{todayEffort.current}</strong>
+                {' / '}
+                {todayEffort.goal}
+                {' '}{t('cards')}
+                <HelpTip title={t('Today')}>
+                  Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.
                 </HelpTip>
               </div>
-              {/* The day's card count — the ring now shows only the rank emblem, so
-                  the number lives here, right under the label. */}
-              <div style={{ marginTop: 'var(--mn-sp-1)' }}>
-                <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', color: heroColor }}>{daily.current}</span>
-                <span className="mn-caption" style={{ marginLeft: 6 }}>{daily.current === 1 ? 'card studied' : 'cards studied'}</span>
-              </div>
-              {/* Goal status — a single light caption line, always. The old
-                  goalMet state stacked a bold headline plus a second row of
-                  large coloured hanzi + arrow icon; that read as a lot of
-                  competing weight for what the ring's own sealed glow + check
-                  badge already celebrates. One line keeps this block as calm
-                  as the not-yet-met state, just with a green lead-in. */}
-              <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
-                {tier.goalMet ? (
-                  <>
-                    <strong style={{ color: 'var(--mn-success)' }}>Daily goal reached</strong>
-                    {tier.atApex ? (
-                      <> — 龙, the dragon's highest form.</>
-                    ) : (
-                      <>
-                        {' '}·{' '}
-                        <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
-                        {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
-                        <strong style={{ color: tier.next.color }}>{tier.next.hanzi} {tier.next.en}</strong>
-                      </>
-                    )}
-                  </>
+              <div className="mn-today-effort-rank" style={{ color: heroColor }}>
+                {todayEffort.goalMet ? (
+                  <strong style={{ color: 'var(--mn-success)' }}>
+                    {todayEffort.rankLabel || t('Goal met')}
+                    {tier.atApex ? ' · 龙' : ''}
+                  </strong>
+                ) : todayEffort.notStarted ? (
+                  t('Not started')
                 ) : (
                   <>
-                    <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
-                    {tier.toNext === 1 ? 'card' : 'cards'} to{' '}
-                    <strong style={{ color: 'var(--mn-success)' }}>{tier.next.hanzi} {tier.next.en}</strong>
+                    {todayEffort.rankLabel}
+                    {todayEffort.nextLabel ? ` · ${todayEffort.nextLabel}` : ''}
                   </>
                 )}
               </div>
             </div>
-            {isDesktop && hskRing}
-          </div>
-          <div style={{ marginTop: 'var(--mn-sp-5)' }}>
-            <TerritoryStrip
-              breakdowns={progressReady ? territoryBreakdowns : null}
-              hskLevel={hsk.level}
-              onOpenLibrary={onOpenLibrary}
-              onOpenCharacters={onOpenCharacters}
-              onOpenSounds={onOpenSounds}
-            />
-          </div>
-          <div className="mn-hsk-milestone" aria-label={`HSK ${hsk.level} earned-learning progress`}>
-            <div className="mn-hsk-milestone-copy">
-              <span>{hskNextLevel ? `Earn HSK ${hskNextLevel}` : `Complete HSK ${hsk.level}`}</span>
-              <span>{hskLearned} / {hskLearnedTarget} Learned</span>
-            </div>
-            <div className="mn-hsk-milestone-track" aria-hidden="true">
-              <span style={{ width: `${hskLearnedRatio * 100}%` }} />
-            </div>
-            <div className="mn-hsk-milestone-note">
-              {hskRemaining > 0
-                ? `${hskRemaining} more Learned to ${hskNextLevel ? `open HSK ${hskNextLevel}` : 'complete this level'}`
-                : hskNextLevel ? `HSK ${hskNextLevel} is ready` : 'Level complete'}
+            <div className="mn-today-effort-track" aria-hidden="true">
+              <div
+                className="mn-today-effort-fill"
+                style={{ width: showBar ? `${Math.round(todayEffort.ratio * 100)}%` : '0%' }}
+              />
             </div>
           </div>
-          {/* Primary launch — same nextStep as Today's path (never competes). */}
-          <button className="mn-cta" onClick={nextStep.run} style={{ marginTop: 'var(--mn-sp-5)' }}>
+
+          <button
+            className="mn-cta"
+            onClick={nextStep.run}
+            disabled={overlayOpen}
+            aria-disabled={overlayOpen || undefined}
+            style={{
+              marginTop: 'var(--mn-sp-5)',
+              ...(overlayOpen ? { opacity: 0.55, cursor: 'not-allowed' } : null),
+            }}
+          >
             {nextStep.cta}
           </button>
           {classLevel != null && (
@@ -844,9 +865,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          Skills
-          <HelpTip title="The six skills">
-            Knowing a word means six different things — reading it, hearing it, saying it, writing it, recalling its meaning, and nailing its tones. We track each separately so you find your blind spots instead of drilling what you already know. Tap any spoke to train that skill.
+          {t('Skills')}
+          <HelpTip title={t('The six skills')}>
+            {t('Knowing a word means six different things — reading it, hearing it, saying it, writing it, recalling its meaning, and nailing its tones. We track each separately so you find your blind spots instead of drilling what you already know. Tap any spoke to train that skill.')}
           </HelpTip>
         </div>
         <div className="mn-card" style={{ padding: 'var(--mn-card-pad)' }}>
@@ -874,8 +895,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          Today&apos;s path
-          <HelpTip title="Today’s path">
+          {t('Today’s path')}
+          <HelpTip title={t('Today’s path')}>
             “Take today’s path” opens the first unfinished row. Tapping a row opens that exact item, even if it is already ticked.
           </HelpTip>
         </div>
@@ -933,8 +954,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                       >
                         <IconHanzi glyph={s.glyph} color={s.color} />
                         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-                          <div className="mn-path-title">{s.title}</div>
-                          {s.blurb && <div className="mn-caption mn-path-blurb">{s.blurb}</div>}
+                          <div className="mn-path-title">{t(s.title)}</div>
+                          {s.blurb && <div className="mn-caption mn-path-blurb">{t(s.blurb)}</div>}
                         </div>
                         <Chevron />
                       </button>
@@ -951,8 +972,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            Your drills
-            <HelpTip title="Your drills">
+            {t('Your drills')}
+            <HelpTip title={t('Your drills')}>
               Every drill you&apos;ve unlocked so far, coloured by the skill it trains. More appear as you study — tap “All drills” to see what&apos;s still locked and how far off it is.
             </HelpTip>
           </span>
@@ -971,7 +992,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               background: 'transparent',
               padding: '0 2px', borderRadius: 8,
             }}
-          >All drills</button>
+          >{t('All drills')}</button>
         </div>
         <div className="mn-drill-grid">
           {/* Skill colour owns the tile (what it trains); the belt is a separate
@@ -1056,6 +1077,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 // .mn-root carries no transform, so a position:fixed child anchors to the
 // viewport instead of to an animated page wrapper.
 function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex = -1, onMarkAllRead, onOpen, onClose }) {
+  const { t } = useUiLanguage();
   const groups = groupNotifications(notifications);
   // Flat position of each row, matching useListNav's index space — it's what the
   // keyboard highlight and its scroll-into-view target key off.
@@ -1078,7 +1100,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
         onClick={e => e.stopPropagation()}
         className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
         role="dialog"
-        aria-label="Notifications"
+        aria-label={t('Notifications')}
         style={{
           background: 'var(--mn-surface)',
           width: '100%',
@@ -1103,7 +1125,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: isDesktop ? '4px 0' : 0 }}>
-            <div className="mn-title-1">Notifications</div>
+            <div className="mn-title-1">{t('Notifications')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {unreadCount > 0 && onMarkAllRead && (
                 <button
@@ -1115,14 +1137,14 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
                     color: 'var(--mn-tint)', background: 'transparent',
                     padding: '8px 6px', borderRadius: 8,
                   }}
-                >Mark all read</button>
+                >{t('Mark all read')}</button>
               )}
               <button
                 type="button"
                 onClick={onClose}
                 className={isDesktop ? 'mn-pill' : 'mn-sheet-close mn-pressable'}
                 style={isDesktop ? { background: 'var(--mn-surface-2)' } : undefined}
-                aria-label="Close"
+                aria-label={t('Close')}
               >{isDesktop ? 'Done' : '✕'}</button>
             </div>
           </div>
@@ -1156,7 +1178,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
           <div style={{ padding: '28px 0 12px', textAlign: 'center' }}>
             <div className="mn-hanzi-kai" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
             <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>
-              No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.
+              {t('No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.')}
             </div>
           </div>
         )}
@@ -1178,6 +1200,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
 const TRIAL_ENDED_DISMISS_KEY = 'hanzi_trial_ended_dismissed';
 
 function TrialBanner({ isDesktop, onUpgrade }) {
+  const { t } = useUiLanguage();
   const paywallOn = paywallEnabled();
   const trialing = paywallOn && isTrialing();
   const ended = paywallOn && !trialing && isTrialEnded();
@@ -1257,12 +1280,12 @@ function TrialBanner({ isDesktop, onUpgrade }) {
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
             Free trial — {days} {dayWord} left
           </div>
-          <div className="mn-caption" style={{ marginTop: 1 }}>Everything unlocked</div>
+          <div className="mn-caption" style={{ marginTop: 1 }}>{t('Everything unlocked')}</div>
         </div>
         <span style={{
           flexShrink: 0, padding: '8px 14px', borderRadius: 999,
           fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--mn-tint)',
-        }}>Upgrade</span>
+        }}>{t('Upgrade')}</span>
       </button>
     );
   }
@@ -1278,16 +1301,16 @@ function TrialBanner({ isDesktop, onUpgrade }) {
       {chip('var(--mn-text-2)')}
       <div style={{ flex: 1, minWidth: 150 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--mn-text)' }}>
-          Your free trial has ended
+          {t('Your free trial has ended')}
         </div>
         <div className="mn-caption" style={{ marginTop: 1 }}>
-          HSK 1 and core study stay free forever.
+          {t('HSK 1 and core study stay free forever.')}
         </div>
       </div>
       {keepBtn('var(--mn-tint)', 'Keep everything with Pro')}
       <button
         onClick={dismiss}
-        aria-label="Dismiss"
+        aria-label={t('Dismiss')}
         className="mn-pressable"
         style={{
           flexShrink: 0, width: 28, height: 28, borderRadius: 999,

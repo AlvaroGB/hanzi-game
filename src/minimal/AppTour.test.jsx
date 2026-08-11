@@ -19,6 +19,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 function click(button) {
@@ -36,6 +37,7 @@ describe('AppTour', () => {
   });
 
   it('walks through steps, requests tab navigation, and closes at the end', () => {
+    vi.useFakeTimers();
     const onClose = vi.fn();
     const onNavigate = vi.fn();
 
@@ -43,26 +45,39 @@ describe('AppTour', () => {
       root.render(<AppTour open onClose={onClose} onNavigate={onNavigate} />);
     });
 
-    expect(container.textContent).toContain('A quick map of the app');
+    expect(container.textContent).toContain('You just unlocked the map');
     expect(onNavigate).toHaveBeenCalledWith('home');
 
-    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Start tour'));
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Show me around'));
+    // Content fade + optional tab settle before the next step copy lands.
+    act(() => { vi.advanceTimersByTime(600); });
 
-    expect(container.textContent).toContain('Today is your cockpit');
+    expect(container.textContent).toContain('One screen for the whole day');
 
     for (let i = 1; i < APP_TOUR_STEPS.length - 1; i++) {
       const next = [...container.querySelectorAll('button')]
-        .find((b) => b.textContent === 'Next' || b.textContent === 'Finish');
+        .find((b) => b.textContent === 'Next' || b.textContent === 'Finish' || b.textContent === "Let's go");
       click(next);
+      act(() => { vi.advanceTimersByTime(600); });
     }
 
-    expect(container.textContent).toContain('You can replay this anytime');
-    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Finish'));
+    expect(container.textContent).toMatch(/You.?re ready\. Go play a card/);
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === "Let's go"));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onNavigate).toHaveBeenCalledWith('sounds');
     expect(onNavigate).toHaveBeenCalledWith('characters');
     expect(onNavigate).toHaveBeenCalledWith('library');
     expect(onNavigate).toHaveBeenCalledWith('grammar');
     expect(onNavigate).toHaveBeenCalledWith('tales');
+    expect(onNavigate).toHaveBeenCalledWith('teahouse');
+    vi.useRealTimers();
+  });
+
+  it('includes a Tea House step even when the room is locked', () => {
+    const tea = APP_TOUR_STEPS.find((s) => s.key === 'teahouse');
+    expect(tea).toBeTruthy();
+    expect(tea.tab).toBe('teahouse');
+    expect(tea.target).toBe('[data-tour="teahouse-panel"]');
+    expect(tea.body.toLowerCase()).toMatch(/hsk 1/);
   });
 });

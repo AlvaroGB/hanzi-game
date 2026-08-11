@@ -5,6 +5,8 @@ import sentences from '../example-sentences.json';
 import { SKILLS, isStudied, isWordLearned, isWordForgotten, everStudied, isWordSeen, markKnownMeaning, currentHskTarget } from './data.js';
 import {
   cycleMeaningOverride,
+  toggleMeaningLearning,
+  meaningLearningActionLabel,
   effectiveMeaningStatus,
   meaningShelfFilterKey,
   meaningShelfSeen,
@@ -34,6 +36,7 @@ import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
 import InventoryLegend from './InventoryLegend.jsx';
 import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 
 /** Chip / filter accent for a Meanings status key — shared inventory colours. */
@@ -228,6 +231,7 @@ function masteryFor(card) {
 
 
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false }) {
+  const { t } = useUiLanguage();
   const hskTarget = useMemo(
     () => currentHskTarget(snapshot?.srsMap, snapshot?.hskFocusLevel),
     [snapshot?.srsMap, snapshot?.hskFocusLevel],
@@ -519,9 +523,19 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     setSelected(w);
   }, []);
 
+  // Tile hold / right-click: the full unseen → seen → learning browse ring.
   const applyCycle = useCallback((w) => {
     if (!w?.id) return;
     cycleMeaningOverride(w.id, srsMap[w.id]);
+    setOverrideTick((n) => n + 1);
+  }, [srsMap]);
+
+  // Detail popup button: the deliberate two-state Learning toggle, matching the
+  // Characters detail sheet. Separate from applyCycle on purpose — a labelled
+  // button must do exactly what it says, not advance an invisible ring.
+  const applyLearningToggle = useCallback((w) => {
+    if (!w?.id) return;
+    toggleMeaningLearning(w.id, srsMap[w.id]);
     setOverrideTick((n) => n + 1);
   }, [srsMap]);
 
@@ -630,8 +644,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
             fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
           }}>
-            Meanings
-            <HelpTip title="Meanings" size={16}>
+            {t('Meanings')}
+            <HelpTip title={t('Meanings')} size={16}>
               Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Use Filters for HSK and status.
             </HelpTip>
           </div>
@@ -655,7 +669,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         {isDesktop && (
           <div
             role="group"
-            aria-label="HSK level"
+            aria-label={t('HSK level')}
             style={{
               display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
               padding: '0 0 10px',
@@ -693,7 +707,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
                   }}
                 >
-                  {f.label}
+                  {t(f.label)}
                   {isTarget && f.key !== 'all' && (
                     <span style={{
                       fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
@@ -723,8 +737,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
-              placeholder="Search…"
-              aria-label="Search meanings"
+              placeholder={t('Search…')}
+              aria-label={t('Search meanings')}
               style={{ flex: 1, minWidth: 0, fontSize: 13 }}
             />
             {q && (
@@ -735,7 +749,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           {isDesktop && (
             <div
               role="group"
-              aria-label="Meaning status"
+              aria-label={t('Meaning status')}
               style={{
                 display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
                 flex: '1 1 auto', minWidth: 0,
@@ -763,7 +777,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                       } : {}),
                     }}
                   >
-                    {f.label}
+                    {t(f.label)}
                     <span style={{
                       fontVariantNumeric: 'tabular-nums',
                       marginLeft: 3,
@@ -839,7 +853,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 type="button"
                 onClick={chip.clear}
                 className="mn-pill mn-pressable"
-                aria-label={`Clear ${chip.label}`}
+                aria-label={t('Clear {name}', { name: t(chip.label) })}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   background: `color-mix(in oklab, ${chip.accent || 'var(--mn-tint)'} 14%, transparent)`,
@@ -848,7 +862,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                   height: 28,
                 }}
               >
-                {chip.label}
+                {t(chip.label)}
                 <span style={{ opacity: 0.7, fontSize: 11 }} aria-hidden="true">✕</span>
               </button>
             ))}
@@ -948,7 +962,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                  transition: 'transform 140ms ease' }}>
                             <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
-                          <span style={{ color: sec.accent }}>{sec.label}</span>
+                          <span style={{ color: sec.accent }}>{t(sec.label)}</span>
                           <span style={{ marginLeft: 'auto', color: 'var(--mn-text-3)',
                             fontVariantNumeric: 'tabular-nums' }}>{sec.rows.length}</span>
                         </button>
@@ -1018,7 +1032,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                 }}>
                                   HSK {w.hsk}
                                   {undiscovered
-                                    ? <span style={{ color: 'var(--mn-tint)' }}>Mark</span>
+                                    ? <span style={{ color: 'var(--mn-tint)' }}>{t('Mark')}</span>
                                     : <MasteryDot value={m} />}
                                 </span>
                               </button>
@@ -1046,7 +1060,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     onBloomWord={onBloomWord}
                     onSelectWord={setSelected}
                     onMarkKnown={markKnown}
-                    onCycleStatus={() => applyCycle(detailWord)}
+                    onCycleStatus={() => applyLearningToggle(detailWord)}
                     compact
                   />
                 </div>
@@ -1066,7 +1080,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onBloomWord={onBloomWord}
           onSelectWord={setSelected}
           onMarkKnown={markKnown}
-          onCycleStatus={() => applyCycle(selected)}
+          onCycleStatus={() => applyLearningToggle(selected)}
         />
       )}
     </div>
@@ -1093,6 +1107,7 @@ function MeaningGrid({
   words, total, hasMore, onNeedMore, scrollRootRef,
   srsMap, shelfOpts, isDesktop, detailId, onActivate, onCycle, longPressFor,
 }) {
+  const { t } = useUiLanguage();
   const sentinelRef = useRef(null);
 
   useEffect(() => {
@@ -1114,7 +1129,7 @@ function MeaningGrid({
   return (
     <div
       role="list"
-      aria-label="Meanings grid"
+      aria-label={t('Meanings grid')}
       aria-busy={hasMore ? 'true' : undefined}
       style={{
         display: 'grid',
@@ -1243,6 +1258,7 @@ function LibraryFiltersSheet({
   hsk, setHsk, status, setStatus, type, setType, sort, setSort, groupBy, setGroupBy,
   statusCounts, studiedTypes, studiedTotal, onProGate, onReset, filterActiveCount,
 }) {
+  const { t } = useUiLanguage();
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
     window.addEventListener('keydown', onKey);
@@ -1258,7 +1274,7 @@ function LibraryFiltersSheet({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Meanings filters"
+      aria-label={t('Meanings filters')}
       onClick={e => e.stopPropagation()}
       className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
       style={{
@@ -1287,20 +1303,20 @@ function LibraryFiltersSheet({
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: isDesktop ? 16 : 0 }}>
-          <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+          <div className="mn-title-3" style={{ flex: 1 }}>{t('Filters')}</div>
           {filterActiveCount > 0 && (
             <button type="button" onClick={onReset} className="mn-caption mn-pressable"
               style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
-              Reset
+              {t('Reset')}
             </button>
           )}
-          <button type="button" onClick={onClose} aria-label="Close filters"
+          <button type="button" onClick={onClose} aria-label={t('Close filters')}
             className="mn-sheet-close mn-pressable">✕</button>
         </div>
       </div>
 
       <div className={isDesktop ? undefined : 'mn-sheet-body'}>
-      <FilterSection label="HSK level">
+      <FilterSection label={t('HSK level')}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {HSK_FILTERS.map(f => {
             const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
@@ -1320,7 +1336,7 @@ function LibraryFiltersSheet({
                   } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
                 }}
               >
-                {f.label}
+                {t(f.label)}
                 {proLocked && <LockGlyph />}
               </button>
             );
@@ -1328,7 +1344,7 @@ function LibraryFiltersSheet({
         </div>
       </FilterSection>
 
-      <FilterSection label="Status">
+      <FilterSection label={t('Status')}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {STATUS_FILTERS.map(f => {
             const on = status === f.key;
@@ -1347,7 +1363,7 @@ function LibraryFiltersSheet({
                   color: accent,
                 } : {}}
               >
-                {f.label}
+                {t(f.label)}
                 <span style={{
                   fontVariantNumeric: 'tabular-nums',
                   color: on ? accent : 'var(--mn-text-3)',
@@ -1361,7 +1377,7 @@ function LibraryFiltersSheet({
 
       {studiedTotal > 0 && (
         <>
-          <FilterSection label="Group by">
+          <FilterSection label={t('Group by')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {GROUP_OPTIONS.map(o => {
                 const on = groupBy === o.key;
@@ -1372,14 +1388,14 @@ function LibraryFiltersSheet({
                       background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
                       color: 'var(--mn-tint)',
                     } : {}}>
-                    {o.label}
+                    {t(o.label)}
                   </button>
                 );
               })}
             </div>
           </FilterSection>
 
-          <FilterSection label="Word type">
+          <FilterSection label={t('Word type')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {typeOptions.map(o => {
                 const on = type === o.key;
@@ -1390,14 +1406,14 @@ function LibraryFiltersSheet({
                       background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
                       color: 'var(--mn-tint)',
                     } : {}}>
-                    {o.label}
+                    {t(o.label)}
                   </button>
                 );
               })}
             </div>
           </FilterSection>
 
-          <FilterSection label="Sort">
+          <FilterSection label={t('Sort')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {SORT_OPTIONS.map(o => {
                 const on = sort === o.key;
@@ -1408,7 +1424,7 @@ function LibraryFiltersSheet({
                       background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
                       color: 'var(--mn-tint)',
                     } : {}}>
-                    {o.label}
+                    {t(o.label)}
                   </button>
                 );
               })}
@@ -1418,7 +1434,7 @@ function LibraryFiltersSheet({
       )}
 
       <button type="button" className="mn-cta" onClick={onClose} style={{ marginTop: 8 }}>
-        Done
+        {t('Done')}
       </button>
       </div>
     </div>
@@ -1516,28 +1532,38 @@ function WordDetail({
   word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord,
   onMarkKnown, onCycleStatus, compact = false,
 }) {
+  const { t } = useUiLanguage();
   const card = srsMap?.[word.id];
   const studied = isSeen(card);
   const hasGrammar = hasWordGrammar(word.hanzi);
+  // Mirrors the Characters detail sheet: the button names its outcome rather
+  // than saying "Cycle status". A meaning Learned through Study is SRS-earned,
+  // so the annotation cannot move it — show that instead of a no-op button.
+  const meaningStatus = effectiveMeaningStatus(word.id, card);
+  const learnedInStudy = meaningStatus === 'learned';
   const statusActions = onCycleStatus && (
     <div style={{
       display: 'flex', gap: 8, flexWrap: 'wrap',
       marginBottom: compact ? 0 : 4,
     }}>
-      {onCycleStatus && (
-        <button
-          type="button"
-          className="mn-pill mn-pressable"
-          onClick={onCycleStatus}
-          style={{
-            flex: '1 1 auto', justifyContent: 'center',
-            background: 'var(--mn-surface-2)',
-            minHeight: 40,
-          }}
-        >
-          Cycle status
-        </button>
-      )}
+      <button
+        type="button"
+        className="mn-pill mn-pressable"
+        onClick={learnedInStudy ? undefined : onCycleStatus}
+        disabled={learnedInStudy}
+        title={learnedInStudy
+          ? 'Earned in Study — manual marks never change this'
+          : undefined}
+        style={{
+          flex: '1 1 auto', justifyContent: 'center',
+          background: 'var(--mn-surface-2)',
+          minHeight: 40,
+          opacity: learnedInStudy ? 0.55 : 1,
+          cursor: learnedInStudy ? 'default' : 'pointer',
+        }}
+      >
+        {learnedInStudy ? 'Learned in Study' : meaningLearningActionLabel(meaningStatus)}
+      </button>
     </div>
   );
 
@@ -1553,12 +1579,12 @@ function WordDetail({
       )}
       {MULTI_MEANING.has(word.hanzi) && (
         <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
-          Multi-meaning
+          {t('Multi-meaning')}
         </span>
       )}
       {SEPARABLE_VERBS.has(word.hanzi) && (
         <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
-          Separable
+          {t('Separable')}
         </span>
       )}
       {word.topics?.slice(0, compact ? 2 : 2).map((t) => (
@@ -1639,7 +1665,7 @@ function WordDetail({
                 className="mn-cta"
                 onClick={() => onMarkKnown(word)}
               >
-                I know this
+                {t('I know this')}
               </button>
             )}
             {onStudyWord && (
@@ -1648,7 +1674,7 @@ function WordDetail({
                 className="mn-cta"
                 onClick={() => onStudyWord(word)}
               >
-                Study this word
+                {t('Study this word')}
               </button>
             )}
             {hasGrammar && onStudyGrammarWord && (
@@ -1658,7 +1684,7 @@ function WordDetail({
                 onClick={() => onStudyGrammarWord(word)}
               >
                 <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
-                <span className="mn-wd-secondary-label">Drill this pattern</span>
+                <span className="mn-wd-secondary-label">{t('Drill this pattern')}</span>
                 <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
                   <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -1671,7 +1697,7 @@ function WordDetail({
                 onClick={() => onBloomWord(word)}
               >
                 <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">长</span>
-                <span className="mn-wd-secondary-label">Grow a sentence</span>
+                <span className="mn-wd-secondary-label">{t('Grow a sentence')}</span>
                 <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
                   <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -1737,12 +1763,12 @@ function WordDetail({
           {statusActions}
           {!studied && onMarkKnown && (
             <button type="button" className="mn-cta" onClick={() => onMarkKnown(word)}>
-              I know this
+              {t('I know this')}
             </button>
           )}
           {onStudyWord && (
             <button className="mn-cta" onClick={() => onStudyWord(word)}>
-              Study this word
+              {t('Study this word')}
             </button>
           )}
           {hasGrammar && onStudyGrammarWord && (
@@ -1753,7 +1779,7 @@ function WordDetail({
               style={{ height: 48, borderRadius: 14, justify: '1px solid color-mix(in oklab, var(--mn-text) 12%, transparent)' }}
             >
               <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
-              <span className="mn-wd-secondary-label">Drill this pattern</span>
+              <span className="mn-wd-secondary-label">{t('Drill this pattern')}</span>
             </button>
           )}
           {onBloomWord && (
@@ -1769,8 +1795,8 @@ function WordDetail({
                 color: 'var(--mn-skill-production)', fontSize: 16, fontWeight: 500,
               }}>长</div>
               <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.2 }}>Grow a sentence</div>
-                <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
+                <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.2 }}>{t('Grow a sentence')}</div>
+                <div className="mn-caption" style={{ marginTop: 1 }}>{t('Bloom this word into a sentence')}</div>
               </div>
               <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
                 <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -1790,6 +1816,7 @@ function WordDetail({
 // Single-row skill strip. Expanded mode shows full labels; only one of
 // progress / drawers can be expanded at a time (parent owns openSection).
 function ProgressStrip({ card, expanded, onToggle, compact = false }) {
+  const { t } = useUiLanguage();
   const skills = SKILLS.map((s) => {
     const sk = card[s.key];
     const reps = sk?.repetitions || 0;
@@ -1800,7 +1827,7 @@ function ProgressStrip({ card, expanded, onToggle, compact = false }) {
   return (
     <section
       className={`mn-wd-progress${expanded ? ' is-open' : ''}`}
-      aria-label="Your progress"
+      aria-label={t('Your progress')}
     >
       <button
         type="button"
@@ -1808,7 +1835,7 @@ function ProgressStrip({ card, expanded, onToggle, compact = false }) {
         onClick={onToggle}
         aria-expanded={expanded}
       >
-        <span className="mn-wd-progress-title">Progress</span>
+        <span className="mn-wd-progress-title">{t('Progress')}</span>
         {!expanded && (
           <span className="mn-wd-progress-strip" aria-hidden="true">
             {skills.map((s) => (
@@ -1837,7 +1864,7 @@ function ProgressStrip({ card, expanded, onToggle, compact = false }) {
             </div>
           ))}
           <p className="mn-caption mn-wd-progress-hint">
-            Bars fill as you review each skill. The scheduler decides when each returns.
+            {t('Bars fill as you review each skill. The scheduler decides when each returns.')}
           </p>
         </div>
       )}
@@ -1958,6 +1985,7 @@ function WordDetailLearnMore({
 // clearly separate pair of buttons — and putting them in the head costs no
 // extra vertical space, which matters most in the dense desktop pane.
 function ExampleSentences({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const samples = sentences[word.id] || sentences[word.hanzi] || [];
   const [i, setI] = useState(0);
 
@@ -1984,14 +2012,14 @@ function ExampleSentences({ word, compact = false }) {
         fontSize: compact ? 12 : undefined,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
       }}>
-        <span>Examples</span>
+        <span>{t('Examples')}</span>
         {n > 1 && (
           <span style={{ display: 'flex', alignItems: 'center', gap: compact ? 3 : 5 }}>
             <button
               type="button"
               className="mn-pill mn-pressable"
               onClick={() => step(-1)}
-              aria-label="Previous example"
+              aria-label={t('Previous example')}
               style={navStyle}
             ><CycleChevron back /></button>
             <span className="mn-mono" aria-hidden="true" style={{
@@ -2001,7 +2029,7 @@ function ExampleSentences({ word, compact = false }) {
               type="button"
               className="mn-pill mn-pressable"
               onClick={() => step(1)}
-              aria-label="Next example"
+              aria-label={t('Next example')}
               style={navStyle}
             ><CycleChevron /></button>
             {/* The visible counter is decorative punctuation ("2/5"); this is the
@@ -2049,6 +2077,7 @@ function ExampleSentences({ word, compact = false }) {
 // "electric" + 视 "view"). Tile border tints share the Characters/Sounds
 // inventory legend (unseen / exposed / learning / trained).
 function CharBreakdown({ word, srsMap, compact = false }) {
+  const { t } = useUiLanguage();
   const parts = WORD_BREAKDOWN[word.hanzi];
   if (!parts || parts.length < 2 || (word.hanzi && word.hanzi.length < 2)) return null;
   const fallbackAccent = 'var(--mn-skill-writing)';
@@ -2058,8 +2087,8 @@ function CharBreakdown({ word, srsMap, compact = false }) {
         padding: '0 2px', color: fallbackAccent, display: 'flex', alignItems: 'center', gap: 5,
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
-        Character breakdown
-        <HelpTip title="Character breakdown" size={compact ? 13 : undefined}>
+        {t('Character breakdown')}
+        <HelpTip title={t('Character breakdown')} size={compact ? 13 : undefined}>
           Most Chinese words are built from smaller characters that each carry meaning — 电话 is literally “electric + speech” = telephone. Tile colours match the Characters map (and Sounds): grey not known, orange exposed, blue learning, green learned. Tap a character to hear it.
         </HelpTip>
       </div>
@@ -2120,6 +2149,7 @@ function confusableCharMeta(ch) {
 }
 
 function Confusables({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const items = useMemo(() => {
     const groups = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
     const seen = new Set([...(word.hanzi || '')]);
@@ -2175,8 +2205,8 @@ function Confusables({ word, compact = false }) {
         padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
-        Easily confused
-        <HelpTip title="Easily confused" size={compact ? 13 : undefined}>
+        {t('Easily confused')}
+        <HelpTip title={t('Easily confused')} size={compact ? 13 : undefined}>
           Characters that look almost identical — 我/找, 末/未 — are classic traps. Compare each pair side by side and tap either character to hear it.
         </HelpTip>
       </div>
@@ -2202,7 +2232,7 @@ function Confusables({ word, compact = false }) {
               borderLeft: '0.5px solid var(--mn-divider)',
               borderRight: '0.5px solid var(--mn-divider)',
             }}>
-              vs
+              {t('vs')}
             </div>
             {side(c.char, c.pinyin, c.english, `Play look-alike ${c.char}`)}
           </div>
@@ -2216,6 +2246,7 @@ function Confusables({ word, compact = false }) {
 // A core Chinese concept that the legacy word detail surfaced; restored here from
 // the curated NOUN_MW map. First key is the most common choice. Tap to hear it.
 function MeasureWords({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const keys = NOUN_MW[word.id] || NOUN_MW[word.hanzi];
   const mws = (keys || []).map(k => MW_DEFS[k]).filter(Boolean);
   if (!mws.length) return null;
@@ -2227,7 +2258,7 @@ function MeasureWords({ word, compact = false }) {
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
         {mws.length > 1 ? 'Measure words' : 'Measure word'}
-        <HelpTip title="Measure words" size={compact ? 13 : undefined}>
+        <HelpTip title={t('Measure words')} size={compact ? 13 : undefined}>
           Chinese can't say “three books” directly — it needs a counter word between the number and the noun (三 <span className="mn-hanzi">本</span> 书). Different nouns take different counters; using the right one is what makes you sound fluent rather than textbook. Here's the one this noun takes — tap to hear it.
         </HelpTip>
       </div>
@@ -2270,6 +2301,7 @@ function MeasureWords({ word, compact = false }) {
 
 // Other dictionary meanings of the same hanzi (e.g. 长 zhǎng / 长 cháng).
 function OtherMeanings({ word, srsMap, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const siblings = useMemo(() => {
     if (!MULTI_MEANING.has(word.hanzi)) return [];
     const ids = HANZI_TO_IDS[word.hanzi] || [];
@@ -2288,7 +2320,7 @@ function OtherMeanings({ word, srsMap, onSelectWord, compact = false }) {
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
         Other meanings of {word.hanzi}
-        <HelpTip title="Other meanings" size={compact ? 13 : undefined}>
+        <HelpTip title={t('Other meanings')} size={compact ? 13 : undefined}>
           Same characters, different sense (and often different tone). Chinese
           dictionaries list these as separate entries — learning one does not
           automatically unlock the others.
@@ -2337,6 +2369,7 @@ function OtherMeanings({ word, srsMap, onSelectWord, compact = false }) {
 
 // Separable verb (离合词): V + insert + O patterns. One example + optional more.
 function SeparableVerbNote({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const [showMore, setShowMore] = useState(false);
   if (!SEPARABLE_VERBS.has(word.hanzi)) return null;
   const exList = SEPARABLE_EXAMPLES[word.hanzi] || [];
@@ -2352,8 +2385,8 @@ function SeparableVerbNote({ word, compact = false }) {
         padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
-        Separable verb
-        <HelpTip title="Separable verb" size={compact ? 13 : undefined}>
+        {t('Separable verb')}
+        <HelpTip title={t('Separable verb')} size={compact ? 13 : undefined}>
           离合词 — verb-object compounds that split. Aspect markers and modifiers
           go between the verb and the object (吃了饭, 见过面), not after the whole word.
         </HelpTip>
@@ -2374,7 +2407,7 @@ function SeparableVerbNote({ word, compact = false }) {
             <span style={{ opacity: 0.45, margin: '0 6px', fontWeight: 400 }}>···</span>
             {objPart}
             <span className="mn-caption" style={{ marginLeft: 8, color: 'var(--mn-text-3)', fontFamily: 'inherit' }}>
-              V + insert + O
+              {t('V + insert + O')}
             </span>
           </div>
         )}
@@ -2426,6 +2459,7 @@ function SeparableVerbNote({ word, compact = false }) {
 // Particle / preposition grammar pocket (function, pattern, tip, examples).
 // One example by default; rest behind “More examples”.
 function GrammarPocket({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const [showMore, setShowMore] = useState(false);
   const pg = useMemo(() => resolveWordGrammar(word.hanzi), [word.hanzi]);
 
@@ -2444,7 +2478,7 @@ function GrammarPocket({ word, compact = false }) {
       }}>
         {label}
         <HelpTip title={label} size={compact ? 13 : undefined}>
-          How this function word patterns in a sentence — not just its dictionary gloss.
+          {t('How this function word patterns in a sentence — not just its dictionary gloss.')}
         </HelpTip>
       </div>
       <div style={{
@@ -2519,6 +2553,7 @@ function GrammarPocket({ word, compact = false }) {
 const COMBO_PREVIEW = 6;
 
 function WordCombinations({ word, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const [showAll, setShowAll] = useState(false);
   const combos = useMemo(
     () => combinationsFor(word.hanzi, { limit: 48 }),
@@ -2557,9 +2592,9 @@ function WordCombinations({ word, onSelectWord, compact = false }) {
         padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
-        Combinations
+        {t('Combinations')}
         <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontWeight: 500 }}>{total}</span>
-        <HelpTip title="Combinations" size={compact ? 13 : undefined}>
+        <HelpTip title={t('Combinations')} size={compact ? 13 : undefined}>
           Other HSK words built around this one. “Starts with” keeps {word.hanzi} on
           the left (学 → 学生); “Ends with” keeps it on the right (学 → 大学).
           Seeing the graph is how compounds stop feeling random.
@@ -2645,6 +2680,7 @@ function renderEnglishWithGloss(english, gloss, accent) {
 }
 
 function CollocationNotes({ word, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const pairs = useMemo(() => {
     const h = word.hanzi;
     return COLLOCATION_PAIRS.filter((p) => p.correctHanzi === h || p.foilHanzi === h);
@@ -2686,8 +2722,8 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          Collocations
-          <HelpTip title="Collocations" size={compact ? 13 : undefined}>
+          {t('Collocations')}
+          <HelpTip title={t('Collocations')} size={compact ? 13 : undefined}>
             Near-synonyms that are not interchangeable. The bold word is the one that
             fits; the note is the rule of thumb.
           </HelpTip>
@@ -2695,12 +2731,12 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
         {n > 1 && (
           <span style={{ display: 'flex', alignItems: 'center', gap: compact ? 3 : 5 }}>
             <button type="button" className="mn-pill mn-pressable" onClick={() => step(-1)}
-              aria-label="Previous collocation" style={navStyle}><CycleChevron back /></button>
+              aria-label={t('Previous collocation')} style={navStyle}><CycleChevron back /></button>
             <span className="mn-mono" aria-hidden="true" style={{
               fontSize: 12, color: 'var(--mn-text-2)', minWidth: 26, textAlign: 'center',
             }}>{idx + 1}/{n}</span>
             <button type="button" className="mn-pill mn-pressable" onClick={() => step(1)}
-              aria-label="Next collocation" style={navStyle}><CycleChevron /></button>
+              aria-label={t('Next collocation')} style={navStyle}><CycleChevron /></button>
           </span>
         )}
       </div>
@@ -2755,6 +2791,7 @@ function CollocationNotes({ word, onSelectWord, compact = false }) {
 
 // Register / near-synonym usage pairs — one scenario at a time.
 function RegisterNotes({ word, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const items = useMemo(() => {
     const h = word.hanzi;
     return REGISTER_PAIRS.filter(
@@ -2794,7 +2831,7 @@ function RegisterNotes({ word, onSelectWord, compact = false }) {
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           Register &amp; usage
-          <HelpTip title="Register & usage" size={compact ? 13 : undefined}>
+          <HelpTip title={t('Register & usage')} size={compact ? 13 : undefined}>
             Dictionary synonyms that are not free substitutes — politeness, counting,
             ability vs permission, question vs statement “or”, and similar traps.
           </HelpTip>
@@ -2802,12 +2839,12 @@ function RegisterNotes({ word, onSelectWord, compact = false }) {
         {n > 1 && (
           <span style={{ display: 'flex', alignItems: 'center', gap: compact ? 3 : 5 }}>
             <button type="button" className="mn-pill mn-pressable" onClick={() => step(-1)}
-              aria-label="Previous register note" style={navStyle}><CycleChevron back /></button>
+              aria-label={t('Previous register note')} style={navStyle}><CycleChevron back /></button>
             <span className="mn-mono" aria-hidden="true" style={{
               fontSize: 12, color: 'var(--mn-text-2)', minWidth: 26, textAlign: 'center',
             }}>{idx + 1}/{n}</span>
             <button type="button" className="mn-pill mn-pressable" onClick={() => step(1)}
-              aria-label="Next register note" style={navStyle}><CycleChevron /></button>
+              aria-label={t('Next register note')} style={navStyle}><CycleChevron /></button>
           </span>
         )}
       </div>
@@ -2862,6 +2899,7 @@ function RegisterNotes({ word, onSelectWord, compact = false }) {
 
 // Personal confusion hotspots from this word's srsMap.confusedWith (and reverse).
 function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const items = useMemo(() => {
     if (!srsMap) return [];
     const counts = new Map();
@@ -2920,8 +2958,8 @@ function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
         padding: '0 2px', color: accent, display: 'flex', alignItems: 'center', gap: 5,
         fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
       }}>
-        Often mixed up
-        <HelpTip title="Often mixed up" size={compact ? 13 : undefined}>
+        {t('Often mixed up')}
+        <HelpTip title={t('Often mixed up')} size={compact ? 13 : undefined}>
           Words you have actually confused with this one in drills — your personal
           trap list, not the curated look-alikes above. Tap the other word to open it.
         </HelpTip>
@@ -2948,7 +2986,7 @@ function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
               borderLeft: '0.5px solid var(--mn-divider)',
               borderRight: '0.5px solid var(--mn-divider)',
             }}>
-              <span>vs</span>
+              <span>{t('vs')}</span>
               <span className="mn-mono" style={{ opacity: 0.85 }}>{count}×</span>
             </div>
             {side(w, `Open ${w.hanzi}`, { openable: true })}
@@ -3008,6 +3046,7 @@ function RelatedGroup({ label, accent, words, onSelectWord, help, compact = fals
 }
 
 function RelatedWords({ word, srsMap, onSelectWord, compact = false }) {
+  const { t } = useUiLanguage();
   const related = useMemo(() => {
     const resolve = ids => (ids || []).map(id => VOCAB_BY_ID[id]).filter(Boolean);
     const antonyms = resolve(ANTONYM_MAP.get(word.id));
@@ -3030,9 +3069,9 @@ function RelatedWords({ word, srsMap, onSelectWord, compact = false }) {
 
   return (
     <>
-      <RelatedGroup label="Opposite" accent="var(--mn-danger)" words={related.antonyms} onSelectWord={onSelectWord} compact={compact} />
-      <RelatedGroup label="Also written as" accent="var(--mn-tint)" words={related.synonyms} onSelectWord={onSelectWord} compact={compact} />
-      <RelatedGroup label="Word family" accent="var(--mn-skill-reading)" words={related.family} onSelectWord={onSelectWord} compact={compact}
+      <RelatedGroup label={t('Opposite')} accent="var(--mn-danger)" words={related.antonyms} onSelectWord={onSelectWord} compact={compact} />
+      <RelatedGroup label={t('Also written as')} accent="var(--mn-tint)" words={related.synonyms} onSelectWord={onSelectWord} compact={compact} />
+      <RelatedGroup label={t('Word family')} accent="var(--mn-skill-reading)" words={related.family} onSelectWord={onSelectWord} compact={compact}
         help="Words that share a character with this one — like 学 in 学生 (student), 学校 (school) and 学习 (to study). Learning them together turns one character you know into a cluster of words you can guess, which is how Chinese vocabulary compounds fast." />
     </>
   );
@@ -3042,6 +3081,7 @@ function RelatedWords({ word, srsMap, onSelectWord, compact = false }) {
 // learner grew. Collapsed to the final (deepest) sentence; tap to expand the
 // whole progression and re-hear any level, or remove a bloom.
 function WordBlooms({ word, compact = false }) {
+  const { t } = useUiLanguage();
   const [list, setList] = useState(() => bloomsForWord(word.id));
   const [openTs, setOpenTs] = useState(null);
 
@@ -3059,7 +3099,7 @@ function WordBlooms({ word, compact = false }) {
     <>
       <div className="mn-section-head" style={{
         padding: '0 2px', fontSize: compact ? 12 : undefined, marginBottom: compact ? 4 : undefined,
-      }}>Your sentence blooms</div>
+      }}>{t('Your sentence blooms')}</div>
       <div className="mn-list" style={{ marginBottom: compact ? 12 : 18 }}>
         {list.map(b => {
           const last = b.steps[b.steps.length - 1];
@@ -3083,7 +3123,7 @@ function WordBlooms({ word, compact = false }) {
                 <button
                   onClick={() => speak(last.hanzi)}
                   className="mn-pill"
-                  aria-label="Play sentence"
+                  aria-label={t('Play sentence')}
                   style={{ height: compact ? 28 : 30, minWidth: compact ? 28 : 30 }}
                 >🔊</button>
               </div>
@@ -3111,7 +3151,7 @@ function WordBlooms({ word, compact = false }) {
                   <button
                     onClick={() => remove(b.ts)}
                     style={{ alignSelf: 'flex-start', color: 'var(--mn-danger)', background: 'transparent', fontSize: 12, marginTop: 2 }}
-                  >Remove</button>
+                  >{t('Remove')}</button>
                 </div>
               )}
             </div>
@@ -3126,6 +3166,7 @@ function WordSheet({
   word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord,
   onSelectWord, onMarkKnown, onCycleStatus,
 }) {
+  const { t } = useUiLanguage();
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
   // carries a transform from the page-transition animation. A transformed
   // ancestor becomes the containing block for position:fixed descendants, so
@@ -3147,7 +3188,7 @@ function WordSheet({
         className="mn-card-lg mn-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="Word detail"
+        aria-label={t('Word detail')}
         style={{
           maxWidth: 640, margin: '0 auto',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
@@ -3166,7 +3207,7 @@ function WordSheet({
             type="button"
             className="mn-sheet-close mn-pressable"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             style={{ position: 'absolute', right: 16, top: 8 }}
           >
             ✕

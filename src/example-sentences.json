@@ -37543,30 +37543,30 @@
     {
       "zh": "你得改一改。",
       "py": "Nǐ děi gǎi yī gǎi.",
-      "en": "You need to make changes.",
+      "en": "You need to correct it a bit.",
       "usage": "vt",
-      "spanish": "Necesita realizar cambios."
+      "spanish": "Tienes que corregirlo un poco."
     },
     {
       "zh": "请把这个句子改一下。",
       "py": "Qǐng bǎ zhège jùzi gǎi yīxià.",
-      "en": "Please change this sentence a bit.",
+      "en": "Please revise this sentence a bit.",
       "usage": "vt",
-      "spanish": "Por favor cambia un poco esta oración."
+      "spanish": "Por favor revisa un poco esta oración."
     },
     {
       "zh": "错了就改。",
       "py": "Cuò le jiù gǎi.",
-      "en": "If wrong, correct it.",
+      "en": "If it's wrong, correct it.",
       "usage": "vi",
-      "spanish": "Si está mal, corríjalo."
+      "spanish": "Si está mal, corrígelo."
     },
     {
       "zh": "这个毛病很难改。",
       "py": "Zhège máobìng hěn nán gǎi.",
-      "en": "This bad habit is hard to change.",
+      "en": "This bad habit is hard to correct.",
       "usage": "vi",
-      "spanish": "Este mal hábito es difícil de cambiar."
+      "spanish": "Este mal hábito es difícil de corregir."
     },
     {
       "zh": "老师正在改我们的练习。",

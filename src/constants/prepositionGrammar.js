@@ -64,17 +64,7 @@ const PREPOSITION_GRAMMAR = {
       { zh: '这个跟那个不一样。', py: 'Zhège gēn nàge bù yīyàng.', en: 'This one is different from that one.' },
     ],
   },
-  '给': {
-    hsk: 1,
-    function: 'For / to someone (给)',
-    pattern: '给 + person + verb  ·  verb + 给 + person',
-    tip: '给 marks the receiver, whether something is literally handed over or simply done for someone. 给我一杯水 is the give-job you expect; 给你打电话 is “call you,” with you as the person receiving the action. English splits this into “give,” “to,” and “for,” and often leaves the person at the end. Chinese wants the recipient made clear early, unless 给 comes after the verb in patterns like 送给我.',
-    examples: [
-      { zh: '我给你打电话。', py: 'Wǒ gěi nǐ dǎ diànhuà.', en: "I'll call you." },
-      { zh: '请给我一杯水。', py: 'Qǐng gěi wǒ yī bēi shuǐ.', en: 'Please give me a glass of water.' },
-      { zh: '他送给我一本书。', py: 'Tā sòng gěi wǒ yī běn shū.', en: 'He gave me a book.' },
-    ],
-  },
+  '给': { hsk: 2, ruleId: 'gei_for', function: 'For / to someone (给)' },
   '用': {
     hsk: 2,
     function: 'Using a tool (用)',

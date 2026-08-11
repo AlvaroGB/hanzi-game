@@ -78,21 +78,32 @@ function render(props) {
 }
 
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
-  it('shows an uncluttered HSK ring and one meaning-led progress summary', () => {
+  it('shows rank flag, four domain funnels under it, and today effort', () => {
     const c = render();
-    expect(c.textContent).toMatch(/HSK 1/);
-    expect(c.textContent).toContain('Progress toward HSK 1');
+    expect(c.textContent).toContain('Toward HSK 1');
+    expect(c.textContent).not.toContain('toward HSK 2');
+    expect(c.textContent).toMatch(/Study \d+ more cards to Snake|Study a card to reach Snake/);
+    expect(c.textContent).not.toMatch(/more to 蛇/);
+    expect(c.textContent).toMatch(/0%\s*Learned/);
+    expect(c.textContent).toMatch(/0%\s*Learning/);
+    expect(c.querySelector('.mn-campaign-rank')).toBeTruthy();
+    expect(c.querySelector('.mn-campaign-level-pcts')).toBeTruthy();
+    expect(c.querySelector('.mn-hero-rank-cluster')).toBeTruthy();
+    expect(c.querySelector('.mn-hero-rank-empty')).toBeTruthy();
     expect(c.textContent).toMatch(/Meanings/);
     expect(c.textContent).toMatch(/Characters/);
     expect(c.textContent).toMatch(/Sounds/);
+    expect(c.textContent).toMatch(/Grammar/);
+    expect(c.textContent).not.toMatch(/Learned of \d+ HSK/);
     expect(c.textContent).not.toContain('HSK 1 only');
-    expect(c.textContent).toMatch(/0 Learned/);
-    expect(c.textContent).toMatch(/0 Learning/);
-    expect(c.textContent).toContain('Earn HSK 2');
-    expect(c.textContent).toContain('Learned to open HSK 2');
+    expect(c.textContent).toMatch(/Today · 0 \/ 20 cards/);
+    expect(c.querySelector('.mn-campaign-unlock-pct')).toBeNull();
     expect(c.textContent).not.toMatch(/lined up/);
-    expect(c.textContent).not.toMatch(/% of text/);
-    expect(c.textContent).not.toMatch(/% learned/);
+    expect(c.querySelector('.mn-ring')).toBeNull();
+    expect(c.querySelector('.mn-hero-lang')).toBeTruthy();
+    expect(c.querySelector('.mn-hero-rank')).toBeTruthy();
+    expect(c.querySelector('.mn-hero-head')).toBeTruthy();
+    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(4);
   });
 
   it('highlights Smart Mix first; map/ear is at most one path step', () => {
@@ -107,11 +118,12 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // Zero-progress path: place-hanzi quest wins over free Tone Gym (tracked < 40).
     expect(c.textContent).toContain('Mark known hanzi');
-    // Hero keeps one clear summary; the other two maps are drill-down links.
+    // Hero keeps domain funnels as drill-down links (incl. Grammar).
     expect(c.textContent).toMatch(/Meanings/);
     expect(c.textContent).toMatch(/Characters/);
     expect(c.textContent).toMatch(/Sounds/);
-    expect(c.textContent).toMatch(/0 Learned/);
+    expect(c.textContent).toMatch(/Grammar/);
+    expect(c.textContent).toMatch(/0\/\d+/);
     expect(c.textContent).not.toMatch(/0 lined up/);
   });
 
@@ -127,7 +139,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     const onStudy = vi.fn();
     for (const step of getTodayPathSteps({ snapshot })) markPathStepDone(step.key);
     const c = render({ snapshot, onStudy });
-    expect(c.textContent).toContain('Study an extra Smart Mix round!');
+    expect(c.textContent).toContain('Long Smart Mix · 80 cards');
     expect(c.textContent).not.toContain("Take today's path");
     act(() => c.querySelector('.mn-cta').click());
     expect(onStudy).toHaveBeenCalledWith(null, { extraSmartMix: true });
@@ -161,7 +173,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
 });
 
 describe('Home hero HSK funnel', () => {
-  it('uses the active HSK 2 label without crowding it with status text', () => {
+  it('uses Toward HSK 2 while filling that level', () => {
     const total = HSK_TOTALS[2];
     const learned = Math.floor(total / 2);
     const c = render({
@@ -172,8 +184,8 @@ describe('Home hero HSK funnel', () => {
         masteredByHskLevel: { 1: 12, 2: learned, 3: 0 },
       },
     });
-    expect(c.textContent).toMatch(/HSK 2/);
-    expect(c.textContent).toContain('Progress toward HSK 2');
+    expect(c.textContent).toContain('Toward HSK 2');
+    expect(c.textContent).not.toContain('toward HSK 3');
     expect(c.textContent).not.toContain('HSK 2 only');
     expect(c.textContent).not.toContain('% learned');
   });
@@ -187,7 +199,7 @@ describe('Home hero HSK funnel', () => {
         masteredByHskLevel: { 1: 99, 2: 99, 3: 0 },
       },
     });
-    expect(c.textContent).toMatch(/HSK 3/);
+    expect(c.textContent).toContain('Toward HSK 3');
     expect(c.textContent).not.toMatch(/% learned/);
   });
 });
@@ -201,9 +213,9 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     expect(c.textContent).toContain("Take today's path");
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
-    // Sounds retain its own equally weighted progress card.
+    // Inventory links (Meanings / Characters / Sounds) stay under the campaign.
     expect(c.textContent).toContain('Sounds');
-    expect(c.textContent).toContain('Open ›');
+    expect(c.textContent).toContain('Meanings');
     // The old "More practice" disclosure is gone; featured drills sit on the path.
     expect(c.textContent).not.toContain('More practice');
     // Two unlocked baseline drills of different skills are always available at 0
@@ -246,9 +258,12 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
     // With a suggestion present, either Reinforce or Tone Gym (always a candidate)
     // fills the ear step — never a blank sounds slot.
     expect(c.textContent).toMatch(/Reinforce: zh vs z|Tone Gym/);
-    // Caption / blurb names the word when Reinforce wins the slot.
+    // The blurb is a plain sentence addressed to the learner. It deliberately no
+    // longer names the source word ("from 中学生"): path captions are one short
+    // human sentence each, with no bare ids, counts or "·" separators.
     if (c.textContent.includes('Reinforce: zh vs z')) {
-      expect(c.textContent).toContain('中学生');
+      expect(c.textContent).toContain('Practise the sound that tripped you up');
+      expect(c.textContent).not.toContain('中学生');
     }
   });
 });

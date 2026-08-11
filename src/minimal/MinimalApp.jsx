@@ -1,7 +1,7 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import './tokens.css';
-import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankProgress, currentHskTarget, refreshIdsInLevels } from './data.js';
+import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankProgress, currentHskTarget, refreshIdsInLevels, getDailyGoal } from './data.js';
 import Home from './Home.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
@@ -12,10 +12,11 @@ import AppTour from './AppTour.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
 import RankUpCelebration from './RankUpCelebration.jsx';
+import RankClimbToast from './RankClimbToast.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Toast from './Toast.jsx';
 import BrandMark from './BrandMark.jsx';
-import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
+import { DAILY_TIERS, GOAL_TIER, getDailyTier } from './dailyTiers.js';
 import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
   pathKeyForStudySession, extraPathKeysForStudySession,
@@ -83,11 +84,14 @@ import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
 import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 import { markPathStepDone, getPathDone } from './pathProgress.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
 // can never silently throw a returning user back into the intro.
 const ONBOARDED_KEY = 'hanzi_onboarded';
+// Set when onboarding completes so the first Home paint can open the guided tour.
+const PENDING_APP_TOUR_KEY = 'hanzi_pending_app_tour';
 
 // A one-shot toast message stashed across a reload. Sign-out and the post-sign-in
 // cloud-merge both reload the page to reset derived state; a message written here
@@ -151,6 +155,9 @@ const SIDEBAR_SECTIONS = [
 ];
 
 export default function MinimalApp() {
+  // Nav labels live in the TABS / SIDEBAR_SECTIONS constants, so they're
+  // translated at the render site rather than in the data.
+  const { t } = useUiLanguage();
   const [tab, setTabRaw] = useState('home');
   // Direction of the last tab move, for the directional page transition:
   // 'right' when navigating to a later tab, 'left' for an earlier one, ''
@@ -179,6 +186,8 @@ export default function MinimalApp() {
   const [blooming, setBlooming] = useState(false);
   const [toneGym, setToneGym] = useState(false);
   const [notebookCopy, setNotebookCopy] = useState(false);
+  // When set (e.g. ['learning']), Notebook Copy only pools those Characters statuses.
+  const [notebookFocusStatuses, setNotebookFocusStatuses] = useState(null);
   // Mock Exam is a standalone timed sitting (like Tone Gym), opened from the
   // All-drills picker via a window event (DrillPicker lives under Home, which we
   // don't wire through) — see the goMockExam listener below.
@@ -203,6 +212,8 @@ export default function MinimalApp() {
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
   const [extraSmartMix, setExtraSmartMix] = useState(false);
+  // Characters → Review Learning: quiz words that use Learning glyphs (no discovery).
+  const [reviewLearning, setReviewLearning] = useState(false);
   // Set only once Study reaches its Results screen. A Today's-path study row is
   // earned by finishing its actual (possibly short) pool, never by a guessed
   // number of successful cards.
@@ -881,10 +892,16 @@ export default function MinimalApp() {
   // card was rated → count today toward the study streak (updateStreak is
   // idempotent within a day). Without this the minimal UI never bumped the streak.
   const sessionStartWordsRef = useRef(0);
-  const [celebrate, setCelebrate] = useState(null); // { tier, crossedGoal } | null
+  const [celebrate, setCelebrate] = useState(null); // { tier, crossedGoal } | null — session end only
+  const [rankToast, setRankToast] = useState(null); // { tier, crossedGoal } | null — mid-drill quiet notice
+  // Always baseline from LIVE daily progress — not React snapshot.daily.
+  // A stale snapshot (index -1 / old count) made short sessions re-fire 龙
+  // celebrations when the real day-count was already high from earlier.
   const beginSessionRankWatch = () => {
-    sessionStartRankRef.current = snapshot.daily?.tier?.index ?? -1;
-    sessionStartWordsRef.current = getDailyWordProgress().count;
+    const count = getDailyWordProgress().count || 0;
+    const live = getDailyTier(count, getDailyGoal());
+    sessionStartRankRef.current = live.index;
+    sessionStartWordsRef.current = count;
   };
   // Mark today on the streak if the just-ended session rated at least one card.
   // Call before refresh() so the reloaded snapshot shows the updated streak.
@@ -893,27 +910,28 @@ export default function MinimalApp() {
   };
   const finishSessionRankWatch = (snap) => {
     const before = sessionStartRankRef.current;
-    const t = snap.daily?.tier;
+    const wordsNow = getDailyWordProgress().count || 0;
+    // No successful cards this sitting → never celebrate (avoids phantom climbs).
+    if (wordsNow <= sessionStartWordsRef.current) return;
+    const t = snap.daily?.tier || getDailyTier(wordsNow, getDailyGoal());
     if (t && t.current && t.index > before) {
-      // "Goal cleared" when this session carried them past the goal tier;
-      // otherwise it's an over-and-above ascent.
+      // Session already over — full celebration is fine (not blocking a drill).
       setCelebrate({ tier: t.current, crossedGoal: before < GATE_INDEX && t.index >= GATE_INDEX });
       noteRankProgress(t.index);
       sessionStartRankRef.current = t.index;
     }
   };
-  // Mid-session rank climb (Study grades live): same overlay as end-of-session,
-  // and advance sessionStartRankRef so finishSessionRankWatch won't re-fire it.
+  // Mid-session climb: quiet side toast only — never steal focus from the card.
+  // Advances sessionStartRankRef so finishSessionRankWatch won't re-fire the same climb.
   const handleRankClimb = useCallback((payload) => {
-    if (!payload?.tier) return;
-    setCelebrate({
+    if (!payload?.tier || !Number.isFinite(payload.index)) return;
+    if (payload.index <= sessionStartRankRef.current) return;
+    setRankToast({
       tier: payload.tier,
       crossedGoal: !!payload.crossedGoal,
     });
-    if (Number.isFinite(payload.index)) {
-      noteRankProgress(payload.index);
-      sessionStartRankRef.current = Math.max(sessionStartRankRef.current, payload.index);
-    }
+    noteRankProgress(payload.index);
+    sessionStartRankRef.current = Math.max(sessionStartRankRef.current, payload.index);
   }, []);
 
   // Seed the announced baseline once on mount so returning users aren't shown a
@@ -1105,6 +1123,7 @@ export default function MinimalApp() {
     }
     setToneGym(false);
     setNotebookCopy(false);
+    setNotebookFocusStatuses(null);
     beginSessionRankWatch();
     setFocusSkill(skill);
     setFocusDrill(drillId);
@@ -1112,6 +1131,7 @@ export default function MinimalApp() {
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
     setExtraSmartMix(!!opts.extraSmartMix);
+    setReviewLearning(!!opts.reviewLearning);
     setStudySessionComplete(false);
     setStudying(true);
   };
@@ -1198,7 +1218,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1214,7 +1234,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1257,9 +1277,16 @@ export default function MinimalApp() {
     }
     setToneGym(true);
   };
-  const goNotebookCopy = () => {
+  const goNotebookCopy = (opts = {}) => {
     setStudying(false); setBlooming(false); setToneGym(false); setMockExam(false);
     setToneFocus(null);
+    // Handwriting is Learning-only: copy glyphs you're already training, never
+    // discovery of unknown/exposed forms. Callers may still override, but default
+    // is always Learning.
+    const focus = Array.isArray(opts.focusStatuses) && opts.focusStatuses.length
+      ? opts.focusStatuses
+      : ['learning'];
+    setNotebookFocusStatuses(focus);
     setNotebookCopy(true);
   };
   const exitNotebookCopy = (result = {}) => {
@@ -1267,6 +1294,7 @@ export default function MinimalApp() {
       try { markPathStepDone('characters-today'); } catch { /* */ }
     }
     setNotebookCopy(false);
+    setNotebookFocusStatuses(null);
     try { refresh(); } catch { /* */ }
   };
   // Tone Gym path ticks live in ToneGym itself (full round only). Leaving early
@@ -1469,15 +1497,48 @@ export default function MinimalApp() {
   };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
+  const prefetchTourScreens = () => {
+    // Warm lazy chunks so tour tab hops don't flash the Suspense spinner.
+    void import('./Sounds.jsx');
+    void import('./Characters.jsx');
+    void import('./Library.jsx');
+    void import('./GrammarRules.jsx');
+    void import('./Tales.jsx');
+    void import('./TeaHouse.jsx');
+  };
+
   const startAppTour = () => {
     setSettingsOpen(false);
     setTeacherOpen(false);
     setPaletteOpen(false);
     setShortcutsOpen(false);
     setMoreOpen(false);
+    prefetchTourScreens();
     setTab('home');
     setTourOpen(true);
   };
+
+  const markPendingAppTour = () => {
+    try { sessionStorage.setItem(PENDING_APP_TOUR_KEY, '1'); } catch { /* */ }
+  };
+
+  // After onboarding (and after any post-onboarding Tone Gym hand-off), open the
+  // guided tour once the main shell is free so spotlight anchors can paint.
+  useEffect(() => {
+    if (needsOnboarding) return undefined;
+    let pending = false;
+    try { pending = sessionStorage.getItem(PENDING_APP_TOUR_KEY) === '1'; } catch { /* */ }
+    if (!pending) return undefined;
+    // Wait until no full-screen session is covering Home.
+    if (studying || blooming || toneGym || mockExam || notebookCopy) return undefined;
+    try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
+    prefetchTourScreens();
+    const t = setTimeout(() => {
+      setTab('home');
+      setTourOpen(true);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [needsOnboarding, studying, blooming, toneGym, mockExam, notebookCopy]);
 
   // ── App-wide keyboard layer ────────────────────────────────────────────────
   // The shell stands down whenever a session (Study/Bloom swaps out the whole
@@ -1561,13 +1622,20 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
     body = <ToneGym onExit={exitToneGym} onContinueStudy={continueFromToneGym} isDesktop={isDesktop} focus={toneFocus} />;
   } else if (notebookCopy) {
-    body = <NotebookCopy snapshot={snapshot} onExit={exitNotebookCopy} isDesktop={isDesktop} />;
+    body = (
+      <NotebookCopy
+        snapshot={snapshot}
+        onExit={exitNotebookCopy}
+        isDesktop={isDesktop}
+        focusStatuses={notebookFocusStatuses}
+      />
+    );
   } else if (mockExam) {
     body = <MockExam onExit={exitMockExam} isDesktop={isDesktop}
                      onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
@@ -1587,6 +1655,7 @@ export default function MinimalApp() {
                    setTab('characters');
                  }}
                  onOpenSounds={() => setTab('sounds')}
+                 onOpenGrammar={() => setTab('grammar')}
                  overlayOpen={anyModalOpen} />;
   } else if (tab === 'library') {
     // Fixed viewport frame (same shell as Today): chrome stays put; the meanings
@@ -1621,6 +1690,7 @@ export default function MinimalApp() {
       onStudyWord={(w) => goStudy(null, { wordId: w.id })}
       onDiscoverChars={() => goStudy(null, { focusDrill: 'char-discover' })}
       onNotebookCopy={goNotebookCopy}
+      onReviewLearning={() => goStudy(null, { reviewLearning: true })}
       focusIntent={pendingCharFocus}
       onConsumeFocus={() => setPendingCharFocus(null)}
       overlayOpen={anyModalOpen}
@@ -1673,6 +1743,7 @@ export default function MinimalApp() {
                 setTab('characters');
               }}
               onOpenSounds={() => setTab('sounds')}
+              onOpenGrammar={() => setTab('grammar')}
               overlayOpen={anyModalOpen} />;
   } else {
     body = <Stats
@@ -1793,13 +1864,15 @@ export default function MinimalApp() {
           <Onboarding
             onDone={() => {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+              markPendingAppTour();
               setNeedsOnboarding(false);
               refresh();
             }}
             // Same completion as onDone, then hand off into Tone Gym (the learner
-            // opted in on the Where to begin step).
+            // opted in on the Where to begin step). Tour waits until they return.
             onDoneToTones={() => {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+              markPendingAppTour();
               setNeedsOnboarding(false);
               refresh();
               goToneGym();
@@ -1821,7 +1894,7 @@ export default function MinimalApp() {
     <div className="mn-root" data-theme={themeAttr}>
       {/* is-session: a Study/Bloom session swaps the paper texture for a clean
           fill so the stage's skill-coloured glow owns the backdrop (tokens.css). */}
-      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym || mockExam || notebookCopy) ? ' is-session' : ''}`}>
+      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym || mockExam || notebookCopy) ? ' is-session' : ''}${tourOpen ? ' is-touring' : ''}`}>
         {/* Desktop sidebar */}
         {isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <aside className="mn-sidebar">
@@ -1840,7 +1913,7 @@ export default function MinimalApp() {
               }}
             >
               <span className="mn-sidebar-item-icon" style={{ color: 'var(--mn-text-3)' }}>⌕</span>
-              <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>Quick find</span>
+              <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>{t('Quick find')}</span>
               <span style={{
                 marginLeft: 'auto',
                 display: 'flex', gap: 2,
@@ -1863,36 +1936,36 @@ export default function MinimalApp() {
               <div key={sec.id} className="mn-sidebar-section">
                 {sec.label && (
                   <div className="mn-sidebar-section-label" aria-hidden="true">
-                    {sec.label}
+                    {t(sec.label)}
                   </div>
                 )}
                 {sec.keys.map((key) => {
-                  const t = TAB_BY_KEY[key];
-                  if (!t) return null;
+                  const navTab = TAB_BY_KEY[key];
+                  if (!navTab) return null;
                   return (
                     <button
-                      key={t.key}
-                      ref={(el) => { sideRefs.current[t.key] = el; }}
+                      key={navTab.key}
+                      ref={(el) => { sideRefs.current[navTab.key] = el; }}
                       role="tab"
-                      aria-selected={tab === t.key}
-                      aria-label={t.label}
-                      data-tour={`nav-${t.key}`}
-                      className={`mn-sidebar-item ${tab === t.key ? 'is-active' : ''}`}
-                      onClick={() => setTab(t.key)}
+                      aria-selected={tab === navTab.key}
+                      aria-label={t(navTab.label)}
+                      data-tour={`nav-${navTab.key}`}
+                      className={`mn-sidebar-item ${tab === navTab.key ? 'is-active' : ''}`}
+                      onClick={() => setTab(navTab.key)}
                     >
                       <span className="mn-sidebar-item-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                        {t.glyph}
-                        {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
+                        {navTab.glyph}
+                        {navTab.key === 'tales' && <TabBadge count={unseenTales.length} />}
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {t.label}
-                        {t.key === 'teahouse' && !snapshot.hsk1Complete && (
+                        {t(navTab.label)}
+                        {navTab.key === 'teahouse' && !snapshot.hsk1Complete && (
                           <>
                             <span aria-hidden="true" style={{ lineHeight: 0, opacity: 0.75 }}><LockGlyph size={11} /></span>
                             <LevelTag />
                           </>
                         )}
-                        {t.key === 'tales' && !talesUnlocked && (
+                        {navTab.key === 'tales' && !talesUnlocked && (
                           <span aria-hidden="true" style={{ lineHeight: 0, opacity: 0.75 }}><LockGlyph size={11} /></span>
                         )}
                       </span>
@@ -1919,10 +1992,10 @@ export default function MinimalApp() {
               <button
                 className="mn-sidebar-item"
                 onClick={openSettings}
-                aria-label="Settings"
+                aria-label={t('Settings')}
               >
                 <span className="mn-sidebar-item-icon">⚙</span>
-                <span>Settings</span>
+                <span>{t('Settings')}</span>
               </button>
             </div>
           </aside>
@@ -2000,6 +2073,15 @@ export default function MinimalApp() {
             crossedGoal={celebrate.crossedGoal}
             isDesktop={isDesktop}
             onClose={() => setCelebrate(null)}
+          />
+        )}
+
+        {rankToast && (
+          <RankClimbToast
+            tier={rankToast.tier}
+            crossedGoal={rankToast.crossedGoal}
+            isDesktop={isDesktop}
+            onDismiss={() => setRankToast(null)}
           />
         )}
 
@@ -2083,22 +2165,22 @@ export default function MinimalApp() {
                   </button>
                 );
               }
-              const t = TAB_BY_KEY[key];
+              const navTab = TAB_BY_KEY[key];
               return (
                 <button
-                  key={t.key}
-                  ref={(el) => { tabRefs.current[t.key] = el; }}
+                  key={navTab.key}
+                  ref={(el) => { tabRefs.current[navTab.key] = el; }}
                   role="tab"
-                  aria-selected={tab === t.key}
-                  aria-label={t.label}
-                  data-tour={`nav-${t.key}`}
-                  className={`mn-tab ${tab === t.key ? 'is-active' : ''}`}
-                  onClick={() => setTab(t.key)}
+                  aria-selected={tab === navTab.key}
+                  aria-label={t(navTab.label)}
+                  data-tour={`nav-${navTab.key}`}
+                  className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
+                  onClick={() => setTab(navTab.key)}
                 >
                   <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                    <TabIcon name={t.key} />
+                    <TabIcon name={navTab.key} />
                   </span>
-                  <span>{t.label}</span>
+                  <span>{t(navTab.label)}</span>
                 </button>
               );
             })}
@@ -2154,7 +2236,7 @@ export default function MinimalApp() {
                   <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{sec.eyebrow}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {sec.keys.map((key) => {
-                      const t = TAB_BY_KEY[key];
+                      const navTab = TAB_BY_KEY[key];
                       const locked = (key === 'tales' && !talesUnlocked)
                         || (key === 'teahouse' && !snapshot.hsk1Complete);
                       return (
@@ -2171,8 +2253,8 @@ export default function MinimalApp() {
                             background: tab === key ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
                           }}
                         >
-                          <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>{t.glyph}</span>
-                          <span style={{ flex: 1, fontWeight: 600 }}>{t.label}</span>
+                          <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>{navTab.glyph}</span>
+                          <span style={{ flex: 1, fontWeight: 600 }}>{t(navTab.label)}</span>
                           {key === 'tales' && unseenTales.length > 0 && (
                             <span className="mn-callout" style={{ color: 'var(--mn-tint)' }}>{unseenTales.length} new</span>
                           )}
@@ -2401,13 +2483,25 @@ function LazyScreenFallback() {
 function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
   const pct = total > 0 ? Math.min(100, Math.round((studied / total) * 100)) : 0;
   const remaining = Math.max(0, total - studied);
+  // Decorative preview of the live chat chrome (attitude / interests) so the
+  // guided tour can show how personal Yun is even before the room unlocks.
+  const vibePreview = [
+    { label: 'Warm', on: true },
+    { label: 'Curious', on: false },
+    { label: 'Food', on: true },
+    { label: 'Travel', on: true },
+  ];
   return (
-    <div style={{
-      maxWidth: 460, margin: '0 auto',
-      padding: isDesktop ? '40px 0' : '24px 20px',
-      minHeight: '62vh', justifyContent: 'center',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-    }}>
+    <div
+      className="mn-enter"
+      data-tour="teahouse-panel"
+      style={{
+        maxWidth: 460, margin: '0 auto',
+        padding: isDesktop ? '40px 0' : '24px 20px',
+        minHeight: '62vh', justifyContent: 'center',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
+      }}
+    >
       <div style={{
         width: 84, height: 84, borderRadius: '50%', marginBottom: 18,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -2431,11 +2525,45 @@ function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
         Yun is your personal conversation partner — she chats only in Chinese, but she knows which words you've
         studied, how well you know each one, and whether your strength is reading, listening, or speaking.
       </p>
-      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 24, lineHeight: 1.6 }}>
-        She leans on what you already know and stretches you just past it: enough to keep growing, never enough to
-        drown. Finish <strong>HSK&nbsp;1</strong> first so she has the foundation to push you comfortably — from your
-        very first 你好.
+      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 16, lineHeight: 1.6 }}>
+        She leans on what you already know and stretches you just past it. Finish <strong>HSK&nbsp;1</strong> first
+        so she has the foundation to push you comfortably — from your very first 你好.
       </p>
+
+      <div
+        aria-hidden="true"
+        style={{
+          width: '100%', maxWidth: 340, marginBottom: 22, padding: '12px 14px',
+          borderRadius: 14,
+          border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, var(--mn-divider))',
+          background: 'color-mix(in oklab, var(--mn-surface) 88%, transparent)',
+          textAlign: 'left',
+        }}
+      >
+        <div className="mn-display" style={{ fontSize: 18, lineHeight: 1.2, marginBottom: 4 }}>
+          Yun · 云
+        </div>
+        <div className="mn-caption" style={{ fontSize: 11, marginBottom: 8, color: 'var(--mn-text-3)' }}>
+          Tune her vibe once she unlocks
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {vibePreview.map((chip) => (
+            <span
+              key={chip.label}
+              className="mn-pill"
+              style={{
+                height: 22, padding: '0 9px', fontSize: 12, pointerEvents: 'none',
+                background: chip.on
+                  ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
+                  : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                color: chip.on ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+              }}
+            >
+              {chip.label}
+            </span>
+          ))}
+        </div>
+      </div>
 
       <div style={{ width: '100%', maxWidth: 320, marginBottom: 26 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -2462,12 +2590,15 @@ function TalesLocked({ srsMap, isDesktop, onStudy }) {
   const bestShare = stories.reduce((m, s) => Math.max(m, knownShare(s, srsMap)), 0);
   const pct = Math.min(100, Math.round((bestShare / UNLOCK_THRESHOLD) * 100));
   return (
-    <div style={{
-      maxWidth: 460, margin: '0 auto',
-      padding: isDesktop ? '40px 0' : '24px 20px',
-      minHeight: '62vh', justifyContent: 'center',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-    }}>
+    <div
+      data-tour="tales-grid"
+      style={{
+        maxWidth: 460, margin: '0 auto',
+        padding: isDesktop ? '40px 0' : '24px 20px',
+        minHeight: '62vh', justifyContent: 'center',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
+      }}
+    >
       <div style={{
         width: 84, height: 84, borderRadius: '50%', marginBottom: 18,
         display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -46,6 +46,9 @@ import {
   YUN_ATTITUDES,
   YUN_INTERESTS,
 } from './yunPrefs.js';
+import { UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
+import { setUiLanguage } from '../utils/grammarLocale.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 const THEME_OPTIONS = [
   { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
@@ -123,6 +126,7 @@ function relSyncTime(ts) {
 }
 
 function CloudSyncLine() {
+  const { t } = useUiLanguage();
   // Poll while the panel is open — the push state is module-local in saveLoad
   // and emits no event; a 2s tick is cheap and keeps "Xs ago" honest.
   const [state, setState] = useState(() => getCloudSyncState());
@@ -141,12 +145,12 @@ function CloudSyncLine() {
   const pending = risky && !failed;
   const color = failed ? 'var(--mn-danger)' : (pending ? 'var(--mn-text-3)' : 'var(--mn-text-2)');
   const label = failed
-    ? 'Sync failed — check your connection'
+    ? t('Sync failed — check your connection')
     : pending
-      ? 'Saving to the cloud…'
+      ? t('Saving to the cloud…')
       : state.lastPushAt
-        ? `Synced ${relSyncTime(state.lastPushAt)}`
-        : 'Nothing new to save yet';
+        ? t('Synced {when}', { when: relSyncTime(state.lastPushAt) })
+        : t('Nothing new to save yet');
 
   return (
     <div
@@ -166,7 +170,7 @@ function CloudSyncLine() {
       <span className="mn-caption" style={{ color, flex: 1, minWidth: 0 }} aria-live="polite">
         {label}
       </span>
-      <HelpTip title="Cloud sync">
+      <HelpTip title={t('Cloud sync')}>
         Your progress uploads to your account a moment after each change, and
         merges with what's already there — it never overwrites study you did on
         another device. If a push fails your work is still safe on this device
@@ -210,6 +214,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [deviceSnaps, setDeviceSnaps] = useState([]);
   const [deviceSnapMsg, setDeviceSnapMsg] = useState(null);
   const [yunPrefs, setYunPrefs] = useState(loadYunPrefs);
+  // `t` keys off the English source string and falls back to it, so any string
+  // not yet in the Castilian table still renders readable English.
+  const { lang: uiLang, t } = useUiLanguage();
 
   // Device-local IndexedDB snapshots (written automatically). Listed so a wipe
   // is recoverable without a downloaded file.
@@ -383,7 +390,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         className="mn-card-lg mn-settings-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Settings"
+        aria-label={t('Settings')}
       >
         <div className={wide ? undefined : 'mn-settings-sheet-chrome'}>
           {!wide && (
@@ -396,14 +403,14 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             padding: wide ? '4px 0 16px' : '0',
           }}>
-            <div className="mn-title-1">Settings</div>
+            <div className="mn-title-1">{t('Settings')}</div>
             <button
               type="button"
               onClick={onClose}
               className={wide ? 'mn-pill' : 'mn-sheet-close mn-pressable'}
               style={wide ? { background: 'var(--mn-surface-2)' } : undefined}
-              aria-label="Close settings"
-            >{wide ? 'Done' : '✕'}</button>
+              aria-label={t('Close settings')}
+            >{wide ? t('Done') : '✕'}</button>
           </div>
         </div>
 
@@ -414,8 +421,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* ── Account & plan ─────────────────────────────────────────────── */}
         {firebaseConfigured && (
         <Section
-          title="Account"
-          tipTitle="Why sign in?"
+          title={t('Account')}
+          tipTitle={t('Why sign in?')}
           tip="Signing in syncs your vocabulary, streak and progress to the cloud, so you can pick up on your phone where you left off on your laptop — and never lose your history if you clear this browser. It's optional: everything works signed out, stored on this device."
         >
         <div className="mn-card" style={{ padding: 16 }}>
@@ -452,7 +459,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 </div>
               </div>
               <button onClick={onSignOut} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>
-                Sign out
+                {t('Sign out')}
               </button>
             </div>
             {/* What the cloud has actually accepted, in plain words. */}
@@ -462,7 +469,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <>
               <SignInButton onClick={onSignIn} signingIn={signingIn} />
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
-                Optional — syncs your progress across devices.
+                {t('Optional — syncs your progress across devices.')}
               </div>
               <TermsPrivacyNote style={{ marginTop: 8 }} />
             </>
@@ -481,8 +488,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* Plan — only visible once the paywall is live (dormant by default). */}
         {paywallEnabled() && (
           <Section
-            title="Plan"
-            tipTitle="Free vs Pro"
+            title={t('Plan')}
+            tipTitle={t('Free vs Pro')}
             tip="The core study loop — Smart Mix, the six skills, HSK 1, streaks and stats — is free forever. Pro unlocks the AI-powered extras: chat with Yun in the Tea House, grow sentences in Sentence Bloom, and the full HSK 2–3 vocabulary."
           >
             <div className="mn-card" style={{ padding: 16 }}>
@@ -499,7 +506,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       {trialing ? (
                         <>
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 15, fontWeight: 600 }}>Free trial</span>
+                            <span style={{ fontSize: 15, fontWeight: 600 }}>{t('Free trial')}</span>
                             <span
                               className="mn-pill"
                               style={{
@@ -520,7 +527,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       ) : (
                         <>
                           <div style={{ fontSize: 15, fontWeight: 600 }}>Hanzi Samurai Pro</div>
-                          <div className="mn-caption" style={{ marginTop: 1 }}>Active — thank you for supporting the app.</div>
+                          <div className="mn-caption" style={{ marginTop: 1 }}>{t('Active — thank you for supporting the app.')}</div>
                         </>
                       )}
                     </div>
@@ -528,7 +535,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                   {trialing ? (
                     <>
                       <button onClick={onUpgrade} className="mn-cta" style={{ marginTop: 14 }}>
-                        Upgrade to Pro
+                        {t('Upgrade to Pro')}
                       </button>
                       <div className="mn-caption" style={{ textAlign: 'center', marginTop: 8, lineHeight: 1.45 }}>
                         {trialLastDay
@@ -547,7 +554,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                           className="mn-callout"
                           style={{ display: 'block', width: '100%', textAlign: 'center', color: 'var(--mn-text-2)', padding: 12, marginTop: 12 }}
                         >
-                          Manage card subscription
+                          {t('Manage card subscription')}
                         </button>
                       )}
                       <div className="mn-caption" style={{ textAlign: 'center', marginTop: 8, lineHeight: 1.45 }}>
@@ -560,11 +567,11 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 </>
               ) : (
                 <>
-                  <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 2 }}>Free plan</div>
+                  <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 2 }}>{t('Free plan')}</div>
                   <div className="mn-caption" style={{ marginBottom: 12 }}>
                     Unlock Tea House, Sentence Bloom and HSK 2–3 with Pro.
                   </div>
-                  <button onClick={onUpgrade} className="mn-cta">Upgrade to Pro</button>
+                  <button onClick={onUpgrade} className="mn-cta">{t('Upgrade to Pro')}</button>
                 </>
               )}
             </div>
@@ -574,7 +581,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* Teacher mode — admin-only. Invisible to everyone else. */}
         {isAdmin && (
           <Section
-            title="Admin"
+            title={t('Admin')}
             tip="Owner-only tools: the licence console and the class/roster view. Learners never see this section."
             defaultOpen={false}
           >
@@ -585,8 +592,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 style={{ width: '100%' }}
               >
                 <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>Admin dashboard</div>
-                  <div className="mn-caption" style={{ marginTop: 2 }}>Users and licenses</div>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Admin dashboard')}</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>{t('Users and licenses')}</div>
                 </div>
                 <span className="mn-caption" aria-hidden="true">›</span>
               </button>
@@ -596,8 +603,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 style={{ width: '100%' }}
               >
                 <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>Teacher mode</div>
-                  <div className="mn-caption" style={{ marginTop: 2 }}>Classes and rosters</div>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Teacher mode')}</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>{t('Classes and rosters')}</div>
                 </div>
                 <span className="mn-caption" aria-hidden="true">›</span>
               </button>
@@ -610,7 +617,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {firebaseConfigured && (
           <Section
             title="Class"
-            tipTitle="Join a class"
+            tipTitle={t('Join a class')}
             tip="If you're studying with a teacher, their join code links this account to their class — they can see your progress and set which HSK level you study. Nothing else about the app changes."
             defaultOpen={false}
           >
@@ -620,51 +627,77 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
         {/* ── Appearance ─────────────────────────────────────────────────── */}
         <Section
-          title="Appearance"
-          tip="Auto follows your device's light/dark setting and switches with it. Light and Dark pin the app to one look whatever your device does."
+          title={t('Appearance')}
+          tip={t('Theme follows your device or stays light or dark.')}
         >
-        <div className="mn-list">
-          {THEME_OPTIONS.map(opt => {
-            const on = theme === opt.key;
-            return (
-              <button
-                key={opt.key}
-                className="mn-row mn-row-tap mn-pressable"
-                onClick={() => onThemeChange?.(opt.key)}
-                style={{ width: '100%' }}
-                aria-pressed={on}
-              >
-                <div style={{ flex: 1, textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
-                  {opt.hint && <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>}
-                </div>
-                <div style={{
-                  width: 22, height: 22, borderRadius: '50%',
-                  border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
-                  background: on ? 'var(--mn-tint)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'all 160ms ease',
-                }}>
-                  {on && <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>}
-                </div>
-              </button>
-            );
-          })}
+        <div className="mn-card" style={{ padding: 12 }}>
+          <div className="mn-seg" role="group" aria-label={t('Theme')}>
+            {THEME_OPTIONS.map(opt => {
+              const on = theme === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  className="mn-seg-btn mn-pressable"
+                  onClick={() => onThemeChange?.(opt.key)}
+                  aria-pressed={on}
+                >
+                  <span>{t(opt.label)}</span>
+                  {opt.hint && <span className="mn-seg-hint">{t(opt.hint)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        </Section>
+
+        {/* ── Language ───────────────────────────────────────────────────────
+            Its own section, not a card buried under the theme rows. Nobody
+            hunting for "language" thinks to open "Appearance", so the switch was
+            effectively invisible — a section title is the only thing this panel
+            offers as a wayfinder. Labelled in the ACTIVE language so a learner
+            who lands in the wrong one can still recognise the way back. */}
+        <Section
+          title={t('Language')}
+          tipTitle={t('App Language')}
+          tip={uiLang === 'spanish'
+            ? 'Inglés o español (España) para significados, consejos de gramática y textos de la interfaz. El chino que estudias no cambia.'
+            : 'English or Spanish (Spain) for meanings, grammar tips, and interface copy. The Chinese you study never changes.'}
+        >
+        <div className="mn-card" style={{ padding: 12 }}>
+          <div
+            className="mn-seg"
+            role="group"
+            aria-label={t('App Language')}
+          >
+            {UI_LANGUAGE_OPTIONS.map(({ code, label }) => {
+              const active = code === 'spanish' ? uiLang === 'spanish' : uiLang === 'en';
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  className="mn-seg-btn mn-pressable"
+                  onClick={() => setUiLanguage(code)}
+                  aria-pressed={active}
+                >
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         </Section>
 
         {/* ── Yun's vibe ─────────────────────────────────────────────────── */}
         <Section
           title="Tea House · Yun"
-          tipTitle="Yun’s vibe"
+          tipTitle={t('Yun’s vibe')}
           tip="Attitude changes how she talks (still Chinese-only). Interests steer the topics she brings up — switching one off never bans it, she just won't start it. Her mood shifts a little each visit."
           defaultOpen={false}
         >
         <div className="mn-card">
           <div className="mn-set-block">
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Attitude</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('Attitude')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {YUN_ATTITUDES.map((a) => {
                 const on = yunPrefs.attitude === a.id;
@@ -688,7 +721,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
           </div>
           <div className="mn-set-block">
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Interests she can lean on</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('Interests she can lean on')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {YUN_INTERESTS.map((interest) => {
                 const on = yunPrefs.interests.includes(interest.id);
@@ -716,7 +749,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </Section>
 
         {/* ── Help & about (shortcuts + the legal pages) ─────────────────── */}
-        <Section title="Help &amp; about" defaultOpen={false}>
+        <Section title={t('Help & about')} defaultOpen={false}>
         <div className="mn-list">
           {onStartTour && (
             <button
@@ -725,10 +758,10 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               style={{ width: '100%', textAlign: 'left' }}
             >
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Guided app tour</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>A quick walkthrough of Today, maps, grammar, and practice</div>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Guided app tour')}</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('A quick walkthrough of Today, maps, grammar, and practice')}</div>
               </div>
-              <span className="mn-pill" style={{ color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' }}>Start</span>
+              <span className="mn-pill" style={{ color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' }}>{t('Start')}</span>
             </button>
           )}
           {/* Keyboard shortcuts — desktop only (a touch device has none). */}
@@ -739,18 +772,18 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               style={{ width: '100%', textAlign: 'left' }}
             >
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Keyboard shortcuts</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>The full list — or press ? anywhere</div>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Keyboard shortcuts')}</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('The full list — or press ? anywhere')}</div>
               </div>
               <span className="mn-pill" style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 12 }}>?</span>
             </button>
           )}
           <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Terms of Service</div>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>{t('Terms of Service')}</div>
             <span className="mn-caption" aria-hidden="true">↗</span>
           </a>
           <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Privacy Policy</div>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>{t('Privacy Policy')}</div>
             <span className="mn-caption" aria-hidden="true">↗</span>
           </a>
         </div>
@@ -762,7 +795,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
         {/* ── Study — the three things that shape a session ───────────────── */}
         <Section
-          title="Study"
+          title={t('Study')}
           tip="Three dials: how much you aim for in a day, how long one sitting runs, and whether the Meanings shelf shows the status marks you set by hand."
         >
         <div className="mn-card">
@@ -772,12 +805,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <div className="mn-set-block-head">
-                  Cards per day
-                  <HelpTip title="Daily goal">
-                    How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
+                  {t('Cards per day')}
+                  <HelpTip title={t('Daily goal')}>
+                    {t('How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.')}
                   </HelpTip>
                 </div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>Fills the ring on Today</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('Fills the ring on Today')}</div>
               </div>
               <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
             </div>
@@ -786,7 +819,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               min={5} max={100} step={5}
               value={goal}
               onChange={e => setGoalAndSave(parseInt(e.target.value, 10))}
-              aria-label="Cards per day"
+              aria-label={t('Cards per day')}
               style={{ width: '100%', accentColor: 'var(--mn-tint)' }}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -801,12 +834,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <div className="mn-set-block-head">
-                  Cards per session
-                  <HelpTip title="Session length">
-                    How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.
+                  {t('Cards per session')}
+                  <HelpTip title={t('Session length')}>
+                    {t('How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.')}
                   </HelpTip>
                 </div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>Smart Mix &amp; drills</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('Smart Mix & drills')}</div>
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {SESSION_LENGTHS.map(n => {
@@ -835,20 +868,20 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <div className="mn-set-block-head">
-                  Manual status marks
-                  <HelpTip title="Meanings shelf">
+                  {t('Manual status marks')}
+                  <HelpTip title={t('Meanings shelf')}>
                     Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning. Green Learned is earned through spaced Study, so it is the same trustworthy measure on Today and Progress. Turning this off hides the manual shelf colours only; the marks stay until you clear them.
                   </HelpTip>
                 </div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
-                  Off: the shelf shows study-derived colours only
+                  {t('Off: the shelf shows study-derived colours only')}
                 </div>
               </div>
               <button
                 type="button"
                 className="mn-pill mn-pressable"
                 aria-pressed={showMeaningOverrides}
-                aria-label="Show manual status marks"
+                aria-label={t('Show manual status marks')}
                 onClick={() => {
                   const next = !showMeaningOverrides;
                   setShowMeaningOverrides(next);
@@ -863,7 +896,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                   fontWeight: 600,
                 }}
               >
-                {showMeaningOverrides ? 'On' : 'Off'}
+                {showMeaningOverrides ? t('On') : t('Off')}
               </button>
             </div>
             {overrideCount > 0 && (
@@ -884,7 +917,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                   Clear all marks ({overrideCount})
                 </button>
                 <span className="mn-caption" style={{ flex: 1, minWidth: 140, lineHeight: 1.45 }}>
-                  Sends the shelf and progress back to study-derived status
+                  {t('Sends the shelf and progress back to study-derived status')}
                 </span>
                 {overrideClearMsg && (
                   <div className="mn-caption" style={{ width: '100%', lineHeight: 1.4 }} aria-live="polite">
@@ -901,13 +934,13 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* ── Recover — automatic device / cloud copies after a wipe ──────── */}
         {(resetHint || deviceSnaps.length > 0) && (
           <Section
-            title="Recover"
-            tipTitle="Recover progress"
+            title={t('Recover')}
+            tipTitle={t('Recover progress')}
             tip="Automatic snapshots on this device survive a wipe. If you're signed in, the account also keeps a cloud copy from just before a clear — use Undo reset when it appears."
           >
             {resetHint && (
               <div className="mn-card" style={{ padding: 14, marginBottom: 10 }}>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>Undo the reset</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{t('Undo the reset')}</div>
                 <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
                   {resetHint.words > 0
                     ? `You cleared ${resetHint.words} word${resetHint.words === 1 ? '' : 's'}. `
@@ -938,7 +971,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                     className="mn-pill mn-pressable"
                     style={{ background: 'var(--mn-surface-2)' }}
                   >
-                    Dismiss
+                    {t('Dismiss')}
                   </button>
                 </div>
                 <div aria-live="polite">
@@ -952,9 +985,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             )}
             {deviceSnaps.length > 0 && (
               <div className="mn-card" style={{ padding: 14 }}>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>On this device</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{t('On this device')}</div>
                 <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
-                  Automatic snapshots kept in this browser. Merges into what you have now.
+                  {t('Automatic snapshots kept in this browser. Merges into what you have now.')}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
                   {deviceSnaps.slice(0, 5).map((s) => (
@@ -974,7 +1007,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                         {s.studied || 0} word{(s.studied || 0) === 1 ? '' : 's'}
                         {s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ''}
                       </span>
-                      <span className="mn-caption">Restore</span>
+                      <span className="mn-caption">{t('Restore')}</span>
                     </button>
                   ))}
                 </div>
@@ -993,8 +1026,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             never one stray tap away, and the type-to-confirm gate below is
             unchanged. */}
         <Section
-          title="Danger zone"
-          tipTitle="Clear all progress"
+          title={t('Danger zone')}
+          tipTitle={t('Clear all progress')}
           tip="Permanently wipes your spaced-repetition memory, streak and daily counts — a fresh start. If you're signed in, this clears your whole account: every device wipes itself the next time it connects. A cloud recovery copy is taken first so you can Undo from Settings, and automatic device snapshots also survive the wipe."
           tone="danger"
           defaultOpen={false}
@@ -1004,7 +1037,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           <div className="mn-card" style={{ padding: 16, marginBottom: 12 }}>
             <div className="mn-set-block-head" style={{ fontSize: 16 }}>
               Undo recent “I know this” marks
-              <HelpTip title="Soft marks">
+              <HelpTip title={t('Soft marks')}>
                 These are meanings you tapped as known on the shelf without ever
                 drilling them, which inflates Discovered. Removing them only touches
                 soft marks from the last 48 hours — graded study and tale exposure stay.
@@ -1047,7 +1080,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             types the confirm word, so a single mis-tap can't wipe progress. */}
         <div className="mn-card" style={{ padding: 16 }}>
           <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--mn-danger)' }}>
-            Clear all progress
+            {t('Clear all progress')}
           </div>
           <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
             {studiedWords > 0
@@ -1122,7 +1155,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {user?.uid && (
           <div className="mn-card" style={{ padding: 16, marginTop: 16 }}>
             <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--mn-danger)' }}>
-              Delete account
+              {t('Delete account')}
             </div>
             <div className="mn-caption" style={{ marginTop: 2 }}>
               Permanently removes your cloud save, license record, and Google sign-in
@@ -1201,14 +1234,20 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>{/* /.mn-settings-col study */}
         </div>{/* /.mn-settings-grid */}
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="mn-cta"
-          style={{ marginTop: 24 }}
-        >
-          Done
-        </button>
+        {/* Sheet only. On desktop the header already carries a "Done" pill, so a
+            second full-width primary bar made DISMISSING the dialog the loudest
+            thing in it — louder than any setting. On the phone sheet the header
+            is just a ✕, so the thumb-reachable button below stays. */}
+        {!wide && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mn-cta"
+            style={{ marginTop: 24 }}
+          >
+            {t('Done')}
+          </button>
+        )}
         </div>{/* /.mn-settings-sheet-body */}
 
       </div>
@@ -1222,6 +1261,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 // Folded behind a disclosure: it's a reference table, not a control, and it
 // used to eat half the panel before anyone had touched a setting.
 function DailyLadder({ goal }) {
+  const { t } = useUiLanguage();
   const [open, setOpen] = useState(false);
   const listId = useId();
   return (
@@ -1234,7 +1274,7 @@ function DailyLadder({ goal }) {
         aria-controls={listId}
         style={{ background: 'var(--mn-surface-2)', fontWeight: 500 }}
       >
-        {open ? 'Hide rank ladder' : 'Show rank ladder'}
+        {open ? t('Hide rank ladder') : t('Show rank ladder')}
       </button>
       {open && (
         <div id={listId} className="mn-set-body" style={{ marginTop: 12 }}>

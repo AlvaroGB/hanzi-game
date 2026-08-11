@@ -12,8 +12,6 @@ import {
   cycleCharStatus,
   charProgressCounts,
   seedCharLedgerFromSrs,
-  getCharPrefs,
-  setCharPrefs,
   wordsContaining,
   charStatusInfo,
   charExposureStats,
@@ -32,6 +30,7 @@ import { INVENTORY_ACCENT } from './inventoryStatus.js';
 import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Domain keys (unknown/exposed/learning/learned) + visual-only `hint`
 // (unknown, but built from learned components) → shared inventory accents.
@@ -79,10 +78,6 @@ function normalizeHskKey(value) {
   return HSK_FILTERS.some((f) => f.key === key) ? key : 'all';
 }
 
-function normalizeGroupKey(value) {
-  return value === READY_FROM_PARTS_GROUP ? READY_FROM_PARTS_GROUP : 'all';
-}
-
 /** Compact native select — keeps filter chrome quiet. */
 function FilterSelect({ ariaLabel, value, onChange, options }) {
   return (
@@ -116,10 +111,11 @@ function FilterSelect({ ariaLabel, value, onChange, options }) {
 }
 
 function HskFilterChips({ value, onChange, target, showLabel = true }) {
+  const { t } = useUiLanguage();
   return (
     <div
       role="group"
-      aria-label="HSK level"
+      aria-label={t('HSK level')}
       style={{
         display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
         flexShrink: 0,
@@ -160,7 +156,7 @@ function HskFilterChips({ value, onChange, target, showLabel = true }) {
                 fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
                 textTransform: 'uppercase',
                 opacity: on ? 0.85 : 0.55,
-              }}>now</span>
+              }}>{t('now')}</span>
             )}
           </button>
         );
@@ -186,10 +182,12 @@ export default function Characters({
   onStudyWord,
   onDiscoverChars,
   onNotebookCopy,
+  onReviewLearning = null,
   overlayOpen = false,
   focusIntent = null, // 'place' | 'exposed' | null — from Today path
   onConsumeFocus,
 }) {
+  const { t } = useUiLanguage();
   const srsMap = snapshot?.srsMap || {};
   const hskTarget = useMemo(
     () => currentHskTarget(srsMap, snapshot?.hskFocusLevel),
@@ -206,17 +204,19 @@ export default function Characters({
     setTick((t) => t + 1);
   }, [srsMap]);
 
-  const prefs = useMemo(() => getCharPrefs(), []);
-  const initialGroupKey = normalizeGroupKey(prefs.group);
-  const prefsReadyFromParts = initialGroupKey === READY_FROM_PARTS_GROUP;
-  const initialHskKey = prefsReadyFromParts
-    ? 'all'
-    : prefs.hsk == null ? String(hskTarget) : normalizeHskKey(prefs.hsk);
-  const [filter, setFilter] = useState(prefsReadyFromParts ? 'all' : (prefs.filter || 'all'));
-  const [rangeKey, setRangeKey] = useState(prefsReadyFromParts ? 'all' : (prefs.range || 'all'));
-  const [hskKey, setHskKey] = useState(initialHskKey);
-  const [groupKey, setGroupKey] = useState(initialGroupKey);
-  const [radicalKey, setRadicalKey] = useState(prefsReadyFromParts ? null : (prefs.radical || null));
+  // Filters are SESSION-ONLY: opening Characters always starts from the neutral
+  // view (all statuses, the HSK band in progress, no group/component/range), the
+  // same state the Reset button produces. They used to be restored from the
+  // cloud-synced char ledger, so a narrow filter set days ago on another device
+  // silently greeted you with a near-empty grid and no obvious cause. The
+  // Meanings shelf already worked this way (plain useState, no persistence);
+  // this brings Characters in line. Deep links still aim the screen — see the
+  // focusIntent effect below, which is an explicit request, not restoration.
+  const [filter, setFilter] = useState('all');
+  const [rangeKey, setRangeKey] = useState('all');
+  const [hskKey, setHskKey] = useState(String(hskTarget));
+  const [groupKey, setGroupKey] = useState('all');
+  const [radicalKey, setRadicalKey] = useState(null);
   const [query, setQuery] = useState('');
   // Bump to re-read ledger after mutations.
   const [tick, setTick] = useState(0);
@@ -235,7 +235,6 @@ export default function Characters({
       setHskKey('all');
       setGroupKey('all');
       setRadicalKey(null);
-      setCharPrefs({ filter: 'exposed', range: 'all', hsk: 'all', group: 'all', radical: null });
       setQuest('exposed');
     } else if (focusIntent === 'place') {
       setFilter('all');
@@ -243,7 +242,6 @@ export default function Characters({
       setHskKey('all');
       setGroupKey('all');
       setRadicalKey(null);
-      setCharPrefs({ filter: 'all', range: '1-100', hsk: 'all', group: 'all', radical: null });
       setQuest('place');
     }
     onConsumeFocus?.();
@@ -317,7 +315,6 @@ export default function Characters({
     setRadicalKey(null);
     setRangeKey('all');
     setHskKey('all');
-    setCharPrefs({ filter: 'all', group: nextGroup, radical: null, range: 'all', hsk: 'all' });
   };
 
   const onFilter = (key) => {
@@ -325,30 +322,21 @@ export default function Characters({
     if (groupKey === READY_FROM_PARTS_GROUP && key !== 'all') {
       setHskKey(String(hskTarget));
       setGroupKey('all');
-      setCharPrefs({ filter: key, group: 'all', hsk: String(hskTarget) });
-      return;
     }
-    setCharPrefs({ filter: key });
   };
   const onRange = (key) => {
     setRangeKey(key);
     if (groupKey === READY_FROM_PARTS_GROUP && key !== 'all') {
       setHskKey(String(hskTarget));
       setGroupKey('all');
-      setCharPrefs({ range: key, group: 'all', hsk: String(hskTarget) });
-      return;
     }
-    setCharPrefs({ range: key });
   };
   const onHsk = (key) => {
     const next = normalizeHskKey(key);
     setHskKey(next);
     if (groupKey === READY_FROM_PARTS_GROUP && next !== 'all') {
       setGroupKey('all');
-      setCharPrefs({ hsk: next, group: 'all' });
-      return;
     }
-    setCharPrefs({ hsk: next });
   };
   const onGroup = (key) => {
     if (key === READY_FROM_PARTS_GROUP) {
@@ -356,7 +344,6 @@ export default function Characters({
       return;
     }
     setGroupKey('all');
-    setCharPrefs({ group: 'all' });
   };
   const onRadical = (key) => {
     const next = key || null;
@@ -364,10 +351,7 @@ export default function Characters({
     if (groupKey === READY_FROM_PARTS_GROUP && next) {
       setHskKey(String(hskTarget));
       setGroupKey('all');
-      setCharPrefs({ radical: next, group: 'all', hsk: String(hskTarget) });
-      return;
     }
-    setCharPrefs({ radical: next });
   };
 
   const filterActiveCount = useMemo(() => {
@@ -389,7 +373,6 @@ export default function Characters({
     setRadicalKey(null);
     setHskKey(String(hskTarget));
     setRangeKey('all');
-    setCharPrefs({ filter: 'all', group: 'all', radical: null, hsk: String(hskTarget), range: 'all' });
   };
 
   // Left-click / tap → detail. Right-click / long-press → review cycle.
@@ -424,9 +407,14 @@ export default function Characters({
       <CoverageCard coverage={coverage} />
       <StudyNextCard
         suggestions={suggestions}
+        learningCount={counts.learning || 0}
         onStudyWord={onStudyWord}
         onDiscoverChars={onDiscoverChars}
         onNotebookCopy={onNotebookCopy}
+        onReviewLearning={onReviewLearning ? () => {
+          onFilter('learning');
+          onReviewLearning();
+        } : null}
         overlayOpen={overlayOpen}
         onOpenDetail={(ch) => {
           const item = CHAR_LIST.find((c) => c.char === ch);
@@ -460,8 +448,8 @@ export default function Characters({
             display: 'inline-flex', alignItems: 'center', gap: 8,
             fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
           }}>
-            Characters
-            <HelpTip title="Characters">
+            {t('Characters')}
+            <HelpTip title={t('Characters')}>
               Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. Use Filters for HSK level, status, parts known, component, and frequency band.
             </HelpTip>
           </div>
@@ -495,13 +483,13 @@ export default function Characters({
               type="button"
               className="mn-pressable"
               onClick={() => setQuest(null)}
-              aria-label="Dismiss"
+              aria-label={t('Dismiss')}
               style={{
                 flexShrink: 0, fontSize: 12, fontWeight: 600,
                 color: 'var(--mn-text-3)', background: 'transparent', padding: '2px 4px',
               }}
             >
-              Got it
+              {t('Got it')}
             </button>
           </div>
         )}
@@ -517,8 +505,8 @@ export default function Characters({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search…"
-              aria-label="Search characters"
+              placeholder={t('Search…')}
+              aria-label={t('Search characters')}
               style={{ width: '100%' }}
             />
           </div>
@@ -551,7 +539,7 @@ export default function Characters({
               type="button"
               className={`mn-pill mn-pressable ${partsKnownActive ? 'is-active' : ''}`}
               onClick={selectPartsKnown}
-              title="Characters whose components are already Learning or Learned"
+              title={t('Characters whose components are already Learning or Learned')}
               style={{
                 flexShrink: 0,
                 borderColor: partsKnownActive ? STATUS_ACCENT.hint : undefined,
@@ -603,7 +591,7 @@ export default function Characters({
                   onClick={selectPartsKnown}
                   className="mn-pressable"
                   aria-pressed={partsKnownActive}
-                  title="Characters whose components are already Learning or Learned"
+                  title={t('Characters whose components are already Learning or Learned')}
                   style={{
                     flexShrink: 0, height: 30, padding: '0 9px', borderRadius: 999,
                     display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -678,7 +666,7 @@ export default function Characters({
         <div className="mn-inv-main" style={{ paddingRight: isDesktop ? 2 : 0 }}>
           <div
             role="list"
-            aria-label="Characters by frequency"
+            aria-label={t('Characters by frequency')}
             data-testid="char-grid"
             style={{
               display: 'grid',
@@ -852,6 +840,7 @@ function CharactersFiltersSheet({
   rangeKey, onRange, counts, coverage, partsKnownCount = 0,
   filterActiveCount, onReset,
 }) {
+  const { t } = useUiLanguage();
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose?.(); } };
     window.addEventListener('keydown', onKey);
@@ -862,7 +851,7 @@ function CharactersFiltersSheet({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Character filters"
+      aria-label={t('Character filters')}
       onClick={(e) => e.stopPropagation()}
       className="mn-card-lg mn-sheet"
       style={{
@@ -882,14 +871,14 @@ function CharactersFiltersSheet({
           }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="mn-title-3" style={{ flex: 1 }}>Filters</div>
+          <div className="mn-title-3" style={{ flex: 1 }}>{t('Filters')}</div>
           {filterActiveCount > 0 && (
             <button type="button" onClick={onReset} className="mn-caption mn-pressable"
               style={{ color: 'var(--mn-tint)', background: 'transparent', fontWeight: 600 }}>
-              Reset
+              {t('Reset')}
             </button>
           )}
-          <button type="button" onClick={onClose} aria-label="Close filters"
+          <button type="button" onClick={onClose} aria-label={t('Close filters')}
             className="mn-sheet-close mn-pressable">✕</button>
         </div>
       </div>
@@ -899,7 +888,7 @@ function CharactersFiltersSheet({
           <CoverageBar coverage={coverage} />
         </div>
 
-        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Status</div>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Status')}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
           {FILTERS.map((f) => {
             const n = f.key === 'all'
@@ -924,12 +913,12 @@ function CharactersFiltersSheet({
           })}
         </div>
 
-        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>HSK level</div>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('HSK level')}</div>
         <div style={{ marginBottom: 16 }}>
           <HskFilterChips value={hskKey} onChange={onHsk} target={hskTarget} showLabel={false} />
         </div>
 
-        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Parts & components</div>
+        <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Parts & components')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
           {partsKnownCount > 0 && (
             <button
@@ -980,7 +969,7 @@ function CharactersFiltersSheet({
           />
         </div>
 
-        <button type="button" className="mn-cta" onClick={onClose}>Done</button>
+        <button type="button" className="mn-cta" onClick={onClose}>{t('Done')}</button>
       </div>
     </div>
   );
@@ -1006,14 +995,15 @@ function CharactersFiltersSheet({
 }
 
 function ProgressCard({ counts }) {
+  const { t } = useUiLanguage();
   return (
     <div className="mn-card" style={{ padding: '10px 12px', overflow: 'hidden' }}>
-      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Progress</div>
+      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Progress')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 10px' }}>
-        <Stat n={counts.learned} label="Learned" color={STATUS_ACCENT.learned} />
-        <Stat n={counts.learning} label="Learning" color={STATUS_ACCENT.learning} />
-        <Stat n={counts.exposed || 0} label="Exposed" color={STATUS_ACCENT.exposed} />
-        <Stat n={counts.unknown} label="Not known" color={STATUS_ACCENT.unknown} />
+        <Stat n={counts.learned} label={t('Learned')} color={STATUS_ACCENT.learned} />
+        <Stat n={counts.learning} label={t('Learning')} color={STATUS_ACCENT.learning} />
+        <Stat n={counts.exposed || 0} label={t('Exposed')} color={STATUS_ACCENT.exposed} />
+        <Stat n={counts.unknown} label={t('Not known')} color={STATUS_ACCENT.unknown} />
       </div>
     </div>
   );
@@ -1042,6 +1032,7 @@ function Stat({ n, label, color }) {
 }
 
 function CoverageCard({ coverage }) {
+  const { t } = useUiLanguage();
   const learnedText = coverage.tokenPct || 0;
   const learningText = coverage.learningTokenPct || 0;
   return (
@@ -1057,7 +1048,7 @@ function CoverageCard({ coverage }) {
       <div className="mn-eyebrow" style={{
         alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0,
       }}>
-        Coverage
+        {t('Coverage')}
         <HelpTip text="Share of HSK 1–3 character occurrences by status: green is Learned and blue is Learning. Not the same as words studied." />
       </div>
 
@@ -1085,13 +1076,14 @@ function CoverageCard({ coverage }) {
 }
 
 function CoverageBar({ coverage }) {
-  const t = coverage.tokenPct || 0;
+  const { t } = useUiLanguage();
+  const tokenPct = coverage.tokenPct || 0;
   return (
     <div className="mn-card" style={{ padding: '12px 14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-        <span className="mn-eyebrow">Reading coverage</span>
+        <span className="mn-eyebrow">{t('Reading coverage')}</span>
         <span style={{ fontFamily: 'var(--mn-font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--mn-success)' }}>
-          {pct(t)}
+          {pct(tokenPct)}
         </span>
       </div>
       <div style={{
@@ -1100,7 +1092,7 @@ function CoverageBar({ coverage }) {
         overflow: 'hidden',
       }}>
         <div style={{
-          height: '100%', width: `${Math.min(100, t * 100)}%`,
+          height: '100%', width: `${Math.min(100, tokenPct * 100)}%`,
           background: 'var(--mn-success)',
           borderRadius: 99,
           transition: 'width 400ms ease',
@@ -1114,6 +1106,7 @@ function CoverageBar({ coverage }) {
 }
 
 function CoverageRing({ learnedValue, learningValue = 0, size = 88, stroke = 8 }) {
+  const { t } = useUiLanguage();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const learned = Math.max(0, Math.min(1, learnedValue || 0));
@@ -1152,16 +1145,63 @@ function CoverageRing({ learnedValue, learningValue = 0, size = 88, stroke = 8 }
         <span style={{
           fontSize: size >= 100 ? 10 : 9, color: 'var(--mn-text-3)',
           letterSpacing: '0.04em', marginTop: 2,
-        }}>IN PROGRESS</span>
+        }}>{t('IN PROGRESS')}</span>
       </div>
     </div>
   );
 }
 
-function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCopy, onOpenDetail, onMark, overlayOpen }) {
+function StudyNextCard({
+  suggestions,
+  learningCount = 0,
+  onStudyWord,
+  onDiscoverChars,
+  onNotebookCopy,
+  onReviewLearning,
+  onOpenDetail,
+  onMark,
+  overlayOpen,
+}) {
+  const { t } = useUiLanguage();
+  const hasReview = !!(onReviewLearning && learningCount > 0);
+  const ctaBase = {
+    width: '100%', height: 40, fontSize: 14, marginBottom: 10,
+    color: 'var(--mn-skill-writing)',
+  };
   return (
     <div className="mn-card" style={{ padding: '14px 16px', overflow: 'hidden' }}>
-      <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Study next</div>
+      <div className="mn-eyebrow" style={{ marginBottom: 10 }}>{t('Study next')}</div>
+      {hasReview && (
+        <button
+          type="button"
+          className="mn-cta mn-pressable"
+          disabled={overlayOpen}
+          onClick={() => onReviewLearning()}
+          style={{
+            ...ctaBase,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 22%, var(--mn-surface))',
+            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 42%, transparent)',
+            fontWeight: 650,
+          }}
+        >
+          Review Learning{learningCount > 0 ? ` · ${learningCount}` : ''}
+        </button>
+      )}
+      {onNotebookCopy && learningCount > 0 && (
+        <button
+          type="button"
+          className="mn-cta mn-pressable"
+          disabled={overlayOpen}
+          onClick={() => onNotebookCopy()}
+          style={{
+            ...ctaBase,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, var(--mn-surface))',
+            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 30%, transparent)',
+          }}
+        >
+          {t('Handwriting')}
+        </button>
+      )}
       {onDiscoverChars && (
         <button
           type="button"
@@ -1169,34 +1209,19 @@ function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCo
           disabled={overlayOpen}
           onClick={() => onDiscoverChars()}
           style={{
-            width: '100%', height: 40, fontSize: 14, marginBottom: 10,
-            background: 'color-mix(in oklab, var(--mn-skill-writing) 16%, var(--mn-surface))',
-            color: 'var(--mn-skill-writing)',
-            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 35%, transparent)',
+            ...ctaBase,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 8%, var(--mn-surface))',
+            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 24%, transparent)',
           }}
         >
-          Learn new characters
-        </button>
-      )}
-      {onNotebookCopy && (
-        <button
-          type="button"
-          className="mn-cta mn-pressable"
-          disabled={overlayOpen}
-          onClick={() => onNotebookCopy()}
-          style={{
-            width: '100%', height: 40, fontSize: 14, marginBottom: 10,
-            background: 'color-mix(in oklab, var(--mn-skill-writing) 10%, var(--mn-surface))',
-            color: 'var(--mn-skill-writing)',
-            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 28%, transparent)',
-          }}
-        >
-          Handwriting
+          {t('Learn new characters')}
         </button>
       )}
       {suggestions.length === 0 ? (
         <div style={{ fontSize: 13, color: 'var(--mn-text-3)' }}>
-          {onDiscoverChars || onNotebookCopy ? 'Or mark glyphs above · all set in this slice.' : 'All set in this range.'}
+          {hasReview || onDiscoverChars || onNotebookCopy
+            ? 'Or mark glyphs above · all set in this slice.'
+            : 'All set in this range.'}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1233,7 +1258,7 @@ function StudyNextCard({ suggestions, onStudyWord, onDiscoverChars, onNotebookCo
                   border: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
                   flexShrink: 0,
                 }}
-                title="Cycle status"
+                title={t('Cycle status')}
               >
                 {s.char}
               </span>
@@ -1308,6 +1333,7 @@ function DetailSheet({
   item, status, srsMap, isDesktop, onClose, onCycle, onStudyWord, preferHsk,
   paintStatus = null, onSelectChar,
 }) {
+  const { t } = useUiLanguage();
   // From our HSK 1–3 bank only (never invented). Prefer the learner's HSK levels.
   const words = useMemo(
     () => wordsContaining(item.char, 4, { preferHsk }),
@@ -1407,12 +1433,12 @@ function DetailSheet({
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
           marginBottom: isDesktop ? 4 : 0,
         }}>
-          <div className="mn-eyebrow">Character</div>
+          <div className="mn-eyebrow">{t('Character')}</div>
           <button
             type="button"
             className="mn-sheet-close mn-pressable"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             ✕
           </button>
@@ -1432,7 +1458,7 @@ function DetailSheet({
         <button
           type="button"
           onClick={() => speak(item.char)}
-          title="Play pronunciation"
+          title={t('Play pronunciation')}
           aria-label={`Play ${item.char}`}
           style={{
             width: 84, height: 84, flexShrink: 0,
@@ -1519,7 +1545,7 @@ function DetailSheet({
           />
           <DetailMiniStat
             value={exposure.reviewReps}
-            label="review reps"
+            label={t('review reps')}
             color="var(--mn-text)"
             bg={panelBg2}
           />
@@ -1553,7 +1579,7 @@ function DetailSheet({
             </span>
           )) : (
             <span className="mn-caption" style={{ fontSize: 12 }}>
-              No saved study words yet
+              {t('No saved study words yet')}
             </span>
           )}
         </div>
@@ -1577,19 +1603,19 @@ function DetailSheet({
           style={{ width: '100%', height: 46, fontSize: 15, marginBottom: 18 }}
           onClick={() => onStudyWord({ id: item.singleIds[0], hanzi: item.char })}
         >
-          Study this meaning
+          {t('Study this meaning')}
         </button>
       )}
       {!canStudyStandalone && words.length > 0 && (
         <div className="mn-callout" style={{ marginBottom: 14, color: 'var(--mn-text-3)', fontSize: 12 }}>
-          No standalone meaning in the bank — study a related word below.
+          {t('No standalone meaning in the bank — study a related word below.')}
         </div>
       )}
 
       {/* Components — compact chips (glyph + gloss + pinyin), IDS-only */}
       {components.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Parts</div>
+          <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Parts')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {components.map((row) => (
               <button
@@ -1640,7 +1666,7 @@ function DetailSheet({
       {/* Look-alikes — same map, easy to confuse */}
       {lookAlikes.length > 0 && (
         <div style={{ marginBottom: 18 }}>
-          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Looks like</div>
+          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>{t('Looks like')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {lookAlikes.map((la) => (
               <button
@@ -1678,7 +1704,7 @@ function DetailSheet({
       {words.length > 0 && (
         <div>
           <div className="mn-eyebrow" style={{ marginBottom: 10 }}>
-            In vocab
+            {t('In vocab')}
             <span style={{ fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
               {' · '}HSK {(preferHsk && preferHsk.length) ? preferHsk.join('/') : '1–3'} first
             </span>

@@ -1,33 +1,35 @@
 // ============================================================
 // DAILY TIER EMBLEMS — flag disc + white animal icon
 // ------------------------------------------------------------
-// ONE circular mark: the PRC flag as the ground (inline SVG — crisp at any
-// size, no asset), a white icon for the tier animal floated on top with a
-// margin of red left showing all around it. Replaces a previous set of
-// hand-drawn primitive silhouettes with real per-tier artwork (see
-// rankArt.js), recoloured to white via CSS mask so it always sits on the
-// flag as one flat-colour mark rather than a sticker in its own colours.
+// Variants:
+//  - combined (default): PRC flag disc + white tier animal (celebration / stats)
+//  - flag:               language mark only (Today hero; future multi-language)
+//  - icon:               circular seal — white animal clipped to a disc, with an
+//                        optional thick progress ring toward the next rank
+//                        (Today hero rank stamp)
 // ============================================================
 
 import { CHINA_RED, STAR_GOLD, FLAG_BIG_STAR, FLAG_SMALL_STARS, RANK_ICON_SRC } from './rankArt.js';
 
-// How much of the disc the icon fills — the rest stays red so the flag
-// (and its stars, where the icon doesn't cover them) is still legible.
-const ICON_SCALE = 0.66;
-// "White with high opacity" rather than flat solid white: a whisper of the
-// red disc still comes through, so the icon reads as sitting ON the flag
-// rather than a decal stuck over it.
-const ICON_OPACITY = 0.92;
+// On the flag, leave a red margin so stars still read around the animal.
+const ICON_SCALE_ON_FLAG = 0.66;
+// Inside the hero seal disc (room for a thick progress stroke).
+const ICON_SCALE_SEAL = 0.52;
+// On-flag: slight transparency so red peeks through. Seal: solid white.
+const ICON_OPACITY_ON_FLAG = 0.92;
+const ICON_OPACITY_SEAL = 1;
 
-// The tier icon: a `background: #fff` rect stencilled by the PNG's own alpha
-// channel (mask-image), so the flat black-on-transparent source art comes out
-// as a solid white mark — cutout details (the panda's eye patches, the monk's
-// third-eye square) stay genuinely transparent because the source PNG's
-// "holes" are alpha:0, not opaque white (verified when the assets were added).
-function TierIcon({ id, size }) {
+// Stencil from the PNG alpha channel (black-on-transparent source art).
+function TierIcon({
+  id,
+  size,
+  scale = ICON_SCALE_ON_FLAG,
+  opacity = ICON_OPACITY_ON_FLAG,
+  color = '#fff',
+}) {
   const src = RANK_ICON_SRC[id];
   if (!src) return null;
-  const iconSize = Math.round(size * ICON_SCALE);
+  const iconSize = Math.round(size * scale);
   return (
     <span
       style={{
@@ -35,8 +37,8 @@ function TierIcon({ id, size }) {
         top: '50%', left: '50%',
         width: iconSize, height: iconSize,
         transform: 'translate(-50%, -50%)',
-        background: '#fff',
-        opacity: ICON_OPACITY,
+        background: color,
+        opacity,
         WebkitMaskImage: `url(${src})`,
         maskImage: `url(${src})`,
         WebkitMaskSize: 'contain',
@@ -50,27 +52,122 @@ function TierIcon({ id, size }) {
   );
 }
 
+function FlagDisc({ size, dressed = false }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      style={{
+        display: 'block',
+        borderRadius: '50%',
+        boxShadow: dressed
+          ? '0 0 0 1px color-mix(in oklab, var(--mn-gold) 30%, transparent), 0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)'
+          : 'inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 14%, transparent)',
+      }}
+    >
+      <circle cx="32" cy="32" r="32" fill={CHINA_RED} />
+      <polygon points={FLAG_BIG_STAR} fill={STAR_GOLD} />
+      {FLAG_SMALL_STARS.map((p, i) => <polygon key={i} points={p} fill={STAR_GOLD} />)}
+    </svg>
+  );
+}
+
+/**
+ * Thick progress arc around the seal (0..1 toward the next daily rank).
+ * At apex, callers pass progress=1 for a complete ring.
+ */
+function ProgressRing({ size, progress = 0, color = 'var(--mn-tint)' }) {
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  const stroke = Math.max(3.5, Math.round(size * 0.08));
+  const r = (size / 2) - stroke / 2;
+  const c = 2 * Math.PI * r;
+  const dash = c * p;
+  const gap = Math.max(0, c - dash);
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      style={{ position: 'absolute', inset: 0, display: 'block', pointerEvents: 'none' }}
+      aria-hidden="true"
+    >
+      {/* Track */}
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="color-mix(in oklab, var(--mn-text) 14%, transparent)"
+        strokeWidth={stroke}
+      />
+      {/* Progress */}
+      {p > 0.005 && (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${gap}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: 'stroke-dasharray 500ms cubic-bezier(.2,.7,.2,1)' }}
+        />
+      )}
+    </svg>
+  );
+}
+
 /**
  * <TierEmblem id="dragon" size={48} />
- * `id` matches a DAILY_TIERS id. Unknown / null ids render the bare flag disc —
- * the "no rank yet" state.
+ * `id` matches a DAILY_TIERS id.
  *
  * Props:
- *  - `active` — soft pulse ring for apex (dragon) when callers pass it
- *  - `grand`  — larger drop shadow for the rank-up celebration (≥80px)
+ *  - `variant`  — "combined" | "flag" | "icon" (default combined)
+ *  - `active`   — soft pulse ring for apex (dragon) when callers pass it
+ *  - `grand`    — larger drop shadow for the rank-up celebration (≥80px)
+ *  - `progress` — 0..1 ring fill on the icon seal (toward next rank; 1 at apex)
+ *  - `progressColor` — stroke for that ring (defaults to tint)
+ *  - `iconColor` — animal fill on icon seal (defaults to white)
  */
-export default function TierEmblem({ id, size = 48, active = false, grand = false, style }) {
+export default function TierEmblem({
+  id,
+  size = 48,
+  active = false,
+  grand = false,
+  variant = 'combined',
+  iconColor = null,
+  progress = null,
+  progressColor = null,
+  style,
+}) {
   const dressed = grand && size >= 80;
-  const showPulse = active && id === 'dragon';
+  const showPulse = active && id === 'dragon' && variant !== 'flag';
+  const showFlag = variant === 'combined' || variant === 'flag';
+  const showIcon = (variant === 'combined' || variant === 'icon') && !!id;
+  const isSeal = variant === 'icon';
+  // Hero seal: white animal on a clipped disc. Flag overlay stays white.
+  // Callers may still override iconColor if needed.
+  const resolvedIconColor = isSeal
+    ? (iconColor || '#fff')
+    : (iconColor || '#fff');
+
+  const showProgress = isSeal && progress != null && Number.isFinite(Number(progress));
+  const ringColor = progressColor
+    || (id === 'dragon' ? 'var(--mn-gold)' : 'var(--mn-tint)');
 
   return (
     <span
+      className={isSeal ? 'mn-tier-seal' : undefined}
       style={{
         position: 'relative',
         display: 'inline-flex',
         width: size,
         height: size,
         flexShrink: 0,
+        borderRadius: isSeal ? '50%' : undefined,
         ...style,
       }}
       aria-hidden="true"
@@ -79,9 +176,7 @@ export default function TierEmblem({ id, size = 48, active = false, grand = fals
         <span
           style={{
             position: 'absolute',
-            inset: -4,
-            // Round, not rounded-rect: the emblem is a disc, so its ring must be
-            // one too or the two shapes fight.
+            inset: -5,
             borderRadius: '50%',
             border: '2px solid color-mix(in oklab, var(--mn-gold) 55%, transparent)',
             animation: 'mn-rank-pulse 2.6s ease-in-out infinite',
@@ -89,24 +184,48 @@ export default function TierEmblem({ id, size = 48, active = false, grand = fals
           }}
         />
       )}
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 64 64"
-        style={{
-          display: 'block',
-          borderRadius: '50%',
-          // A hairline rim seats the red disc on light and dark surfaces alike.
-          boxShadow: dressed
-            ? '0 0 0 1px color-mix(in oklab, var(--mn-gold) 30%, transparent), 0 8px 24px color-mix(in oklab, var(--mn-text) 18%, transparent)'
-            : 'inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 14%, transparent)',
-        }}
-      >
-        <circle cx="32" cy="32" r="32" fill={CHINA_RED} />
-        <polygon points={FLAG_BIG_STAR} fill={STAR_GOLD} />
-        {FLAG_SMALL_STARS.map((p, i) => <polygon key={i} points={p} fill={STAR_GOLD} />)}
-      </svg>
-      <TierIcon id={id} size={size} />
+      {showFlag && <FlagDisc size={size} dressed={dressed} />}
+      {isSeal && (
+        <>
+          {/* Soft disc — crops everything to a circle via parent border-radius + overflow */}
+          <span
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              overflow: 'hidden',
+              background: 'color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2))',
+              boxShadow: 'inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 10%, transparent)',
+            }}
+          >
+            {showIcon && (
+              <TierIcon
+                id={id}
+                size={size}
+                scale={ICON_SCALE_SEAL}
+                opacity={ICON_OPACITY_SEAL}
+                color={resolvedIconColor}
+              />
+            )}
+          </span>
+          {showProgress && (
+            <ProgressRing
+              size={size}
+              progress={progress}
+              color={ringColor}
+            />
+          )}
+        </>
+      )}
+      {!isSeal && showIcon && (
+        <TierIcon
+          id={id}
+          size={size}
+          scale={ICON_SCALE_ON_FLAG}
+          opacity={ICON_OPACITY_ON_FLAG}
+          color={resolvedIconColor}
+        />
+      )}
     </span>
   );
 }

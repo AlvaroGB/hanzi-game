@@ -81,24 +81,25 @@ describe('toneMarkSyllables (renderability gate)', () => {
     expect(eligible / vocab.length).toBeGreaterThan(0.8);
   });
 
-  // The bug this guards: speak() is keyed on hanzi, so the audio ALWAYS plays the
-  // sandhi form. If the card graded only the written tone it would mark an answer
-  // "correct" that contradicts the recording the learner can tap to hear.
-  it('一: shifts to rising before a 4th tone, falling before the rest — both accepted', () => {
+  // speak() is keyed on hanzi → audio always plays sandhi. Grading accepts only
+  // the spoken tone (one correct option); the debrief teaches written vs said.
+  it('一: spoken tone only — rising before 4th, falling before the rest', () => {
     const qi = toneMarkSyllables({ hanzi: '一起', pinyin: 'yīqǐ' });   // 起 = 3rd → yì
-    expect(qi[0]).toEqual({ char: '一', syllable: 'yī', tone: 1, spokenTone: 4, sandhi: 'yi', accepts: [1, 4] });
+    expect(qi[0]).toEqual({ char: '一', syllable: 'yī', tone: 1, spokenTone: 4, sandhi: 'yi', accepts: [4] });
     const ding = toneMarkSyllables({ hanzi: '一定', pinyin: 'yīdìng' }); // 定 = 4th → yí
-    expect(ding[0]).toEqual({ char: '一', syllable: 'yī', tone: 1, spokenTone: 2, sandhi: 'yi', accepts: [1, 2] });
+    expect(ding[0]).toEqual({ char: '一', syllable: 'yī', tone: 1, spokenTone: 2, sandhi: 'yi', accepts: [2] });
   });
 
-  it('不: rises before a 4th tone only', () => {
+  it('不: rises before a 4th tone only (spoken is the sole accept)', () => {
     const yong = toneMarkSyllables({ hanzi: '不用', pinyin: 'bùyòng' }); // 用 = 4th → bú
-    expect(yong[0]).toEqual({ char: '不', syllable: 'bù', tone: 4, spokenTone: 2, sandhi: 'bu', accepts: [4, 2] });
+    expect(yong[0]).toEqual({ char: '不', syllable: 'bù', tone: 4, spokenTone: 2, sandhi: 'bu', accepts: [2] });
     const cuo = toneMarkSyllables({ hanzi: '不错', pinyin: 'bùcuò' });
     expect(cuo[0].sandhi).toBe('bu');
+    expect(cuo[0].accepts).toEqual([2]);
     // Before a non-4th tone 不 keeps its written tone, so there is nothing to flag.
     const dan = toneMarkSyllables({ hanzi: '不但', pinyin: 'bùdàn' });
     expect(dan[0].sandhi).toBe('bu');
+    expect(dan[0].accepts).toEqual([2]); // 但 is 4th → bú
     const bx = toneMarkSyllables({ hanzi: '不多', pinyin: 'bùduō' }); // 多 = 1st → stays bù
     expect(bx[0]).toEqual({ char: '不', syllable: 'bù', tone: 4, spokenTone: 4, sandhi: null, accepts: [4] });
   });
@@ -107,16 +108,28 @@ describe('toneMarkSyllables (renderability gate)', () => {
     const s = toneMarkSyllables({ hanzi: '不一定', pinyin: 'bùyīdìng' });
     expect(s[2].spokenTone).toBe(4);            // 定 unchanged
     expect(s[1].spokenTone).toBe(2);            // 一 rises before a 4th tone
-    expect(s[1].accepts).toEqual([1, 2]);
+    expect(s[1].accepts).toEqual([2]);
     // 不 now sits before a RISING tone, so it does NOT shift.
     expect(s[0].spokenTone).toBe(4);
     expect(s[0].sandhi).toBe(null);
+    expect(s[0].accepts).toEqual([4]);
   });
 
-  it('3-3: flags the shift but accepts the written tone only', () => {
+  it('3-3: accepts the spoken rising tone; citation is debrief-only', () => {
     const s = toneMarkSyllables({ hanzi: '水果', pinyin: 'shuǐguǒ' });
-    expect(s[0]).toEqual({ char: '水', syllable: 'shuǐ', tone: 3, spokenTone: 2, sandhi: 'third', accepts: [3] });
+    expect(s[0]).toEqual({ char: '水', syllable: 'shuǐ', tone: 3, spokenTone: 2, sandhi: 'third', accepts: [2] });
     expect(s[1].sandhi).toBe(null);
+  });
+
+  it('every syllable has exactly one accepted tone', () => {
+    for (const w of vocab) {
+      const got = toneMarkSyllables(w);
+      if (!got) continue;
+      for (const s of got) {
+        expect(s.accepts, w.hanzi).toEqual([s.spokenTone]);
+        expect(s.accepts).toHaveLength(1);
+      }
+    }
   });
 
   it('trusts the corpus when it already stores the shifted spelling', () => {
@@ -282,27 +295,33 @@ describe('ToneMarksCard — keyboard', () => {
 });
 
 describe('ToneMarksCard — tone sandhi', () => {
-  it('accepts BOTH readings of 一 and explains the shift', () => {
+  it('rejects the written tone of 一 and explains the shift', () => {
     const onDone = vi.fn();
     render(byHanzi('一起'), onDone);   // written yīqǐ, said yìqǐ
-    click(toneButton('一', 1));        // the written tone
+    click(toneButton('一', 1));        // citation only — wrong
     click(toneButton('起', 3));
-    expect(container.textContent).toMatch(/一 falls before a 1st, 2nd or 3rd tone/);
-    expect(container.textContent).toMatch(/either tone counts here/i);
+    expect(container.textContent).toMatch(/Written/);
+    expect(container.textContent).toMatch(/said/);
+    expect(container.textContent).toMatch(/一 is written/);
+    expect(container.textContent).not.toMatch(/either tone counts/i);
+    // Only the spoken tone should light green — not the written one.
+    expect(toneButton('一', 4).className).toMatch(/mn-opt-correct/);
+    expect(toneButton('一', 1).className).toMatch(/mn-opt-wrong/);
     click(continueButton());
-    expect(onDone).toHaveBeenCalledWith(true);
+    expect(onDone).toHaveBeenCalledWith(false);
   });
 
-  it('accepts the spoken reading of 一 too', () => {
+  it('accepts only the spoken reading of 一', () => {
     const onDone = vi.fn();
     render(byHanzi('一起'), onDone);
     click(toneButton('一', 4));        // the tone the audio actually plays
     click(toneButton('起', 3));
+    expect(container.textContent).toMatch(/一 is written/);
     click(continueButton());
     expect(onDone).toHaveBeenCalledWith(true);
   });
 
-  it('still rejects a tone that is neither the written nor the spoken one', () => {
+  it('rejects a tone that is neither written nor spoken', () => {
     const onDone = vi.fn();
     render(byHanzi('一起'), onDone);
     click(toneButton('一', 2));
@@ -311,12 +330,22 @@ describe('ToneMarksCard — tone sandhi', () => {
     expect(onDone).toHaveBeenCalledWith(false);
   });
 
-  it('names the 3-3 shift without accepting the shifted tone', () => {
+  it('3-3: requires the spoken rising tone and names the shift', () => {
     const onDone = vi.fn();
     render(byHanzi('水果'), onDone);
-    click(toneButton('水', 2));        // the SPOKEN tone — not accepted for 3-3
+    click(toneButton('水', 2));        // spoken sandhi form — correct
     click(toneButton('果', 3));
-    expect(container.textContent).toMatch(/Two 3rd tones in a row shift the first to rising/);
+    expect(container.textContent).toMatch(/Two 3rd tones in a row/);
+    expect(container.textContent).toMatch(/said rising/);
+    click(continueButton());
+    expect(onDone).toHaveBeenCalledWith(true);
+  });
+
+  it('3-3: rejects citation 3rd when sandhi applies', () => {
+    const onDone = vi.fn();
+    render(byHanzi('水果'), onDone);
+    click(toneButton('水', 3));        // written form — wrong
+    click(toneButton('果', 3));
     click(continueButton());
     expect(onDone).toHaveBeenCalledWith(false);
   });
@@ -325,6 +354,6 @@ describe('ToneMarksCard — tone sandhi', () => {
     render(WORD, vi.fn());
     click(toneButton('学', 2));
     click(toneButton('习', 2));
-    expect(container.textContent).not.toMatch(/said|shift/i);
+    expect(container.textContent).not.toMatch(/said|shift|Written/i);
   });
 });

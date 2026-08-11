@@ -63,7 +63,7 @@ export const DRILLS = [
     skills: ['phonetics'], launch: 'tones', mode: null, status: 'live', unlockAt: 0, glyph: '耳' },
   // Standalone Characters practice — timed hand-writing of known glyphs.
   // Launched from Characters (and the All-drills picker); not Smart Mix.
-  { id: 'notebook-copy', label: 'Handwriting', blurb: 'Use pen and paper: copy known characters before they fade',
+  { id: 'notebook-copy', label: 'Handwriting', blurb: 'Use pen and paper: copy Learning characters before they fade',
     skills: ['writing', 'reading'], launch: 'notebook', mode: null, status: 'live', unlockAt: 10, glyph: '本' },
 
   // ——— Non-baseline drills (the unlock ladder) ———

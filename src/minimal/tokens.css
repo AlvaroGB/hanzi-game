@@ -1728,6 +1728,68 @@
    badge (a ::after, no per-drill JSX) can sit in the corner. */
 .mn-opt { position: relative; }
 
+/* Post-answer teaching tip (collocation / register / micro-coach / sandhi).
+   Roomier than a caption: slightly larger type, more line-height and padding,
+   so a real contrast can breathe without stealing the card. */
+.mn-drill-tip {
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 8%, var(--mn-surface-2));
+  border: 0.5px solid color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 18%, transparent);
+  text-align: left;
+  box-sizing: border-box;
+}
+.mn-drill-tip-body {
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--mn-text);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+.mn-drill-tip-sub {
+  display: block;
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--mn-text-3);
+}
+.mn-app.is-desktop .mn-drill-tip-body { font-size: 16px; line-height: 1.58; }
+.mn-app.is-desktop .mn-drill-tip-sub { font-size: 14px; }
+
+/* Desktop keyboard index (1–9) for MC options. data-n is set on each .mn-opt.
+   Overlay only — no padding/margin changes, so authored centering stays put.
+   Chip sits in the top-left corner (padding box), not mid-left over the hanzi.
+   Correct-check stays top-right via ::after. Mobile: no numbers. */
+.mn-app.is-desktop .mn-opt[data-n]::before {
+  content: attr(data-n);
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+  letter-spacing: 0;
+  color: var(--mn-text-3);
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  pointer-events: none;
+  opacity: 0.8;
+  z-index: 1;
+}
+.mn-app.is-desktop .mn-opt[data-n].mn-opt-correct::before,
+.mn-app.is-desktop .mn-opt[data-n].mn-opt-wrong::before {
+  opacity: 0.5;
+}
+
 /* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
 @keyframes mn-opt-pop {
   0%   { transform: scale(1); }
@@ -2213,6 +2275,24 @@
 .mn-page[data-dir="right"] { animation-name: mn-page-in-right; }
 .mn-page[data-dir="left"]  { animation-name: mn-page-in-left; }
 
+/* Guided tour: longer, softer page enter so tab hops don't feel like hard loads.
+ * Also block clicks under the scrim holes (clip-path holes still pass events). */
+@keyframes mn-tour-page-in {
+  from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.mn-app.is-touring .mn-page {
+  animation-name: mn-tour-page-in;
+  animation-duration: 420ms;
+  animation-timing-function: var(--mn-ease-out);
+  animation-fill-mode: both;
+}
+.mn-app.is-touring .mn-scroll,
+.mn-app.is-touring .mn-sidebar,
+.mn-app.is-touring .mn-tabbar {
+  pointer-events: none !important;
+}
+
 /* Mic pulse (Production card) */
 @keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
 
@@ -2634,12 +2714,32 @@
     transform: translateY(-2px);
     box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 60%, transparent);
   }
-  /* Multiple-choice option tiles. Only shadow/transform — the colour swap lives
-     in each tile's inline style and must stay the answer-feedback channel. The
-     graded classes own transform via their pop/sink keyframes, so skip them. */
-  .mn-app.is-desktop .mn-stage .mn-opt:not(.mn-opt-correct):not(.mn-opt-wrong):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--mn-text) 55%, transparent);
+  /* Multiple-choice option tiles — skill-coloured hover (not grey lift).
+     Tint comes from `--mn-stage-tint` (writing magenta, reading indigo, …),
+     same language as the stage glow / drill heading. Graded tiles are skipped
+     so green/red feedback stays the only colour signal after a pick. `!important`
+     on fill/border is required: each tile sets those inline for idle/result. */
+  .mn-app.is-desktop .mn-stage .mn-opt:not(.mn-opt-correct):not(.mn-opt-wrong):hover:not(:active) {
+    transform: translateY(-2px);
+    background: color-mix(
+      in oklab,
+      var(--mn-stage-tint, var(--mn-tint)) 18%,
+      var(--mn-surface-2)
+    ) !important;
+    border-color: color-mix(
+      in oklab,
+      var(--mn-stage-tint, var(--mn-tint)) 48%,
+      transparent
+    ) !important;
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent),
+      0 10px 22px -10px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 50%, transparent),
+      0 2px 8px -2px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent);
+  }
+  .mn-app.is-desktop .mn-stage .mn-opt:not(.mn-opt-correct):not(.mn-opt-wrong):hover:not(:active)::before {
+    color: var(--mn-stage-tint, var(--mn-tint));
+    background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 16%, transparent);
+    opacity: 1;
   }
 }
 /* `!important` is load-bearing, not laziness: every option tile carries an
@@ -2842,6 +2942,10 @@
   margin: 0 4px 8px;
   min-height: 24px;
 }
+/* Section titles are the panel's only navigation. At 13px/--mn-text-2 they read
+   as faint links and the whole dialog flattened into grey noise, so they carry
+   full text colour and a slightly larger size — the body cards below are what
+   should recede, not the headings that let you find them. */
 .mn-set-head-btn {
   display: inline-flex;
   align-items: center;
@@ -2849,15 +2953,65 @@
   padding: 2px 0;
   background: none;
   font-family: var(--mn-font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--mn-text-2);
-  letter-spacing: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--mn-text);
+  letter-spacing: -0.01em;
   text-align: left;
   cursor: pointer;
   transition: color var(--mn-dur-fast) ease;
 }
-.mn-set-head-btn:hover { color: var(--mn-text); }
+.mn-set-head-btn:hover { color: var(--mn-tint); }
+
+/* ── Segmented control (Settings) ────────────────────────────────────────────
+   One idiom for the panel's small either/or choices. Theme used to be three
+   full-width rows with radio dots — ~140px of dialog for a three-way switch,
+   and a different selection idiom from the language pills sitting directly
+   below it. Both are now the same track-with-a-raised-thumb control, which
+   costs one row, reads as a switch at a glance, and lets Appearance and
+   Language stand as two peer sections instead of one tall column. */
+.mn-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--mn-surface-2);
+}
+.mn-seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 0;
+  background: none;
+  font-family: var(--mn-font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mn-text-2);
+  cursor: pointer;
+  transition: background var(--mn-dur-fast) ease, color var(--mn-dur-fast) ease;
+}
+.mn-seg-btn:hover { color: var(--mn-text); }
+/* The raised thumb needs a hairline as well as a lift: on a dark theme
+   --mn-surface over --mn-surface-2 is only a few points of luminance, and an
+   either/or control has to make "which one is on" unmistakable. */
+.mn-seg-btn[aria-pressed="true"] {
+  background: var(--mn-surface);
+  color: var(--mn-text);
+  box-shadow: var(--mn-shadow-1),
+    inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 13%, transparent);
+}
+.mn-seg-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+  line-height: 1.2;
+}
 .mn-set-chev {
   flex-shrink: 0;
   color: var(--mn-text-3);
@@ -3920,8 +4074,13 @@
   flex-direction: column;
   justify-content: space-between;
 }
+/* The path keeps its NATURAL height (never stretched — stretching would spread
+   five list rows apart), but it centres in the shared row rather than pinning
+   to the top. Whichever surface is shorter used to hang from the top edge and
+   leave a ragged gap at the bottom; with `center` the two blocks read as one
+   balanced row no matter which of them is currently taller. */
 .mn-app.is-desktop .mn-home-path-section {
-  align-self: start;
+  align-self: center;
 }
 
 /* On desktop the columns dissolve into the grid above (see .mn-home-col
@@ -4228,14 +4387,7 @@
 .mn-tour-scrim-full {
   inset: 0;
   animation: mn-scrim-in 180ms ease-out both;
-}
-.mn-tour-scrim-piece {
-  animation: mn-scrim-in 120ms ease-out both;
-  transition:
-    left var(--mn-dur-med) var(--mn-ease-out),
-    top var(--mn-dur-med) var(--mn-ease-out),
-    width var(--mn-dur-med) var(--mn-ease-out),
-    height var(--mn-dur-med) var(--mn-ease-out);
+  /* Holes cut via clip-path evenodd so sidebar + targets stay unblurred. */
 }
 .mn-tour-spotlight {
   position: fixed;
@@ -4252,6 +4404,50 @@
     width var(--mn-dur-med) var(--mn-ease-out),
     height var(--mn-dur-med) var(--mn-ease-out);
 }
+/* Smaller ring for the live nav chip (visual only — not a blur hole). */
+.mn-tour-spotlight-nav {
+  border-radius: 12px;
+  border-width: 2px;
+  border-color: color-mix(in oklab, var(--mn-tint) 92%, white);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, white 28%, transparent),
+    0 0 18px color-mix(in oklab, var(--mn-tint) 38%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.28);
+}
+/* Nav button emphasis while its step is active (under the clear chrome hole). */
+.mn-sidebar-item.is-tour-nav,
+.mn-tabbar button.is-tour-nav {
+  color: var(--mn-tint) !important;
+  background: color-mix(in oklab, var(--mn-tint) 18%, transparent) !important;
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--mn-tint) 55%, transparent),
+    0 0 16px color-mix(in oklab, var(--mn-tint) 22%, transparent);
+}
+.mn-tour-connector {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 141;
+  overflow: visible;
+}
+.mn-tour-connector-line {
+  fill: none;
+  stroke: color-mix(in oklab, var(--mn-tint) 82%, white);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 5 6;
+  animation: mn-tour-dash 1.1s linear infinite;
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--mn-tint) 55%, transparent));
+}
+.mn-tour-connector-dot {
+  fill: color-mix(in oklab, var(--mn-tint) 95%, white);
+  stroke: color-mix(in oklab, white 70%, transparent);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--mn-tint) 60%, transparent));
+}
+@keyframes mn-tour-dash {
+  to { stroke-dashoffset: -22; }
+}
 .mn-tour-card {
   position: fixed;
   pointer-events: auto;
@@ -4261,7 +4457,23 @@
   color: var(--mn-text);
   border: 0.5px solid color-mix(in oklab, var(--mn-tint) 28%, var(--mn-divider));
   box-shadow: var(--mn-shadow-3);
+  /* No perpetual entrance animation — re-applying mn-pop on every step caused flicker. */
+  z-index: 142;
+  transition:
+    left 280ms var(--mn-ease-out),
+    top 280ms var(--mn-ease-out),
+    width 280ms var(--mn-ease-out);
+}
+/* One-shot pop only when the tour first opens. */
+.mn-tour-card.is-enter {
   animation: mn-pop 260ms var(--mn-ease-spring) both;
+}
+/* Copy crossfade between steps; shell (progress + buttons) stays solid. */
+.mn-tour-card-body {
+  transition: opacity 150ms ease;
+}
+.mn-tour-card-body.is-fading {
+  opacity: 0;
 }
 .mn-tour-progress {
   display: flex;
@@ -4282,6 +4494,27 @@
   align-items: center;
   gap: 8px;
   margin-top: 16px;
+}
+.mn-tour-actions-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* Match pill + CTA heights so Back / Skip sit on the same midline as Let's go. */
+.mn-tour-actions .mn-pill {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.mn-tour-cta.mn-cta {
+  width: auto;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
 }
 /* Due-count chip — surfaces the one actionable number with weight. */
 .mn-practice-due {
@@ -4331,7 +4564,19 @@
 .mn-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mn-sp-2); }
 .mn-path-step { display: flex; gap: var(--mn-sp-3); align-items: flex-start; }
 .mn-path-body { flex: 1; min-width: 0; display: flex; align-items: center; }
-.mn-path-body > .mn-row { width: 100%; }
+/* A path row is a standalone CHIP, not one line of a stacked list — each is the
+   only child of its own .mn-path-body. That broke the inherited `.mn-row`
+   treatment two ways at once: `.mn-row:last-child { border-bottom: none }` (meant
+   to drop the last hairline inside a shared card) matched EVERY row, and
+   `.mn-row-tap`'s `border` shorthand painted the other three sides transparent.
+   The result was a chip with three invisible edges and no bottom at all, so only
+   the current step — which sets its own ring — looked bordered. Give the chip a
+   real, even border on all four sides; .mn-path-row-now still overrides it. */
+.mn-path-body > .mn-row {
+  width: 100%;
+  border: 0.5px solid var(--mn-divider);
+  border-radius: var(--mn-r-md);
+}
 /* Preserve the explanation under each proposal. A path item should read as a
    complete invitation, not a truncated label that requires guessing. */
 .mn-path-title {
@@ -4434,6 +4679,303 @@
   gap: 2px;
   min-width: 0;
 }
+/* ── Today hero — flag + titles, full-width domain funnels underneath ─────── */
+.mn-hero-head {
+  display: flex;
+  align-items: center; /* language flag · titles · rank icon */
+  gap: 12px;
+}
+.mn-hero-lang,
+.mn-hero-rank {
+  flex: 0 0 auto;
+  line-height: 0;
+}
+/* Earned daily-rank seal — circular crop + progress ring (TierEmblem icon). */
+.mn-tier-seal {
+  border-radius: 50%;
+}
+/* Learned % + stamp: one unit; both share the same vertical mid-line. */
+.mn-hero-rank-cluster {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center; /* % block and seal share one mid-line */
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+/* Empty daily-rank seal — dashed slot + ghost next creature + progress arc. */
+.mn-hero-rank-empty {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+}
+.mn-hero-rank-empty-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--mn-text) 5%, var(--mn-surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-hero-rank-empty-ring {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.mn-hero-rank-empty-ghost {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.mn-campaign-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.mn-campaign-title {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--mn-text);
+  line-height: 1.2;
+  min-width: 0;
+}
+/* HSK level blend — Learned + Learning, mid-aligned with the rank seal. */
+.mn-campaign-level-pcts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  text-align: right;
+}
+.mn-campaign-level-pct {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mn-text-3);
+}
+.mn-campaign-level-pct strong {
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.mn-campaign-level-pct.is-learned strong { color: var(--mn-success); }
+.mn-campaign-level-pct.is-learning strong {
+  color: var(--mn-tint);
+}
+.mn-campaign-level-pct span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mn-text-3);
+  line-height: 1.1;
+}
+.mn-campaign-rank {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mn-text-2);
+  line-height: 1.3;
+}
+/* Funnels sit under the flag row so bars get the full card width. */
+.mn-campaign {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.mn-domain-funnels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mn-domain-funnel {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.mn-domain-funnel:disabled { cursor: default; opacity: 0.7; }
+.mn-domain-funnel-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--mn-domain-accent, var(--mn-text-2));
+  white-space: nowrap;
+}
+.mn-domain-funnel-track {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
+  overflow: hidden;
+  min-width: 0;
+}
+.mn-domain-funnel-layer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  transition: width 600ms cubic-bezier(.2,.7,.2,1);
+  max-width: 100%;
+}
+/* Stage colors shared with legend dots (row labels keep domain accent).
+   Met matches inventory “Exposed” (var(--mn-warn) yellow); track grey = unknown. */
+.mn-domain-funnel-layer.is-met,
+.mn-campaign-stat-dot.is-met {
+  background: var(--mn-warn);
+}
+/* Full ink-blue (same as inventory Learning) — solid so it separates cleanly
+   from yellow Met and green Learned. */
+.mn-domain-funnel-layer.is-working,
+.mn-campaign-stat-dot.is-working {
+  background: var(--mn-tint);
+}
+.mn-domain-funnel-layer.is-learned,
+.mn-campaign-stat-dot.is-learned {
+  background: var(--mn-success);
+}
+.mn-domain-funnel-n {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text-2);
+  min-width: 3.6em;
+  text-align: right;
+}
+.mn-domain-funnel-n strong {
+  color: var(--mn-text);
+  font-weight: 700;
+}
+.mn-campaign-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--mn-text-3);
+}
+.mn-campaign-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mn-campaign-stat-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .mn-domain-funnel { grid-template-columns: 68px 1fr auto; gap: 6px; }
+  .mn-domain-funnel-label { font-size: 11px; }
+}
+
+.mn-today-effort {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-today-effort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mn-today-effort-label {
+  font-size: 13px;
+  color: var(--mn-text-2);
+}
+.mn-today-effort-label strong {
+  color: var(--mn-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mn-today-effort-rank {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--mn-text-2);
+}
+.mn-today-effort-track {
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
+  overflow: hidden;
+}
+.mn-today-effort-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 500ms cubic-bezier(.2,.7,.2,1);
+  background: var(--mn-today-effort-color, var(--mn-tint));
+}
+
+.mn-inventory-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mn-inventory-link {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  background: var(--mn-surface-2);
+  text-align: left;
+  cursor: pointer;
+  color: var(--mn-text);
+}
+.mn-inventory-link-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mn-inventory-accent, var(--mn-text-3));
+  margin-bottom: 2px;
+}
+.mn-inventory-link-value {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text);
+}
+.mn-inventory-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-domain-funnel-layer,
+  .mn-today-effort-fill { transition: none !important; }
+}
+
 .mn-hsk-milestone {
   margin-top: var(--mn-sp-4);
   padding: 10px 12px;
@@ -4501,9 +5043,13 @@
   background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
   color: var(--mn-tint);
 }
+/* Current path chip: tinted wash + the same blue stroke on all four sides.
+   Higher specificity beats `.mn-row` / `.mn-row-tap` border rules. 1px (not
+   0.5px) so the ring stays visible on dark surfaces and retina. */
+.mn-path-body > .mn-row.mn-path-row-now,
 .mn-path-row-now {
   background: var(--mn-selection-bg);
-  border-color: var(--mn-selection-border);
+  border: 1px solid var(--mn-selection-border);
   box-shadow: none;
 }
 /* Finished today: a success tick in place of the numeral, and the row recedes so
