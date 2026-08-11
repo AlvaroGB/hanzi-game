@@ -52,6 +52,7 @@ export default function CommandPalette({
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶', accent: 'var(--mn-skill-listening)' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔', accent: 'var(--mn-tint)', symbol: true },
     { key: 'settings', label: 'Settings',              hint: 'Theme, daily goal', icon: '⚙', accent: 'var(--mn-text-3)', symbol: true },
+    { key: 'feedback', label: 'Send feedback',         hint: 'Bugs, ideas, notes', icon: '💬', accent: 'var(--mn-text-3)', symbol: true },
     ...(isAdmin
       ? [
           { key: 'admin', label: 'Admin dashboard', hint: 'Users and licenses', icon: '管', accent: 'var(--mn-skill-production)' },

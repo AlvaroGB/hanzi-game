@@ -107,6 +107,19 @@ describe('InContextCard — component foils are excluded (meaning comprehension)
     expect(shown).toContain('not');
     expect(shown.has("don't")).toBe(false);
   });
+
+  // Meaning foils must not be near-synonyms of the answer: "glad" vs "happy"
+  // for 高兴 both read as correct English, so the MC cannot test comprehension.
+  it('高兴 never offers happy against glad', () => {
+    const word = byId('高兴');
+    expect(word).toBeTruthy();
+    expect(clozeSample(word)).toBeTruthy();
+
+    const shown = optionTextsOverManyRenders(() => <InContextCard word={word} onDone={() => {}} />, 80);
+
+    expect(shown).toContain(word.english); // "glad"
+    expect([...shown].some((t) => /^happy\b/i.test(t))).toBe(false);
+  });
 });
 
 describe('PickCharacterCard — component foils are still allowed (writing/recognition)', () => {

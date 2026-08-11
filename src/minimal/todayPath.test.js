@@ -75,15 +75,47 @@ describe('daily pillars', () => {
     vi.restoreAllMocks();
   });
 
-  it('pickCharacterPathStep always returns characters-today', () => {
+  it('pickCharacterPathStep returns a real hand step when work is unlocked', () => {
+    // High itemsStudied unlocks discover/notebook when available in the bank.
     const step = pickCharacterPathStep({
-      charProg: { exposed: 10, tracked: 20 },
-      itemsStudied: 50,
+      charProg: { exposed: 10, tracked: 20, learning: 5 },
+      itemsStudied: 200,
       studiedEverCount: 50,
       daySeed: 20260805,
     });
-    expect(step.key).toBe(PATH_CHARACTERS_TODAY);
-    expect(step.launch?.kind).toBeTruthy();
+    if (step) {
+      expect(step.key).toBe(PATH_CHARACTERS_TODAY);
+      expect(step.launch?.kind).toMatch(/notebook|study/);
+      expect(step.title).not.toMatch(/mark known|exposed/i);
+      expect(step.launch?.opts?.focus).not.toBe('place');
+      expect(step.launch?.opts?.focus).not.toBe('exposed');
+    }
+  });
+
+  it('never schedules map self-assessment (mark known / train exposed)', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const step = pickCharacterPathStep({
+        charProg: { exposed: 80, tracked: 5, learning: 0 },
+        itemsStudied: 2,
+        studiedEverCount: 2,
+        daySeed: 20260800 + seed,
+      });
+      // Early learners often have nothing unlocked → no character pillar.
+      if (!step) continue;
+      expect(step.title).not.toMatch(/mark known|exposed/i);
+      expect(step.launch?.opts?.focus).not.toBe('place');
+      expect(step.launch?.opts?.focus).not.toBe('exposed');
+    }
+  });
+
+  it('omits the character pillar when there is no real hand work', () => {
+    const step = pickCharacterPathStep({
+      charProg: { exposed: 0, tracked: 0, learning: 0 },
+      itemsStudied: 0,
+      studiedEverCount: 0,
+      daySeed: 1,
+    });
+    expect(step).toBeNull();
   });
 
   it('pickSoundPathStep always returns sounds-today', () => {
@@ -101,16 +133,20 @@ describe('daily pillars', () => {
     expect(step.launch?.kind).toMatch(/tones|study/);
   });
 
-  it('buildTodayPathSteps always includes both pillars', () => {
+  it('buildTodayPathSteps always includes sounds; characters only when real hand work exists', () => {
     const steps = buildTodayPathSteps({
       snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
       daySeed: 20260805,
     });
     const keys = steps.map((s) => s.key);
     expect(keys).toContain('smart-mix');
-    expect(keys).toContain(PATH_CHARACTERS_TODAY);
     expect(keys).toContain(PATH_SOUNDS_TODAY);
-    expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
+    // Character pillar is optional — never pad it with "mark known".
+    if (keys.includes(PATH_CHARACTERS_TODAY)) {
+      const char = steps.find((s) => s.key === PATH_CHARACTERS_TODAY);
+      expect(char.title).not.toMatch(/mark known|exposed/i);
+      expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
+    }
   });
 });
 

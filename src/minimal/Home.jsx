@@ -26,6 +26,7 @@ import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
 import EmptyRankBadge from './EmptyRankBadge.jsx';
+import { FeedbackTrigger } from './FeedbackFab.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
 import {
@@ -279,7 +280,7 @@ function groupNotifications(list) {
   return groups;
 }
 
-export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, isDesktop,
+export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, onOpenFeedback, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
                                onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar }) {
   const { t } = useUiLanguage();
@@ -574,6 +575,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {onOpenFeedback && (
+            <FeedbackTrigger onOpen={onOpenFeedback} />
+          )}
           {onStartTour && (
             <button
               onClick={onStartTour}

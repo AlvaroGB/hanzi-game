@@ -17,6 +17,7 @@
     { "source": "/api/account/clear-progress", "destination": "/api/account?op=clear-progress" },
     { "source": "/api/account/restore-progress", "destination": "/api/account?op=restore-progress" },
     { "source": "/api/account/progress-backups", "destination": "/api/account?op=list-progress-backups" },
+    { "source": "/api/account/feedback", "destination": "/api/account?op=feedback" },
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

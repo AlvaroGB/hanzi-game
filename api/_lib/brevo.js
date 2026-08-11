@@ -91,3 +91,41 @@ export async function sendTransactionalTemplate({
     },
   });
 }
+
+/**
+ * Plain transactional email (no Brevo template). Used for owner notifications
+ * such as in-app feedback. Silent no-op when Brevo is unconfigured.
+ *
+ * @param {{ to: string|string[], subject: string, text?: string, html?: string, replyTo?: string, tags?: string[] }} opts
+ */
+export async function sendRawEmail({
+  to,
+  subject,
+  text = '',
+  html = '',
+  replyTo = null,
+  tags = [],
+  senderName = 'Hanzi Samurai',
+} = {}) {
+  if (!hasBrevoConfig() || !to || !subject) return null;
+  const recipients = (Array.isArray(to) ? to : [to])
+    .map((email) => (typeof email === 'string' ? { email } : email))
+    .filter((r) => r?.email);
+  if (recipients.length === 0) return null;
+
+  const body = {
+    sender: {
+      name: senderName,
+      email: process.env.BREVO_SENDER_EMAIL || process.env.FEEDBACK_FROM_EMAIL || 'noreply@alvaroga.com',
+    },
+    to: recipients,
+    subject: String(subject).slice(0, 200),
+    tags,
+  };
+  if (text) body.textContent = String(text).slice(0, 20000);
+  if (html) body.htmlContent = String(html).slice(0, 40000);
+  if (!body.textContent && !body.htmlContent) body.textContent = '(empty)';
+  if (replyTo) body.replyTo = typeof replyTo === 'string' ? { email: replyTo } : replyTo;
+
+  return brevoFetch('/smtp/email', { body });
+}

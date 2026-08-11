@@ -180,7 +180,7 @@ function CloudSyncLine() {
   );
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts, onStartTour }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, cloudSettled = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher, onOpenAdmin, onShowShortcuts, onStartTour, onOpenFeedback }) {
   const [goal, setGoal] = useState(readGoal());
   const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [showMeaningOverridesUi, setShowMeaningOverridesUi] = useState(() => getShowMeaningOverrides());
@@ -762,6 +762,19 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 <div className="mn-caption" style={{ marginTop: 2 }}>{t('A quick walkthrough of Today, maps, grammar, and practice')}</div>
               </div>
               <span className="mn-pill" style={{ color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' }}>{t('Start')}</span>
+            </button>
+          )}
+          {onOpenFeedback && (
+            <button
+              onClick={onOpenFeedback}
+              className="mn-row mn-row-tap mn-pressable"
+              style={{ width: '100%', textAlign: 'left' }}
+            >
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Send feedback')}</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('Bugs, ideas, or anything on your mind — we read every note')}</div>
+              </div>
+              <span className="mn-caption" aria-hidden="true">💬</span>
             </button>
           )}
           {/* Keyboard shortcuts — desktop only (a touch device has none). */}

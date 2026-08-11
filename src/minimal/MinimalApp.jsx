@@ -9,6 +9,7 @@ import TitleScreen from './TitleScreen.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import AppTour from './AppTour.jsx';
+import FeedbackFab, { FeedbackIcon } from './FeedbackFab.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
 import RankUpCelebration from './RankUpCelebration.jsx';
@@ -203,6 +204,10 @@ export default function MinimalApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  // Increment to open the always-on feedback sheet from Settings / palette.
+  const [feedbackKick, setFeedbackKick] = useState(0);
+  // Live card snapshot when feedback opens mid-study (word + drill + index).
+  const [feedbackCardCtx, setFeedbackCardCtx] = useState(null);
   const [pendingWord, setPendingWord] = useState(null);
   // Characters path quest: 'place' | 'exposed' | null — consumed once on open.
   const [pendingCharFocus, setPendingCharFocus] = useState(null);
@@ -1602,6 +1607,7 @@ export default function MinimalApp() {
     else if (key === 'teahouse') setTab('teahouse');
     else if (key === 'stats') setTab('stats');
     else if (key === 'settings') openSettings();
+    else if (key === 'feedback') { setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }
     else if (key === 'teacher') setTeacherOpen(true);
     else if (key === 'admin') setTab('admin');
   };
@@ -1622,7 +1628,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -1645,6 +1651,7 @@ export default function MinimalApp() {
                  onNotebookCopy={goNotebookCopy}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
                  onStartTour={startAppTour}
+                 onOpenFeedback={() => { setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
                  notifications={notifLog}
                  onOpenNotification={openNotification}
                  onMarkAllRead={markAllNotificationsReadNow}
@@ -1991,6 +1998,14 @@ export default function MinimalApp() {
               </div>
               <button
                 className="mn-sidebar-item"
+                onClick={() => setFeedbackKick((n) => n + 1)}
+                aria-label={t('Send feedback')}
+              >
+                <span className="mn-sidebar-item-icon" aria-hidden="true"><FeedbackIcon size={18} /></span>
+                <span>{t('Feedback')}</span>
+              </button>
+              <button
+                className="mn-sidebar-item"
                 onClick={openSettings}
                 aria-label={t('Settings')}
               >
@@ -2046,6 +2061,7 @@ export default function MinimalApp() {
             onOpenAdmin={() => { setSettingsOpen(false); setTab('admin'); }}
             onShowShortcuts={() => { setSettingsOpen(false); setShortcutsOpen(true); }}
             onStartTour={startAppTour}
+            onOpenFeedback={() => { setSettingsOpen(false); setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
           />
         )}
 
@@ -2133,6 +2149,41 @@ export default function MinimalApp() {
           onNavigate={(nextTab) => {
             setMoreOpen(false);
             setTab(nextTab || 'home');
+          }}
+        />
+
+        {/* Always-on feedback — identity + free text + where-in-app context.
+            Hidden only while the guided tour owns the screen. */}
+        <FeedbackFab
+          user={user}
+          isDesktop={isDesktop}
+          hidden={tourOpen || needsOnboarding}
+          openSignal={feedbackKick}
+          location={{
+            tab,
+            session: feedbackCardCtx?.session
+              || (studying ? 'study'
+                : blooming ? 'bloom'
+                : toneGym ? 'tonegym'
+                : notebookCopy ? 'notebook'
+                : mockExam ? 'mockexam'
+                : null),
+            mode: feedbackCardCtx?.mode || (studying ? (focusDrill || 'smart-mix') : null),
+            drillLabel: feedbackCardCtx?.drillLabel || null,
+            wordId: feedbackCardCtx?.wordId || studyWordId || null,
+            wordHanzi: feedbackCardCtx?.wordHanzi || null,
+            wordEnglish: feedbackCardCtx?.wordEnglish || null,
+            wordPinyin: feedbackCardCtx?.wordPinyin || null,
+            cardIndex: feedbackCardCtx?.cardIndex || null,
+            poolSize: feedbackCardCtx?.poolSize || null,
+            revealed: feedbackCardCtx?.revealed ?? null,
+            teach: feedbackCardCtx?.teach ?? null,
+            screen: studying ? 'study'
+              : blooming ? 'bloom'
+              : toneGym ? 'tone-gym'
+              : notebookCopy ? 'notebook'
+              : mockExam ? 'mock-exam'
+              : tab,
           }}
         />
 
@@ -2280,6 +2331,23 @@ export default function MinimalApp() {
               >
                 <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>进</span>
                 <span style={{ flex: 1, fontWeight: 600 }}>Progress</span>
+              </button>
+              <button
+                type="button"
+                className="mn-row-tap mn-pressable"
+                onClick={() => { setMoreOpen(false); setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '11px 12px', borderRadius: 14, textAlign: 'left',
+                  width: '100%', marginTop: 6,
+                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  background: 'var(--mn-surface-2)',
+                }}
+              >
+                <span style={{ width: 32, display: 'flex', justifyContent: 'center', color: 'var(--mn-text-2)' }}>
+                  <FeedbackIcon size={20} />
+                </span>
+                <span style={{ flex: 1, fontWeight: 600 }}>{t('Send feedback')}</span>
               </button>
               </div>
             </div>

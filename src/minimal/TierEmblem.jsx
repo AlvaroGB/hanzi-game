@@ -1,23 +1,26 @@
 // ============================================================
-// DAILY TIER EMBLEMS — flag disc + white animal icon
+// DAILY TIER EMBLEMS — flag disc + tier animal
 // ------------------------------------------------------------
 // Variants:
 //  - combined (default): PRC flag disc + white tier animal (celebration / stats)
 //  - flag:               language mark only (Today hero; future multi-language)
-//  - icon:               circular seal — white animal clipped to a disc, with an
-//                        optional thick progress ring toward the next rank
-//                        (Today hero rank stamp)
+//  - icon:               hero rank stamp — full natural silhouette centered in an
+//                        open progress ring (never circular-cropped; that cut the
+//                        snout/horns and read as “derpy”)
 // ============================================================
 
 import { CHINA_RED, STAR_GOLD, FLAG_BIG_STAR, FLAG_SMALL_STARS, RANK_ICON_SRC } from './rankArt.js';
 
 // On the flag, leave a red margin so stars still read around the animal.
 const ICON_SCALE_ON_FLAG = 0.66;
-// Inside the hero seal disc (room for a thick progress stroke).
-const ICON_SCALE_SEAL = 0.52;
-// On-flag: slight transparency so red peeks through. Seal: solid white.
+// Inside the open ring: large enough to read, small enough that no part is clipped.
+const ICON_SCALE_SEAL = 0.62;
 const ICON_OPACITY_ON_FLAG = 0.92;
 const ICON_OPACITY_SEAL = 1;
+
+function sealStroke(size) {
+  return Math.max(3, Math.round(size * 0.085));
+}
 
 // Stencil from the PNG alpha channel (black-on-transparent source art).
 function TierIcon({
@@ -34,8 +37,10 @@ function TierIcon({
     <span
       style={{
         position: 'absolute',
-        top: '50%', left: '50%',
-        width: iconSize, height: iconSize,
+        top: '50%',
+        left: '50%',
+        width: iconSize,
+        height: iconSize,
         transform: 'translate(-50%, -50%)',
         background: color,
         opacity,
@@ -74,12 +79,12 @@ function FlagDisc({ size, dressed = false }) {
 }
 
 /**
- * Thick progress arc around the seal (0..1 toward the next daily rank).
- * At apex, callers pass progress=1 for a complete ring.
+ * Open progress ring (0..1 toward the next daily rank). No filled disc —
+ * the animal sits in free space so its silhouette stays intact.
  */
 function ProgressRing({ size, progress = 0, color = 'var(--mn-tint)' }) {
   const p = Math.max(0, Math.min(1, Number(progress) || 0));
-  const stroke = Math.max(3.5, Math.round(size * 0.08));
+  const stroke = sealStroke(size);
   const r = (size / 2) - stroke / 2;
   const c = 2 * Math.PI * r;
   const dash = c * p;
@@ -89,10 +94,15 @@ function ProgressRing({ size, progress = 0, color = 'var(--mn-tint)' }) {
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}
-      style={{ position: 'absolute', inset: 0, display: 'block', pointerEvents: 'none' }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'block',
+        pointerEvents: 'none',
+        overflow: 'visible',
+      }}
       aria-hidden="true"
     >
-      {/* Track */}
       <circle
         cx={size / 2}
         cy={size / 2}
@@ -101,7 +111,6 @@ function ProgressRing({ size, progress = 0, color = 'var(--mn-tint)' }) {
         stroke="color-mix(in oklab, var(--mn-text) 14%, transparent)"
         strokeWidth={stroke}
       />
-      {/* Progress */}
       {p > 0.005 && (
         <circle
           cx={size / 2}
@@ -122,15 +131,13 @@ function ProgressRing({ size, progress = 0, color = 'var(--mn-tint)' }) {
 
 /**
  * <TierEmblem id="dragon" size={48} />
- * `id` matches a DAILY_TIERS id.
  *
  * Props:
  *  - `variant`  — "combined" | "flag" | "icon" (default combined)
- *  - `active`   — soft pulse ring for apex (dragon) when callers pass it
- *  - `grand`    — larger drop shadow for the rank-up celebration (≥80px)
- *  - `progress` — 0..1 ring fill on the icon seal (toward next rank; 1 at apex)
- *  - `progressColor` — stroke for that ring (defaults to tint)
- *  - `iconColor` — animal fill on icon seal (defaults to white)
+ *  - `active`   — soft pulse for apex (dragon)
+ *  - `grand`    — larger shadow on rank-up celebration
+ *  - `progress` — 0..1 ring on the icon seal (1 at apex)
+ *  - `progressColor` / `iconColor`
  */
 export default function TierEmblem({
   id,
@@ -148,11 +155,8 @@ export default function TierEmblem({
   const showFlag = variant === 'combined' || variant === 'flag';
   const showIcon = (variant === 'combined' || variant === 'icon') && !!id;
   const isSeal = variant === 'icon';
-  // Hero seal: white animal on a clipped disc. Flag overlay stays white.
-  // Callers may still override iconColor if needed.
-  const resolvedIconColor = isSeal
-    ? (iconColor || '#fff')
-    : (iconColor || '#fff');
+  // Seal: white silhouette (readable on paper). Flag overlay: always white.
+  const resolvedIconColor = iconColor || '#fff';
 
   const showProgress = isSeal && progress != null && Number.isFinite(Number(progress));
   const ringColor = progressColor
@@ -167,7 +171,8 @@ export default function TierEmblem({
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: isSeal ? '50%' : undefined,
+        // Do NOT clip — the animal must keep its full silhouette.
+        overflow: 'visible',
         ...style,
       }}
       aria-hidden="true"
@@ -176,47 +181,43 @@ export default function TierEmblem({
         <span
           style={{
             position: 'absolute',
-            inset: -5,
+            inset: -6,
             borderRadius: '50%',
-            border: '2px solid color-mix(in oklab, var(--mn-gold) 55%, transparent)',
+            border: '1.5px solid color-mix(in oklab, var(--mn-gold) 45%, transparent)',
             animation: 'mn-rank-pulse 2.6s ease-in-out infinite',
             pointerEvents: 'none',
           }}
         />
       )}
       {showFlag && <FlagDisc size={size} dressed={dressed} />}
+
       {isSeal && (
         <>
-          {/* Soft disc — crops everything to a circle via parent border-radius + overflow */}
+          {/* Soft wash only — not a hard crop mask. */}
           <span
             style={{
               position: 'absolute',
-              inset: 0,
+              inset: '12%',
               borderRadius: '50%',
-              overflow: 'hidden',
-              background: 'color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2))',
-              boxShadow: 'inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 10%, transparent)',
+              background: 'radial-gradient(circle, color-mix(in oklab, var(--mn-text) 7%, transparent) 0%, transparent 72%)',
+              pointerEvents: 'none',
             }}
-          >
-            {showIcon && (
-              <TierIcon
-                id={id}
-                size={size}
-                scale={ICON_SCALE_SEAL}
-                opacity={ICON_OPACITY_SEAL}
-                color={resolvedIconColor}
-              />
-            )}
-          </span>
+          />
           {showProgress && (
-            <ProgressRing
+            <ProgressRing size={size} progress={progress} color={ringColor} />
+          )}
+          {showIcon && (
+            <TierIcon
+              id={id}
               size={size}
-              progress={progress}
-              color={ringColor}
+              scale={ICON_SCALE_SEAL}
+              opacity={ICON_OPACITY_SEAL}
+              color={resolvedIconColor}
             />
           )}
         </>
       )}
+
       {!isSeal && showIcon && (
         <TierIcon
           id={id}

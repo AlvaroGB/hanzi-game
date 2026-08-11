@@ -615,66 +615,46 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-writing)' }}>
-      <div style={{ flex: '0 0 auto', ...(isDesktop ? { zIndex: 2 } : null) }}>
-        <div style={{
-          display: 'flex', alignItems: 'center',
-          padding: isDesktop ? '4px 0 7px' : '1px 12px 1px',
-          maxWidth: isDesktop ? 880 : 720,
-          width: isDesktop ? 'calc(100% - 40px)' : '100%',
-          margin: '0 auto', minHeight: 18, gap: 8,
-        }}>
-          <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'flex-start' }}>
-            {isDesktop ? (
-              <button
-                type="button"
-                onClick={() => onExit?.({ completed: phase === 'done' })}
-                aria-label="Exit Handwriting"
-                className="mn-session-back"
-                style={{
-                  width: 36, height: 36, borderRadius: 99,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  border: 'none', cursor: 'pointer', color: 'var(--mn-text-2)', fontSize: 18,
-                }}
-              >
-                ←
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="mn-pill"
-                onClick={() => onExit?.({ completed: phase === 'done' })}
-                style={{ fontSize: 13 }}
-              >
-                Exit
-              </button>
-            )}
+      {/* Same session crest as Study / Tone Gym so top spacing matches all drills. */}
+      <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
+        <div className="mn-session-crest-row">
+          <div className="mn-session-crest-slot is-start">
+            <button
+              type="button"
+              onClick={() => onExit?.({ completed: phase === 'done' })}
+              aria-label="Exit Handwriting"
+              className="mn-session-back"
+            >
+              <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+                   style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
+                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
           </div>
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-            {phase === 'run' && (
-              <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>
-                {Math.min(history.length + 1, total)} / {total}
+          {phase === 'run' ? (
+            <span className="mn-pill mn-mono mn-session-crest-count">
+              <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
+                {Math.min(history.length + 1, total)}
               </span>
-            )}
-          </div>
-          <div style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end' }}>
+              <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>
+            </span>
+          ) : (
+            <span className="mn-pill mn-mono mn-session-crest-count" style={{ opacity: 0.55 }}>
+              <span style={{ color: 'var(--mn-text-3)' }}>—</span>
+            </span>
+          )}
+          <div className="mn-session-crest-slot is-end">
             {phase === 'run' && (
               <PaceSelector pace={pace} onChange={setPaceAndRemember} compact={!isDesktop} />
             )}
           </div>
         </div>
         {phase === 'run' && (
-          <div style={{
-            height: 3, maxWidth: isDesktop ? 880 : 720,
-            width: isDesktop ? 'calc(100% - 40px)' : '100%',
-            margin: '0 auto 4px', borderRadius: 99,
-            background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              height: '100%', width: `${progressPct}%`,
-              background: 'var(--mn-skill-writing)',
-              transition: 'width 280ms ease',
-            }} />
+          <div className="mn-session-crest-ink">
+            <div
+              className="mn-session-crest-ink-fill mn-ink-fill"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
         )}
       </div>

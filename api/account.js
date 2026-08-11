@@ -8,6 +8,7 @@
 //   /api/account/clear-progress    -> /api/account?op=clear-progress
 //   /api/account/restore-progress  -> /api/account?op=restore-progress
 //   /api/account/progress-backups  -> /api/account?op=list-progress-backups
+//   /api/account/feedback          -> /api/account?op=feedback
 import { requireUser } from './_lib/auth.js';
 import { adminDb } from './_lib/firebaseAdmin.js';
 import { buildBrevoAttributes, ensureUserProfileServer } from './_lib/access.js';
@@ -31,11 +32,168 @@ import {
   writeShardedSave,
 } from './_lib/shardedSaves.js';
 import { syncBrevoProfile, sendLifecycleEmail } from './_lib/lifecycle.js';
-import { upsertBrevoContact } from './_lib/brevo.js';
+import { upsertBrevoContact, sendRawEmail } from './_lib/brevo.js';
 import { ACCESS_STATUSES, MARKETING_CONSENT_STATUSES } from '../src/utils/access.js';
 // Dependency-free version constant (saveLoad.js itself pulls in the CLIENT
 // Firebase SDK + vocab data, which must never load inside a serverless fn).
 import { SAVE_VERSION } from '../src/utils/saveVersion.js';
+
+const FEEDBACK_MAX_LEN = 2000;
+
+/** Optional auth — feedback accepts guests; signed-in users attach identity. */
+async function tryUser(req) {
+  try {
+    return await requireUser(req);
+  } catch {
+    return null;
+  }
+}
+
+function clampStr(v, max) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  if (!s) return null;
+  return s.slice(0, max);
+}
+
+/**
+ * In-app feedback: store in Firestore + email the owner (Brevo).
+ * No new serverless function — lives on the existing account dispatcher.
+ */
+async function handleFeedback(req, res) {
+  try {
+    const body = await readJson(req);
+    const text = clampStr(body?.text, FEEDBACK_MAX_LEN);
+    if (!text || text.length < 2) {
+      return sendJson(res, 400, { error: 'Please write a short message.' });
+    }
+
+    const auth = await tryUser(req);
+    const uid = auth?.userRecord?.uid || clampStr(body?.uid, 128) || null;
+    const email = auth?.userRecord?.email
+      || clampStr(body?.email, 200)
+      || null;
+    const displayName = auth?.userRecord?.displayName
+      || clampStr(body?.displayName, 120)
+      || (uid ? 'signed-in' : 'guest');
+
+    const locIn = body?.location && typeof body.location === 'object' ? body.location : {};
+    const cardIndex = Number.isFinite(Number(locIn.cardIndex)) ? Number(locIn.cardIndex) : null;
+    const poolSize = Number.isFinite(Number(locIn.poolSize)) ? Number(locIn.poolSize) : null;
+    const location = {
+      tab: clampStr(locIn.tab, 40),
+      session: clampStr(locIn.session, 40),
+      mode: clampStr(locIn.mode, 40),
+      drillLabel: clampStr(locIn.drillLabel, 80),
+      wordId: clampStr(locIn.wordId, 80),
+      wordHanzi: clampStr(locIn.wordHanzi, 40),
+      wordEnglish: clampStr(locIn.wordEnglish, 200),
+      wordPinyin: clampStr(locIn.wordPinyin, 80),
+      cardIndex,
+      poolSize,
+      revealed: typeof locIn.revealed === 'boolean' ? locIn.revealed : null,
+      teach: typeof locIn.teach === 'boolean' ? locIn.teach : null,
+      path: clampStr(locIn.path, 200),
+      href: clampStr(locIn.href, 400),
+      screen: clampStr(locIn.screen, 80),
+    };
+
+    const doc = {
+      text,
+      uid,
+      email,
+      displayName,
+      identity: {
+        uid,
+        email,
+        displayName,
+        guest: !uid,
+      },
+      location,
+      platform: clampStr(body?.platform, 20),
+      appVersion: clampStr(body?.appVersion, 40) || 'unknown',
+      userAgent: clampStr(body?.userAgent, 300),
+      source: clampStr(body?.source, 40) || 'app',
+      createdAt: Date.now(),
+    };
+
+    const ref = await adminDb.collection('feedback').add(doc);
+
+    // Notify owner — email and/or webhook. Silent no-ops when unconfigured.
+    const notifyTo = process.env.FEEDBACK_NOTIFY_EMAIL
+      || process.env.ADMIN_NOTIFY_EMAIL
+      || 'alvaro.mieres@gmail.com';
+    const cardLine = location.wordHanzi
+      ? [
+          location.wordHanzi,
+          location.wordPinyin,
+          location.wordEnglish ? `“${location.wordEnglish}”` : null,
+          cardIndex && poolSize ? `(card ${cardIndex}/${poolSize})` : null,
+        ].filter(Boolean).join(' ')
+      : null;
+    const where = [
+      location.session,
+      location.tab,
+      location.drillLabel || location.mode,
+      cardLine,
+      location.screen,
+    ].filter(Boolean).join(' · ') || location.path || location.href || 'app';
+    const who = email || displayName || uid || 'guest';
+    const subject = `[Hanzi feedback] ${who} — ${where}`.slice(0, 180);
+    const canReply = Boolean(email);
+    const textBody = [
+      `From: ${displayName}${email ? ` <${email}>` : ''}`,
+      `UID: ${uid || '—'}`,
+      canReply
+        ? 'Reply to this email to message the learner (Reply-To is their address).'
+        : 'Guest / no email on file — replying to this mail will NOT reach them.',
+      `Where: ${where}`,
+      location.href ? `URL: ${location.href}` : null,
+      location.drillLabel || location.mode
+        ? `Drill: ${location.drillLabel || location.mode}${location.mode && location.drillLabel ? ` (${location.mode})` : ''}`
+        : null,
+      cardLine ? `Card: ${cardLine}` : null,
+      location.wordId ? `Word id: ${location.wordId}` : null,
+      location.revealed != null ? `Revealed: ${location.revealed ? 'yes' : 'no'}${location.teach ? ' · teach card' : ''}` : null,
+      `Platform: ${doc.platform || '—'} · build ${doc.appVersion}`,
+      '',
+      text,
+      '',
+      `Doc: feedback/${ref.id}`,
+    ].filter((line) => line != null).join('\n');
+
+    await sendRawEmail({
+      to: notifyTo,
+      subject,
+      text: textBody,
+      // Only set Reply-To when we have a real learner address — otherwise
+      // Gmail would "reply" to yourself / the noreply sender.
+      replyTo: canReply ? email : undefined,
+      tags: ['feedback'],
+    }).catch((err) => {
+      console.warn('Feedback notify email failed:', err?.message || err);
+    });
+
+    const webhook = process.env.FEEDBACK_WEBHOOK_URL;
+    if (webhook) {
+      await fetch(webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: `*Hanzi feedback* from ${who}\n*Where:* ${where}\n${text}`,
+          feedback: { id: ref.id, ...doc },
+        }),
+      }).catch((err) => {
+        console.warn('Feedback webhook failed:', err?.message || err);
+      });
+    }
+
+    sendJson(res, 200, { ok: true, id: ref.id });
+  } catch (error) {
+    console.error('/api/account/feedback failed:', error);
+    sendJson(res, error.statusCode || 500, { error: error.message || 'Could not send feedback' });
+  }
+}
 
 function parseListIds(rawValue) {
   return String(rawValue || '')
@@ -332,6 +490,7 @@ export default async function handler(req, res) {
   if (op === 'clear-progress') return handleClearProgress(req, res);
   if (op === 'restore-progress') return handleRestoreProgress(req, res);
   if (op === 'list-progress-backups') return handleListProgressBackups(req, res);
+  if (op === 'feedback') return handleFeedback(req, res);
   if (op === 'bootstrap') return handleBootstrap(req, res);
   return sendJson(res, 404, { error: 'Unknown account operation' });
 }

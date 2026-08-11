@@ -36,6 +36,7 @@ import {
   CARD_REVEAL_EXPAND_MS,
 } from './cardTiming.js';
 import RevealBlock from './RevealBlock.jsx';
+import { FeedbackTrigger } from './FeedbackFab.jsx';
 import CardSwap from './CardSwap.jsx';
 import SentenceDiscovery from './SentenceDiscovery.jsx';
 import SessionResults from './SessionResults.jsx';
@@ -785,15 +786,17 @@ export function collocationPairsFor(word) {
   return COLLOCATION_PAIRS.filter(p => p.correctHanzi === word.hanzi);
 }
 
-// Near-synonym families for L1→hanzi MC. When the prompt is bare English and two
-// options could both answer it honestly (学 "to learn" vs 学习 "to study"), the
-// card is unanswerable without extra context. Groups are stem tokens after the
-// same norm() used for meaning-distinct foils.
+// Near-synonym families for English-option MCs (pick-character AND meaning
+// foils like In-context). When two glosses could both be honest answers
+// (glad / happy, learn / study), the card is unanswerable without extra
+// context — so those pairs are not foils of each other. Discrimination drills
+// (collocation, register, look-alikes) do not use this list for their foils.
+// Tokens are primary-gloss stems after the usual comma/paren split.
 const CHAR_PICK_NEAR_SYNONYM_GROUPS = [
   ['learn', 'study', 'studies'],
   ['change', 'correct', 'revise', 'alter', 'modify'],
   ['look', 'see', 'watch', 'read'],
-  ['speak', 'say', 'talk'],
+  ['speak', 'say', 'talk', 'tell'],
   ['think', 'feel', 'believe'],
   ['want', 'need', 'wish'],
   ['big', 'large', 'great'],
@@ -805,6 +808,30 @@ const CHAR_PICK_NEAR_SYNONYM_GROUPS = [
   ['know', 'understand'],
   ['work', 'job'],
   ['friend', 'buddy'],
+  // Emotion / evaluation — the reported glad vs happy trap on In-context.
+  ['happy', 'glad', 'joyful', 'pleased', 'cheerful', 'delighted', 'joy'],
+  ['sad', 'unhappy', 'upset', 'sorrow'],
+  ['beautiful', 'pretty', 'handsome', 'lovely'],
+  ['like', 'love', 'enjoy', 'fond'],
+  ['fast', 'quick', 'rapid', 'quickly'],
+  ['slow', 'slowly'],
+  ['begin', 'start'],
+  ['finish', 'end', 'complete', 'over'],
+  ['help', 'assist'],
+  ['return', 'back'],
+  ['live', 'reside', 'dwell'],
+  ['eat', 'meal', 'food'],
+  ['drink', 'beverage'],
+  ['sleep', 'rest'],
+  ['buy', 'purchase', 'shop'],
+  ['make', 'do', 'produce'],
+  ['use', 'utilize', 'utilise'],
+  ['many', 'much', 'lots'],
+  ['few', 'little'],
+  ['old', 'aged'],
+  ['new', 'fresh'],
+  ['cold', 'chilly', 'cool'],
+  ['hot', 'warm', 'heat'],
 ];
 
 function charPickGlossFamily(english) {
@@ -815,6 +842,14 @@ function charPickGlossFamily(english) {
     if (tokens.some((t) => group.includes(t))) return gi;
   }
   return -1;
+}
+
+/** True when two English glosses sit in the same near-synonym family. */
+export function isNearSynonymGloss(a, b) {
+  if (!a || !b) return false;
+  const famA = charPickGlossFamily(a);
+  const famB = charPickGlossFamily(b);
+  return famA >= 0 && famA === famB;
 }
 
 /**
@@ -3774,7 +3809,7 @@ function AdminAudioFlag({ user, word, sample }) {
   );
 }
 
-export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, extraSmartMix = false, reviewLearning = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null }) {
+export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, extraSmartMix = false, reviewLearning = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
   const { t } = useUiLanguage();
   // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
   const [vocabReady, setVocabReady] = useState(false);
@@ -4642,7 +4677,31 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{Math.min(idx, pool.length - 1) + 1}</span>
             <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{pool.length}</span>
           </span>
-          <div className="mn-session-crest-slot is-end" aria-hidden="true" />
+          <div className="mn-session-crest-slot is-end">
+            {onOpenFeedback && (
+              <FeedbackTrigger
+                onOpen={() => {
+                  // Snapshot the *visible* card so the note records this meaning
+                  // and drill, not just "study / smart-mix".
+                  onOpenFeedback({
+                    session: 'study',
+                    mode,
+                    wordId: word?.id || null,
+                    wordHanzi: word?.hanzi || null,
+                    wordEnglish: word?.english || word?.display || null,
+                    wordPinyin: word?.pinyin || null,
+                    cardIndex: viewIdx + 1,
+                    poolSize: pool.length,
+                    revealed: !!viewRevealed,
+                    teach: !!isTeachFlow,
+                    drillLabel: getDrillByMode(mode)?.label
+                      || getDrill(focusDrill)?.label
+                      || mode,
+                  });
+                }}
+              />
+            )}
+          </div>
         </div>
 
         <div className={`mn-session-crest-ink${crestPulse ? ' is-pulse' : ''}`}>
@@ -4751,9 +4810,12 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               re-centring it. On mobile the slot carries no min-height at all —
               it's a plain full-width column, so the existing thumb-zone footer
               docking and the card's own sizing are byte-for-byte unchanged. */}
-          <div className="mn-drill-slot">
+          {/* Grammar fronts are a short question + CTA — skip the fixed slot
+              height so we don't leave a cavern under "Show answer". Hanzi drills
+              keep the reserved panel so the footer docks on one Y. */}
+          <div className={`mn-drill-slot${mode === 'grammar' ? ' is-content-sized' : ''}`}>
             <div
-              className="mn-card-lg"
+              className={`mn-card-lg${mode === 'grammar' ? ' is-content-sized' : ''}`}
               style={{
                 width: '100%',
                 // Match-twins needs a wider stage so 3–4 glyphs can sit at reading size.
@@ -4763,7 +4825,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   : (mode === 'lookalike-match' ? 560 : mode === 'grammar' ? 520 : 480),
                 textAlign: mode === 'grammar' ? 'left' : 'center',
                 padding: isDesktop
-                  ? (mode === 'grammar' ? '36px 32px 28px' : '44px 28px 32px')
+                  ? (mode === 'grammar' ? '28px 32px 24px' : '44px 28px 32px')
                   : (mode === 'grammar' ? '20px 18px 18px' : '24px 18px 20px'),
               }}
             >

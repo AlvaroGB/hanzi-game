@@ -27,7 +27,7 @@ import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
-  measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, buildWordParts,
+  measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, isNearSynonymGloss, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
@@ -103,11 +103,20 @@ function tokenSubset(a, b) {
   return a.every((t) => bs.has(t));
 }
 
-function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
+/**
+ * Meaning-comprehension foils must not be near-synonyms of the answer
+ * (glad vs happy, don't vs not). Discrimination drills that *teach* a contrast
+ * do not call this. Shared near-synonym families live in Study.jsx.
+ */
+export function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
   const a = glossTokens(correctGloss);
   const b = glossTokens(foilGloss);
-  if (!a.length || !b.length) return false;
-  return tokenSubset(a, b) || tokenSubset(b, a);
+  if (!a.length || !b.length) {
+    // Still catch family hits when tokenisation is sparse ("glad" / "happy").
+    return isNearSynonymGloss(correctGloss, foilGloss);
+  }
+  if (tokenSubset(a, b) || tokenSubset(b, a)) return true;
+  return isNearSynonymGloss(correctGloss, foilGloss);
 }
 
 // Shared answer pacing for the self-grading multiple-choice drills. The learner

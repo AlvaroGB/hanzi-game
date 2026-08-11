@@ -2039,6 +2039,15 @@
   display: flex;
   flex-direction: column;
 }
+/* Text-heavy fronts (grammar): size to content so "Show answer" isn't marooned
+   above a blank slab. Reveal still grows the card naturally with the tip body. */
+.mn-app.is-desktop .mn-drill-slot.is-content-sized,
+.mn-app.is-desktop .mn-drill-slot.is-content-sized > .mn-card-lg {
+  min-height: 0;
+}
+.mn-app.is-desktop .mn-drill-slot.is-content-sized .mn-drill-panel-body {
+  flex: 0 0 auto;
+}
 .mn-drill-panel-body {
   display: flex;
   flex-direction: column;
@@ -2052,6 +2061,9 @@
   width: 100%;
   /* Pack under the prompt — do NOT margin-top:auto (that reopened the mid-card void). */
   padding-top: 28px;
+}
+.mn-app.is-desktop .mn-drill-slot.is-content-sized .mn-drill-panel-foot {
+  padding-top: 20px;
 }
 
 /* ── Session-band back control (desktop) ───────────────────────────────────
@@ -2075,6 +2087,11 @@
 .mn-session-crest {
   flex: 0 0 auto;
   width: 100%;
+  /* Room under the browser chrome / notch so exit + counter never hug the top. */
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+}
+.mn-app.is-desktop .mn-session-crest {
+  padding-top: 18px;
 }
 .mn-session-crest-row {
   display: flex;
@@ -2083,13 +2100,13 @@
   width: calc(100% - 40px);
   margin: 0 auto;
   min-height: 36px;
-  padding: 6px 0 8px;
+  padding: 8px 0 10px;
 }
 .mn-app:not(.is-desktop) .mn-session-crest-row {
   width: 100%;
   max-width: none;
   min-height: 28px;
-  padding: 2px 12px 4px;
+  padding: 6px 12px 8px;
 }
 .mn-session-crest-slot {
   flex: 1;
@@ -4516,6 +4533,100 @@
   flex: 0 0 auto;
   box-sizing: border-box;
 }
+/* ── Feedback: chrome triggers + centered dialog ─────────────────────────── */
+.mn-feedback-trigger {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    color var(--mn-dur-fast) ease,
+    background var(--mn-dur-fast) ease;
+}
+.mn-feedback-trigger:hover {
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 12%, transparent);
+}
+/* Session crest variant — match the exit control silhouette. */
+.mn-session-crest .mn-feedback-trigger {
+  width: 40px;
+  height: 40px;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-feedback-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.mn-feedback-sheet {
+  width: min(400px, 100%);
+  max-height: min(78vh, 520px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--mn-surface) 98%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 20%, var(--mn-divider));
+  box-shadow: var(--mn-shadow-3);
+  animation: mn-pop 240ms var(--mn-ease-spring) both;
+  color: var(--mn-text);
+}
+.mn-feedback-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.mn-feedback-sheet-head > div:first-child { flex: 1; min-width: 0; }
+.mn-feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--mn-text-3);
+}
+.mn-feedback-input {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 12px 12px;
+  border-radius: 12px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
+  background: var(--mn-surface-2);
+  color: var(--mn-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+}
+.mn-feedback-input:focus {
+  border-color: color-mix(in oklab, var(--mn-tint) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 16%, transparent);
+}
+.mn-feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.mn-feedback-thanks {
+  padding: 8px 0 4px;
+}
+
 /* Due-count chip — surfaces the one actionable number with weight. */
 .mn-practice-due {
   flex-shrink: 0;
@@ -4690,9 +4801,9 @@
   flex: 0 0 auto;
   line-height: 0;
 }
-/* Earned daily-rank seal — circular crop + progress ring (TierEmblem icon). */
+/* Earned daily-rank seal — open ring + full silhouette (no circular crop). */
 .mn-tier-seal {
-  border-radius: 50%;
+  overflow: visible;
 }
 /* Learned % + stamp: one unit; both share the same vertical mid-line. */
 .mn-hero-rank-cluster {
@@ -4701,7 +4812,7 @@
   flex-direction: row;
   align-items: center; /* % block and seal share one mid-line */
   justify-content: flex-end;
-  gap: 8px;
+  gap: 16px; /* room between Learned/Learning % and the rank seal */
   min-width: 0;
 }
 /* Empty daily-rank seal — dashed slot + ghost next creature + progress arc. */

@@ -15,7 +15,9 @@ import { allowedHskLevels } from './plan.js';
 import { countDueGrammarPatterns } from './grammarTruth.js';
 import { isDrillUnlocked, getDrill } from './drills.js';
 
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v1_';
+// Bump when path composition changes so a frozen day-plan doesn't keep
+// retired steps (map self-assessment) for the rest of the local day.
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v3_';
 
 /** Stable path keys for the daily hand / ear pillars (variants change; keys don't). */
 export const PATH_CHARACTERS_TODAY = 'characters-today';
@@ -64,27 +66,8 @@ export function pickMapEarStepMeta({
     };
   }
 
-  if ((charProg.exposed || 0) >= 6 && studiedEverCount >= 3) {
-    return {
-      key: 'characters',
-      glyph: '字',
-      color: 'var(--mn-skill-writing)',
-      title: 'Train exposed hanzi',
-      blurb: 'Turn characters you have met into ones you know',
-      launch: { kind: 'characters', opts: { focus: 'exposed' } },
-    };
-  }
-
-  if ((charProg.tracked || 0) < 40) {
-    return {
-      key: 'characters',
-      glyph: '字',
-      color: 'var(--mn-skill-writing)',
-      title: 'Mark known hanzi',
-      blurb: 'Tell us which common characters you already know',
-      launch: { kind: 'characters', opts: { focus: 'place' } },
-    };
-  }
+  // Map self-assessment (mark known / train exposed) is proactive map work,
+  // not a path assignment — skip to ear when there's no forced hanzi step.
 
   if (!gym.mastered && (showToneHero || earStillLearning)) {
     return {
@@ -114,7 +97,10 @@ export function pickMapEarStepMeta({
 }
 
 /**
- * Daily character pillar — always present. Variant rotates by backlog + day seed.
+ * Daily character pillar — only when there is real hand work (handwriting or
+ * next-characters discover). Map self-assessment ("mark known", "train exposed")
+ * is proactive: open Characters when you want, not as path homework.
+ * @returns {object|null}
  */
 export function pickCharacterPathStep({
   charProg,
@@ -127,8 +113,6 @@ export function pickCharacterPathStep({
   const notebookReady = notebook && isDrillUnlocked(notebook, itemsStudied)
     && (charProg.tracked || 0) >= 8;
   const discoverReady = discover && isDrillUnlocked(discover, itemsStudied);
-  const exposedReady = (charProg.exposed || 0) >= 6 && (studiedEverCount || 0) >= 3;
-  const mapPlaceReady = (charProg.tracked || 0) < 40;
 
   const candidates = [];
   if (notebookReady) {
@@ -139,7 +123,8 @@ export function pickCharacterPathStep({
       title: 'Handwriting',
       blurb: 'Use pen and paper: copy Learning characters before they fade',
       launch: { kind: 'notebook' },
-      weight: (charProg.exposed || 0) >= 4 ? 3 : 2,
+      // Slightly prefer handwriting when there is a Learning backlog to clear.
+      weight: (charProg.learning || 0) >= 4 ? 3 : 2,
     });
   }
   if (discoverReady) {
@@ -150,31 +135,10 @@ export function pickCharacterPathStep({
       title: 'Next characters',
       blurb: 'Meet new high-frequency characters, one by one',
       launch: { kind: 'study', opts: { focusDrill: 'char-discover' } },
-      weight: mapPlaceReady ? 3 : 1,
-    });
-  }
-  if (exposedReady) {
-    candidates.push({
-      key: PATH_CHARACTERS_TODAY,
-      glyph: '字',
-      color: 'var(--mn-skill-writing)',
-      title: 'Train exposed hanzi',
-      blurb: 'Turn characters you have met into ones you know',
-      launch: { kind: 'characters', opts: { focus: 'exposed' } },
       weight: 2,
     });
   }
-  if (mapPlaceReady || candidates.length === 0) {
-    candidates.push({
-      key: PATH_CHARACTERS_TODAY,
-      glyph: '字',
-      color: 'var(--mn-skill-writing)',
-      title: 'Mark known hanzi',
-      blurb: 'Tell us which common characters you already know',
-      launch: { kind: 'characters', opts: { focus: 'place' } },
-      weight: mapPlaceReady ? 2 : 1,
-    });
-  }
+  if (candidates.length === 0) return null;
 
   // Weighted pick by day seed (stable for the calendar day).
   const totalW = candidates.reduce((a, c) => a + (c.weight || 1), 0);
@@ -351,12 +315,13 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
   const studiedSet = buildStudiedIdSet(srsMap);
   const hskLevels = snapshot?.hsk || [1, 2, 3];
 
-  steps.push(pickCharacterPathStep({
+  const charStep = pickCharacterPathStep({
     charProg,
     itemsStudied,
     studiedEverCount,
     daySeed: seed,
-  }));
+  });
+  if (charStep) steps.push(charStep);
 
   steps.push(pickSoundPathStep({
     gym,
