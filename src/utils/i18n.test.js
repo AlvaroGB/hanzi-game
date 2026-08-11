@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import vocab from '../hsk-vocabulary.json';
+// `../hsk-vocabulary.json` is a frozen one-time TSV import snapshot (see
+// scripts/convert-hsk-vocab.mjs) — nothing at runtime reads it, the app loads
+// vocab from src/data/vocab-hsk{1,2,3}.json via constants/vocabData.js. This
+// suite used to import the stale snapshot, so its "no slash glosses" check was
+// silently validating data nobody ships; a real compliance regression in the
+// live vocab could pass here while shipping broken glosses. Use the live
+// ALL_VOCAB the app (and every other content test) actually reads.
+import { ensureHskLevels, ALL_VOCAB } from '../constants/vocabData.js';
 import { getWordTranslation, getSentenceTranslation } from './i18n.js';
+
+await ensureHskLevels([1, 2, 3]);
+const vocab = ALL_VOCAB;
 
 describe('translation compliance', () => {
   it('uses a Spanish gloss for 那 that matches its example-sentence usage', () => {
