@@ -3,6 +3,7 @@ import {
   funnelFromBreakdown,
   hskCampaignFromBreakdown,
   stackedBarPercents,
+  funnelSelectedCount,
   campaignGoalCopy,
   todayEffortCopy,
   soundStageFromEvidence,
@@ -28,6 +29,26 @@ describe('funnelFromBreakdown', () => {
     expect(f.total).toBe(20);
     expect(f.met).toBe(10);
     expect(f.fracLearned).toBe(0.1);
+  });
+});
+
+describe('funnelSelectedCount', () => {
+  const f = funnelFromBreakdown({ learned: 10, learning: 20, linedUp: 30, unseen: 40 }, 100);
+  // learned=10, working=20, met=60 → metOnly linedUp=30
+
+  it('defaults Learning+Learned to working + learned', () => {
+    expect(funnelSelectedCount(f, ['learned', 'learning'])).toBe(30);
+  });
+
+  it('sums exclusive buckets without double-counting Met', () => {
+    expect(funnelSelectedCount(f, ['learned'])).toBe(10);
+    expect(funnelSelectedCount(f, ['learning'])).toBe(20);
+    expect(funnelSelectedCount(f, ['met'])).toBe(30);
+    expect(funnelSelectedCount(f, ['learned', 'learning', 'met'])).toBe(60);
+  });
+
+  it('returns 0 when nothing selected', () => {
+    expect(funnelSelectedCount(f, [])).toBe(0);
   });
 });
 

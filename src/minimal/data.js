@@ -28,7 +28,20 @@ import {
   isMeaningMastered,
   meaningReviewState,
   recordMeaningProof,
+  learningStockStats,
+  maxFreshForSession,
+  nearLearnedScore,
+  LEARNING_STOCK_ELEVATED,
+  LEARNING_STOCK_OVERLOAD,
 } from './knowledgeState.js';
+
+export {
+  learningStockStats,
+  maxFreshForSession,
+  nearLearnedScore,
+  LEARNING_STOCK_ELEVATED,
+  LEARNING_STOCK_OVERLOAD,
+};
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -224,20 +237,17 @@ export function rateWord(vocabId, skill, ratingKey, options = {}) {
   }
   const stats = save.stats || defaultStats();
   saveGame(srsMap, stats, save.hskLevels);
-  // Daily progress + heatmap (only on successful grades — failures shouldn't count toward goal)
-  // Hard (3) counts: the learner still got it, just with difficulty.
+  // Daily progress + heatmap: a graded card counts as study effort, even when
+  // the SRS grade is a miss. Mastery still comes from quality; the daily rank is
+  // the "cards finished today" meter the Home UI promises.
+  incrementDailyWordCount(1);
+  // The drill-unlock ladder (see drills.js) rides on DISTINCT studied words, not
+  // a per-grade tally, so there's nothing to bump here: getItemsStudied derives
+  // the count straight from the SRS map (a word newly crossing into "studied"
+  // raises it; re-grading an already-studied word doesn't).
   if (quality >= 3) {
-    // incrementDailyWordCount already calls recordStudyActivity(amount) internally,
-    // so this single call bumps BOTH the daily word counter and the heatmap by one.
-    // (A second recordStudyActivity here would double-count the heatmap.)
-    incrementDailyWordCount(1);
-    // The drill-unlock ladder (see drills.js) rides on DISTINCT studied words, not
-    // a per-grade tally, so there's nothing to bump here: getItemsStudied derives
-    // the count straight from the SRS map (a word newly crossing into "studied"
-    // raises it; re-grading an already-studied word doesn't).
-    //
-    // Character map: writing / character-focused drills raise glyph status so the
-    // Characters tab stays interconnected with study (never demotes; manual wins).
+    // Character map: writing / character-focused drills raise glyph status only
+    // on successful evidence so misses never promote glyph knowledge.
     try {
       creditCharsFromVocabId(vocabId, quality, { skill, mode: options.mode || null });
     } catch { /* ledger/storage unavailable — non-fatal */ }

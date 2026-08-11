@@ -13,6 +13,7 @@ import {
   makeGrammarStudyCard,
 } from '../systems/GrammarSrs.js';
 import { RATING_QUALITY } from './data.js';
+import { incrementDailyWordCount } from '../utils/streak.js';
 
 // Chinese has a small, closed set of particles/prepositions/HSK patterns (unlike
 // the open vocabulary pool), and holding a rule in mind while judging a sentence
@@ -45,8 +46,10 @@ export function linkedHskGrammarIds(hanzi) {
 /**
  * Grade a GrammarCard into the grammar pattern SRS (and linked HSK topics).
  * Vocab reading is still graded separately via rateWord — both are real evidence.
+ * Synthetic grammar-rule cards have no vocab id, so Study can opt them into the
+ * daily card counter without double-counting vocab-backed grammar cards.
  */
-export function rateGrammarEvidence(word, ratingKey) {
+export function rateGrammarEvidence(word, ratingKey, { countDailyCard = false } = {}) {
   const quality = RATING_QUALITY[ratingKey];
   if (!Number.isFinite(quality)) return null;
   const gid = grammarIdForWord(word);
@@ -54,6 +57,9 @@ export function rateGrammarEvidence(word, ratingKey) {
   const card = updateGrammarCard(gid, quality);
   for (const hid of new Set(linkedHskGrammarIds(word.hanzi).filter((id) => id !== gid))) {
     try { updateGrammarCard(hid, quality); } catch { /* */ }
+  }
+  if (countDailyCard) {
+    incrementDailyWordCount(1);
   }
   return card;
 }

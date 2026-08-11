@@ -35,17 +35,34 @@ Helpers: `src/minimal/homeProgress.js` (`funnelFromBreakdown`, …).
 | Band | Target share of a 12-card sitting | Rationale |
 |---|---|---|
 | **Due reviews** (live SRS debt) | ~50–60% | Protect retention; overdue always wins |
-| **Learning-in-progress** (met, not yet multi-skill solid) | ~25–35% | Digestion — push words toward Learned |
-| **Brand-new introductions** | ~15–25% (hard-capped for newcomers) | Expansion without flooding |
+| **Learning-in-progress** (met, not yet multi-skill solid) | ~25–40% | Digestion — push words toward Learned |
+| **Brand-new introductions** | ~0–25% (stock-gated) | Expansion without flooding |
 
-Concrete knobs in `Study.jsx` `pickPool`:
+Concrete knobs in `Study.jsx` `pickPool` + `knowledgeState.js` `learningStockStats`:
 
 | Knob | Value | Notes |
 |---|---|---|
 | Newcomer itemsStudied &lt; 6 | max **3** fresh | Slow lift-off |
 | Newcomer 6–14 | max **5** fresh | Mid ramp |
-| Mature (≥15 studied) | **~30%** slots for fresh after studied fill | Legacy 70/30 blend |
+| Mature, Learning &lt; 40 (healthy) | **~30%** fresh after studied fill | Default expansion |
+| Mature, Learning 40–79 (elevated) | max **~15%** / **2** fresh; studied share **85%** | Slow the pipe |
+| Mature, Learning ≥ 80 (overload) | max **1** fresh; studied share **92%** | Digestion mode |
+| Near-Learned bias | Prefer 2-skill-proof Learning words | Finish multi-skill milestone |
 | Introduced-but-ungraded | Prefer over brand-new | Stops “discover forever, nothing counts” |
+| `consolidateOnly` option | 0 fresh | Focused digestion sitting |
+
+### Healthy funnel shape (mature learner)
+
+```
+Seen (short)  <  Learning (bounded pipeline ~40–100)  <<  Learned (growing base)
+```
+
+Rule of thumb: Learning stock ≈ (new meanings/day) × (days to multi-skill proof).
+At ~5 new/day and ~14–21 days to Learned, **~70–100 Learning** is healthy;
+**250+ Learning with single-digit Learned** means expansion outran digestion.
+
+Watch **Learned / (Learning + Learned)** rising over weeks. If it falls while
+“met” climbs, the stock governor should already be cutting fresh.
 
 ### Post-path extra Smart Mix
 

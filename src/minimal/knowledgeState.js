@@ -98,6 +98,115 @@ export function isMeaningLearned(card) {
   return !!evidence?.learnedAt || qualifyingMeaningProofSkills(card).length >= LEARNED_SKILL_COUNT;
 }
 
+// ── Learning-stock governor (docs/LEARNING_FUNNEL.md) ─────────────────────────
+// Learning is a pipeline, not a landfill. When too many meanings sit in Learning
+// without multi-skill Learned, Smart Mix must cut brand-new intake and deepen
+// near-Learned words. Thresholds are product knobs — not the proof bar itself.
+
+/** Healthy pipeline ceiling for "elevated" fresh caps (~1–2 weeks of intake). */
+export const LEARNING_STOCK_ELEVATED = 40;
+/** Hard digestion mode — at most 0–1 brand-new per sitting. */
+export const LEARNING_STOCK_OVERLOAD = 80;
+
+/**
+ * How many of the four proof skills already qualify toward Learned (0–4).
+ * Higher = closer to the milestone; used to prefer consolidation over random review.
+ */
+export function nearLearnedScore(card) {
+  if (!card || isMeaningLearned(card)) return 0;
+  return qualifyingMeaningProofSkills(card).length;
+}
+
+/**
+ * Funnel stock for meanings (study-earned; no manual override inflation of Learned).
+ * @param {object} srsMap
+ * @param {{ isEverStudied?: (card) => boolean, isSeen?: (card) => boolean }} [opts]
+ *   Optional predicates so callers can reuse everCorrect / lastSeen without circular imports.
+ *   Defaults: everCorrect / lastSeen on the card.
+ */
+export function learningStockStats(srsMap, opts = {}) {
+  const isEver = opts.isEverStudied
+    || ((card) => !!(card && (card.everCorrect === true
+      || ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']
+        .some((k) => (card[k]?.repetitions || 0) > 0))));
+  const isSeen = opts.isSeen
+    || ((card) => !!(card && ((card.lastSeen || 0) > 0 || card.introduced === true || isEver(card))));
+
+  let learning = 0;
+  let learned = 0;
+  let seenOnly = 0;
+  if (!srsMap || typeof srsMap !== 'object') {
+    return {
+      learning: 0, learned: 0, seenOnly: 0,
+      level: 'healthy', maxFreshFraction: 0.3, maxFreshAbsolute: null,
+    };
+  }
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    if (isMeaningLearned(card)) {
+      learned += 1;
+      continue;
+    }
+    if (isEver(card)) {
+      learning += 1;
+      continue;
+    }
+    if (isSeen(card)) seenOnly += 1;
+  }
+
+  let level = 'healthy';
+  let maxFreshFraction = 0.3;
+  let maxFreshAbsolute = null;
+  if (learning >= LEARNING_STOCK_OVERLOAD) {
+    level = 'overload';
+    maxFreshFraction = 0.08; // ~1 of 12
+    maxFreshAbsolute = 1;
+  } else if (learning >= LEARNING_STOCK_ELEVATED) {
+    level = 'elevated';
+    maxFreshFraction = 0.15;
+    maxFreshAbsolute = 2;
+  }
+
+  return {
+    learning,
+    learned,
+    seenOnly,
+    level,
+    maxFreshFraction,
+    maxFreshAbsolute,
+    /** Learned / (Learning + Learned); low + high Learning ⇒ digestion needed. */
+    solidRatio: (learning + learned) > 0 ? learned / (learning + learned) : 1,
+  };
+}
+
+/**
+ * Cap brand-new introductions for a session of `count` cards given Learning stock.
+ * Newcomer hard caps still win when stricter. consolidateOnly → 0.
+ */
+export function maxFreshForSession(count, stock, {
+  isNewcomer = false,
+  newcomerCap = 5,
+  consolidateOnly = false,
+  fillNewcomerSession = false,
+} = {}) {
+  if (consolidateOnly) return 0;
+  if (fillNewcomerSession) return Math.max(0, count); // post-path long round still stock-gated below
+  const n = Math.max(0, count | 0);
+  if (isNewcomer && !fillNewcomerSession) {
+    // Stock can still tighten a newcomer who somehow accumulated a huge Learning pile.
+    const fromStock = stock?.maxFreshAbsolute != null
+      ? stock.maxFreshAbsolute
+      : Math.ceil(n * (stock?.maxFreshFraction ?? 0.3));
+    return Math.min(newcomerCap, fromStock, n);
+  }
+  if (!stock) return Math.ceil(n * 0.3);
+  const fromFrac = Math.ceil(n * (stock.maxFreshFraction ?? 0.3));
+  const capped = stock.maxFreshAbsolute != null
+    ? Math.min(fromFrac, stock.maxFreshAbsolute)
+    : fromFrac;
+  return Math.max(0, Math.min(n, capped));
+}
+
 function matureSkill(card, evidence, skill) {
   const track = normalizeTrack(evidence?.skills?.[skill]);
   const srs = card?.[skill] || {};

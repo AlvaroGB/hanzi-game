@@ -10,6 +10,7 @@ import {
   everStudied,
   isWordLearned,
   isWordSeen,
+  learningStockStats,
 } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
@@ -44,6 +45,7 @@ import {
   funnelFromBreakdown,
   hskCampaignFromBreakdown,
   stackedBarPercents,
+  funnelSelectedCount,
   campaignGoalCopy,
   todayEffortCopy,
   soundStageFromEvidence,
@@ -142,8 +144,13 @@ function DomainFunnelRow({
   showBar,
   onClick,
   ready = true,
+  selectedStages = null,
 }) {
   const pct = stackedBarPercents(funnel || {});
+  // Legend multi-select drives X in X/Y (default Learning+Learned). Full bar still paints all layers.
+  const selectedN = selectedStages
+    ? funnelSelectedCount(funnel, selectedStages)
+    : (funnel?.learned ?? 0);
   return (
     <button
       type="button"
@@ -160,7 +167,7 @@ function DomainFunnelRow({
       </span>
       <span className="mn-domain-funnel-n">
         {ready
-          ? <><strong>{funnel?.learned ?? 0}</strong>/{funnel?.total ?? 0}</>
+          ? <><strong>{selectedN}</strong>/{funnel?.total ?? 0}</>
           : '—'}
       </span>
     </button>
@@ -285,6 +292,21 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                                onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar }) {
   const { t } = useUiLanguage();
   const { srsMap } = snapshot;
+  // Hero funnel lens: multi-select chips drive X in each domain’s X/Y.
+  // Default Learning + Learned (digestion view), not Met-only expansion.
+  const [funnelLens, setFunnelLens] = useState(() => new Set(['learned', 'learning']));
+  const toggleFunnelLens = (stage) => {
+    setFunnelLens((prev) => {
+      const next = new Set(prev);
+      if (next.has(stage)) {
+        if (next.size <= 1) return prev; // keep at least one selected
+        next.delete(stage);
+      } else {
+        next.add(stage);
+      }
+      return next;
+    });
+  };
   const studiedEverCount = snapshot.studiedEverCount ?? snapshot.studiedCount ?? 0;
   // Count only forgotten words the learner can actually refresh right now
   // (their allowed, paywall-aware HSK levels) so this CTA's number matches the
@@ -418,13 +440,29 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     const steps = getTodayPathSteps({ snapshot });
     return steps.length > 0 && steps.every((step) => pathDone.has(step.key));
   })();
-  const nextStep = useMemo(() => (
-    {
-      kind: 'study',
-      cta: pathComplete ? t('Long Smart Mix · 80 cards') : t("Take today's path"),
-      run: () => pathComplete ? onStudy?.(null, { extraSmartMix: true }) : startPrimary?.(),
+  const learningStock = useMemo(
+    () => learningStockStats(srsMap || {}),
+    [srsMap],
+  );
+  const nextStep = useMemo(() => {
+    const digesting = learningStock.level === 'overload' || learningStock.level === 'elevated';
+    if (pathComplete) {
+      return {
+        kind: 'study',
+        cta: digesting
+          ? t('Double down on Learning')
+          : t('Long Smart Mix · 80 cards'),
+        run: () => onStudy?.(null, { extraSmartMix: true }),
+      };
     }
-  ), [pathComplete, onStudy, startPrimary, t]);
+    return {
+      kind: 'study',
+      cta: digesting
+        ? t('Double down on Learning')
+        : t("Take today's path"),
+      run: () => startPrimary?.(),
+    };
+  }, [pathComplete, onStudy, startPrimary, t, learningStock.level]);
 
   const itemsStudied = snapshot.itemsStudied || studiedEverCount || 0;
   // Every live drill the ladder has unlocked so far, in unlock order — the grid
@@ -756,10 +794,30 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           </div>
 
           <div className="mn-campaign" aria-label={`HSK ${hsk.level} knowledge funnels`}>
-            <div className="mn-campaign-legend" aria-hidden="true">
-              <span><i className="mn-campaign-stat-dot is-learned" />{t('Learned')}</span>
-              <span><i className="mn-campaign-stat-dot is-working" />{t('Learning')}</span>
-              <span><i className="mn-campaign-stat-dot is-met" />{t('Met')}</span>
+            <div
+              className="mn-campaign-legend"
+              role="group"
+              aria-label={t('Count which funnel stages in the totals')}
+            >
+              {[
+                { id: 'learned', label: t('Learned'), dot: 'is-learned' },
+                { id: 'learning', label: t('Learning'), dot: 'is-working' },
+                { id: 'met', label: t('Met'), dot: 'is-met' },
+              ].map((chip) => {
+                const on = funnelLens.has(chip.id);
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className={`mn-campaign-lens-chip mn-pressable${on ? ' is-on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => toggleFunnelLens(chip.id)}
+                  >
+                    <i className={`mn-campaign-stat-dot ${chip.dot}`} aria-hidden="true" />
+                    {chip.label}
+                  </button>
+                );
+              })}
             </div>
             <div className="mn-domain-funnels" aria-label={t('Meanings, characters, sounds, and grammar')}>
               <DomainFunnelRow
@@ -768,6 +826,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 funnel={domainFunnels.meanings}
                 showBar={showBar}
                 ready={progressReady}
+                selectedStages={funnelLens}
                 onClick={onOpenLibrary}
               />
               <DomainFunnelRow
@@ -776,6 +835,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 funnel={domainFunnels.characters}
                 showBar={showBar}
                 ready={progressReady}
+                selectedStages={funnelLens}
                 onClick={onOpenCharacters}
               />
               <DomainFunnelRow
@@ -784,6 +844,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 funnel={domainFunnels.sounds}
                 showBar={showBar}
                 ready={progressReady}
+                selectedStages={funnelLens}
                 onClick={onOpenSounds}
               />
               <DomainFunnelRow
@@ -792,6 +853,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 funnel={domainFunnels.grammar}
                 showBar={showBar}
                 ready={progressReady}
+                selectedStages={funnelLens}
                 onClick={onOpenGrammar}
               />
             </div>
@@ -812,18 +874,28 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                   Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.
                 </HelpTip>
               </div>
+              {/* English-only here on purpose: this sits directly on the daily
+                  card-count bar, where `todayEffort.rankLabel` (shared with the
+                  campaign-rank badge above, which keeps its hanzi) would repeat
+                  the glyph a second time on screen — worse once .atApex also
+                  appended a bare '龙', producing "龙 Dragon · 龙". Built locally
+                  from `tier.current`/`tier.next` rather than the shared
+                  rankLabel/nextLabel fields, so the hanzi badge next to the HSK
+                  title (line ~732, same data) is untouched. */}
               <div className="mn-today-effort-rank" style={{ color: heroColor }}>
                 {todayEffort.goalMet ? (
                   <strong style={{ color: 'var(--mn-success)' }}>
-                    {todayEffort.rankLabel || t('Goal met')}
-                    {tier.atApex ? ' · 龙' : ''}
+                    {tier.current ? tier.current.en : t('Goal met')}
+                    {tier.atApex ? ` · ${t('Apex')}` : ''}
                   </strong>
                 ) : todayEffort.notStarted ? (
                   t('Not started')
                 ) : (
                   <>
-                    {todayEffort.rankLabel}
-                    {todayEffort.nextLabel ? ` · ${todayEffort.nextLabel}` : ''}
+                    {tier.current?.en}
+                    {tier.next
+                      ? ` · ${t('{n} to {rank}', { n: tier.toNext, rank: tier.next.en })}`
+                      : ''}
                   </>
                 )}
               </div>
@@ -864,7 +936,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           (where you stand today, where you stand overall) anchor one column,
           leaving the growable Notifications log free to fill the other. On mobile
           it follows the hero directly, above Practice + the log. */}
-      <div className="mn-section" data-tour="skills-radar" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
+      <div className="mn-section mn-home-skills-section" data-tour="skills-radar" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
         {/* flex, not inline-flex: an inline box sits in a line box, and the
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}

@@ -22,8 +22,8 @@ describe('sessionWantsDrillIntro', () => {
     expect(sessionWantsDrillIntro({ wordId: 'x' })).toBe(true);
     expect(sessionWantsDrillIntro({ reviewLearning: true })).toBe(true);
   });
-  it('is false for Smart Mix / daily meanings', () => {
-    expect(sessionWantsDrillIntro({})).toBe(false);
+  it('is true for Smart Mix / daily meanings too', () => {
+    expect(sessionWantsDrillIntro({})).toBe(true);
   });
 });
 

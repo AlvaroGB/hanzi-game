@@ -57,6 +57,35 @@ export function stackedBarPercents(campaign) {
   return { metPct, workingPct, learnedPct };
 }
 
+/** Hero legend stages — exclusive buckets (no double-count when multi-selected). */
+export const FUNNEL_LENS_STAGES = ['learned', 'learning', 'met'];
+
+/**
+ * Count for hero X/Y when the learner multi-selects legend chips.
+ * - learned → solid Learned only
+ * - learning → Learning only (not including Learned)
+ * - met → lined-up / “Met only” (seen, not yet Learning)
+ * Default selection Learning+Learned = working + learned.
+ *
+ * @param {{ learned?: number, working?: number, met?: number }} funnel
+ * @param {Iterable<string>|Set<string>|string[]} selected
+ * @returns {number}
+ */
+export function funnelSelectedCount(funnel, selected) {
+  const set = selected instanceof Set ? selected : new Set(selected || []);
+  if (!funnel || set.size === 0) return 0;
+  const learned = Math.max(0, Number(funnel.learned) || 0);
+  const learning = Math.max(0, Number(funnel.working) || 0);
+  const met = Math.max(0, Number(funnel.met) || 0);
+  // Exclusive outer ring: met − learning − learned (clamped).
+  const metOnly = Math.max(0, met - learning - learned);
+  let n = 0;
+  if (set.has('learned')) n += learned;
+  if (set.has('learning')) n += learning;
+  if (set.has('met')) n += metOnly;
+  return n;
+}
+
 /**
  * Equal-weight blend of domain funnels for the hero “HSK level progress” badge.
  *

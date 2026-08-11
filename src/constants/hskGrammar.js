@@ -18,6 +18,7 @@ import {
   HSK_GRAMMAR_EXTRAS,
   HSK_DRILL_PROMPTS_EXTRAS,
 } from './hskGrammarExtras.js';
+import { attachGrammarGroups } from './grammarGroups.js';
 
 const HSK_GRAMMAR_CORE = [
   {
@@ -895,5 +896,7 @@ const ALL_DRILL_PROMPTS = { ...HSK_DRILL_PROMPTS, ...HSK_DRILL_PROMPTS_EXTRAS };
 for (const rule of HSK_GRAMMAR) {
   if (ALL_DRILL_PROMPTS[rule.id]) rule.drillPrompt = ALL_DRILL_PROMPTS[rule.id];
 }
+// Pedagogical subgroup (Sentence core, Questions, Aspect…) — not HSK level.
+attachGrammarGroups(HSK_GRAMMAR);
 
 export default HSK_GRAMMAR;

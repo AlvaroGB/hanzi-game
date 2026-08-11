@@ -4,6 +4,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
+import {
+  GRAMMAR_GROUPS,
+  grammarGroupLabels,
+  groupGrammarRules,
+} from '../constants/grammarGroups.js';
 import { getItemsStudied } from './data.js';
 import HelpTip from './HelpTip.jsx';
 import { speakSentence } from './audio.js';
@@ -25,7 +30,9 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     () => allowedHskLevels(snapshot?.hsk),
     [snapshot?.hsk],
   );
-  const [hskFilter, setHskFilter] = useState('all');
+  // Two independent filters — level and pedagogical topic.
+  const [hskFilter, setHskFilter] = useState('all'); // 'all' | 1 | 2 | 3
+  const [groupFilter, setGroupFilter] = useState('all'); // 'all' | group id
   const [selectedId, setSelectedId] = useState(null);
   const [lang, setLang] = useState(() => getUiLanguage());
 
@@ -47,32 +54,57 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
 
   const labels = useMemo(() => grammarUiLabels(lang), [lang]);
 
-  const hskFilters = useMemo(() => [
-    { key: 'all', label: labels.filterAll },
-    { key: 1, label: labels.filterHsk(1) },
-    { key: 2, label: labels.filterHsk(2) },
-    { key: 3, label: labels.filterHsk(3) },
+  const hskOptions = useMemo(() => [
+    { value: 'all', label: labels.filterAll },
+    { value: '1', label: labels.filterHsk(1) },
+    { value: '2', label: labels.filterHsk(2) },
+    { value: '3', label: labels.filterHsk(3) },
   ], [labels]);
+
+  const topicOptions = useMemo(() => {
+    const present = new Set(HSK_GRAMMAR.map((r) => r.group).filter(Boolean));
+    const topics = GRAMMAR_GROUPS
+      .filter((g) => g.id !== 'other' && g.id !== 'particles' && g.id !== 'prepositions' && present.has(g.id))
+      .map((g) => ({
+        value: g.id,
+        label: grammarGroupLabels(g.id, lang).label,
+      }));
+    return [
+      { value: 'all', label: lang === 'spanish' ? 'Todos los temas' : 'All topics' },
+      ...topics,
+    ];
+  }, [lang]);
 
   const rows = useMemo(() => {
     return HSK_GRAMMAR
-      .filter((r) => hskFilter === 'all' || r.hsk === hskFilter)
+      .filter((r) => (hskFilter === 'all' || r.hsk === Number(hskFilter))
+        && (groupFilter === 'all' || r.group === groupFilter))
       .map((r) => {
         const loc = localizeGrammarRule(r, lang);
         const unlocked = isGrammarRuleUnlocked(r, studied, allowedHsk);
         const inPlan = allowedHsk.includes(Number(r.hsk));
+        const groupMeta = grammarGroupLabels(r.group || 'other', lang);
         return {
           ...loc,
           unlocked,
           wordsRequired: r.wordsRequired,
           hsk: r.hsk,
           id: r.id,
+          group: r.group || 'other',
+          groupLabel: groupMeta.label,
           strength: grammarRuleStrength(r.id),
           unlockedByMastery: unlocked && studied < (r.wordsRequired || 0),
           lockedByLevel: !inPlan,
         };
       });
-  }, [hskFilter, studied, lang, allowedHsk]);
+  }, [hskFilter, groupFilter, studied, lang, allowedHsk]);
+
+  const sections = useMemo(
+    () => groupGrammarRules(rows, lang),
+    [rows, lang],
+  );
+  // Topic section heads when not locked to a single topic (level filter still ok).
+  const showSectionHeads = groupFilter === 'all';
 
   const planRuleCount = useMemo(
     () => HSK_GRAMMAR.filter((r) => allowedHsk.includes(Number(r.hsk))).length,
@@ -141,26 +173,43 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             ) : null}
           </span>
         </div>
-        <div style={{
-          display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: isDesktop ? 4 : 10,
-        }}>
-          {hskFilters.map((f) => {
-            const on = hskFilter === f.key;
-            return (
-              <button
-                key={String(f.key)}
-                type="button"
-                className="mn-pill mn-pressable"
-                onClick={() => setHskFilter(f.key)}
-                style={on ? {
-                  background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                  color: 'var(--mn-tint)',
-                } : undefined}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+        <div
+          className="mn-grammar-filters"
+          style={{ marginBottom: isDesktop ? 4 : 10 }}
+        >
+          <div className="mn-grammar-filter-field">
+            <label className="mn-caption" htmlFor="mn-grammar-hsk-filter">
+              {lang === 'spanish' ? 'Nivel' : 'Level'}
+            </label>
+            <select
+              id="mn-grammar-hsk-filter"
+              className="mn-grammar-filter"
+              value={String(hskFilter)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setHskFilter(v === 'all' ? 'all' : Number(v));
+              }}
+            >
+              {hskOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="mn-grammar-filter-field">
+            <label className="mn-caption" htmlFor="mn-grammar-topic-filter">
+              {lang === 'spanish' ? 'Tema' : 'Topic'}
+            </label>
+            <select
+              id="mn-grammar-topic-filter"
+              className="mn-grammar-filter"
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+            >
+              {topicOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -172,40 +221,50 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             </div>
           ) : (
             <div className="mn-grammar-list-inner">
-              {rows.map((r) => {
-                const active = selected?.id === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className={`mn-grammar-chip mn-pressable${active ? ' is-active' : ''}${r.unlocked ? '' : ' is-locked'}`}
-                    onClick={() => setSelectedId(r.id)}
-                  >
-                    <span className="mn-grammar-chip-badge" aria-hidden="true">
-                      {r.unlocked ? r.hsk : '·'}
-                    </span>
-                    <span className="mn-grammar-chip-text">
-                      <span className="mn-grammar-chip-title">{r.title}</span>
-                      <span className="mn-grammar-chip-sub">
-                        {r.unlocked
-                          ? (r.unlockedByMastery
-                            ? (lang === 'spanish' ? 'Por práctica · ' : 'From practice · ')
-                            : '')
-                            + (r.strength === 'refresh'
-                            ? (lang === 'spanish' ? 'Repasar · ' : 'Refresh · ') + r.pattern
-                            : r.strength === 'learned'
-                              ? (lang === 'spanish' ? 'Aprendido · ' : 'Learned · ') + r.pattern
-                              : r.strength === 'learning'
-                                ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
-                                : r.pattern)
-                          : r.lockedByLevel
-                            ? labels.hskLevelShort(r.hsk)
-                            : labels.wordsPlus(r.wordsRequired)}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+              {sections.map((sec) => (
+                <div key={sec.id} className="mn-grammar-section">
+                  {showSectionHeads && (
+                    <div className="mn-grammar-section-head">
+                      <div className="mn-grammar-section-title">{sec.label}</div>
+                      <div className="mn-grammar-section-blurb">{sec.blurb}</div>
+                    </div>
+                  )}
+                  {sec.rules.map((r) => {
+                    const active = selected?.id === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className={`mn-grammar-chip mn-pressable${active ? ' is-active' : ''}${r.unlocked ? '' : ' is-locked'}`}
+                        onClick={() => setSelectedId(r.id)}
+                      >
+                        <span className="mn-grammar-chip-badge" aria-hidden="true">
+                          {r.unlocked ? r.hsk : '·'}
+                        </span>
+                        <span className="mn-grammar-chip-text">
+                          <span className="mn-grammar-chip-title">{r.title}</span>
+                          <span className="mn-grammar-chip-sub">
+                            {r.unlocked
+                              ? (r.unlockedByMastery
+                                ? (lang === 'spanish' ? 'Por práctica · ' : 'From practice · ')
+                                : '')
+                                + (r.strength === 'refresh'
+                                ? (lang === 'spanish' ? 'Repasar · ' : 'Refresh · ') + r.pattern
+                                : r.strength === 'learned'
+                                  ? (lang === 'spanish' ? 'Aprendido · ' : 'Learned · ') + r.pattern
+                                  : r.strength === 'learning'
+                                    ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
+                                    : r.pattern)
+                              : r.lockedByLevel
+                                ? labels.hskLevelShort(r.hsk)
+                                : labels.wordsPlus(r.wordsRequired)}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -244,7 +303,7 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
       opacity: locked ? 0.9 : 1,
     }}>
       <div className="mn-eyebrow" style={{ marginBottom: 6 }}>
-        HSK {rule.hsk}
+        {rule.groupLabel ? `${rule.groupLabel} · ` : ''}HSK {rule.hsk}
         {locked ? ` · ${labels.locked}` : ''}
       </div>
       <div style={{

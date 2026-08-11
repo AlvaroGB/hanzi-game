@@ -330,7 +330,11 @@
   .mn-stat-label { align-items: flex-start; min-height: 2.4em; }
 }
 .mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }
-.mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; }
+/* color/text-shadow transition: lets the .mn-speaking backlight (further down,
+   "Now playing" line highlight) fade in and out instead of popping. Inert
+   everywhere else — it only animates when one of those two properties actually
+   changes, which happens nowhere except the speaking toggle. */
+.mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; transition: color 320ms ease, text-shadow 320ms ease; }
 /* Opt-in kai/brush face for LARGE display hanzi (≥16px only — the giant Study
    character, rank glyphs, decorative wordmarks). Gives Chinese a calligraphic,
    unmistakably far-eastern voice where a sans reads generic. Never put this on
@@ -822,6 +826,11 @@
   border-radius: 12px;
   box-shadow: 0 0 0 3px transparent;
   background: transparent;
+  /* Fades the .mn-speaking backlight in/out instead of popping — this element
+     does NOT carry `.mn-hanzi` (checked live: `mn-hanzi-hero mn-hanzi-hero-N
+     mn-speaking`, no plain `mn-hanzi`), so it needs its own copy of the
+     transition rather than inheriting the one on `.mn-hanzi`. */
+  transition: color 320ms ease, text-shadow 320ms ease;
   /* Lock the used size so a late system-font metric settle can't reflow. */
   font-synthesis: none;
   text-rendering: geometricPrecision;
@@ -831,14 +840,10 @@
 .mn-hanzi-hero-3 { font-size: 88px; }
 .mn-hanzi-hero-4 { font-size: 68px; }
 .mn-hanzi-hero-5 { font-size: 56px; }
-/* Hero speaking cue — colour only; geometry already reserved above. */
-.mn-hanzi-hero.mn-speaking {
-  border-radius: 12px;
-  padding: 6px 10px;
-  background: color-mix(in oklab, var(--mn-tint) 13%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
-  animation: mn-speaking-breathe 1.5s ease-in-out infinite;
-}
+/* The speaking treatment itself (backlit glyph glow) lives with the rest of
+   `.mn-speaking` further down — see "Now playing" line highlight. Geometry is
+   reserved right here in `.mn-hanzi-hero` (padding + a transparent box-shadow
+   ring at rest) so the glow can't nudge the layout when it turns on. */
 
 /* Fade up — content arriving. Slightly softer rise (6px) + longer ease so
    screens feel like they settle into place rather than popping. */
@@ -1904,16 +1909,22 @@
    audible: the card plays with wait:true, so the promise resolves on playback
    END, on interruption (a new speak/stopSpeaking pauses the clip), and on
    unmount — clearing the class naturally in every case (no per-syllable timing,
-   which Grok TTS can't provide). A soft --mn-tint wash + gentle glow that reads
-   in both light and dark; --mn-tint (not the skill colour) keeps it a
-   consistent "audio is playing" cue across every drill. Applied identically to
-   the headword hero and the example line — a filled tint block centred on the
-   glyph(s) it highlights. On the small round speaker buttons the inline
-   background wins, so the glow ring alone signals playback there.
-   Reduced-motion keeps the static tint/ring but drops the breathing pulse. */
+   which Grok TTS can not provide). Reduced-motion keeps the static end-state
+   and drops the breathing/glow pulse.
+
+   Two treatments share the one flag, keyed on WHAT the element is, not its
+   tag: several of the round play controls below are buttons, and so is the
+   sentence hero (tap to play), so element type alone can not tell glyph text
+   apart from an icon control. `.mn-hanzi` / `.mn-hanzi-hero` is the real
+   signal — every call site that stamps `.mn-speaking` on actual glyph text
+   also carries one of those (see Study.jsx / drillCards.jsx), and no
+   icon-only control ever does.
+     - plain glyph-less controls (mn-mono icon buttons, the bare round play
+       buttons) get the RING, the base rule directly below.
+     - `.mn-hanzi` / `.mn-hanzi-hero` text gets a BACKLIT GLOW instead,
+       overriding the ring. */
 .mn-speaking {
-  border-radius: 10px;
-  background: color-mix(in oklab, var(--mn-tint) 13%, transparent);
+  border-radius: 999px;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
   animation: mn-speaking-breathe 1.5s ease-in-out infinite;
 }
@@ -1921,11 +1932,72 @@
   0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tint) 9%, transparent); }
   50%      { box-shadow: 0 0 0 5px color-mix(in oklab, var(--mn-tint) 17%, transparent); }
 }
+/* Backlit glyphs: the strokes themselves light up rather than sitting in a
+   tinted rectangle. A filled block drew a dull slab around the line and fought
+   the hanzi for attention; a layered text-shadow halo reads as a lamp behind
+   the strokes, so the eye goes to the CHARACTERS being spoken. Three stacked
+   shadows (tight core → mid → wide falloff) is what separates glow from blur.
+
+   Kept deliberately restrained on two axes that both fight legibility:
+     - the glyph's own fill stays close to --mn-text (a light tint, not a
+       recolour) — an early pass pushed it 82% toward --mn-tint, which made the
+       strokes themselves dim and low-contrast against their own halo.
+     - the innermost shadow layer is small and faint, not the strongest one —
+       a bright tight-radius shadow sits right on the stroke edges and reads as
+       BLUR (the character looks smudged), not as a light source behind it. The
+       halo should build outward from the glyph, not on top of it.
+
+   Fade in/out via `color`/`text-shadow` staying UNANIMATED here — deliberately.
+   `.mn-hanzi`/`.mn-hanzi-hero` declare `transition: color, text-shadow` on
+   their base rule, and that is what carries the fade both ways. A first
+   attempt put the breathing pulse on these same two properties via
+   `@keyframes` + `animation-delay`, meaning to let the transition own the
+   first stretch before the loop took over — but a running CSS Animation
+   suppresses any Transition on the same property for its ENTIRE lifetime,
+   delay phase included (confirmed via el.getAnimations(): no CSSTransition
+   ever appeared once the animation was attached). The glow was popping to
+   full strength the instant the class landed, then visibly dipping when the
+   keyframe loop kicked in 320ms later — worse than the plain snap it replaced.
+   The breathing pulse below now lives on `filter: drop-shadow(...)` instead:
+   a DIFFERENT property, so it can loop forever without ever touching (or
+   suppressing the transition on) color/text-shadow. */
+.mn-hanzi.mn-speaking,
+.mn-hanzi-hero.mn-speaking {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: color-mix(in oklab, var(--mn-tint) 28%, var(--mn-text));
+  text-shadow:
+    0 0 3px color-mix(in oklab, var(--mn-tint) 30%, transparent),
+    0 0 10px color-mix(in oklab, var(--mn-tint) 28%, transparent),
+    0 0 22px color-mix(in oklab, var(--mn-tint) 18%, transparent);
+  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--mn-tint) 16%, transparent))
+          drop-shadow(0 0 9px color-mix(in oklab, var(--mn-tint) 10%, transparent));
+  animation: mn-speaking-glow 1.5s ease-in-out infinite;
+}
+@keyframes mn-speaking-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px color-mix(in oklab, var(--mn-tint) 16%, transparent))
+            drop-shadow(0 0 9px color-mix(in oklab, var(--mn-tint) 10%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--mn-tint) 30%, transparent))
+            drop-shadow(0 0 14px color-mix(in oklab, var(--mn-tint) 18%, transparent));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .mn-speaking,
-  .mn-hanzi-hero.mn-speaking {
+  .mn-speaking {
     animation: none;
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 12%, transparent);
+  }
+  .mn-hanzi.mn-speaking,
+  .mn-hanzi-hero.mn-speaking {
+    animation: none;
+    box-shadow: none;
+    text-shadow:
+      0 0 3px color-mix(in oklab, var(--mn-tint) 30%, transparent),
+      0 0 10px color-mix(in oklab, var(--mn-tint) 28%, transparent),
+      0 0 22px color-mix(in oklab, var(--mn-tint) 18%, transparent);
   }
 }
 
@@ -3527,11 +3599,89 @@
 .mn-grammar-list-inner {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   padding: 0 2px 8px;
 }
 .mn-app:not(.is-desktop) .mn-grammar-list-inner {
   padding: 0 16px 8px;
+}
+/* Two independent filters: HSK level + pedagogical topic */
+.mn-grammar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: flex-end;
+}
+.mn-grammar-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 140px;
+  max-width: 220px;
+}
+.mn-grammar-filter-field .mn-caption {
+  color: var(--mn-text-3);
+}
+.mn-grammar-filter {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border-radius: 10px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--mn-text-3) 50%) calc(100% - 14px) calc(50% - 2px) / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--mn-text-3) 50%, transparent 50%) calc(100% - 10px) calc(50% - 2px) / 5px 5px no-repeat,
+    var(--mn-surface-2);
+  color: var(--mn-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.mn-grammar-filter:focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--mn-tint) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 14%, transparent);
+}
+
+/* Pedagogical topic sections (Sentence core, Questions…) — not HSK level */
+.mn-grammar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mn-grammar-section-head {
+  padding: 10px 4px 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    var(--mn-surface) 70%,
+    color-mix(in oklab, var(--mn-surface) 0%, transparent)
+  );
+}
+.mn-grammar-section:first-child .mn-grammar-section-head {
+  padding-top: 2px;
+}
+.mn-grammar-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-text-2);
+}
+.mn-grammar-section-blurb {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--mn-text-3);
+  margin-top: 2px;
+  max-width: 36ch;
 }
 .mn-grammar-chip {
   display: flex;
@@ -4165,6 +4315,23 @@
    card instead of spreading the page downward, on any monitor height. The rail
    itself shrinks to fit that space but never grows past its content (no empty
    card tail); a min-height keeps it card-shaped when there are only a few rows. */
+/* Skills shares row 2 with "Your drills". The grid is `align-items: start`, so
+   Skills kept its natural height while the drills grid — which grows a row every
+   time a batch of drills unlocks — pushed the row taller, leaving dead space
+   under the radar. Stretch it like the hero, and let the card fill the section so
+   the radar sits centred in whatever height the row ends up at. */
+.mn-app.is-desktop .mn-home-skills-section {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.mn-app.is-desktop .mn-home-skills-section > .mn-card {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .mn-app.is-desktop .mn-home-notif-section {
   flex: 1 1 0;
   min-height: 0;
@@ -5123,14 +5290,50 @@
 .mn-campaign-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 6px;
   font-size: 11px;
   color: var(--mn-text-3);
 }
-.mn-campaign-legend span {
+/* Multi-select lens chips — toggle which exclusive funnel buckets sum into X/Y. */
+.mn-campaign-lens-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  margin: 0;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
+  background: transparent;
+  color: var(--mn-text-3);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  opacity: 0.72;
+}
+.mn-campaign-lens-chip:hover,
+.mn-campaign-lens-chip:focus-visible {
+  opacity: 1;
+  color: var(--mn-text-2);
+  outline: none;
+}
+.mn-campaign-lens-chip.is-on {
+  opacity: 1;
+  color: var(--mn-text);
+  background: color-mix(in oklab, var(--mn-text) 7%, var(--mn-surface-2));
+  border-color: color-mix(in oklab, var(--mn-text) 18%, transparent);
+}
+.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-learned {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-success) 28%, transparent);
+}
+.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-working {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tint) 28%, transparent);
+}
+.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-met {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-warn) 28%, transparent);
 }
 .mn-campaign-stat-dot {
   display: inline-block;

@@ -165,6 +165,11 @@ export default function SessionResults({
   const newLearned = stats.newLearned || 0;
   const introduced = stats.introduced || 0;
   const hasKnowledgeDelta = newLearning > 0 || newLearned > 0 || introduced > 0;
+  // Digestion nudge: Learning grew, nothing became Learned, and stock is already high.
+  const stockLevel = stats.learningStockLevel || null;
+  const showDigestNudge = (stockLevel === 'elevated' || stockLevel === 'overload')
+    && newLearned === 0
+    && (newLearning > 0 || introduced > 0);
 
   const storyTitle = pct >= 90 ? 'Sharp session'
     : pct >= 70 ? 'Solid session'
@@ -253,6 +258,21 @@ export default function SessionResults({
                   {' '}Learned
                 </span>
               )}
+            </div>
+          )}
+          {showDigestNudge && (
+            <div
+              className="mn-caption mn-result-in"
+              style={{
+                '--mn-stagger': '470ms',
+                marginTop: 10,
+                maxWidth: '34ch',
+                marginInline: 'auto',
+                color: 'var(--mn-text-2)',
+                lineHeight: 1.4,
+              }}
+            >
+              {t('Your Learning pile is full — next sessions will deepen what you started before adding more new words.')}
             </div>
           )}
         </div>

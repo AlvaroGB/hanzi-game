@@ -22,6 +22,7 @@ import { creditMockExamEvidence } from './examTruth.js';
 import { loadGrammarSrs, updateGrammarCard } from '../systems/GrammarSrs.js';
 import { elementStatus } from './phoneticsLedger.js';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { getDailyWordProgress } from '../utils/streak.js';
 import { newMultiSrsEntry } from '../utils/srs.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
@@ -61,6 +62,28 @@ describe('learnerTruth bridges', () => {
     const map = loadGrammarSrs();
     expect(map.hsk_yes_no_ma?.repetitions).toBeGreaterThan(0);
     expect(map.hsk_yes_no_ma?.lastSeen).toBeTruthy();
+  });
+
+  it('counts successful synthetic grammar cards toward today when Study opts in', () => {
+    rateGrammarEvidence({ _grammarSynthetic: true, _grammarSrsId: 'hsk_svo_order' }, 'good', {
+      countDailyCard: true,
+    });
+
+    expect(getDailyWordProgress().count).toBe(1);
+  });
+
+  it('counts failed synthetic grammar cards as finished cards too', () => {
+    rateGrammarEvidence({ _grammarSynthetic: true, _grammarSrsId: 'hsk_svo_order' }, 'again', {
+      countDailyCard: true,
+    });
+
+    expect(getDailyWordProgress().count).toBe(1);
+  });
+
+  it('keeps plain grammar evidence writes out of the daily counter by default', () => {
+    rateGrammarEvidence({ _grammarSynthetic: true, _grammarSrsId: 'hsk_svo_order' }, 'good');
+
+    expect(getDailyWordProgress().count).toBe(0);
   });
 
   it('isGrammarWordDue is false until practiced, then true when overdue', () => {

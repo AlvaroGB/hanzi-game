@@ -478,11 +478,11 @@ describe('getItemsStudied — distinct studied words, monotonic', () => {
 import { rateWord } from './data.js';
 import { getStudyActivity, getDailyWordProgress } from '../utils/streak.js';
 
-// ── rateWord counts each successful grade ONCE in the heatmap (regression) ────
+// ── rateWord counts each graded card ONCE in the heatmap (regression) ─────────
 // incrementDailyWordCount already records study activity internally; rateWord must
-// NOT also call recordStudyActivity, or every correct card would inflate the
+// NOT also call recordStudyActivity, or every completed card would inflate the
 // heatmap by 2 while the daily word goal advances by 1 (double-count bug).
-describe('rateWord — one successful grade counts once', () => {
+describe('rateWord — one graded card counts once', () => {
   beforeEach(() => {
     const store = new Map();
     globalThis.localStorage = {
@@ -509,12 +509,12 @@ describe('rateWord — one successful grade counts once', () => {
     expect(getDailyWordProgress().count).toBe(1);    // daily goal: +1
   });
 
-  it('does not count failed grades (quality < 3) toward activity or goal', () => {
+  it('counts failed grades as finished cards toward activity and goal', () => {
     const id = anInScopeId();
     rateWord(id, 'recall', 'again'); // quality 1 → a lapse
 
-    expect(getStudyActivity()[todayStr()]).toBeUndefined();
-    expect(getDailyWordProgress().count).toBe(0);
+    expect(getStudyActivity()[todayStr()]).toBe(1);
+    expect(getDailyWordProgress().count).toBe(1);
   });
 
   it('Hard is quality 3 (barely / tomorrow), not a full lapse — and counts toward the goal', () => {
@@ -530,7 +530,7 @@ describe('rateWord — one successful grade counts once', () => {
     const afterHard = loadGame().srsMap[id].recall;
     expect(afterHard.repetitions).toBeGreaterThan(0); // NOT reset (that was the bug)
     expect(afterHard.interval).toBe(1);               // "Tomorrow" as the UI promises
-    // Hard is a successful grade (quality 3) → counts toward daily goal (+3 total)
+    // Hard is a graded card → counts toward daily goal (+3 total)
     expect(getDailyWordProgress().count).toBe(3);
   });
 

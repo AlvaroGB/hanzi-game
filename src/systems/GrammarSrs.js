@@ -66,6 +66,7 @@ export const buildGrammarIndex = (particleGrammar, hskGrammar, prepositionGramma
       wordsRequired: (rule.hsk || 1) * 50, // approximate unlock gating
       examples: rule.examples || [],
       grammarType: 'particle',
+      group: rule.group || 'particles',
       raw: rule,
     });
   }
@@ -79,6 +80,8 @@ export const buildGrammarIndex = (particleGrammar, hskGrammar, prepositionGramma
       wordsRequired: rule.wordsRequired || 0,
       examples: rule.examples || [],
       grammarType: 'hsk',
+      // Pedagogical subgroup (Sentence core, Questions…) — see grammarGroups.js
+      group: rule.group || null,
       raw: rule,
     });
   }
@@ -93,6 +96,7 @@ export const buildGrammarIndex = (particleGrammar, hskGrammar, prepositionGramma
       wordsRequired: (rule.hsk || 2) * 50,
       examples: rule.examples || [],
       grammarType: 'preposition',
+      group: rule.group || 'prepositions',
       raw: rule,
     });
   }

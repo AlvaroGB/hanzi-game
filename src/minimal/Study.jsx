@@ -8,7 +8,11 @@ import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } fr
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
 import { isGrammarWordDue, GRAMMAR_SESSION_CAP, focusedGrammarStudyCards, rateGrammarEvidence } from './grammarTruth.js';
 import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
-import { weakIds, refreshIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal, isStudied, isWordSeen, isWordLearned, everStudied } from './data.js';
+import {
+  weakIds, refreshIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal,
+  isStudied, isWordSeen, isWordLearned, everStudied,
+  learningStockStats, maxFreshForSession, nearLearnedScore,
+} from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, drillSkillColor } from './drills.js';
 import { pickCharFrontierWords } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
@@ -1502,6 +1506,11 @@ const NEWCOMER_FRESH_CAP_MID = 5;   // 6 ≤ itemsStudied < 15 → at most 5 bra
 // real first sitting even though its new-word cap is only 3). Studied/introduced words
 // fill first; fresh words are allowed past the cap only to reach this floor.
 const NEWCOMER_MIN_SESSION = 6;
+// When Learning stock is elevated/overloaded, raise the studied share so digestion
+// slots aren't eaten by the legacy 30% fresh fill (see learningStockStats).
+const STUDIED_SHARE_HEALTHY = 0.7;
+const STUDIED_SHARE_ELEVATED = 0.85;
+const STUDIED_SHARE_OVERLOAD = 0.92;
 // Post-path extra Smart Mix: a long digestion round (not another short 8–12 sitting).
 // Settings session length still floors very long prefs; default is 80 cards.
 export const EXTRA_SMART_MIX_LENGTH = 80;
@@ -1779,19 +1788,27 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       .slice(0, focusCount)
       .map(x => x.w);
   } else {
-    // 70% studied, 30% fresh. The studied slice is no longer a deterministic
-    // top-N (which re-served the same words every session); instead we widen the
-    // due candidates to a window and SAMPLE from it, biased toward most-overdue,
-    // so consecutive sessions rotate through the due set while real debt still lands.
-    // Newcomer ramp: reserve only `freshCap` slots for brand-new words and let the
-    // rest fill from studied/introduced, so freed slots back-fill reviews instead of
-    // flooding the learner with new vocabulary. ≥ NEWCOMER_ITEMS_STUDIED_MAX → legacy 70%.
+    // Studied + fresh blend. Due debt first, then consolidation of Learning words
+    // (especially near-Learned), then a *stock-gated* trickle of brand-new.
+    // docs/LEARNING_FUNNEL.md — newcomer hard caps; mature learners no longer get a
+    // permanent 30% fresh flood while Learning piles up.
     const newcomerFreshCap = itemsStudied < NEWCOMER_RAMP_STEP
       ? NEWCOMER_FRESH_CAP_EARLY
       : NEWCOMER_FRESH_CAP_MID;
+    const stock = learningStockStats(srsMap);
+    const consolidateOnly = !!options.consolidateOnly;
+    const studiedShare = stock.level === 'overload' ? STUDIED_SHARE_OVERLOAD
+      : stock.level === 'elevated' ? STUDIED_SHARE_ELEVATED
+      : STUDIED_SHARE_HEALTHY;
     const studyTarget = isNewcomer
       ? Math.max(0, count - newcomerFreshCap)
-      : Math.ceil(count * 0.7);
+      : Math.ceil(count * studiedShare);
+    const maxFresh = maxFreshForSession(count, stock, {
+      isNewcomer,
+      newcomerCap: newcomerFreshCap,
+      consolidateOnly,
+      fillNewcomerSession,
+    });
 
     // Annotate each due candidate with its overdue depth and a soft freshness
     // demotion. genuinelyOverdue (debt beyond the margin) overrides the cooldown —
@@ -1802,7 +1819,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       const lastSeen = srsMap[x.w.id]?.lastSeen || 0;
       const recentlySeen = (now - lastSeen) < RECENT_SEEN_COOLDOWN_MS;
       const demote = recentlySeen && !genuinelyOverdue;
-      return { ...x, overdueMs, genuinelyOverdue, demote };
+      const near = nearLearnedScore(srsMap[x.w.id]);
+      return { ...x, overdueMs, genuinelyOverdue, demote, near };
     });
     // Order for the window: non-demoted before recently-seen, then most-overdue first.
     // studiedWithDue was already due-ascending, so this just sinks the cooled-down set.
@@ -1819,6 +1837,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Overdue debt is force-included first (weight-shuffled among itself so which
     // overdue words lead varies), then the remaining slots are filled from the rest,
     // biased toward more-overdue and away from the recently-seen demotees.
+    // Near-Learned Learning words get a boost so multi-skill proof can complete.
     const overdueDays = (x) => Math.max(0, x.overdueMs) / 86400000;
     const debt = windowPool.filter(x => x.genuinelyOverdue);
     const rest = windowPool.filter(x => !x.genuinelyOverdue);
@@ -1840,32 +1859,79 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       chosen.push({ w });
     }
     // 3. Remaining slots: not-yet-due studied reviews (served ahead of schedule),
-    //    biased toward more-overdue and away from the recently-seen demotees.
-    for (const x of weightedShuffle(rest, x => (x.demote ? 0.15 : 1 + overdueDays(x)))) {
+    //    biased toward more-overdue, near-Learned, and away from demotees.
+    for (const x of weightedShuffle(rest, x => {
+      const base = x.demote ? 0.15 : 1 + overdueDays(x);
+      return base * (1 + (x.near || 0) * 0.55);
+    })) {
       if (chosen.length >= studyTarget) break;
       chosen.push(x);
     }
 
     const studiedPart = chosen.map(x => x.w);
+    const usedIds = new Set(studiedPart.map((w) => w.id));
     const remainingSlots = Math.max(0, count - studiedPart.length);
-    if (isNewcomer) {
+
+    // Cap brand-new introductions; leftover slots → more Learning consolidation.
+    let freshTake;
+    if (isNewcomer && !fillNewcomerSession) {
       // Cap brand-new words at the ramp limit, but never yield a too-short session:
       // when studied/introduced can't fill the floor, allow fresh past the cap up to
       // NEWCOMER_MIN_SESSION (a truly-zero account thus gets ~6 gentle intro cards, not
-      // an insultingly short one). Lead with the curated fresh order so the FIRST cards
-      // served are the easiest starter words; reviews follow.
+      // an insultingly short one). Stock still caps if Learning already piled up.
       const floorNeed = NEWCOMER_MIN_SESSION - studiedPart.length;
-      const freshTake = fillNewcomerSession
-        ? remainingSlots
-        : Math.min(
-            remainingSlots,
-            Math.max(newcomerFreshCap, floorNeed),
-          );
-      const freshPart = fresh.slice(0, Math.max(0, freshTake));
-      merged = [...freshPart, ...studiedPart].slice(0, count);
+      freshTake = Math.min(
+        remainingSlots,
+        Math.max(maxFresh, Math.min(floorNeed, remainingSlots)),
+      );
+      // If stock is overloaded, never exceed maxFresh even for the floor (prefer short
+      // rather than flooding more new words into a full pipeline).
+      if (stock.level === 'overload') freshTake = Math.min(freshTake, maxFresh);
+    } else if (fillNewcomerSession) {
+      // Long post-path round: fill remaining when Learning stock is healthy so the
+      // explicit long sitting reaches its length; stock-gate when elevated/overloaded
+      // so "80 cards" isn't ~24 brand-new introductions on a full pipeline.
+      if (stock.level === 'healthy') {
+        freshTake = remainingSlots;
+      } else {
+        freshTake = Math.min(remainingSlots, maxFreshForSession(count, stock, {
+          isNewcomer: false,
+          consolidateOnly,
+          fillNewcomerSession: false,
+        }));
+      }
     } else {
-      const freshPart = fresh.slice(0, remainingSlots);
-      merged = [...studiedPart, ...freshPart].slice(0, count);
+      freshTake = Math.min(remainingSlots, maxFresh);
+    }
+
+    const freshPart = fresh.slice(0, Math.max(0, freshTake));
+    for (const w of freshPart) usedIds.add(w.id);
+
+    // Top up with Learning (not Learned) words closest to multi-skill proof.
+    let need = count - studiedPart.length - freshPart.length;
+    const consolidate = need > 0
+      ? all
+        .filter((w) => {
+          if (usedIds.has(w.id)) return false;
+          const card = srsMap[w.id];
+          if (!card || isWordLearned(card)) return false;
+          return isStudied(card) || everStudied(card) || (card.lastSeen || 0) > 0;
+        })
+        .map((w) => ({
+          w,
+          near: nearLearnedScore(srsMap[w.id]),
+          jitter: Math.random(),
+        }))
+        .sort((a, b) => (b.near - a.near) || (a.jitter - b.jitter))
+        .slice(0, need)
+        .map((x) => x.w)
+      : [];
+
+    if (isNewcomer && !fillNewcomerSession) {
+      // Lead with curated fresh (when any) so easiest starters open the sitting.
+      merged = [...freshPart, ...studiedPart, ...consolidate].slice(0, count);
+    } else {
+      merged = [...studiedPart, ...consolidate, ...freshPart].slice(0, count);
     }
   }
   // Light shuffle so we don't always lead with the most overdue — but a newcomer's
@@ -3973,6 +4039,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const statsRef = useRef({
     recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0,
     correct: 0, introduced: 0, newLearning: 0, newLearned: 0,
+    // Snapshot at session start for SessionResults digestion nudge.
+    learningStockLevel: learningStockStats(startSnapshot.srsMap || {}).level,
   });
   // Per-session "already counted" guards so multi-skill grades don't double-tally
   // the same meaning into newLearning / newLearned.
@@ -4234,7 +4302,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         if (key) {
           const skill = modeToSkill(mode);
           if (mode === 'grammar') {
-            try { rateGrammarEvidence(card.word, key); } catch { /* non-fatal: keep advancing */ }
+            try {
+              rateGrammarEvidence(card.word, key, { countDailyCard: isGrammarRuleWord(card.word) });
+            } catch { /* non-fatal: keep advancing */ }
           }
           if (!isGrammarRuleWord(card.word)) {
             let wasLearning = false;
@@ -4287,47 +4357,56 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   if (wantsDrillIntro && !drillIntroDone) {
     const drill = focusDrill ? getDrill(focusDrill) : null;
     const skill = focusSkill ? SKILLS.find((s) => s.key === focusSkill) : null;
-    let title = t('Study');
-    let sub = t('A focused practice round');
-    let tag = t('Drill');
-    let glyph = '练';
+    let title = extraSmartMix ? t('Long Smart Mix') : t('Smart Mix');
+    let sub = extraSmartMix
+      ? t('A longer blend of meanings, listening, reading, and recall')
+      : t('Meet new meanings and catch the ones slipping away');
+    let tag = t('Session');
+    let glyph = '学';
     let tint = 'var(--mn-tint)';
+    let floatGlyphs = ['意', '听', '读', '写'];
     if (drill) {
       title = t(drill.label);
       sub = t(drill.blurb);
       tag = t('Drill');
       glyph = drill.glyph || '练';
       tint = drillSkillColor(drill);
+      floatGlyphs = [];
     } else if (refreshOnly) {
       title = t('To refresh');
       sub = t('Bring slipped meanings back into the light');
       tag = t('Session');
       glyph = '复';
       tint = 'var(--mn-warn)';
+      floatGlyphs = [];
     } else if (weakOnly) {
       title = t('Weak words');
       sub = t('Train the skills that need care');
       tag = t('Session');
       glyph = '炼';
       tint = 'var(--mn-skill-recall)';
+      floatGlyphs = [];
     } else if (wordId) {
       title = t('One meaning');
       sub = t('Every angle — so it sticks');
       tag = t('Focus');
       glyph = '意';
       tint = 'var(--mn-skill-recall)';
+      floatGlyphs = [];
     } else if (reviewLearning) {
       title = t('Review Learning');
       sub = t('Quiz words that use your Learning characters — no new glyphs');
       tag = t('Characters');
       glyph = '字';
       tint = 'var(--mn-skill-writing)';
+      floatGlyphs = [];
     } else if (skill) {
       title = t(skill.label);
       sub = skill.hint ? t(skill.hint) : t('Focus on {skill}', { skill: t(skill.label).toLowerCase() });
       tag = t('Skill');
       glyph = skill.glyph || '练';
       tint = skill.color;
+      floatGlyphs = [];
     }
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
@@ -4337,6 +4416,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           tag={tag}
           glyph={glyph}
           tint={tint}
+          floatGlyphs={floatGlyphs}
           dismiss="confirm"
           isDesktop={isDesktop}
           ariaLabel={t('{title} — tap or Space to start', { title })}
@@ -4426,18 +4506,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     );
   }
 
-  // Cold-open line — one sentence of intent for the first card only, so the
-  // session feels like an episode, not a queue. Hides after the first advance.
-  const sessionIntent = idx === 0 && displayIdx === 0
-    ? (refreshOnly ? 'Bringing slipped meanings back'
-      : weakOnly ? 'Training what’s shaky'
-      : wordId ? 'One meaning · every angle'
-      : reviewLearning ? 'Review Learning · quiz words using these glyphs'
-      : focusSkill ? `Focus · ${SKILLS.find(s => s.key === focusSkill)?.label || focusSkill}`
-      : focusDrill ? `Drill · ${getDrill(focusDrill)?.label || 'practice'}`
-      : 'Smart Mix · today’s path')
-    : null;
-
   // Logical idx advances on rate/Continue; displayIdx lags until leave+hold
   // finishes (CardSwap onCommitDisplay). ALWAYS paint body+footer from displayIdx
   // so the outgoing unit stays mounted through leave (shared fade).
@@ -4501,7 +4569,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     const skill = modeToSkill(mode);
     playGradeSfx(ratingKey === 'good' || ratingKey === 'easy');
     if (mode === 'grammar') {
-      try { rateGrammarEvidence(word, ratingKey); } catch (e) { console.warn('grammar rate failed', e); }
+      try {
+        rateGrammarEvidence(word, ratingKey, { countDailyCard: isGrammarRuleWord(word) });
+      } catch (e) { console.warn('grammar rate failed', e); }
     }
     if (!isGrammarRuleWord(word)) {
       // Snapshot proof state before the write so we can credit session deltas
@@ -4771,22 +4841,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             }}
           />
         </div>
-        {/* Cold-open intent — out of flow on desktop so it never shoves the card. */}
-        {sessionIntent && !(isDesktop && newDrill) && (
-          <div
-            className="mn-caption"
-            style={{
-              textAlign: 'center', marginTop: 6, color: 'var(--mn-text-3)',
-              letterSpacing: '0.01em',
-              ...(isDesktop ? {
-                position: 'absolute', top: '100%', left: 0, right: 0,
-                pointerEvents: 'none',
-              } : null),
-            }}
-          >
-            {sessionIntent}
-          </div>
-        )}
         {isDesktop && unlockBanner}
       </div>
 

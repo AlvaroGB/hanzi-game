@@ -326,9 +326,13 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               { n: funnelSlices.masteredN, label: t('Learned'), color: 'var(--mn-success)' },
             ] : []}
             insight={progressReady
-              ? t('{pct}% of the high-frequency word bank that unlocks everyday conversation', {
-                pct: hskBankTotal ? Math.round((discoveredCount / hskBankTotal) * 100) : 0,
-              })
+              ? (funnelSlices.learningN >= 80 && funnelSlices.masteredN < Math.max(8, funnelSlices.learningN * 0.15)
+                ? t('Learning pile is large ({n}) — Smart Mix will deepen these before adding many new words', {
+                  n: funnelSlices.learningN,
+                })
+                : t('{pct}% of the high-frequency word bank that unlocks everyday conversation', {
+                  pct: hskBankTotal ? Math.round((discoveredCount / hskBankTotal) * 100) : 0,
+                }))
               : t('Loading…')}
             isDesktop={isDesktop}
           />

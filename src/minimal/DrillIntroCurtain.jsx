@@ -38,10 +38,8 @@ export function makeCurtainDrops(count = 12) {
   return drops;
 }
 
-/**
- * Focused / named sessions get an onboard curtain. Smart Mix / daily meanings
- * skip it (they already open as “today’s path”).
- */
+/** Every scored Study sitting gets an onboard curtain so the session starts with
+ * the same deliberate beat whether it is Smart Mix or a named drill. */
 export function sessionWantsDrillIntro({
   focusDrill = null,
   focusSkill = null,
@@ -50,7 +48,7 @@ export function sessionWantsDrillIntro({
   wordId = null,
   reviewLearning = false,
 } = {}) {
-  return !!(focusDrill || focusSkill || weakOnly || refreshOnly || wordId || reviewLearning);
+  return true;
 }
 
 /**

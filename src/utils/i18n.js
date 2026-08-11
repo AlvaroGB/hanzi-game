@@ -1197,6 +1197,10 @@ const UI_STRINGS = {
     'Enable Endless Mode': 'Activar el modo infinito',
     'Endless Mode on': 'Modo infinito activado',
 
+    // Daily-rank strip (Today hero) — hanzi-free rank name display.
+    'Apex': 'Cúspide',
+    '{n} to {rank}': '{n} para {rank}',
+
     // Drill-tile tooltip + belt names (martial-arts belts, kept literal).
     'Locked': 'Bloqueado',
     '{drill} · {belt} belt · {wins} correct · {n} to {next}': '{drill} · cinturón {belt} · {wins} aciertos · {n} para {next}',
