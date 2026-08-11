@@ -164,6 +164,41 @@ export async function waitCardInteractive(page) {
 }
 
 /** Open primary study path from Today (handles Tone Gym hero + More collapse). */
+/**
+ * Dismiss the DrillIntroCurtain flash screen if one is showing. Since
+ * sessionWantsDrillIntro() started returning true unconditionally ("every
+ * scored Study sitting gets an onboard curtain… whether it is Smart Mix or a
+ * named drill" — see DrillIntroCurtain.jsx), EVERY session entry now opens on
+ * this curtain first, not just aimed/focused drills. No-ops if nothing is
+ * showing, so it's safe to call after any entry point unconditionally.
+ * Mirrors the same tap-to-dismiss handling advanceStudyCard() already does
+ * mid-session (Final-trial curtain) — kept in one place so both call sites
+ * can't drift on how a curtain is detected/dismissed.
+ */
+export async function dismissDrillIntroCurtain(page) {
+  // A single instantaneous `.isVisible()` right after the click that opens the
+  // session can run before React has even mounted the curtain (it has its own
+  // entrance animation — burst rings, floating glyphs), so it sees nothing and
+  // returns false while the curtain shows up a beat later. `.waitFor()` polls
+  // instead of checking once, giving that mount time without a fixed sleep on
+  // the (more common) path where no curtain appears at all.
+  const curtain = page.locator('.mn-discover-curtain').filter({ hasNot: page.locator('.is-leaving') }).first();
+  const appeared = await curtain.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true).catch(() => false);
+  if (appeared) {
+    await curtain.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(650);
+    return true;
+  }
+  const curtainDialog = page.getByRole('dialog', { name: /Final trial|tap or Space|Tap to start/i }).first();
+  const dialogAppeared = await curtainDialog.waitFor({ state: 'visible', timeout: 500 }).then(() => true).catch(() => false);
+  if (dialogAppeared) {
+    await curtainDialog.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(650);
+    return true;
+  }
+  return false;
+}
+
 export async function startSmartMix(page) {
   // Hero CTA on Today card (daily session or free practice)
   const heroCta = page.getByRole('button', {
@@ -171,18 +206,21 @@ export async function startSmartMix(page) {
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
+    await dismissDrillIntroCurtain(page);
     return;
   }
   // Path hero: Smart Mix Continue
   const pathMix = page.getByRole('button', { name: /Smart Mix/i }).first();
   if (await pathMix.isVisible().catch(() => false)) {
     await pathMix.click();
+    await dismissDrillIntroCurtain(page);
     return;
   }
   // Tone Gym owns hero — use Smart Mix row under it
   const mixRow = page.locator('button', { hasText: /Smart Mix/ }).filter({ hasText: /vocab|due|skills/i }).first();
   if (await mixRow.isVisible().catch(() => false)) {
     await mixRow.click();
+    await dismissDrillIntroCurtain(page);
     return;
   }
   throw new Error('Could not find a Smart Mix / study entry point on Today');
@@ -207,18 +245,7 @@ export async function advanceStudyCard(page) {
   await waitCardInteractive(page);
 
   // Drill intro / Final-trial curtain — tap (or Space) to dismiss.
-  const curtain = page.locator('.mn-discover-curtain').filter({ hasNot: page.locator('.is-leaving') }).first();
-  if (await curtain.isVisible().catch(() => false)) {
-    await curtain.click({ force: true }).catch(() => {});
-    await page.waitForTimeout(650);
-    return true;
-  }
-  const curtainDialog = page.getByRole('dialog', { name: /Final trial|tap or Space|Tap to start/i }).first();
-  if (await curtainDialog.isVisible().catch(() => false)) {
-    await curtainDialog.click({ force: true }).catch(() => {});
-    await page.waitForTimeout(650);
-    return true;
-  }
+  if (await dismissDrillIntroCurtain(page)) return true;
 
   // Teach card OR Final-trial reveal
   const showMeaning = page.getByRole('button', { name: 'Show meaning' });

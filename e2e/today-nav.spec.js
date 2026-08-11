@@ -9,9 +9,12 @@ test.describe('Today + navigation', () => {
   });
 
   test('Today hero shows cards studied and a study CTA', async ({ page }) => {
-    await expect(page.getByText(/cards studied|card studied/i)).toBeVisible();
+    // "X cards studied" was retired for the "Today · N / M cards" effort strip
+    // a while back (see .mn-today-effort-label in Home.jsx) — this locator
+    // hadn't been updated to match and was failing CI outright.
+    await expect(page.getByText(/\d+\s*\/\s*\d+\s*cards?/i)).toBeVisible();
     // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
-    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym|Start session/i }).first();
+    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym|Start session|Take today's path/i }).first();
     await expect(cta).toBeVisible();
   });
 
