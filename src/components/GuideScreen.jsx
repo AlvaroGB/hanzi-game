@@ -158,7 +158,7 @@ export default function GuideScreen({ onClose }) {
             Guide
           </h1>
           <p style={{ fontSize: '10px', letterSpacing: '0.1em', color: C.textDim, margin: 0 }}>
-            HanziSamurai
+            DuoMian
           </p>
         </div>
         <button
@@ -191,7 +191,7 @@ export default function GuideScreen({ onClose }) {
               §1  HERO
           ══════════════════════════════════════════ */}
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <div style={{ fontSize: '36px', marginBottom: '10px' }}>⚔️</div>
+            <div style={{ fontSize: '36px', marginBottom: '10px' }}>面</div>
             <h2 style={{
               fontFamily: 'Cormorant Garamond, serif',
               fontSize: '20px',
@@ -199,7 +199,7 @@ export default function GuideScreen({ onClose }) {
               color: C.goldLight,
               marginBottom: '8px',
             }}>
-              HanziSamurai
+              DuoMian
             </h2>
             <p style={{ fontSize: '13px', lineHeight: '1.65', color: C.text, maxWidth: '340px', margin: '0 auto 20px' }}>
               A Chinese vocabulary trainer built on <span style={{ color: C.gold }}>spaced repetition</span>. Every word is tracked across six skills, each on its own study schedule.
@@ -338,7 +338,7 @@ export default function GuideScreen({ onClose }) {
             color: C.textDim,
             letterSpacing: '0.1em',
           }}>
-            Accidental Learning • HanziSamurai
+            Accidental Learning • DuoMian
           </p>
 
         </div>

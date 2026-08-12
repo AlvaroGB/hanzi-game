@@ -54,7 +54,7 @@ const TRACKS = {
   // ── Gameplay tracks (action, looping) ──────────────────────
   'gameplay': {
     filename: 'gameplay.mp3', duration: 240, group: 'gameplay',
-    prompt: `Epic ancient Chinese action instrumental music. Driving erhu melody with intense guzheng picking and powerful taiko drum rhythm. Pentatonic scale in a minor key. Fast tempo, heroic and adventurous like an indie samurai battle. Layered pipa arpeggios, occasional dramatic cymbal crashes, and deep war drums building tension. No vocals, no electronic sounds, no guitar. Cinematic orchestral Chinese warrior soundtrack for combat and platforming gameplay. Loopable.`,
+    prompt: `Epic ancient Chinese action instrumental music. Driving erhu melody with intense guzheng picking and powerful taiko drum rhythm. Pentatonic scale in a minor key. Fast tempo, heroic and adventurous like a high-stakes study challenge. Layered pipa arpeggios, occasional dramatic cymbal crashes, and deep drums building tension. No vocals, no electronic sounds, no guitar. Cinematic orchestral Chinese challenge soundtrack. Loopable.`,
   },
   'gameplay-2': {
     filename: 'gameplay-2.mp3', duration: 240, group: 'gameplay',

@@ -500,8 +500,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       width: 36, height: 36, borderRadius: 9, flexShrink: 0,
                       background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
                       color: 'var(--mn-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 18,
-                    }}>侠</div>
+                      fontSize: 14, fontWeight: 600,
+                    }}>多面</div>
                     <div style={{ flex: 1 }}>
                       {trialing ? (
                         <>
@@ -526,7 +526,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                         </>
                       ) : (
                         <>
-                          <div style={{ fontSize: 15, fontWeight: 600 }}>Hanzi Samurai Pro</div>
+                          <div style={{ fontSize: 15, fontWeight: 600 }}>DuoMian Pro</div>
                           <div className="mn-caption" style={{ marginTop: 1 }}>{t('Active — thank you for supporting the app.')}</div>
                         </>
                       )}

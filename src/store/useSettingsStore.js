@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 const useSettingsStore = create(
   persist(
     (set) => ({
-      // Mirrors useState values in HanziSamurai.jsx
+      // Mirrors useState values in the legacy shell.
       sfxEnabled: true,
       musicEnabled: true,
       screenShakeEnabled: true,  // matches screenShakeEnabled state

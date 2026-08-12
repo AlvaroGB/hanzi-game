@@ -1,5 +1,5 @@
 /**
- * Playwright helpers for Hanzi Samurai guest flows.
+ * Playwright helpers for DuoMian guest flows.
  * Prefer role/text selectors over brittle CSS.
  */
 import { expect, test } from '@playwright/test';
@@ -188,7 +188,7 @@ export async function expectToday(page) {
 }
 
 export async function expectHanziBrand(page) {
-  await expect(page.getByText('Hanzi Samurai').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('DuoMian').first()).toBeVisible({ timeout: 15_000 });
 }
 
 /** Nav label aliases (product renames the tab; e2e still accepts old names). */

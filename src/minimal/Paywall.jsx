@@ -78,12 +78,12 @@ export default function Paywall({
             width: 60, height: 60, borderRadius: 16, margin: '0 auto 14px',
             background: 'linear-gradient(135deg, var(--mn-tint), color-mix(in oklab, var(--mn-tint) 60%, #bf5af2))',
             color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 400,
-          }}>侠</div>
+            fontSize: 23, fontWeight: 500,
+          }}>多面</div>
           <div className="mn-title-1" style={{ marginBottom: 4 }}>{heading}</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>
             {user
-              ? 'Unlock the full Hanzi Samurai with Pro.'
+              ? 'Unlock the full DuoMian 多面 with Pro.'
               : `Try everything free for ${TRIAL_DAYS} days.`}
           </div>
           <div className="mn-caption" style={{ marginTop: 8 }}>

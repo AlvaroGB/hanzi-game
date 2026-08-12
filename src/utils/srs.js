@@ -129,7 +129,7 @@ export const SKILL_SRS_PARAMS = {
 // as `prev * easeFactor`, which compounds exponentially: after a streak of
 // good/easy grades an uncapped interval pushes `nextReview` years — and, once a
 // corrupt/merged value gets multiplied in, quadrillions of days — into the
-// future, which then renders as a garbage countdown in the UI. Hanzi Samurai is
+// future, which then renders as a garbage countdown in the UI. DuoMian is
 // scoped to HSK 1–3; a word that has earned a full year between reviews is
 // mastered for our purposes and gains nothing from being scheduled further out.
 // So we clamp here. This is a SCHEDULING ceiling only: it never touches the

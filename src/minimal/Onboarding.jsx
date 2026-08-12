@@ -155,10 +155,10 @@ function WelcomeStep() {
   return (
     <div style={{ textAlign: 'center' }}>
       <BrandMark animated size={104} style={{ margin: '0 auto 24px' }} />
-      <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>Hanzi Samurai</div>
-      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
+      <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>DuoMian</div>
+      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>多面</div>
       <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
-        A calm, focused way to learn Chinese — words, characters, and sound, built around how memory actually works.
+        DuoMian means "many-sided": every Chinese word has facets you learn to see, hear, write, recall, and use.
       </div>
       <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 26 }}>
         <RankLadderGlimpse />

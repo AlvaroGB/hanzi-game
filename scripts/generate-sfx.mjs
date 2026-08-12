@@ -38,7 +38,7 @@ if (!API_KEY) {
 const SFX = {
   jump: {
     filename: 'jump.mp3', duration: 0.5,
-    prompt: `Short quick whoosh jump sound effect. A light upward swoosh like a nimble samurai leaping into the air. Airy and fast. Single burst. Clean. No reverb. Video game style.`,
+    prompt: `Short quick whoosh jump sound effect. A light upward swoosh like a fast leap into the air. Airy and fast. Single burst. Clean. No reverb. Video game style.`,
   },
   collect: {
     filename: 'collect.mp3', duration: 0.8,
@@ -46,7 +46,7 @@ const SFX = {
   },
   hit: {
     filename: 'hit.mp3', duration: 0.5,
-    prompt: `Sharp sword slash impact sound effect. A quick katana strike hitting a target. Metal cutting through air with a meaty thud on impact. Short and punchy. Samurai combat style. Video game.`,
+    prompt: `Sharp streak impact sound effect. A quick cutting arc hitting a target with a punchy thud on impact. Short, clean, and energetic. Video game challenge style.`,
   },
   victory: {
     filename: 'victory.mp3', duration: 1.5,
@@ -82,7 +82,7 @@ const SFX = {
   },
   shield_deflect: {
     filename: 'shield_deflect.mp3', duration: 0.5,
-    prompt: `Metallic shield deflection parry sound effect. A sharp sword clang bouncing off a metal surface. Quick bright ring of steel on steel. Clean deflection. Short and precise. Samurai combat video game.`,
+    prompt: `Metallic deflection sound effect. A sharp bright clang bouncing off a metal surface. Quick ring of steel on steel. Clean deflection. Short and precise. Video game challenge style.`,
   },
   enemy_attack: {
     filename: 'enemy_attack.mp3', duration: 0.5,

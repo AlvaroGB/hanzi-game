@@ -9,7 +9,7 @@ test.describe('guest smoke', () => {
     // Onboarding or Today shell — either is a healthy boot.
     await expect(page.locator('body')).toBeVisible();
     // Brand or core chrome should appear within a few seconds.
-    const brand = page.getByText(/Hanzi|汉字|Samurai|Study|Today|Welcome/i).first();
+    const brand = page.getByText(/DuoMian|多面|Study|Today|Welcome/i).first();
     await expect(brand).toBeVisible({ timeout: 15_000 });
   });
 

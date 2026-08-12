@@ -187,9 +187,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: '漢字俠 Hanzi Samurai',
-        short_name: 'Hanzi Samurai',
-        description: 'Study Chinese with spaced repetition, native audio, and sentence practice',
+        name: 'DuoMian 多面',
+        short_name: 'DuoMian',
+        description: 'Learn Chinese from all angles with spaced repetition, native audio, and sentence practice',
         theme_color: '#0f0a06',
         background_color: '#0f0a06',
         display: 'fullscreen',

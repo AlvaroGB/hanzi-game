@@ -89,8 +89,8 @@ describe('parseProgressBackup', () => {
 
   it('rejects non-JSON and non-backup files', () => {
     expect(() => parseProgressBackup('not json at all')).toThrow(/valid JSON/);
-    expect(() => parseProgressBackup(JSON.stringify({ hello: 'world' }))).toThrow(/Hanzi Samurai backup/);
-    expect(() => parseProgressBackup(JSON.stringify([1, 2, 3]))).toThrow(/Hanzi Samurai backup/);
+    expect(() => parseProgressBackup(JSON.stringify({ hello: 'world' }))).toThrow(/DuoMian backup/);
+    expect(() => parseProgressBackup(JSON.stringify([1, 2, 3]))).toThrow(/DuoMian backup/);
   });
 });
 

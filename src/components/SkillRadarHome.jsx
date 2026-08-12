@@ -168,7 +168,7 @@ export default function SkillRadarHome({
           fontWeight: 700,
           margin: 0,
           textAlign: 'center',
-        }}>汉字侠</h1>
+        }}>多面</h1>
       )}
 
       <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '4px auto 4px' }} />

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Process the Grok samurai icon into PWA/TWA icon sizes.
+ * Process a source icon into PWA/TWA icon sizes.
  * - Removes the grey/beige external background
  * - For maskable: fills corners with red (#e02020) to match the icon's red bg
  * - Generates 192px, 512px, and 512px maskable

@@ -1,4 +1,4 @@
-/* Hanzi Samurai — Minimal (Apple-style) design tokens
+/* DuoMian — Minimal (Apple-style) design tokens
  * Goal: clean, calm, Apple-system aesthetic.  Used only when MinimalApp mounts.
  */
 
@@ -2557,8 +2557,8 @@
 
 .mn-sidebar-brand {
   position: relative;
-  display: flex; align-items: center; gap: 10px;
-  padding: 0 10px 18px;
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 4px 10px 24px;
 }
 /* A brush-stroke rule under the wordmark — a tapered ink line with a faint
    cinnabar breath at its ends, so the sidebar header reads as a hand-inked
@@ -2576,7 +2576,28 @@
     color-mix(in oklab, var(--mn-seal) 34%, transparent) 86%,
     transparent 100%);
 }
-.mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+.mn-sidebar-brand-label {
+  font-family: "Cormorant Garamond", var(--mn-font-ui);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  color: #e8c868;
+  text-shadow:
+    0 1px 0 color-mix(in oklab, #fff2b8 28%, transparent),
+    0 0 14px color-mix(in oklab, #e8c868 20%, transparent);
+}
+.mn-sidebar-brand-hanzi {
+  font-family: var(--mn-font-kai);
+  font-size: 33px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+  color: var(--mn-seal);
+  text-shadow:
+    0 1px 0 color-mix(in oklab, var(--mn-seal) 30%, #fff3d6),
+    0 0 16px color-mix(in oklab, var(--mn-seal) 22%, transparent);
+}
 
 /* ── Brush-stroke divider (祥云-calm ink rule) ────────────────────────────────
    A reusable tapered horizontal ink line for separating sections where a flat
@@ -2595,9 +2616,9 @@
     transparent 100%);
 }
 
-/* ── Brand mark: an inked 字 wordmark ───────────────────────────────────
+/* ── Brand mark: an inked 多面 wordmark ─────────────────────────────────
  * Reusable across the sidebar (small) and the Onboarding hero (large). The
- * 字 is inline SVG (no asset) with a hand-cut brush character — a soft ink
+ * mark is inline SVG (no asset) with hand-cut brush characters — a soft ink
  * splash sits behind it, and the glyph carries subtle stroke-weight variation
  * via a serif hanzi face + a faint ink texture. Sized by a single --brand-size
  * var so one block scales from a 28px chip to a 96px hero. */
@@ -2633,8 +2654,8 @@
 }
 .mn-brand-mark svg {
   position: relative;
-  width: 72%;
-  height: 72%;
+  width: 82%;
+  height: 82%;
   display: block;
   overflow: visible;
 }
@@ -2655,7 +2676,7 @@
  * A one-shot "brushed on" compose, played only when BrandMark gets `animated`
  * (never on the 28px sidebar chip). Three beats, ~1050ms total:
  *   1. the ink-splash blooms — scales from 92% and fades in (0 → 360ms)
- *   2. the 字 glyph brushes on — rises a touch, sharpens from a soft blur so it
+ *   2. the 多面 glyphs brush on — rise a touch, sharpen from a soft blur so they
  *      reads as ink settling onto paper (180 → 780ms)
  *   3. the drip lands last — a small pop after the glyph is set (760 → 1050ms)
  * Each piece ENDS at its resting state (fill: both), so the reduced-motion

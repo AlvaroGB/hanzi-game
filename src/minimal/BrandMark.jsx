@@ -1,7 +1,7 @@
-// BrandMark — the Hanzi Samurai signature 字 mark.
+// BrandMark — the DuoMian 多面 signature mark.
 //
 // Roadmap item #4 ("a real logo mark"). One reusable, asset-free wordmark:
-// the 字 glyph set in the hanzi serif stack with a thin same-colour stroke for
+// the 多面 glyphs set in the hanzi serif stack with a thin same-colour stroke for
 // brushed weight, floating over a soft, slightly-irregular ink-splash disc
 // (drawn in CSS via .mn-brand-mark::before), plus a faint ink drip. Colour is
 // inherited from `currentColor` on .mn-brand-mark (defaults to --mn-tint), so
@@ -28,10 +28,10 @@ export default function BrandMark({ size = 28, style, animated = false }) {
           y="52"
           textAnchor="middle"
           dominantBaseline="central"
-          fontSize="76"
+          fontSize="42"
           fontWeight="500"
         >
-          字
+          多面
         </text>
         {/* ink drip off the lower-right — the one intentional imperfection */}
         <circle cx="83" cy="86" r="4.5" />

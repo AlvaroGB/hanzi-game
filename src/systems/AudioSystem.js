@@ -1,6 +1,6 @@
 // src/systems/AudioSystem.js
 // Standalone audio module — AudioContext, SFX, Music, recorded speech, Ambient
-// Extracted from HanziSamurai.jsx (Phase 2 refactor)
+// Extracted from the legacy shell (Phase 2 refactor)
 
 // ── Music assets ──
 import musicMenuStudy from '../assets/music/menu-study.mp3';

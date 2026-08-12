@@ -1,4 +1,4 @@
-# Hanzi Samurai — https://hanzisamurai.com
+# DuoMian — https://chinese.alvaroga.com
 User-agent: *
 Allow: /
 
@@ -6,4 +6,4 @@ Allow: /
 Allow: /privacy.html
 Allow: /terms.html
 
-Sitemap: https://hanzisamurai.com/sitemap.xml
+Sitemap: https://chinese.alvaroga.com/sitemap.xml

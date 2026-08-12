@@ -8,8 +8,8 @@ test.describe('onboarding', () => {
 
   test('welcome shows brand and rank ladder glimpse', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Hanzi Samurai')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('汉字侠')).toBeVisible();
+    await expect(page.getByText('DuoMian', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('多面')).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
     // Rank ladder emblems are present on welcome
     await expect(page.getByText(/Snake|Alligator|memory/i).first()).toBeVisible();
@@ -26,7 +26,7 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Six skills')).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByText('Hanzi Samurai')).toBeVisible();
+    await expect(page.getByText('DuoMian', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   });
 

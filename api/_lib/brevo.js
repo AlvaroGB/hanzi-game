@@ -105,7 +105,7 @@ export async function sendRawEmail({
   html = '',
   replyTo = null,
   tags = [],
-  senderName = 'Hanzi Samurai',
+  senderName = 'DuoMian',
 } = {}) {
   if (!hasBrevoConfig() || !to || !subject) return null;
   const recipients = (Array.isArray(to) ? to : [to])

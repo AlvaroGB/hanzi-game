@@ -106,12 +106,12 @@ export function downloadProgressBackup({ uid = null, now = new Date() } = {}) {
 // — the Settings card renders them verbatim.
 export function normalizeProgressBackup(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error("That file doesn't look like a Hanzi Samurai backup.");
+    throw new Error("That file doesn't look like a DuoMian backup.");
   }
   const wrapped = raw.kind === BACKUP_KIND || !!raw.save;
   const save = wrapped ? raw.save : raw;
   if (!save || typeof save !== 'object' || !save.srsMap || typeof save.srsMap !== 'object') {
-    throw new Error("That file doesn't look like a Hanzi Samurai backup.");
+    throw new Error("That file doesn't look like a DuoMian backup.");
   }
   return {
     save,

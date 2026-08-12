@@ -141,7 +141,7 @@ const createStorage = () => {
   };
 };
 
-// Heavy legacy-app smoke test: mounts the whole HanziSamurai monolith once per
+// Heavy legacy-app smoke test: mounts the whole legacy monolith once per
 // vocab word (~1500×), minutes-long under jsdom. Skipped in the fast suite / CI
 // gate; run on demand with `npm run test:smoke` (sets RUN_SMOKE=1). Retire it
 // with the legacy app once the minimal UI becomes the default.

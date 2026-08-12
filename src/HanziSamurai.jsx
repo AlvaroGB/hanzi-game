@@ -2009,7 +2009,7 @@ export default function HanziSamurai() {
   if (authLoading && !isGuest) {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4" style={{ padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}>
-        <h1 className="text-3xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
+        <h1 className="text-3xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>多面</h1>
         <div className="text-stone-400 text-sm">{t(uiLanguage, 'Loading...')}</div>
       </div>
     );
@@ -2044,8 +2044,8 @@ export default function HanziSamurai() {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-8" style={{ padding: 'calc(28px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-center max-w-md">
-          <h1 className="text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
-          <p className="text-amber-200 text-lg lg:text-2xl xl:text-3xl">Hanzi Samurai</p>
+          <h1 className="text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>DuoMian 多面</h1>
+          <p className="text-amber-200 text-lg lg:text-2xl xl:text-3xl">Study Chinese from every side</p>
           <p className="text-stone-500 text-sm lg:text-base mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> {t(uiLanguage, 'Meanings')}</p>
           <p className="text-stone-300 text-sm lg:text-base mt-5 leading-relaxed">
             {t(uiLanguage, 'Start in under a minute. You can begin as a guest now and sign in later when you want sync.')}

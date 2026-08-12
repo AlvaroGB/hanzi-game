@@ -75,7 +75,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
         fontWeight: 700,
         margin: '0 0 8px',
         textAlign: 'center',
-      }}>汉字侠</h1>
+      }}>多面</h1>
       <p style={{ margin: '4px 0 40px', fontSize: 14, color: MUTED, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: DISPLAY_FONT }}>
         {tt('Student Portal')}
       </p>

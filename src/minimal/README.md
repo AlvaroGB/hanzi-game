@@ -1,12 +1,12 @@
 # Minimal UI — Apple-style prototype
 
-A parallel reimagining of Hanzi Samurai's surface in a calm, Apple-system
+A parallel reimagining of DuoMian's surface in a calm, Apple-system
 aesthetic. Lives entirely in `src/minimal/`; the live app at `/` is
 untouched.
 
 **Branch:** `ui-minimal-apple` (off `dev`)
 **Mount:** open `/?ui=minimal` while the dev server is running.
-Anything else still renders the existing `HanziSamurai` tree.
+Anything else still renders the existing legacy tree.
 
 The prototype reads and writes the **same** localStorage / Firestore save
 that the live app uses — `srsMap`, daily progress, streak — so progress

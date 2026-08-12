@@ -1,6 +1,6 @@
 # Product Language
 
-Hanzi Samurai is an SRS-based Chinese vocabulary trainer with embedded discovery.
+DuoMian 多面 is an SRS-based Chinese vocabulary trainer with embedded discovery.
 
 ## Prefer
 

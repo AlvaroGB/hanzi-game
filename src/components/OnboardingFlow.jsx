@@ -69,7 +69,7 @@ function Screen1({ tt }) {
           fontWeight: 700,
           margin: 0,
           lineHeight: 1.05,
-        }}>汉字侠</h1>
+        }}>多面</h1>
 
         <p style={{
           marginTop: 20,

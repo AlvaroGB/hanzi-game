@@ -16,7 +16,6 @@ import RankUpCelebration from './RankUpCelebration.jsx';
 import RankClimbToast from './RankClimbToast.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Toast from './Toast.jsx';
-import BrandMark from './BrandMark.jsx';
 import { DAILY_TIERS, GOAL_TIER, getDailyTier } from './dailyTiers.js';
 import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
@@ -1905,8 +1904,8 @@ export default function MinimalApp() {
         {isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <aside className="mn-sidebar">
             <div className="mn-sidebar-brand">
-              <BrandMark size={28} />
-              <div className="mn-sidebar-brand-label">Hanzi Samurai</div>
+              <span className="mn-sidebar-brand-hanzi" lang="zh-Hans">多面</span>
+              <span className="mn-sidebar-brand-label">DuoMian</span>
             </div>
 
             <button

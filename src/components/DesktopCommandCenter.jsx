@@ -451,7 +451,7 @@ function StudyColumn({
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '28px 32px 32px', gap: 14, minHeight: 0 }}>
-        <div style={{ fontFamily: HANZI_FONT, fontSize: 30, color: GOLD, letterSpacing: '0.28em', textShadow: '0 0 20px rgba(200,160,80,0.3)', marginBottom: 2 }}>汉字侠</div>
+        <div style={{ fontFamily: HANZI_FONT, fontSize: 30, color: GOLD, letterSpacing: '0.18em', textShadow: '0 0 20px rgba(200,160,80,0.3)', marginBottom: 2 }}>多面</div>
         <h1 style={{ fontFamily: DISPLAY_FONT, fontSize: 34, fontWeight: 700, letterSpacing: '0.16em', color: GOLD_BRIGHT, margin: '0 0 14px', textShadow: '0 2px 12px rgba(0,0,0,0.4)' }}>STUDY</h1>
 
         <Radar profile={profile} noWords={noWords} onSkillTrain={onSkillTrain} />

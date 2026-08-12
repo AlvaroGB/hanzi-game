@@ -1,12 +1,12 @@
 {
-  "name": "hanzi-samurai",
+  "name": "duomian",
   "private": true,
   "version": "0.7.2",
   "type": "module",
   "author": "Álvaro García <hello@alvaroga.com>",
   "license": "UNLICENSED",
   "homepage": "https://chinese.alvaroga.com",
-  "description": "Study HSK 1-3 Chinese vocabulary with spaced repetition, native audio, and sentence practice",
+  "description": "Learn Chinese from all angles with spaced repetition, native audio, and sentence practice",
   "scripts": {
     "dev": "vite",
     "dev:guest": "vite --mode guest",

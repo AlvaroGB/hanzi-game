@@ -1,7 +1,7 @@
 // ============================================================
 // TIER EMBLEM PATHS — original ink-seal crests for the daily ladder
 // ------------------------------------------------------------
-// Multi-layer SVG (viewBox 0 0 64 64). Original Hanzi Samurai artwork.
+// Multi-layer SVG (viewBox 0 0 64 64). Original DuoMian artwork.
 // Layers: body (full colour) · accent (~0.36) · mark (~0.72)
 // ============================================================
 

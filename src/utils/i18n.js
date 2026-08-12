@@ -32,7 +32,7 @@ const UI_STRINGS = {
     'Audio': 'Audio',
     'Sound Effects': 'Efectos de sonido',
     'Voice': 'Voz',
-    'Leaving Hanzi Samurai': 'Saliendo de Hanzi Samurai',
+    'Leaving DuoMian': 'Saliendo de DuoMian',
     "You'll be taken to an external site (ko-fi.com). Your study progress is saved automatically.": 'Vas a salir a un sitio externo (ko-fi.com). Tu progreso de estudio se guarda automáticamente.',
     'Stay': 'Quedarme',
     'Continue to Ko-fi': 'Continuar a Ko-fi',
@@ -498,7 +498,7 @@ const UI_STRINGS = {
     "You're going to remember this.": 'Vas a recordar esto.',
     'Not just recognise it in a lesson.': 'No solo reconocerlo en una lección.',
     'Actually remember it — tomorrow, next week, next month.': 'Recordarlo de verdad: mañana, la semana que viene, el mes que viene.',
-    '汉字侠 builds memory that lasts.': '汉字侠 construye memoria que dura.',
+    'DuoMian builds memory that lasts.': 'DuoMian construye memoria que dura.',
     'A map of your memory.': 'Un mapa de tu memoria.',
     'Your brain stores a word in 6 different ways. Most apps only train one or two.': 'Tu cerebro guarda una palabra de 6 maneras distintas. La mayoría de apps solo entrenan una o dos.',
     "The radar shows where you're weak — and puts those words first.": 'El radar muestra dónde flojeas y pone esas palabras primero.',
@@ -813,7 +813,7 @@ const UI_STRINGS = {
     'Theme follows your device or stays light or dark.': 'El tema sigue a tu dispositivo o se queda en claro u oscuro.',
 
     // ── Navigation (sidebar + mobile tab bar) ────────────────────────────────
-    // "Tea House", "Hanzi Samurai", "Smart Mix" and "Sentence Bloom" stay in
+    // "Tea House", "DuoMian", "Smart Mix" and "Sentence Bloom" stay in
     // English on purpose — they are product names, not labels.
     'Sounds': 'Sonidos',
     'Characters': 'Caracteres',

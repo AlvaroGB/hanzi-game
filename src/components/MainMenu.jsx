@@ -1134,7 +1134,7 @@ export default function MainMenu({
         {showExternalLinkConfirm && (
           <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
             <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
-              <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
+              <p className="text-amber-400 font-bold text-sm mb-2">Leaving DuoMian</p>
               <p className="text-stone-400 text-xs mb-4">You&apos;ll be taken to an external site (ko-fi.com). Your study progress is saved automatically.</p>
               <div className="flex gap-3 justify-center">
                 <button
@@ -1318,7 +1318,7 @@ export default function MainMenu({
                     {tt('Actually remember it — tomorrow, next week, next month.')}
                   </p>
                   <p style={{ ...bodyStyle, color: MUTED, marginTop: 16, fontSize: 'clamp(13px, 3vw, 15px)' }}>
-                    {tt('汉字侠 builds memory that lasts.')}
+                    {tt('DuoMian builds memory that lasts.')}
                   </p>
                 </>
               )}
