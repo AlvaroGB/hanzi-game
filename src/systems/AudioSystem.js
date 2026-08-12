@@ -236,11 +236,6 @@ const handleMissingRecordedSentence = (text) => {
   return null;
 };
 
-const handleMissingRecordedCry = (text, options = {}) => {
-  warnMissingRecording('cries', text, null);
-  return speakWithWebSpeech(text, { rate: 0.9, ...options });
-};
-
 if (typeof window !== 'undefined') loadAudioManifest();
 
 const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
@@ -253,7 +248,7 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
   }
 
   if (!audioPath) {
-    const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+    const cats = ['words', 'sentences'];
     for (const cat of cats) {
       if (_audioManifest[cat]?.[text]) {
         audioPath = AUDIO_BASE + _audioManifest[cat][text];
@@ -797,20 +792,6 @@ const AudioSystem = {
     return scheduleSpeechPlayback(requestId, () => {
       const audio = playPregenAudio(text, 'sentences', null, options);
       return audio || handleMissingRecordedSentence(text);
-    });
-  },
-
-  /** Play recorded supporting voice-line audio when available. Returns the audio element or null. */
-  speakMale(text, options = {}) {
-    if (!text) return null;
-    const requestId = nextPlaybackRequestId();
-    if (_audioManifest) {
-      const audio = playPregenAudio(text, 'cries', null, options);
-      return audio || handleMissingRecordedCry(text, options);
-    }
-    return scheduleSpeechPlayback(requestId, () => {
-      const audio = playPregenAudio(text, 'cries', null, options);
-      return audio || handleMissingRecordedCry(text, options);
     });
   },
 

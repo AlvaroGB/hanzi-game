@@ -415,11 +415,6 @@ const speakSentence = (text) => {
   AudioSystem.resume();
   return AudioSystem.speakSentence(text);
 };
-const speakChineseMale = (text) => {
-  AudioSystem.init();
-  AudioSystem.resume();
-  return AudioSystem.speakMale(text);
-};
 const stopSpeech = () => AudioSystem.stopSpeech();
 
 // ============================================================
@@ -1110,7 +1105,7 @@ export default function HanziSamurai() {
   });
   const [gameStats, setGameStats] = useState(defaultStats);
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
-  const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'cries' | 'grammar'
+  const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'grammar'
   const [grammarFilter, setGrammarFilter] = useState('all'); // 'all' | 'topics' | 'particles' | 'prepositions'
   const [grammarHskFilter, setGrammarHskFilter] = useState(0); // 0 = all, 1/2/3 = specific HSK level
   const [grammarExpandedKey, setGrammarExpandedKey] = useState(null); // which grammar card is expanded

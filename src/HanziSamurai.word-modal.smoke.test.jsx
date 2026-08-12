@@ -51,7 +51,6 @@ vi.mock('./systems/AudioSystem.js', () => ({
     setVolume: vi.fn(),
     setSpeechVolume: vi.fn(),
     speak: vi.fn(() => Promise.resolve(true)),
-    speakMale: vi.fn(() => Promise.resolve(true)),
     speakSentence: vi.fn(() => Promise.resolve(true)),
     stopSpeech: vi.fn(),
   },

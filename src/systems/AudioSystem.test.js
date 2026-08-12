@@ -68,7 +68,6 @@ describe('AudioSystem spoken playback locking', () => {
       json: async () => ({
         words: { '你': 'words/ni.mp3' },
         sentences: { '你好': 'sentences/nihao.mp3' },
-        cries: {},
         readings: {},
       }),
     });
@@ -138,7 +137,6 @@ describe('AudioSystem spoken playback locking', () => {
       json: async () => ({
         words: { '你': 'words/ni.mp3' },
         sentences: { '你好': 'sentences/nihao.mp3' },
-        cries: {},
         readings: {},
       }),
     });

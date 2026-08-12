@@ -27,12 +27,10 @@ const hskFilter = hskFilterRaw
   : null;
 const minWordMs = Number(getFlag('--min-word-ms') || 220);
 const minReadingMs = Number(getFlag('--min-reading-ms') || minWordMs);
-const minCryMs = Number(getFlag('--min-cry-ms') || 300);
 const minSentenceMs = Number(getFlag('--min-sentence-ms') || 450);
 const minBytes = Number(getFlag('--min-bytes') || 2500);
 const probeWordBytes = Number(getFlag('--probe-word-bytes') || 7000);
 const probeReadingBytes = Number(getFlag('--probe-reading-bytes') || probeWordBytes);
-const probeCryBytes = Number(getFlag('--probe-cry-bytes') || 9000);
 const probeSentenceBytes = Number(getFlag('--probe-sentence-bytes') || 12000);
 const chunkSize = Number(getFlag('--chunk-size') || 40);
 const _toolAvailability = new Map();
@@ -122,8 +120,6 @@ const warn = (message) => console.warn(`WARNING: ${message}`);
 
 const loadJson = (relPath) => JSON.parse(readFileSync(resolve(ROOT, relPath), 'utf8'));
 
-const loadEnemyCries = async () => [];
-
 const describeRefs = (refs) => unique(refs.map(ref => ref.label)).slice(0, 4).join(', ');
 
 const collectIssues = async () => {
@@ -135,7 +131,6 @@ const collectIssues = async () => {
   const vocab = loadJson('src/hsk-vocabulary.json')
     .filter(entry => !hskFilter || hskFilter.has(entry.hsk));
   const sentenceMap = loadJson('src/example-sentences.json');
-  const cries = await loadEnemyCries();
 
   const issues = [];
   const referenced = new Map();
@@ -165,20 +160,6 @@ const collectIssues = async () => {
       hsk: entry.hsk,
       detail: `No recording mapped for ${entry.id} (${entry.pinyin})`,
     });
-  }
-
-  for (const cry of cries) {
-    const cryPath = manifest.cries?.[cry];
-    if (!cryPath) {
-      issues.push({
-        type: 'missing-cry',
-        key: cry,
-        text: cry,
-        detail: `No battle cry recording mapped for ${cry}`,
-      });
-      continue;
-    }
-    addRef(cryPath, 'cry', { label: cry, text: cry, id: cry });
   }
 
   for (const entry of vocab) {
@@ -219,21 +200,17 @@ const collectIssues = async () => {
     }
 
     const sizeBytes = statSync(absPath).size;
-    const probeThreshold = category === 'cry'
-      ? probeCryBytes
-      : category === 'reading'
-        ? probeReadingBytes
-        : category === 'sentence'
-          ? probeSentenceBytes
-          : probeWordBytes;
+    const probeThreshold = category === 'reading'
+      ? probeReadingBytes
+      : category === 'sentence'
+        ? probeSentenceBytes
+        : probeWordBytes;
     const durationMs = sizeBytes <= probeThreshold ? ffprobeDurationMs(absPath) : null;
-    const minDuration = category === 'cry'
-      ? minCryMs
-      : category === 'reading'
-        ? minReadingMs
-        : category === 'sentence'
-          ? minSentenceMs
-          : minWordMs;
+    const minDuration = category === 'reading'
+      ? minReadingMs
+      : category === 'sentence'
+        ? minSentenceMs
+        : minWordMs;
     if (sizeBytes < minBytes || (durationMs !== null && durationMs < minDuration)) {
       issues.push({
         type: `bad-file-${category}`,
@@ -256,15 +233,12 @@ const repairIssues = async (issues) => {
   const wordTexts = unique(issues
     .filter(issue => issue.type === 'missing-word' || issue.type === 'missing-file-word' || issue.type === 'bad-file-word')
     .map(issue => issue.text));
-  const cryTexts = unique(issues
-    .filter(issue => issue.type === 'missing-cry' || issue.type === 'missing-file-cry' || issue.type === 'bad-file-cry')
-    .map(issue => issue.text));
   const sentenceTexts = unique(issues
     .filter(issue => issue.type === 'missing-sentence' || issue.type === 'missing-file-sentence' || issue.type === 'bad-file-sentence')
     .map(issue => issue.text));
   const repairReadings = issues.some(issue => issue.type === 'missing-file-reading' || issue.type === 'bad-file-reading');
 
-  if (wordTexts.length === 0 && cryTexts.length === 0 && sentenceTexts.length === 0 && !repairReadings) return [];
+  if (wordTexts.length === 0 && sentenceTexts.length === 0 && !repairReadings) return [];
   if (!process.env.ELEVENLABS_API_KEY) {
     throw new Error('ELEVENLABS_API_KEY is required for --repair');
   }
@@ -279,10 +253,6 @@ const repairIssues = async (issues) => {
     runGenerate(['--fix', group.join(',')], `Generating ${group.length} missing or broken word recording(s)...`);
   }
 
-  for (const group of chunk(cryTexts, chunkSize)) {
-    runGenerate(['--fix-cries', group.join(',')], `Generating ${group.length} missing or broken battle cry recording(s)...`);
-  }
-
   for (const group of chunk(sentenceTexts, chunkSize)) {
     runGenerate(['--fix-sentences', group.join(',')], `Generating ${group.length} missing or broken sentence recording(s)...`);
   }
@@ -294,9 +264,6 @@ const repairIssues = async (issues) => {
   const manifest = loadJson('public/audio/manifest.json');
   for (const text of wordTexts) {
     if (manifest.words?.[text]) touched.push(resolve(AUDIO_ROOT, manifest.words[text]));
-  }
-  for (const text of cryTexts) {
-    if (manifest.cries?.[text]) touched.push(resolve(AUDIO_ROOT, manifest.cries[text]));
   }
   for (const text of sentenceTexts) {
     if (manifest.sentences?.[text]) touched.push(resolve(AUDIO_ROOT, manifest.sentences[text]));
