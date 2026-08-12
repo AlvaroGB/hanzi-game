@@ -152,8 +152,16 @@ export const SYLLABLES = {
   pu4: { pinyin: 'pù', hanzi: '铺', tone: 4, base: 'pu' },
   ban1: { pinyin: 'bān', hanzi: '班', tone: 1, base: 'ban' },
   pan1: { pinyin: 'pān', hanzi: '攀', tone: 1, base: 'pan' },
+  // Full bao/pao citation set — hanzi required for TTS (bare pinyin drops the
+  // initial stop: bāo/pāo can voice as āo, making b–p contrasts unsolvable).
   bao1: { pinyin: 'bāo', hanzi: '包', tone: 1, base: 'bao' },
+  bao2: { pinyin: 'báo', hanzi: '雹', tone: 2, base: 'bao' },
+  bao3: { pinyin: 'bǎo', hanzi: '宝', tone: 3, base: 'bao' },
+  bao4: { pinyin: 'bào', hanzi: '报', tone: 4, base: 'bao' },
   pao1: { pinyin: 'pāo', hanzi: '抛', tone: 1, base: 'pao' },
+  pao2: { pinyin: 'páo', hanzi: '刨', tone: 2, base: 'pao' },
+  pao3: { pinyin: 'pǎo', hanzi: '跑', tone: 3, base: 'pao' },
+  pao4: { pinyin: 'pào', hanzi: '炮', tone: 4, base: 'pao' },
   // d–t
   di1: { pinyin: 'dī', hanzi: '低', tone: 1, base: 'di' },
   ti1: { pinyin: 'tī', hanzi: '梯', tone: 1, base: 'ti' },

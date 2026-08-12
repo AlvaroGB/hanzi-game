@@ -97,6 +97,9 @@ function buildJobs() {
     if (!id || seen.has(id)) return;
     if (only.length && !only.includes(id)) return;
     seen.add(id);
+    // Prefer real hanzi for TTS text. Bare pinyin (e.g. "bāo") often drops the
+    // initial stop in Grok TTS → "āo", which breaks b–p contrasts in Tone Gym.
+    // Chart rows pull hanzi from SYLLABLES when present (see legalSyllableBakeList).
     jobs.push({ id, text, pinyin, label: label || `${pinyin} ← ${text}` });
   };
 
