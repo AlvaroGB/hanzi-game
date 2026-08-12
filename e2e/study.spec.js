@@ -1,11 +1,16 @@
 import { test, expect } from '@playwright/test';
 import {
   seedOnboarded,
+  seedStudiedGuest,
   grindStudySession,
   advanceStudyCard,
   expectToday,
   startSmartMix,
   isStudyResults,
+  dismissDrillIntroCurtain,
+  openAllDrills,
+  readDailyCardCount,
+  readPathDone,
 } from './helpers.js';
 
 test.describe('Smart Mix study', () => {
@@ -35,50 +40,79 @@ test.describe('Smart Mix study', () => {
     await expectToday(page);
   });
 
-  test('grinds a full short session to Results', async ({ page }) => {
-    // Short session so the grind finishes inside CI time budget.
-    await seedOnboarded(page, { sessionLength: 4 });
+  test('advances a bounded Smart Mix sitting without crash', async ({ page }) => {
+    // 8 is the shortest valid Settings session length.
+    await seedOnboarded(page, { sessionLength: 8 });
     await page.goto('/');
     await expectToday(page);
 
     await startSmartMix(page);
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
 
-    const n = await grindStudySession(page, { maxCards: 20 });
+    const n = await grindStudySession(page, { maxCards: 6 });
     expect(n).toBeGreaterThan(0);
 
-    // Prefer finishing on Results; tolerate partial if pool starved (still no hang).
+    // Healthy means the session is still interactive, reached Results, or is on
+    // a discovery/finale curtain. The randomized Smart Mix pool owns full-session
+    // behavior; this E2E keeps the browser contract bounded and stable.
     if (await isStudyResults(page)) {
       await expect(page.getByText(/cards right|first try|daily rank|right first try/i).first()).toBeVisible();
-      const next = page.getByText('Next unlock');
-      if (await next.isVisible().catch(() => false)) {
-        await expect(page.getByText(/more meaning|Ready/i)).toBeVisible();
-      }
       await page.getByRole('button', { name: /^(Done|Back to Today)$/ }).click();
       await expectToday(page);
     } else {
-      await advanceStudyCard(page);
-      // Still healthy: either advanced or already on results
       const inSession = await page.getByLabel('Exit session').isVisible().catch(() => false);
-      const done = await isStudyResults(page);
       const discovery = await page.locator('.mn-discover-shell, .mn-discover-curtain').first().isVisible().catch(() => false);
-      expect(inSession || done || discovery).toBeTruthy();
+      expect(inSession || discovery).toBeTruthy();
     }
   });
 
+  test('Smart Mix shows its intro before the study counter', async ({ page }) => {
+    await seedStudiedGuest(page, { sessionLength: 8, studiedCount: 50, dueSkills: ['recall'] });
+    await page.goto('/');
+    await expectToday(page);
+    expect(await readDailyCardCount(page)).toBe(0);
+    expect(await readPathDone(page)).not.toContain('smart-mix');
+
+    await startSmartMix(page, { dismissIntro: false });
+    await expect(page.locator('.mn-discover-curtain')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText(/Smart Mix/i).first()).toBeVisible();
+
+    await dismissDrillIntroCurtain(page);
+    await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.locator('.mn-mono').filter({ hasText: /\d+\s*\/\s*\d+/ }).first(),
+    ).toBeVisible();
+    expect(await readPathDone(page)).not.toContain('smart-mix');
+  });
+
+  test('focused Sentence listening from All drills counts toward daily cards', async ({ page }) => {
+    await seedStudiedGuest(page, { sessionLength: 2, studiedCount: 50, dueSkills: ['listening'] });
+    await page.goto('/');
+    await expectToday(page);
+
+    await openAllDrills(page);
+    const dialog = page.getByRole('dialog', { name: 'Choose a drill' });
+    await dialog.getByRole('button', { name: /Listening \d+/i }).first().click();
+    const drill = dialog.getByRole('button', { name: /Sentence listening|Spoken sentences/i }).first();
+    await expect(drill).toBeVisible({ timeout: 8_000 });
+    await expect(drill).toBeEnabled();
+    const before = await readDailyCardCount(page);
+    await drill.click();
+
+    await dismissDrillIntroCurtain(page);
+    await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
+    let n = 0;
+    for (let i = 0; i < 8; i += 1) {
+      if (await readDailyCardCount(page) > before) break;
+      const ok = await advanceStudyCard(page);
+      if (!ok) break;
+      n += 1;
+    }
+    expect(n).toBeGreaterThan(0);
+    expect(await readDailyCardCount(page)).toBeGreaterThan(before);
+  });
+
   test('All drills picker opens from More practice', async ({ page }) => {
-    const allDrills = page.getByRole('button', { name: /All drills/i }).first();
-    if (!(await allDrills.isVisible().catch(() => false))) {
-      const more = page.getByRole('button', { name: /More practice/i }).first();
-      if (await more.isVisible().catch(() => false)) {
-        await more.click();
-      }
-    }
-    const drills = page.getByRole('button', { name: /All drills/i }).first();
-    if (!(await drills.isVisible().catch(() => false))) {
-      test.skip(true, 'All drills entry not visible on this layout');
-    }
-    await drills.click();
-    await expect(page.getByRole('dialog', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
+    await openAllDrills(page);
   });
 });

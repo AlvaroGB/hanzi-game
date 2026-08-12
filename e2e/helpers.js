@@ -2,7 +2,7 @@
  * Playwright helpers for Hanzi Samurai guest flows.
  * Prefer role/text selectors over brittle CSS.
  */
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /** Fresh guest: clear storage so onboarding appears. */
 export async function freshGuest(page) {
@@ -34,6 +34,131 @@ export async function seedOnboarded(page, { sessionLength = 8 } = {}) {
       localStorage.setItem('hanziSamurai_save', save);
     } catch {}
   }, { sessionLength });
+}
+
+const STUDIED_HSK1_IDS = [
+  '中学生', '半年', '看病', '请坐', '记得', '上班', '这儿', '起床', '一点儿', '那里',
+  '听到', '回去', '哪里', '西边', '东边', '哪些', '路上', '北边', '车上', '你们',
+  '下边', '一起', '帮忙', '下班', '一边', '星期日', '常常', '电视', '女孩儿', '忘记',
+  '左边', '前边', '有些', '杯子', '真的', '家里', '新年', '时间', '国家', '外国',
+  '坐下', '没什么', '睡觉', '汉字', '南边', '唱歌', '男孩儿', '小朋友', '右边', '学',
+  '下次', '关上', '吃饭', '网友', '回到', '走路', '外边', '这边', '好看', '老人',
+  '别的', '还有', '身体', '来到', '日期', '女人', '大学', '没关系', '男人', '不用',
+  '名字', '本子', '爷爷', '坏', '坏_broken', '本', '六', '在家', '学生', '儿子',
+];
+
+/**
+ * Skip onboarding with real studied HSK 1 progress. The nested tracks mirror the
+ * production multi-skill shape closely enough for unlocks, due queues, and
+ * focused drill content gates to behave like a returning learner.
+ */
+export async function seedStudiedGuest(page, { sessionLength = 4, studiedCount = 50, dueSkills = null } = {}) {
+  await page.addInitScript(({ sessionLength: len, studiedCount: rawCount, ids, dueSkills: rawDueSkills }) => {
+    const today = () => {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${m}-${day}`;
+    };
+    const scopedKey = (base) => `${base}__hanziSamurai_save_guest`;
+    const dueSet = Array.isArray(rawDueSkills) && rawDueSkills.length
+      ? new Set(rawDueSkills)
+      : new Set(['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']);
+    const dueTrack = (now, offset = 0) => ({
+      repetitions: 3,
+      interval: 3,
+      easeFactor: 2.5,
+      nextReview: now - 60 * 60 * 1000 - offset,
+      lastSeen: now - 24 * 60 * 60 * 1000 - offset,
+    });
+    const quietTrack = () => ({
+      repetitions: 0,
+      interval: 0,
+      easeFactor: 2.5,
+      nextReview: 0,
+      lastSeen: 0,
+    });
+    const track = (skill, now, offset = 0) => (
+      dueSet.has(skill) ? dueTrack(now, offset) : quietTrack()
+    );
+    const entry = (now, index) => ({
+      introduced: true,
+      everCorrect: true,
+      lastSeen: now - 24 * 60 * 60 * 1000 - index,
+      recall: track('recall', now, index * 11),
+      reading: track('reading', now, index * 13),
+      listening: track('listening', now, index * 17),
+      production: track('production', now, index * 19),
+      phonetics: track('phonetics', now, index * 23),
+      writing: track('writing', now, index * 29),
+      context: { attempts: 2, correct: 2, lastSeen: now - 24 * 60 * 60 * 1000 - index },
+      speed: { attempts: 0, bestMs: null, lastSeen: 0 },
+      confusedWith: {},
+      recoveryShown: null,
+      lastDrillType: dueSet.values().next().value || 'recall',
+    });
+
+    try {
+      localStorage.clear();
+      const count = Math.max(1, Math.min(ids.length, Number(rawCount) || 1));
+      const now = Date.now();
+      const selected = ids.slice(0, count);
+      const srsMap = Object.fromEntries(selected.map((id, index) => [id, entry(now, index)]));
+      const save = JSON.stringify({
+        version: 7,
+        srsMap,
+        stats: { gamesPlayed: 3, timePlayed: 900 },
+        hskLevels: [1],
+        timestamp: now,
+        firstSmartTrainingCompleted: true,
+      });
+      localStorage.setItem('hanzi_onboarded', '1');
+      localStorage.setItem('hanzi_session_length', String(len));
+      localStorage.setItem('hanzi_daily_word_goal', '20');
+      localStorage.setItem('hanzi_words_studied', String(count));
+      localStorage.setItem('hanziSamurai_save_guest', save);
+      localStorage.setItem('hanziSamurai_save', save);
+      localStorage.setItem(scopedKey('hanziSamurai_daily_words'), JSON.stringify({ date: today(), count: 0 }));
+      localStorage.setItem(scopedKey('hanziSamurai_studyActivity'), JSON.stringify({ [today()]: 0 }));
+    } catch {}
+  }, { sessionLength, studiedCount, ids: STUDIED_HSK1_IDS, dueSkills });
+}
+
+export async function readDailyCardCount(page) {
+  return page.evaluate(() => {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const today = `${d.getFullYear()}-${m}-${day}`;
+    const keys = [
+      'hanziSamurai_daily_words__hanziSamurai_save_guest',
+      'hanziSamurai_daily_words',
+    ];
+    for (const key of keys) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (parsed?.date === today) return Number(parsed.count) || 0;
+      } catch {}
+    }
+    return 0;
+  });
+}
+
+export async function readPathDone(page) {
+  return page.evaluate(() => {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const key = `hanzi_path_done_${d.getFullYear()}-${m}-${day}`;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** Complete guest onboarding (Welcome → Skills → Maps → Begin → Sync skip). */
@@ -186,6 +311,7 @@ export async function dismissDrillIntroCurtain(page) {
   const appeared = await curtain.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true).catch(() => false);
   if (appeared) {
     await curtain.click({ force: true }).catch(() => {});
+    await page.keyboard.press('Space').catch(() => {});
     await page.waitForTimeout(650);
     return true;
   }
@@ -193,37 +319,52 @@ export async function dismissDrillIntroCurtain(page) {
   const dialogAppeared = await curtainDialog.waitFor({ state: 'visible', timeout: 500 }).then(() => true).catch(() => false);
   if (dialogAppeared) {
     await curtainDialog.click({ force: true }).catch(() => {});
+    await page.keyboard.press('Space').catch(() => {});
     await page.waitForTimeout(650);
     return true;
   }
   return false;
 }
 
-export async function startSmartMix(page) {
+export async function startSmartMix(page, { dismissIntro = true } = {}) {
   // Hero CTA on Today card (daily session or free practice)
   const heroCta = page.getByRole('button', {
     name: /Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
-    await dismissDrillIntroCurtain(page);
+    if (dismissIntro) await dismissDrillIntroCurtain(page);
     return;
   }
   // Path hero: Smart Mix Continue
   const pathMix = page.getByRole('button', { name: /Smart Mix/i }).first();
   if (await pathMix.isVisible().catch(() => false)) {
     await pathMix.click();
-    await dismissDrillIntroCurtain(page);
+    if (dismissIntro) await dismissDrillIntroCurtain(page);
     return;
   }
   // Tone Gym owns hero — use Smart Mix row under it
   const mixRow = page.locator('button', { hasText: /Smart Mix/ }).filter({ hasText: /vocab|due|skills/i }).first();
   if (await mixRow.isVisible().catch(() => false)) {
     await mixRow.click();
-    await dismissDrillIntroCurtain(page);
+    if (dismissIntro) await dismissDrillIntroCurtain(page);
     return;
   }
   throw new Error('Could not find a Smart Mix / study entry point on Today');
+}
+
+export async function openAllDrills(page) {
+  const allDrills = page.getByRole('button', { name: /All drills/i }).first();
+  if (!(await allDrills.isVisible().catch(() => false))) {
+    const more = page.getByRole('button', { name: /More practice/i }).first();
+    if (await more.isVisible().catch(() => false)) await more.click();
+  }
+  const drills = page.getByRole('button', { name: /All drills/i }).first();
+  if (!(await drills.isVisible().catch(() => false))) {
+    test.skip(true, 'All drills entry not visible on this layout');
+  }
+  await drills.click();
+  await expect(page.getByRole('dialog', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
 }
 
 /** Grade button (new human labels + legacy SRS names for safety). */

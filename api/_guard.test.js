@@ -125,4 +125,28 @@ describe('applyGuards — verifyIdToken (admin primary, REST fallback)', () => {
     expect(out.email).toBe(null);
     expect(res.statusCode).toBe(null);
   });
+
+  it('rate-limits signed-in callers by uid, not shared IP', async () => {
+    const verifyIdToken = vi.fn(async (token) => ({
+      uid: token === 'token-b' ? 'uid-b' : 'uid-a',
+      email: `${token}@b.com`,
+    }));
+    vi.doMock(ADMIN_MODULE, () => ({ adminAuth: { verifyIdToken } }));
+
+    const { applyGuards } = await import('./_guard.js');
+
+    const firstA = makeReqRes({ authorization: 'Bearer token-a' });
+    const secondA = makeReqRes({ authorization: 'Bearer token-a' });
+    const firstB = makeReqRes({ authorization: 'Bearer token-b' });
+
+    await expect(applyGuards(firstA.req, firstA.res, { limit: 1 }))
+      .resolves.toMatchObject({ ok: true, uid: 'uid-a' });
+    await expect(applyGuards(secondA.req, secondA.res, { limit: 1 }))
+      .resolves.toEqual({ ok: false });
+    expect(secondA.res.statusCode).toBe(429);
+
+    await expect(applyGuards(firstB.req, firstB.res, { limit: 1 }))
+      .resolves.toMatchObject({ ok: true, uid: 'uid-b' });
+    expect(firstB.res.statusCode).toBe(null);
+  });
 });

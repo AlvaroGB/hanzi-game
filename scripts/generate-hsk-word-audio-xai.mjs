@@ -7,11 +7,13 @@
  * Usage:
  *   XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --hsk 1
  *   XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --hsk 1 --force
+ *   XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --all --force
  *   XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --only 你好,学习 --force
  *   node scripts/generate-hsk-word-audio-xai.mjs --hsk 1 --dry-run
  *
  * Options:
- *   --hsk N          Only words at this HSK level (required unless --only)
+ *   --hsk N          Only words at this HSK level
+ *   --all            All HSK 1–3 unique hanzi (required unless --hsk / --only)
  *   --only a,b       Comma-separated hanzi to (re)generate
  *   --force          Overwrite existing mp3 + manifest entries
  *   --incremental    Skip files that already exist (default if neither force)
@@ -58,6 +60,7 @@ const flagVal = (f) => {
 
 const dryRun = hasFlag('--dry-run');
 const force = hasFlag('--force');
+const allLevels = hasFlag('--all');
 const incremental = hasFlag('--incremental') || !force;
 const hskArg = flagVal('--hsk');
 const hskLevel = hskArg != null ? parseInt(hskArg, 10) : null;
@@ -127,8 +130,8 @@ function loadVocab() {
 }
 
 async function main() {
-  if (!only.length && !Number.isFinite(hskLevel)) {
-    console.error('Pass --hsk N and/or --only hanzi1,hanzi2');
+  if (!only.length && !Number.isFinite(hskLevel) && !allLevels) {
+    console.error('Pass --all, --hsk N, and/or --only hanzi1,hanzi2');
     process.exit(1);
   }
   if (!dryRun && !API_KEY) {
@@ -157,7 +160,7 @@ async function main() {
   }
 
   console.log(`HSK word re-record (xAI): ${jobs.length} unique hanzi`
-    + ` (hsk=${hskLevel ?? 'any'} only=${only.length || '—'} force=${force} speed=${speed})`);
+    + ` (hsk=${allLevels ? '1–3' : (hskLevel ?? 'any')} only=${only.length || '—'} force=${force} speed=${speed})`);
 
   let made = 0;
   let skipped = 0;

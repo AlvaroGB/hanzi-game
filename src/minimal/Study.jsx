@@ -3041,11 +3041,9 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
           <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
             {parts.map((p, i) => p.hit ? (
-              <span key={i} style={{
-                color: 'var(--mn-skill-listening)',
-                background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
-                borderRadius: 6, padding: '0 6px',
-              }}>{p.text}</span>
+              // Ink tint only — no pill background. A filled square stacked on the
+              // sentence's .mn-speaking wash reads as a double highlight.
+              <span key={i} style={{ color: 'var(--mn-skill-listening)', fontWeight: 500 }}>{p.text}</span>
             ) : <span key={i}>{p.text}</span>)}
           </div>
           <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
@@ -3097,14 +3095,9 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
       >
         <span className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, fontWeight: 400, textAlign: 'center' }}>
           {parts.map((p, i) => p.hit ? (
-            <span
-              key={i}
-              style={{
-                color: 'var(--mn-skill-reading)',
-                background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
-                borderRadius: 6, padding: '0 6px',
-              }}
-            >{p.text}</span>
+            // Color weight only (same as cloze / in-context) — no square wash
+            // under the target; .mn-speaking already lights the full line.
+            <span key={i} style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{p.text}</span>
           ) : <span key={i}>{p.text}</span>)}
         </span>
       </button>
@@ -3696,27 +3689,35 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 //     char-meaning, reading (target highlighted in the stem), writing,
 //     in-context, and the anchor-word MCs (opposites/synonym/measure-word,
 //     word-family's anchor tile, char-disc's shown pinyin prompt).
-//   • also always-on — a set of audio-prompt / self-grading MCs where the
-//     subject is legitimately replayable THROUGHOUT and hearing it hands over
-//     nothing hidden. These self-grade (no reveal phase, so `revealed` never
-//     flips — ON_REVEAL would keep the key dead forever):
+//   • also always-on — audio-prompt drills (and some MCs) where the subject is
+//     legitimately replayable THROUGHOUT and hearing it hands over nothing
+//     hidden. ON_REVEAL would leave Q/W dead while the on-screen speaker + Slow
+//     pill are still the main controls:
 //       – phonetics    hearing IS the task; the card registers a bespoke replay
 //                      so Q/W re-play the EXACT target voiced (maybe the tone-
 //                      foil), never defaulting to the real word.
 //       – listen-choice/dictation  the prompt word auto-plays on mount; Q is the
 //                      standard "hear it again" (audio already heard → no new spoiler).
+//       – listening (Word listening) same shell: big speaker + Slow ½× on the
+//                      front; text waits for reveal but Q/W act on registered audio.
 //       – word-family  the anchor word.hanzi is one of the visible option tiles.
 //       – char-disc    the pinyin prompt is shown as text (and already tap-to-play),
 //                      so replaying its audio reveals nothing beyond the prompt.
 //   • shown on reveal — the card withholds the word until the learner checks:
-//     recall-produce (English prompt), listening/listen-sentence (audio prompt),
-//     production, cloze (blanked), radical-quiz (radical prompt; word named in the
-//     reveal's "seen in …" line).
+//     recall-produce (English prompt), listen-sentence (sentence is the prompt;
+//     headword only appears in the reveal), production, cloze (blanked),
+//     radical-quiz (radical prompt; word named in the reveal's "seen in …" line).
 // tone-marks shows the headword as its standing prompt, so it belongs here — but
 // its audio is ALWAYS gated (the tones are the answer), so the Q/W chips stay
 // hidden regardless. Listed anyway so this set keeps meaning "is it on screen?".
-const WORD_ALWAYS_MODES = new Set(['recall', 'char-meaning', 'reading', 'writing', 'context', 'antonym', 'synonym', 'measure-word', 'word-family', 'char-disc', 'phonetics', 'tone-marks', 'listen-choice', 'dictation']);
-const WORD_ON_REVEAL_MODES = new Set(['recall-produce', 'listening', 'listen-sentence', 'production', 'cloze', 'radical-quiz']);
+const WORD_ALWAYS_MODES = new Set([
+  'recall', 'char-meaning', 'reading', 'writing', 'context', 'antonym', 'synonym',
+  'measure-word', 'word-family', 'char-disc', 'phonetics', 'tone-marks',
+  'listen-choice', 'dictation', 'listening',
+]);
+const WORD_ON_REVEAL_MODES = new Set([
+  'recall-produce', 'listen-sentence', 'production', 'cloze', 'radical-quiz',
+]);
 // Word-always modes whose headword audio is MANUAL replay only (Q/W), never an
 // auto-played prompt. word-family and char-disc show the word as an answer OPTION
 // (the anchor tile / the correct look-alike), not a prompt to voice on mount:
@@ -3734,18 +3735,22 @@ export function wordOnScreen(mode, revealed, isIntro) {
 
 // Full example/context sentence visible right now. (The E chip AND-s this with
 // `hasExample`, since a word may simply own no sentence.)
-//   • always shown  — the sentence IS the stem: reading, cloze (blank filled in
-//     place), in-context. Plus number-time, whose utterance is the audio prompt:
-//     the generated number/time/price is the replay subject the whole card long
-//     (the card auto-voices it and offers an on-screen speaker), and replaying
-//     the thing you must transcribe is the intended affordance, not a spoiler.
-//     Its TEXT only appears on reveal, but E/R act on the registered audio, not
-//     the text — so it belongs in ALWAYS (and, being self-graded, ON_REVEAL would
-//     never fire). See cardExampleSentence's number-time marker.
-//   • shown on reveal — the sentence lands in the reveal block: recall,
-//     recall-produce, listening, listen-sentence, grammar, sentence-shadow.
-const SENTENCE_ALWAYS_MODES = new Set(['reading', 'cloze', 'context', 'number-time']);
-const SENTENCE_ON_REVEAL_MODES = new Set(['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow', 'speed-reading']);
+//   • always shown  — the sentence IS the stem OR the live audio prompt:
+//     reading / cloze / in-context (text stem); number-time, listen-sentence,
+//     sentence-shadow (on-screen speaker + Slow ½× the whole card long — text
+//     may wait for reveal, but E/R act on registered audio, not the text, so
+//     they belong in ALWAYS; ON_REVEAL would leave replay/slow dead while the
+//     learner is still shadowing or listening). See cardExampleSentence's
+//     number-time marker.
+//   • shown on reveal — the sentence only lands in the reveal block as an
+//     example (not the card's live prompt): recall, recall-produce, listening
+//     (word-prompt), grammar, speed-reading (silent front).
+const SENTENCE_ALWAYS_MODES = new Set([
+  'reading', 'cloze', 'context', 'number-time', 'listen-sentence', 'sentence-shadow',
+]);
+const SENTENCE_ON_REVEAL_MODES = new Set([
+  'recall', 'recall-produce', 'listening', 'grammar', 'speed-reading',
+]);
 export function sentenceOnScreen(mode, revealed, isIntro) {
   if (isIntro) return !!revealed;                 // teach reveal carries the example
   if (SENTENCE_ALWAYS_MODES.has(mode)) return true;

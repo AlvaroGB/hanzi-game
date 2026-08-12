@@ -67,7 +67,9 @@ export default function SentenceDiscovery({
   const total = items.length;
   const done = index >= total;
   const showCurtain = phase === 'intro' || phase === 'outro';
-  const showPlay = phase === 'outro' || phase === 'play';
+  // Sequential, not simultaneous — see the phase-effect comment above. The
+  // stage only mounts once the curtain has completely finished fading out.
+  const showPlay = phase === 'play';
 
   const floatGlyphs = useMemo(() => {
     const seen = new Set();
@@ -110,20 +112,30 @@ export default function SentenceDiscovery({
     playUiSfx('finale');
   }, [phase]);
 
-  // Confirm dismiss only — no auto-hold. Intro waits for tap/Space/click;
-  // outro crossfades the curtain out; stage keeps settling after play unlocks.
+  // Confirm dismiss only — no auto-hold. Intro waits for tap/Space/click, then
+  // outro fades the curtain fully away BEFORE the stage mounts — sequential,
+  // not a crossfade. This used to set `showPlay` (further down) as soon as
+  // outro began, mounting the stage and starting its own entrance animation
+  // WHILE the curtain was still overlaid on top, still fading out — a real,
+  // working animation, just a different shape of one: the two motions
+  // happened on top of each other instead of handing off. Every other
+  // curtain in the app (DrillIntroCurtain — Study.jsx sessions, Handwriting,
+  // Sentence Bloom, …) only calls its onDone once the fade-out has fully
+  // finished, so content never mounts until the screen is genuinely clear.
+  // Matching that: the stage now mounts (and its own entrance starts) only
+  // once phase flips to 'play', after the curtain is completely gone.
   useEffect(() => {
     if (phase !== 'outro') return undefined;
-    setStageEntering(true);
     const t = setTimeout(() => setPhase('play'), CURTAIN_FADE_MS);
     return () => clearTimeout(t);
   }, [phase]);
 
   useEffect(() => {
-    if (!stageEntering) return undefined;
+    if (phase !== 'play') return undefined;
+    setStageEntering(true);
     const t = setTimeout(() => setStageEntering(false), STAGE_ENTER_MS);
     return () => clearTimeout(t);
-  }, [stageEntering]);
+  }, [phase]);
 
   // Audio only once the card is fully in play — not under a fading curtain.
   useEffect(() => {

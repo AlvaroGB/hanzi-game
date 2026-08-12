@@ -897,14 +897,18 @@ function wordStyle(status, picked) {
     : status === 'new' ? 'var(--mn-skill-recall)'
     : status === 'known' ? 'var(--mn-text)'
     : 'var(--mn-text-3)';
+  // Picked = slightly heavier weight + underline wash via text-shadow, not a
+  // square pill (those fight the mn-bloom-new glow and read as a hard border).
   return {
     color,
     cursor: 'pointer',
-    borderRadius: 6,
-    padding: '0 1px',
-    background: picked ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)' : 'transparent',
-    transition: 'background 140ms ease',
-    fontWeight: status === 'seed' ? 500 : 400,
+    fontWeight: (status === 'seed' || picked) ? 500 : 400,
+    textDecoration: picked ? 'underline' : 'none',
+    textDecorationColor: picked
+      ? 'color-mix(in oklab, var(--mn-tint) 45%, transparent)'
+      : 'transparent',
+    textUnderlineOffset: '3px',
+    transition: 'font-weight 140ms ease, text-decoration-color 140ms ease',
   };
 }
 

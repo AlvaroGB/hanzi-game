@@ -1,6 +1,6 @@
 ---
 name: drill-design
-description: "How to design a NEW drill (or refine an existing one) in Hanzi Samurai's minimal UI so it's consistent with the established style — data model, card grading patterns, renderability gating, headings, colour/typography conventions, and the full wiring checklist. Use this skill whenever adding, porting, redesigning, or polishing a Study drill (a card mode in src/minimal/Study.jsx + an entry in src/minimal/drills.js), reviewing a drill for consistency, or deciding how a new exercise should look and grade. For WHEN a drill unlocks (the unlockAt ladder), see the drill-unlock-ladder skill instead."
+description: "How to design a NEW drill (or refine an existing one) in Hanzi Samurai's minimal UI so it's consistent with the established style — data model, card grading patterns, renderability gating, headings, colour/typography conventions, and the full wiring checklist. Use this skill whenever adding, porting, redesigning, or polishing ANY drill — Study card modes and standalone surfaces (Tone Gym, Bloom, Notebook, etc.) alike. For WHEN a drill unlocks (the unlockAt ladder), see the drill-unlock-ladder skill instead."
 ---
 
 # Drill Design
@@ -9,10 +9,30 @@ This skill is the source of truth for **how a drill looks, behaves, and grades**
 every new drill feels like it belongs. It is the design counterpart to
 `drill-unlock-ladder` (which owns *when* a drill unlocks). Keep both in sync.
 
-A "drill" is one row in the `DRILLS` registry (`src/minimal/drills.js`) plus, for the
-common case, one card component in the shared Study runner (`src/minimal/Study.jsx`).
-A skill has **many** drills; a drill can train **many** skills. Read the header
-comment of `drills.js` before touching it.
+A "drill" is one row in the `DRILLS` registry (`src/minimal/drills.js`) plus either a
+card in the shared Study runner (`src/minimal/Study.jsx`) **or** a standalone surface
+(`ToneGym.jsx`, Bloom, Notebook, …). A skill has **many** drills; a drill can train
+**many** skills. Read the header comment of `drills.js` before touching it.
+
+## One design system for every drill (no special buckets)
+
+**Treat all drills the same for non-drill-specific chrome.** Shared design changes
+apply to every surface that is a drill — including standalone Tone Gym, Bloom,
+Notebook, and future `launch:…` screens — not only Study cards.
+
+- **Shared (must match):** option-button look, `optFeedbackClass` + `data-n` keyboard
+  indices on MC options, feedback beat, `<DrillHeading>`, `<DrillIntroCurtain>`,
+  desktop `<KbdBar>` / `<Kbd>` / `usePressedKeyFlash`, Continue / advance keys,
+  session crest patterns, skill tint language, caption/typography classes.
+- **Drill-specific (may differ):** what the prompt is (audio vs hanzi vs English),
+  how options are built (syllable ids vs vocab words), adaptive difficulty, ledgers,
+  whether it runs in Study or its own route.
+
+**Do not** invent a separate visual bucket for Tone Gym (or any standalone). If you
+add a keyboard-number chip, hover treatment, or footer strip to Study MC cards, port
+the same pattern to Tone Gym’s options unless the interaction itself is different
+(e.g. tile assembly has no single-row MC list). When in doubt: copy the shared
+primitive, don’t hand-roll a near-lookalike.
 
 ## The data model (one `DRILLS` entry)
 
@@ -63,7 +83,8 @@ slot, and the card grades all-or-nothing when the last slot fills. Use this shap
 answer is *one choice per unit of the word* rather than a permutation of shared tiles.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
-The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'`, `borderRadius:14`,
+The shared **option button** look (copy it, don't restyle) — **every** MC drill including
+standalone Tone Gym: `padding:'14px 16px'`, `borderRadius:14`,
 `background:'var(--mn-surface-2)'`, `border:'2px solid transparent'` → on result, border becomes
 `var(--mn-success)`/`var(--mn-danger)` and bg `color-mix(in oklab, var(--mn-success|danger) 14%, var(--mn-surface-2))`,
 with `transition:'border-color 200ms ease, background 200ms ease'`.
@@ -74,6 +95,28 @@ keyframes live in `tokens.css` under `.mn-opt*`). The badge lands correctly only
 the shared shape: `showCorrect = picked != null && opt.correct` (correct tile reveals on ANY pick) and
 `showWrong = picked === i && !opt.correct`. `useGradedAdvance` already fires the ~12ms `hapticTap()`
 on grade — don't add per-drill haptics; if a haptics setting is ever added, gate it inside `hapticTap`.
+
+**Keyboard number ↔ option (mandatory on desktop MC):** set `data-n={i + 1}` on each
+`.mn-opt` button (1-based index matching keys `1`…`N`). tokens.css paints the chip via
+`.mn-app.is-desktop .mn-opt[data-n]::before` — mobile stays clean. Wire `1`–`9` keydown to
+`options[i]`. **Do not** bake `1 ·` into the label text; **do not** skip `data-n` on
+standalone drills because they have their own file.
+
+**Audio keys match on-screen speakers (mandatory):** desktop Q/W (word / slow word) and
+E/R (sentence / slow sentence) are gated by `wordOnScreen` / `sentenceOnScreen` in
+`Study.jsx` — same helpers drive the KbdBar chips and the key handler. If a card shows a
+play or Slow control on the **front** (listen-sentence, sentence-shadow, number-time,
+phonetics, …), that subject must be in the matching **ALWAYS** set so chips/keys work
+before reveal. Putting an audio-prompt drill in ON_REVEAL leaves replay dead while the
+learner is still listening — unjustified misalignment. Register playback via
+`useCardAudio`; do not invent per-drill shortcut captions.
+
+**Option / foil translations (mandatory when meaning is shown):** After grade (or on
+reveal), every option that shows a character or word should show an English gloss when
+we display meaning — **including non-HSK look-alike foils and components**. Do not leave
+a bare hanzi with only pinyin when the correct option has a translation. Resolve via
+`charEnglish` / `getConfusablesForWord` in `confusables.js` (vocab → frequency map →
+radical meaning → curated confusable glosses), not by silently dropping `english`.
 
 ### Multi-candidate acceptance (more than one right answer)
 
@@ -266,9 +309,10 @@ already handled. Two things to know so you don't fight it:
 
 ## Shared shell elements (mandatory — every drill surface)
 
-These primitives are **not optional** for Study cards *or* standalone drill-like surfaces
-(Sentence Discovery, future finales, etc.). Inventing a one-off caption or baking key digits into
-button labels is a regression.
+These primitives are **not optional** for Study cards *or* standalone drills (Tone Gym,
+Bloom, Notebook, Sentence Discovery finales, etc.). Non-drill-specific design changes
+apply to **all** of them — do not treat Tone Gym as a separate visual family. Inventing a
+one-off caption or baking key digits into button labels is a regression.
 
 | Element | Where | Rule |
 |---|---|---|
@@ -359,8 +403,10 @@ pairs on card visuals/tokens.
 24. Update **this file** if you added a convention, mode class, or grading pattern.
 25. Unlock pacing notes → **drill-unlock-ladder**. Gloss rules → **translation-craft**.
 
-A standalone (`launch:'bloom'`-style) drill skips most of B: own screen, Home/palette
-route, `mode:null`, usually `unlockAt:0`, still gets a `DRILLS` row + intro curtain.
+A standalone (`launch:'bloom'` / Tone Gym / Notebook) drill skips most of B: own screen,
+Home/palette route, `mode:null`, usually `unlockAt:0`, still gets a `DRILLS` row + intro
+curtain. **It does not skip shared chrome** (option `data-n`, `optFeedbackClass`, heading,
+KbdBar patterns, feedback beat) — only Study runner wiring.
 
 ## Refining an existing drill
 
@@ -414,7 +460,8 @@ or establish a new visual convention, update this file in the same change.** Con
 - `src/minimal/Study.jsx` — gate helpers (`canPromptFromEnglish`, `canRenderStudyMode`, …),
   card components / imports, render switch, `MODE_LABEL`, `modeToSkill`,
   `SELF_GRADED_MODES`, `L1_PRODUCE_STUDY_MODES`, `RATINGS`, shared `Reveal`/`SpeakerGlyph`.
-- `src/minimal/drillCards.jsx` — reusable self-graded MC / tile cards.
+- `src/minimal/drillCards.jsx` — reusable self-graded MC / tile cards (`optFeedbackClass`, `data-n`).
+- `src/minimal/ToneGym.jsx` — standalone phonetics drill; same MC option chrome as Study.
 - `src/minimal/drills.js` — the `DRILLS` registry and unlock-state helpers.
 - `src/minimal/modeMix.js` — Smart Mix weights (incl. `L1_PRODUCE_MODES`).
 - `src/minimal/DrillHeading.jsx` — the mandatory card-opening heading.

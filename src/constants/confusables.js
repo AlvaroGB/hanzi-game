@@ -3,6 +3,76 @@
 // Bidirectional: if A confuses with B, then B confuses with A.
 
 import { VOCAB_BY_ID } from './vocabData.js';
+import { CHAR_BY_GLYPH } from './charFrequency.js';
+import RADICAL_DEFS from './radicals.js';
+import { CONFUSABLE_GLOSS } from './confusableGlosses.js';
+
+// Radical / component form → short meaning (氵 water, 扌 hand, …).
+const RADICAL_GLOSS = (() => {
+  const m = Object.create(null);
+  for (const def of Object.values(RADICAL_DEFS || {})) {
+    if (!def?.meaning) continue;
+    const gloss = String(def.meaning).split(/\s*\/\s*/)[0].trim();
+    if (!gloss) continue;
+    if (def.hz && !m[def.hz]) m[def.hz] = gloss;
+    if (def.form && !m[def.form]) m[def.form] = gloss;
+  }
+  return m;
+})();
+
+// Traditional → simplified for gloss inheritance (pair foils often use trad forms).
+const TRAD_TO_SIMP = {
+  辦: '办', 貝: '贝', 見: '见', 會: '会', 車: '车', 東: '东', 遲: '迟', 達: '达',
+  貸: '贷', 賃: '赁', 風: '风', 膚: '肤', 劇: '剧', 慮: '虑', 專: '专', 複: '复',
+  復: '复', 綱: '纲', 網: '网', 構: '构', 鈎: '钩', 鉱: '矿', 穀: '谷', 殻: '壳',
+  裏: '里', 畫: '画', 書: '书', 晝: '昼', 來: '来', 夾: '夹', 銀: '银', 輪: '轮',
+  輸: '输', 侖: '仑', 論: '论', 諭: '谕', 鳥: '鸟', 烏: '乌', 業: '业', 熱: '热',
+  勝: '胜', 騰: '腾', 師: '师', 帥: '帅', 順: '顺', 須: '须', 訴: '诉', 態: '态',
+  義: '义', 條: '条', 後: '后', 戶: '户', 氷: '冰', 撥: '拨', 潑: '泼', 橫: '横',
+  澤: '泽', 繹: '绎', 還: '还', 區: '区', 虛: '虚', 質: '质', 環: '环', 壞: '坏',
+  萬: '万', 點: '点', 時: '时', 國: '国', 對: '对', 開: '开', 關: '关', 長: '长',
+  門: '门', 問: '问', 間: '间', 電: '电', 話: '话', 說: '说', 讀: '读', 語: '语',
+  錢: '钱', 馬: '马', 龍: '龙', 魚: '鱼', 麗: '丽', 黃: '黄', 頁: '页', 飛: '飞',
+  敵: '敌', 產: '产', 與: '与', 雲: '云', 體: '体', 髮: '发', 賣: '卖', 買: '买',
+};
+
+// Lazy single-char english index so look-alike enrichment stays O(foils), not
+// O(vocab × foils) on every card build.
+let _vocabEnCacheKey = null;
+let _vocabEnByHanzi = null;
+function singleCharEnglishMap(vocabById) {
+  if (!vocabById) return null;
+  if (_vocabEnCacheKey === vocabById && _vocabEnByHanzi) return _vocabEnByHanzi;
+  const m = Object.create(null);
+  for (const v of Object.values(vocabById)) {
+    if (!v?.hanzi || [...v.hanzi].length !== 1 || !v.english || m[v.hanzi]) continue;
+    m[v.hanzi] = String(v.english).split(/[,;]/)[0].trim() || null;
+  }
+  _vocabEnCacheKey = vocabById;
+  _vocabEnByHanzi = m;
+  return m;
+}
+
+/**
+ * Best available English gloss for a single character (look-alike foils, tooltips).
+ * Order: HSK vocab → frequency-map gloss → radical meaning → trad→simp inherit
+ * → curated confusable gloss table. Returns null only when nothing known.
+ */
+export function charEnglish(ch, vocabById = VOCAB_BY_ID) {
+  if (!ch) return null;
+  const fromVocab = singleCharEnglishMap(vocabById)?.[ch];
+  if (fromVocab) return fromVocab;
+  const freq = CHAR_BY_GLYPH[ch]?.gloss;
+  if (freq) return String(freq).split(/[,;]/)[0].trim() || null;
+  if (RADICAL_GLOSS[ch]) return RADICAL_GLOSS[ch];
+  const simp = TRAD_TO_SIMP[ch];
+  if (simp && simp !== ch) {
+    const via = charEnglish(simp, vocabById);
+    if (via) return via;
+  }
+  if (CONFUSABLE_GLOSS[ch]) return CONFUSABLE_GLOSS[ch];
+  return null;
+}
 
 const CONFUSABLE_PAIRS = [
   ['暧','暖'],['爱','受'],['爱','爰'],['哀','丧'],['哀','衰'],['哀','衷'],
@@ -274,7 +344,9 @@ export function lookAlikesReady(studiedSet) {
   return false;
 }
 
-// For a vocab word, get confusable info per character (enriched with pinyin/english from vocab)
+// For a vocab word, get confusable info per character (enriched with pinyin/english).
+// English is resolved for non-HSK foils too (frequency map, radicals, confusable
+// gloss table) so Look-alikes / Match-twins never show a bare glyph with no meaning.
 export function getConfusablesForWord(hanzi, vocabById) {
   const result = [];
   const seen = new Set();
@@ -284,18 +356,22 @@ export function getConfusablesForWord(hanzi, vocabById) {
     const confSet = CONFUSABLE_MAP.get(ch);
     if (confSet && confSet.size > 0) {
       const enriched = [...confSet].map(cf => {
-        // Try to find in vocab (single-char entries). Capture the matched vocab
-        // id too: confusion tracking (confusedWith) keys on a real vocab id, and
-        // the look-alikes drill needs the foil's id to record a confused pair.
-        // Many foils are sub-character components with no vocab entry → id stays null.
+        // Vocab match: id for confusedWith analytics + preferred pinyin/english.
+        // Sub-character / non-HSK foils keep id:null but still get py + en when known.
         let pinyin = null, english = null, id = null;
         if (vocabById) {
           for (const v of Object.values(vocabById)) {
-            if (v.hanzi === cf) { pinyin = v.pinyin; english = v.english?.split(/[,;]/)[0]; id = v.id; break; }
+            if (v.hanzi === cf) {
+              pinyin = v.pinyin;
+              english = v.english?.split(/[,;]/)[0]?.trim() || null;
+              id = v.id;
+              break;
+            }
           }
         }
-        // Fall back to static pinyin table
         if (!pinyin && CHAR_PINYIN[cf]) pinyin = CHAR_PINYIN[cf];
+        if (!pinyin && CHAR_BY_GLYPH[cf]?.pinyin) pinyin = CHAR_BY_GLYPH[cf].pinyin;
+        if (!english) english = charEnglish(cf, vocabById);
         return { char: cf, pinyin, english, id };
       });
       result.push({ char: ch, confusables: enriched });

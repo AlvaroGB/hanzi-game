@@ -6,9 +6,12 @@ Tracks the recorded audio pipeline for gameplay words and example sentences.
 
 | Source | Count | Notes |
 |--------|-------|-------|
-| Recorded word audio | 2200+ | Generated as MP3 assets via `generate-audio.mjs` |
-| Recorded sentence audio | 900+ | Stored in `public/audio/sentences/` and keyed by Chinese text in the manifest |
-| Runtime TTS fallback | 0 | Disabled on purpose |
+| Recorded word audio | 2244 unique HSK 1–3 hanzi (2413 manifest keys) | **Grok / xAI native zh-CN** (Jian / Hao / Xia) via `generate-hsk-word-audio-xai.mjs --all --force` (2026-08-12). TTS text = hanzi (keeps initials). |
+| Multi-reading overrides | 20 | `manifest.readings` — still special-case pinyin TTS where needed |
+| Recorded sentence audio | 900+ | Stored in `public/audio/sentences/`; live `/api/tts` preferred for flux text |
+| Runtime TTS fallback | 0 | Disabled on purpose for pre-baked words |
+
+**Provider policy:** new and re-recorded **word** audio is Grok only. Legacy ElevenLabs word clips under `public/audio/words/` were force-replaced for all HSK 1–3 unique hanzi.
 
 ## How to Check Coverage
 
@@ -26,7 +29,15 @@ When the audit reports missing or broken recordings, run:
 npm run audio:repair
 ```
 
-Or target specific words directly:
+Or re-record specific words with Grok (preferred):
+
+```bash
+XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --only 必须,你好 --force
+# or full bank:
+XAI_API_KEY=xxx node scripts/generate-hsk-word-audio-xai.mjs --all --force
+```
+
+Legacy ElevenLabs path (reference only):
 
 ```bash
 ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"

@@ -2445,18 +2445,43 @@
   30% { transform: translateY(-3px); opacity: 1; }
 }
 
-/* Sentence Bloom — the newly-grown span fades up out of a blur with a tint
- * highlight that settles to transparent, so the eye lands on what just grew. */
+/* Sentence Bloom — newly-grown span fades up out of a soft tint glow (no hard
+ * rounded rect). Background fills always read as a boxy border when they
+ * dissolve; a text-shadow halo shrinks to nothing instead, so the eye lands on
+ * the new word and the wash disappears cleanly into the line. */
 @keyframes mn-bloom-in {
-  0%   { opacity: 0; filter: blur(5px); background: color-mix(in oklab, var(--mn-tint) 26%, transparent); border-radius: 5px; }
-  55%  { opacity: 1; filter: blur(0);   background: color-mix(in oklab, var(--mn-tint) 20%, transparent); border-radius: 5px; }
-  100% { opacity: 1; filter: blur(0);   background: transparent; }
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    text-shadow:
+      0 0 10px color-mix(in oklab, var(--mn-tint) 55%, transparent),
+      0 0 22px color-mix(in oklab, var(--mn-tint) 32%, transparent);
+  }
+  42% {
+    opacity: 1;
+    filter: blur(0);
+    text-shadow:
+      0 0 8px color-mix(in oklab, var(--mn-tint) 42%, transparent),
+      0 0 18px color-mix(in oklab, var(--mn-tint) 24%, transparent);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    text-shadow:
+      0 0 0 transparent,
+      0 0 0 transparent;
+  }
 }
 .mn-bloom-new {
-  animation: mn-bloom-in 760ms cubic-bezier(.2,.7,.2,1) both;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  padding: 0 1px;
+  animation: mn-bloom-in 900ms cubic-bezier(.2, .7, .2, 1) both;
+  /* Keep shadow transitions smooth if a second bloom re-fires mid-line. */
+  transition: text-shadow 280ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-bloom-new {
+    animation: none;
+    text-shadow: none;
+  }
 }
 
 /* Reduced motion: honour the OS "reduce motion" setting (vestibular safety).
@@ -5222,9 +5247,17 @@
   flex-direction: column;
   gap: 8px;
 }
+/* Third column (the "X/Y" count) is a FIXED size, not `auto`. `auto` sizes to
+   that cell's own text, and the middle bar is `1fr` — flexible, absorbing
+   whatever the other two columns don't take. So as a learner's numerator
+   gains digits ("0/551" → "127/551" → eventually "551/551"), the auto column
+   widens and the bar shrinks to match, live, mid-session — while sibling rows
+   whose numbers haven't grown keep their longer bar. The four bars visibly
+   drifted out of alignment with each other over time. A fixed track makes
+   every row's bar the same length regardless of what the numbers say. */
 .mn-domain-funnel {
   display: grid;
-  grid-template-columns: 78px 1fr auto;
+  grid-template-columns: 78px 1fr 4.6em;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -5280,6 +5313,9 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--mn-text-2);
+  /* The fixed-width grid track on .mn-domain-funnel (third column) is what
+     actually pins this cell's size now — see the comment there. This is just
+     a floor so the number never crowds the bar even outside that grid. */
   min-width: 3.6em;
   text-align: right;
 }
@@ -5344,7 +5380,7 @@
 }
 
 @media (max-width: 420px) {
-  .mn-domain-funnel { grid-template-columns: 68px 1fr auto; gap: 6px; }
+  .mn-domain-funnel { grid-template-columns: 68px 1fr 4.2em; gap: 6px; }
   .mn-domain-funnel-label { font-size: 11px; }
 }
 

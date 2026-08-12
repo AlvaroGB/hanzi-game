@@ -266,6 +266,16 @@ describe('resolveStudyPathContinue', () => {
     expect(meta).toBeNull();
   });
 
+  it('offers no path-continue CTA for the same unfinished Smart Mix row', () => {
+    const meta = resolveStudyPathContinue({
+      pathEarned: false,
+      dailyRun: null,
+      snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
+      pathDone: new Set(),
+    });
+    expect(meta).toBeNull();
+  });
+
   it('freezes a checklist path-step launch when not in a daily run', () => {
     const meta = resolveStudyPathContinue({
       pathEarned: true,

@@ -822,7 +822,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-              {viewTrial.options.map((opt) => {
+              {viewTrial.options.map((opt, i) => {
                 const isTarget = opt === viewTrial.target;
                 const showCorrect = !!viewPicked && isTarget;
                 const showWrong = viewPicked === opt && !isTarget;
@@ -843,6 +843,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     type="button"
                     onClick={onOpt}
                     className={optFeedbackClass(showCorrect, showWrong)}
+                    data-n={i + 1}
                     aria-label={isPair ? `Tone pattern ${patternArrows(opt)}` : (syl?.pinyin || opt)}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,

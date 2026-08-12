@@ -308,16 +308,6 @@ const repairIssues = async (issues) => {
   return unique(touched);
 };
 
-const printIssues = (issues) => {
-  console.log(`\nAudio audit found ${issues.length} issue(s):`);
-  issues.slice(0, 50).forEach(issue => {
-    warn(issue.detail);
-  });
-  if (issues.length > 50) {
-    warn(`...and ${issues.length - 50} more issue(s)`);
-  }
-};
-
 // A *missing* recording never blocks the build: the app falls back to on-device /
 // Grok TTS wherever no file exists (project scope allows this), and vocab is added
 // faster than audio is generated — so a new word shipping ahead of its recording is
@@ -332,6 +322,31 @@ const TOLERATED_TYPES = new Set([
   'missing-sentence', 'missing-file-sentence', 'bad-file-sentence',
 ]);
 const isBlockingIssue = (issue) => !TOLERATED_TYPES.has(issue.type);
+
+const summarizeIssueTypes = (issues) => {
+  const counts = new Map();
+  for (const issue of issues) counts.set(issue.type, (counts.get(issue.type) || 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([type, count]) => `${type}: ${count}`)
+    .join(', ');
+};
+
+const printIssues = (issues) => {
+  const blockingIssues = issues.filter(isBlockingIssue);
+  const toleratedIssues = issues.filter(issue => !isBlockingIssue(issue));
+
+  console.log(`\nAudio audit found ${issues.length} issue(s): ${blockingIssues.length} blocking, ${toleratedIssues.length} tolerated.`);
+  blockingIssues.slice(0, 50).forEach(issue => {
+    warn(issue.detail);
+  });
+  if (blockingIssues.length > 50) {
+    warn(`...and ${blockingIssues.length - 50} more blocking issue(s)`);
+  }
+  if (toleratedIssues.length > 0) {
+    warn(`Tolerated missing-recording summary — ${summarizeIssueTypes(toleratedIssues)}.`);
+  }
+};
 
 async function main() {
   let { manifest, issues } = await collectIssues();

@@ -23,19 +23,19 @@ describe('wordOnScreen', () => {
     }
   });
 
-  // Audio-prompt / self-grading MCs whose subject is replayable throughout: the
-  // word key must be live even though these never reveal (self-grade → `revealed`
-  // stays false). phonetics registers a bespoke replay (target may be the foil);
-  // listen-choice/dictation replay the already-heard prompt word.
-  it('is true throughout for audio-prompt MCs whose word is replayable', () => {
-    for (const mode of ['phonetics', 'listen-choice', 'dictation']) {
+  // Audio-prompt drills whose word is replayable throughout: big speaker / Slow
+  // on the front (or MC prompt). Text may wait for reveal; Q/W act on registered
+  // audio. Includes Word listening (reveal+rate) — same shell as sentence audio
+  // prompts in sentenceOnScreen ALWAYS.
+  it('is true throughout for audio-prompt drills whose word is replayable', () => {
+    for (const mode of ['phonetics', 'listen-choice', 'dictation', 'listening']) {
       expect(wordOnScreen(mode, false, false)).toBe(true);
       expect(wordOnScreen(mode, true, false)).toBe(true);
     }
   });
 
   it('tracks reveal for cards that withhold the word until the learner checks', () => {
-    for (const mode of ['recall-produce', 'listening', 'listen-sentence', 'production', 'cloze', 'radical-quiz']) {
+    for (const mode of ['recall-produce', 'listen-sentence', 'production', 'cloze', 'radical-quiz']) {
       expect(wordOnScreen(mode, false, false)).toBe(false);
       expect(wordOnScreen(mode, true, false)).toBe(true);
     }
@@ -64,16 +64,18 @@ describe('sentenceOnScreen', () => {
     }
   });
 
-  // number-time's generated utterance is the audio prompt — replayable the whole
-  // card (E/R route through the card's registered audio). Self-graded, so it must
-  // be ALWAYS: ON_REVEAL would never fire since `revealed` never flips.
-  it('is true throughout for number-time (audio prompt is the replay subject)', () => {
-    expect(sentenceOnScreen('number-time', false, false)).toBe(true);
-    expect(sentenceOnScreen('number-time', true, false)).toBe(true);
+  // Audio-prompt / shadow drills: on-screen speaker + Slow the whole card long.
+  // TEXT may wait for reveal, but E/R act on registered audio — ALWAYS, not
+  // ON_REVEAL (otherwise replay/slow are dead while the learner is still listening).
+  it('is true throughout for sentence-audio-prompt drills', () => {
+    for (const mode of ['number-time', 'listen-sentence', 'sentence-shadow']) {
+      expect(sentenceOnScreen(mode, false, false)).toBe(true);
+      expect(sentenceOnScreen(mode, true, false)).toBe(true);
+    }
   });
 
   it('tracks reveal where the sentence lands in the reveal block', () => {
-    for (const mode of ['recall', 'recall-produce', 'listening', 'listen-sentence', 'grammar', 'sentence-shadow', 'speed-reading']) {
+    for (const mode of ['recall', 'recall-produce', 'listening', 'grammar', 'speed-reading']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
       expect(sentenceOnScreen(mode, true, false)).toBe(true);
     }

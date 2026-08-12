@@ -355,7 +355,32 @@ describe('creditChatProduction', () => {
 // which looks the partner up via VOCAB_BY_ID, doesn't skip it). A CORRECT pick
 // records nothing. This is the minimal-UI equivalent of classic's charDisc path.
 import { rateWord } from './data.js';
-import { getConfusablesForWord } from '../constants/confusables.js';
+import { getConfusablesForWord, charEnglish } from '../constants/confusables.js';
+
+describe('confusable foil glosses (non-HSK look-alikes)', () => {
+  it('resolves english for foils that are not single-char HSK vocab', () => {
+    // 臼 is a classic look-alike of 白 / 日 and lives only in CHAR_PINYIN + gloss table.
+    expect(charEnglish('臼')).toBeTruthy();
+    expect(charEnglish('臼')).toMatch(/mortar/i);
+  });
+
+  it('every confusable foil of a single-char HSK word has english when it has pinyin', () => {
+    let checked = 0;
+    for (const w of Object.values(VOCAB_BY_ID)) {
+      if ([...(w.hanzi || '')].length !== 1) continue;
+      const info = getConfusablesForWord(w.hanzi, VOCAB_BY_ID);
+      for (const e of info) {
+        for (const c of e.confusables) {
+          if (!c.pinyin) continue;
+          checked += 1;
+          expect(c.english, `missing gloss for foil ${c.char} of ${w.hanzi}`).toBeTruthy();
+        }
+      }
+      if (checked > 80) break; // enough surface area; full map is covered by charEnglish sources
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+});
 
 describe('rateWord — Look-alikes confusion (confusedWith)', () => {
   beforeEach(() => {
