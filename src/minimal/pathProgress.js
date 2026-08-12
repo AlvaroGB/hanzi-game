@@ -15,7 +15,7 @@
 //   • Study / focused drills / refresh / smart-mix → their Results screen
 //   • Tone Gym → full round only (caller checks score.total >= roundLen)
 //   • Sentence Bloom → grew ≥2 levels (caller)
-//   • Characters today → Notebook complete, char-discover pass, or PATH_CHAR_MARKS
+//   • Characters today → char-discover pass (Handwriting is grid-only, not path)
 //   • Sounds today → Tone Gym full round (also ticks legacy tone-gym / reinforce)
 
 const PREFIX = 'hanzi_path_done_';

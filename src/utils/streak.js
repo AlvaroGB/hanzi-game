@@ -128,21 +128,78 @@ export const updateStreak = ({ key = getActiveSaveKey() } = {}) => {
 // ── Daily word goal ───────────────────────────────────────────────────────────
 const DAILY_WORDS_KEY = 'hanziSamurai_daily_words';
 export const DAILY_WORD_GOAL_DEFAULT = 20;
+/**
+ * Hard ceiling for "cards today". Dragon is 4× goal (80 @ 20). Real marathon
+ * days can exceed that; 800+ matches *meanings studied*, not one day's cards —
+ * that was the cloud-merge bug. Cap well above Dragon, well below corpus size.
+ */
+export const MAX_PLAUSIBLE_DAILY_CARDS = 120;
+
+/**
+ * Force today's card counter + heatmap day cell into a consistent, plausible
+ * state. Safe to call on every load / after cloud hydrate. Returns { date, count }.
+ */
+export function repairDailyWordProgress({ key = getActiveSaveKey() } = {}) {
+  const today = toDateStr();
+  let activity = getStudyActivity({ key }) || {};
+  if (typeof activity !== 'object' || Array.isArray(activity)) activity = {};
+  activity = { ...activity };
+
+  let logged = Math.max(0, Math.floor(Number(activity[today]) || 0));
+  // Activity day cell can itself be poisoned if something wrote a lifetime total
+  // into today's key. Reset absurd spikes (not a real 120+ card day for nearly anyone).
+  if (logged > MAX_PLAUSIBLE_DAILY_CARDS) {
+    logged = 0;
+    activity[today] = 0;
+    writeScopedJson(ACTIVITY_KEY, activity, { key });
+  }
+
+  const parsed = readScopedJson(DAILY_WORDS_KEY, { date: null, count: 0 }, { key });
+  let count = 0;
+  if (parsed && typeof parsed === 'object' && parsed.date === today) {
+    count = Math.max(0, Math.floor(Number(parsed.count) || 0));
+  }
+  // Never above the day log; never above the hard ceiling.
+  if (count > logged) count = logged;
+  if (count > MAX_PLAUSIBLE_DAILY_CARDS) count = Math.min(logged, MAX_PLAUSIBLE_DAILY_CARDS);
+  // Prefer the activity cell as authority when they disagree the other way.
+  if (logged > count && logged <= MAX_PLAUSIBLE_DAILY_CARDS) count = logged;
+
+  const updated = { date: today, count };
+  writeScopedJson(DAILY_WORDS_KEY, updated, { key });
+  return updated;
+}
 
 export const getDailyWordProgress = ({ key = getActiveSaveKey() } = {}) => {
-  const parsed = readScopedJson(DAILY_WORDS_KEY, { date: null, count: 0 }, { key });
-  if (!parsed || typeof parsed !== 'object') return { date: null, count: 0 };
-  const today = toDateStr();
-  if (parsed.date !== today) return { date: today, count: 0 };
-  return parsed;
+  // Always repair: cheap, idempotent, fixes Dragon-from-cloud on every read.
+  return repairDailyWordProgress({ key });
 };
 
 export const incrementDailyWordCount = (amount = 1, { key = getActiveSaveKey() } = {}) => {
   const today = toDateStr();
-  const current = getDailyWordProgress({ key });
-  const updated = { date: today, count: (current.count || 0) + amount };
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  if (n === 0) return repairDailyWordProgress({ key });
+  // Start from repaired baseline so a poison 838 never becomes 839.
+  const current = repairDailyWordProgress({ key });
+  const nextCount = Math.min(
+    MAX_PLAUSIBLE_DAILY_CARDS,
+    Math.max(0, (current.count || 0) + n),
+  );
+  const updated = { date: today, count: nextCount };
   writeScopedJson(DAILY_WORDS_KEY, updated, { key });
-  recordStudyActivity(amount, { key });
+  // Keep activity in lockstep (and capped).
+  const activity = { ...(getStudyActivity({ key }) || {}) };
+  const prevLogged = Math.max(0, Math.floor(Number(activity[today]) || 0));
+  const safePrev = prevLogged > MAX_PLAUSIBLE_DAILY_CARDS ? 0 : prevLogged;
+  activity[today] = Math.min(MAX_PLAUSIBLE_DAILY_CARDS, safePrev + n);
+  // Prune old heatmap rows (same as recordStudyActivity).
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 182);
+  const cutoffStr = toDateStr(cutoff);
+  for (const k of Object.keys(activity)) {
+    if (k < cutoffStr) delete activity[k];
+  }
+  writeScopedJson(ACTIVITY_KEY, activity, { key });
   return updated;
 };
 

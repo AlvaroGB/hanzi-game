@@ -1294,10 +1294,9 @@ export default function MinimalApp() {
     setNotebookFocusStatuses(focus);
     setNotebookCopy(true);
   };
-  const exitNotebookCopy = (result = {}) => {
-    if (result?.completed) {
-      try { markPathStepDone('characters-today'); } catch { /* */ }
-    }
+  const exitNotebookCopy = () => {
+    // Handwriting is off Today's path (pen & paper not always available) — do
+    // not tick characters-today; that step is Next characters only.
     setNotebookCopy(false);
     setNotebookFocusStatuses(null);
     try { refresh(); } catch { /* */ }

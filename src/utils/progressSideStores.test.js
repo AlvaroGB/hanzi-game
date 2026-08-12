@@ -24,6 +24,63 @@ describe('progressSideStores', () => {
     global.localStorage = createStorage();
   });
 
+  it('merges dailyWords by same day max, never across days onto one date', () => {
+    // The regression: maxNumberMaps turned { date: today, count: 0 } +
+    // { date: yesterday, count: 830 } into { date: today, count: 830 } → Dragon.
+    const today = '2026-08-12';
+    const yesterday = '2026-08-11';
+    const m = mergeSideProgress(
+      {
+        dailyWords: { date: today, count: 1 },
+        studyActivity: { [today]: 1 },
+      },
+      {
+        dailyWords: { date: yesterday, count: 830 },
+        studyActivity: { [yesterday]: 830 },
+      },
+    );
+    expect(m.dailyWords).toEqual({ date: today, count: 1 });
+
+    const sameDay = mergeSideProgress(
+      {
+        dailyWords: { date: today, count: 3 },
+        studyActivity: { [today]: 12 },
+      },
+      {
+        dailyWords: { date: today, count: 12 },
+        studyActivity: { [today]: 12 },
+      },
+    );
+    expect(sameDay.dailyWords).toEqual({ date: today, count: 12 });
+  });
+
+  it('clamps a same-day inflated dailyWords to studyActivity (cross-device sync)', () => {
+    const today = '2026-08-12';
+    // Mac honest 0; laptop cloud bag still has fake Dragon count.
+    const m = mergeSideProgress(
+      {
+        dailyWords: { date: today, count: 0 },
+        studyActivity: { [today]: 0 },
+      },
+      {
+        dailyWords: { date: today, count: 838 },
+        studyActivity: { [today]: 0 },
+      },
+    );
+    expect(m.dailyWords).toEqual({ date: today, count: 0 });
+  });
+
+  it('collectSideProgress does not re-upload an inflated dailyWords', () => {
+    const today = (() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    })();
+    localStorage.setItem('hanziSamurai_daily_words', JSON.stringify({ date: today, count: 838 }));
+    localStorage.setItem('hanziSamurai_studyActivity', JSON.stringify({ [today]: 2 }));
+    const bag = collectSideProgress();
+    expect(bag.dailyWords).toEqual({ date: today, count: 2 });
+  });
+
   it('collects phonetics, belts, and path keys from localStorage', () => {
     localStorage.setItem('hanzi_phonetics_ledger', JSON.stringify({
       version: 1,

@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setActiveSaveScope } from './saveLoad.js';
 import { updateStreak, getStreak, incrementDailyWordCount, getDailyWordProgress, getStudyActivity } from './streak.js';
-import { collectSideProgress } from './progressSideStores.js';
+import { collectSideProgress, hydrateSideProgress } from './progressSideStores.js';
 
 beforeEach(() => {
   const store = new Map();
@@ -64,3 +64,43 @@ describe('per-account stat isolation on a shared device', () => {
     expect(getStreak().count).toBe(0);
   });
 });
+
+describe('daily word count stays honest for today', () => {
+  it('heals an inflated count when activity for today is lower', () => {
+    // Simulate the old merge bug: today's date with yesterday's huge count,
+    // while activity correctly only logged today's real cards.
+    const today = (() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    })();
+    setActiveSaveScope({ uid: 'user-heal' });
+    incrementDailyWordCount(1);
+    expect(getDailyWordProgress().count).toBe(1);
+    const bag = collectSideProgress();
+    expect(bag.dailyWords.count).toBe(1);
+    // Inflated dailyWords only — activity stays at 1 for today.
+    hydrateSideProgress({
+      dailyWords: { date: today, count: 830 },
+      studyActivity: bag.studyActivity,
+    }, { replace: true });
+    // Read should heal to activity (1), not show Dragon at 830.
+    expect(getDailyWordProgress().count).toBe(1);
+    incrementDailyWordCount(1);
+    expect(getDailyWordProgress().count).toBe(2);
+  });
+
+  it('resets when BOTH dailyWords and activity are poisoned at 838', () => {
+    const today = (() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    })();
+    setActiveSaveScope({ uid: 'user-nuke' });
+    hydrateSideProgress({
+      dailyWords: { date: today, count: 838 },
+      studyActivity: { [today]: 838, '2026-08-01': 12 },
+    }, { replace: true });
+    expect(getDailyWordProgress().count).toBe(0);
+    expect(getStudyActivity()[today] || 0).toBe(0);
+  });
+});
+

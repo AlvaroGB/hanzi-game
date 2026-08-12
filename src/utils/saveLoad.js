@@ -626,6 +626,10 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     if (data.sideProgress) {
       try { hydrateSideProgress(data.sideProgress); } catch { /* ignore */ }
     }
+    // Kill poison "838 cards / Dragon today" after every cloud hydrate.
+    try {
+      import('./streak.js').then((s) => s.repairDailyWordProgress?.()).catch(() => {});
+    } catch { /* */ }
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;

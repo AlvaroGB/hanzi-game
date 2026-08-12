@@ -97,9 +97,11 @@ export function pickMapEarStepMeta({
 }
 
 /**
- * Daily character pillar — only when there is real hand work (handwriting or
- * next-characters discover). Map self-assessment ("mark known", "train exposed")
- * is proactive: open Characters when you want, not as path homework.
+ * Daily character pillar — only path-friendly hand work that doesn't need
+ * physical pen & paper. Handwriting (`notebook-copy`) stays on the drills grid
+ * / Characters surface so learners without a notebook aren't blocked on Today.
+ * Map self-assessment ("mark known", "train exposed") is proactive: open
+ * Characters when you want, not as path homework.
  * @returns {object|null}
  */
 export function pickCharacterPathStep({
@@ -108,50 +110,21 @@ export function pickCharacterPathStep({
   studiedEverCount,
   daySeed = 0,
 }) {
-  const notebook = getDrill('notebook-copy');
+  void charProg;
+  void studiedEverCount;
+  void daySeed;
   const discover = getDrill('char-discover');
-  const notebookReady = notebook && isDrillUnlocked(notebook, itemsStudied)
-    && (charProg.tracked || 0) >= 8;
   const discoverReady = discover && isDrillUnlocked(discover, itemsStudied);
+  if (!discoverReady) return null;
 
-  const candidates = [];
-  if (notebookReady) {
-    candidates.push({
-      key: PATH_CHARACTERS_TODAY,
-      glyph: '本',
-      color: 'var(--mn-skill-writing)',
-      title: 'Handwriting',
-      blurb: 'Use pen and paper: copy Learning characters before they fade',
-      launch: { kind: 'notebook' },
-      // Slightly prefer handwriting when there is a Learning backlog to clear.
-      weight: (charProg.learning || 0) >= 4 ? 3 : 2,
-    });
-  }
-  if (discoverReady) {
-    candidates.push({
-      key: PATH_CHARACTERS_TODAY,
-      glyph: '新',
-      color: 'var(--mn-skill-writing)',
-      title: 'Next characters',
-      blurb: 'Meet new high-frequency characters, one by one',
-      launch: { kind: 'study', opts: { focusDrill: 'char-discover' } },
-      weight: 2,
-    });
-  }
-  if (candidates.length === 0) return null;
-
-  // Weighted pick by day seed (stable for the calendar day).
-  const totalW = candidates.reduce((a, c) => a + (c.weight || 1), 0);
-  let slot = Math.abs(daySeed * 17 + 3) % Math.max(1, totalW);
-  for (const c of candidates) {
-    slot -= (c.weight || 1);
-    if (slot < 0) {
-      const { weight: _w, ...step } = c;
-      return step;
-    }
-  }
-  const { weight: _w, ...step } = candidates[0];
-  return step;
+  return {
+    key: PATH_CHARACTERS_TODAY,
+    glyph: '新',
+    color: 'var(--mn-skill-writing)',
+    title: 'Next characters',
+    blurb: 'Meet new high-frequency characters, one by one',
+    launch: { kind: 'study', opts: { focusDrill: 'char-discover' } },
+  };
 }
 
 /**

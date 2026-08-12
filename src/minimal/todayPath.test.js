@@ -75,8 +75,9 @@ describe('daily pillars', () => {
     vi.restoreAllMocks();
   });
 
-  it('pickCharacterPathStep returns a real hand step when work is unlocked', () => {
-    // High itemsStudied unlocks discover/notebook when available in the bank.
+  it('pickCharacterPathStep offers Next characters, never Handwriting', () => {
+    // High itemsStudied unlocks char-discover. Handwriting stays off the path
+    // (needs pen & paper — grid-only).
     const step = pickCharacterPathStep({
       charProg: { exposed: 10, tracked: 20, learning: 5 },
       itemsStudied: 200,
@@ -85,10 +86,28 @@ describe('daily pillars', () => {
     });
     if (step) {
       expect(step.key).toBe(PATH_CHARACTERS_TODAY);
-      expect(step.launch?.kind).toMatch(/notebook|study/);
+      expect(step.launch?.kind).toBe('study');
+      expect(step.launch?.opts?.focusDrill).toBe('char-discover');
+      expect(step.title).toMatch(/Next characters|character/i);
+      expect(step.title).not.toMatch(/handwriting|notebook/i);
+      expect(step.launch?.kind).not.toBe('notebook');
       expect(step.title).not.toMatch(/mark known|exposed/i);
       expect(step.launch?.opts?.focus).not.toBe('place');
       expect(step.launch?.opts?.focus).not.toBe('exposed');
+    }
+  });
+
+  it('never schedules Handwriting on the character pillar', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const step = pickCharacterPathStep({
+        charProg: { exposed: 10, tracked: 30, learning: 12 },
+        itemsStudied: 500,
+        studiedEverCount: 100,
+        daySeed: 20260800 + seed,
+      });
+      if (!step) continue;
+      expect(step.launch?.kind).not.toBe('notebook');
+      expect(step.title).not.toMatch(/handwriting|pen and paper/i);
     }
   });
 

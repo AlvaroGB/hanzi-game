@@ -153,6 +153,13 @@ export function collectSideProgress() {
   if (Object.keys(pathDone).length) bag.pathDone = pathDone;
   const pathProgress = collectPrefixed(PATH_PROGRESS_PREFIX);
   if (Object.keys(pathProgress).length) bag.pathProgress = pathProgress;
+  // Never push a lie to Firestore — align daily counter to the heatmap day log.
+  if (bag.studyActivity) {
+    bag.studyActivity = sanitizeStudyActivity(bag.studyActivity);
+  }
+  if (bag.dailyWords) {
+    bag.dailyWords = alignDailyWordsWithActivity(bag.dailyWords, bag.studyActivity);
+  }
   return bag;
 }
 
@@ -162,8 +169,16 @@ export function collectSideProgress() {
  */
 export function hydrateSideProgress(bag, { replace = false } = {}) {
   if (!bag || typeof bag !== 'object') return;
+  // replace: don't re-collect local first (avoids double-merge). Still sanitize
+  // dailyWords against activity after merge so cloud Dragon ranks don't land.
   const local = replace ? {} : collectSideProgress();
   const merged = mergeSideProgress(local, bag);
+  if (merged.studyActivity) {
+    merged.studyActivity = sanitizeStudyActivity(merged.studyActivity);
+  }
+  if (merged.dailyWords) {
+    merged.dailyWords = alignDailyWordsWithActivity(merged.dailyWords, merged.studyActivity);
+  }
 
   for (const [field, key] of Object.entries(JSON_KEYS)) {
     if (merged[field] == null) continue;
@@ -218,6 +233,80 @@ function maxNumberMaps(a, b) {
     const m = Number(out[k]);
     if (Number.isFinite(n)) out[k] = Number.isFinite(m) ? Math.max(m, n) : n;
     else if (out[k] == null) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Merge per-day word counters `{ date: 'YYYY-MM-DD', count: N }`.
+ * Same calendar day → max count. Different days → keep the more recent day whole
+ * (never Math.max counts across days onto a single date).
+ */
+function mergeDailyWords(a, b) {
+  const normalize = (raw) => {
+    if (!isPlainObject(raw)) return null;
+    const date = raw.date != null && raw.date !== '' ? String(raw.date) : null;
+    const count = Math.max(0, Math.floor(Number(raw.count) || 0));
+    if (!date && count === 0) return null;
+    return { date, count };
+  };
+  const na = normalize(a);
+  const nb = normalize(b);
+  if (!na && !nb) return null;
+  if (!na) return nb;
+  if (!nb) return na;
+  if (na.date && nb.date && na.date === nb.date) {
+    return { date: na.date, count: Math.max(na.count, nb.count) };
+  }
+  // Prefer the more recent YYYY-MM-DD; missing date loses.
+  if (!na.date) return nb;
+  if (!nb.date) return na;
+  return nb.date >= na.date ? { ...nb } : { ...na };
+}
+
+/**
+ * dailyWords must match studyActivity[date]. Activity is date-keyed and survives
+ * merges correctly; dailyWords was historically corrupted by maxNumberMaps.
+ * Align both ways: never above activity; catch up if activity is higher.
+ * Absurd count with no activity row for that day → 0 (corrupt cloud bag).
+ */
+/** Mirrors streak.js — keep in sync if either changes. */
+const MAX_PLAUSIBLE_DAILY_CARDS = 120;
+
+export function alignDailyWordsWithActivity(dailyWords, studyActivity) {
+  if (!isPlainObject(dailyWords)) return dailyWords;
+  const date = dailyWords.date != null && dailyWords.date !== ''
+    ? String(dailyWords.date)
+    : null;
+  let count = Math.max(0, Math.floor(Number(dailyWords.count) || 0));
+  if (!date) return count > 0 ? { date: null, count: 0 } : dailyWords;
+
+  const act = isPlainObject(studyActivity) ? studyActivity : {};
+  const hasRow = Object.prototype.hasOwnProperty.call(act, date);
+  let logged = hasRow ? Math.max(0, Math.floor(Number(act[date]) || 0)) : 0;
+  // Poisoned activity day cell (lifetime total written onto today).
+  if (logged > MAX_PLAUSIBLE_DAILY_CARDS) logged = 0;
+  if (hasRow) {
+    count = logged;
+  } else if (count > 0) {
+    // No per-day log for this date but a positive counter — almost always the
+    // cross-day maxNumberMaps bug. Don't re-upload Dragon ranks.
+    count = 0;
+  }
+  if (count > MAX_PLAUSIBLE_DAILY_CARDS) count = 0;
+  return { date, count };
+}
+
+/**
+ * Drop absurd spikes on a single heatmap day (same Dragon bug family).
+ * Mutates a copy; returns cleaned map.
+ */
+export function sanitizeStudyActivity(studyActivity) {
+  if (!isPlainObject(studyActivity)) return studyActivity;
+  const out = { ...studyActivity };
+  for (const [day, v] of Object.entries(out)) {
+    const n = Math.max(0, Math.floor(Number(v) || 0));
+    out[day] = n > MAX_PLAUSIBLE_DAILY_CARDS ? 0 : n;
   }
   return out;
 }
@@ -426,8 +515,23 @@ export function mergeSideProgress(local, cloud) {
     // Prefer richer object; shallow max numbers inside
     out.modeMix = { ...(isPlainObject(a.modeMix) ? a.modeMix : {}), ...(isPlainObject(b.modeMix) ? b.modeMix : {}) };
   }
-  if (a.studyActivity || b.studyActivity) out.studyActivity = maxNumberMaps(a.studyActivity, b.studyActivity);
-  if (a.dailyWords || b.dailyWords) out.dailyWords = maxNumberMaps(a.dailyWords, b.dailyWords);
+  if (a.studyActivity || b.studyActivity) {
+    out.studyActivity = sanitizeStudyActivity(
+      maxNumberMaps(a.studyActivity, b.studyActivity),
+    );
+  }
+  // dailyWords is { date, count } for ONE day — NOT a date→count map. maxNumberMaps
+  // would take Math.max of counts across different dates and keep today's date,
+  // instantly awarding Dragon (e.g. yesterday 50 + today 0 → { date: today, count: 50 }).
+  if (a.dailyWords || b.dailyWords) {
+    const dw = mergeDailyWords(a.dailyWords, b.dailyWords);
+    if (dw) {
+      out.dailyWords = alignDailyWordsWithActivity(
+        dw,
+        out.studyActivity || a.studyActivity || b.studyActivity,
+      );
+    }
+  }
   if (a.grammarSrs || b.grammarSrs) out.grammarSrs = mergeGrammarSrsMaps(a.grammarSrs, b.grammarSrs);
   if (a.errorPairs || b.errorPairs) out.errorPairs = maxNumberMaps(a.errorPairs, b.errorPairs);
   if (a.milestones || b.milestones) out.milestones = { ...(a.milestones || {}), ...(b.milestones || {}) };

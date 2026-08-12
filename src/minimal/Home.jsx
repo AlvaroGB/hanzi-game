@@ -59,6 +59,27 @@ function blankBreakdown() {
   return { learned: 0, learning: 0, linedUp: 0, unseen: 0 };
 }
 
+/**
+ * Short Confucian lines on learning — one per calendar day under the Today title.
+ * Keep translations plain and practice-facing (not academic footnotes).
+ */
+const LEARNING_SAYINGS = [
+  { zh: '学而时习之', en: 'Learn and practise often' },
+  { zh: '温故而知新', en: 'Review the old to know the new' },
+  { zh: '学而不思则罔', en: 'Learn without thinking, and you stay lost' },
+  { zh: '思而不学则殆', en: 'Think without learning, and you wear out' },
+  { zh: '三人行，必有我师', en: 'Among three, one can teach me' },
+  { zh: '敏而好学，不耻下问', en: 'Keen to learn, never too proud to ask' },
+  { zh: '知之者不如好之者', en: 'To love learning beats only knowing' },
+  { zh: '学如不及，犹恐失之', en: 'Study as if you might never catch up' },
+  { zh: '日知其所亡', en: 'Each day, notice what you still lack' },
+  { zh: '博学而笃志', en: 'Learn widely, hold purpose firm' },
+  { zh: '切问而近思', en: 'Ask closely, think on what is near' },
+  { zh: '有朋自远方来，不亦乐乎', en: 'A friend from afar — is that not joy?' },
+  { zh: '过则勿惮改', en: 'When wrong, do not fear to change' },
+  { zh: '不怨天，不尤人', en: 'Blame neither heaven nor others' },
+];
+
 /** HSK-level grammar rules → same four funnel buckets as meanings/chars/sounds. */
 function focusGrammarBreakdown(hskLevel, studiedWordCount, allowedHsk) {
   const rules = HSK_GRAMMAR.filter((r) => Number(r.hsk) === Number(hskLevel));
@@ -508,11 +529,12 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     if (drill.launch === 'study') { onStudy?.(null, { drill: drill.id }); }
   };
 
-  // One-line world state under the title — what matters *today*, not a metric dump.
-  const worldLine = (() => {
-    // No “N due” here — that number lives only on the Due stat.
+  // One-line under the title. When reviews are due, a day-stable Confucian
+  // maxim on learning (hanzi + translation) — not a “N due” dump (that’s the Due stat).
+  const worldLine = useMemo(() => {
     if (due > 0) {
-      return t('Meanings are ready to review — catch them while they’re warm');
+      const saying = LEARNING_SAYINGS[Math.abs(daySeed) % LEARNING_SAYINGS.length];
+      return `${saying.zh} · ${t(saying.en)}`;
     }
     if (forgottenCount > 0) {
       return forgottenCount === 1
@@ -528,7 +550,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         : t('{rank} · {n} more to {next}', { rank: `${tier.current.hanzi} ${tier.current.en}`, n: tier.toNext, next: `${tier.next.hanzi} ${tier.next.en}` });
     }
     return t(tier.toNext === 1 ? '{n} card to {next}' : '{n} cards to {next}', { n: tier.toNext, next: `${tier.next.hanzi} ${tier.next.en}` });
-  })();
+  }, [due, forgottenCount, notStarted, tier, daySeed, t]);
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
   // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
   // their study defaults to it (see classCap.js). A null value (all levels / not
