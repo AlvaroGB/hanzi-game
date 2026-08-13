@@ -9,15 +9,19 @@ import { createRoot } from 'react-dom/client';
 vi.mock('./audio.js', () => ({ speak: vi.fn(), speakSentence: vi.fn(), stopSpeaking: vi.fn() }));
 vi.mock('../utils/saveLoad.js', () => ({ loadGame: () => ({ srsMap: {} }) }));
 vi.mock('../utils/blooms.js', () => ({ saveBloom: vi.fn(), loadBlooms: () => ({}) }));
-vi.mock('./data.js', () => ({
-  creditBloomPractice: vi.fn(),
-  creditBloomExposure: vi.fn(() => []),
-  isStudied: (entry) => entry?.studied === true,
-  isWordSeen: (entry) => entry?.studied === true || entry?.lastSeen > 0,
-  isWordLearned: () => false,
-  everStudied: (entry) => entry?.studied === true,
-  isWordForgotten: () => false,
-}));
+vi.mock('./data.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    creditBloomPractice: vi.fn(),
+    creditBloomExposure: vi.fn(() => []),
+    isStudied: (entry) => entry?.studied === true,
+    isWordSeen: (entry) => entry?.studied === true || entry?.lastSeen > 0,
+    isWordLearned: () => false,
+    everStudied: (entry) => entry?.studied === true,
+    isWordForgotten: () => false,
+  };
+});
 vi.mock('../firebase', () => ({ authHeaders: async () => ({ 'Content-Type': 'application/json' }) }));
 vi.mock('./belts.js', () => ({ recordBeltWin: vi.fn() }));
 

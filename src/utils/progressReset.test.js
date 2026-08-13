@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { clearAllProgress, clearOnSignOut, clearOrphanDeviceSideStores, claimDeviceSideStoresForAccount, SIDE_OWNER_KEY, PROGRESS_KEYS, ACCOUNT_KEYS } from './progressReset.js';
+import { clearAllProgress, clearOnSignOut, clearOrphanDeviceSideStores, claimDeviceSideStoresForAccount, orphanMuseumStoresOccupied, srsMapHasMeaningEvidence, scrubGhostSrsEntries, SIDE_OWNER_KEY, PROGRESS_KEYS, ACCOUNT_KEYS } from './progressReset.js';
 
 // In-memory localStorage (vitest runs in node, which has no localStorage).
 // Modelled so `Object.keys(localStorage)` returns the STORED keys — matching the
@@ -232,8 +232,33 @@ describe('clearOrphanDeviceSideStores', () => {
   });
 });
 
+describe('srsMapHasMeaningEvidence', () => {
+  it('ignores empty maps and ghost / writing-only stubs', () => {
+    expect(srsMapHasMeaningEvidence(null)).toBe(false);
+    expect(srsMapHasMeaningEvidence({ 中: {} })).toBe(false);
+    expect(srsMapHasMeaningEvidence({ 中: { writing: { lastSeen: 1, repetitions: 0 } } })).toBe(false);
+    expect(srsMapHasMeaningEvidence({ 我: { lastSeen: 4 } })).toBe(true);
+  });
+
+  it('accepts a real meaning meeting', () => {
+    expect(srsMapHasMeaningEvidence({ 我: { everCorrect: true } })).toBe(true);
+    expect(srsMapHasMeaningEvidence({ 我: { recall: { lastSeen: 9 } } })).toBe(true);
+  });
+});
+
+describe('scrubGhostSrsEntries', () => {
+  it('clears a map that is only writing-stamp leftovers', () => {
+    const { map, removed } = scrubGhostSrsEntries({
+      中: { writing: { lastSeen: 1, repetitions: 0 } },
+      人: {},
+    });
+    expect(removed).toBe(2);
+    expect(map).toEqual({});
+  });
+});
+
 describe('claimDeviceSideStoresForAccount', () => {
-  it('wipes leftovers once for an empty new uid, then no-ops', () => {
+  it('wipes leftovers for an empty new uid', () => {
     localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"中":{"status":"learning"}}}');
     localStorage.setItem('hanzi_tales_unlocked', '["breakfast"]');
     const first = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
@@ -241,10 +266,28 @@ describe('claimDeviceSideStoresForAccount', () => {
     expect(localStorage.getItem('hanzi_char_ledger')).toBeNull();
     expect(localStorage.getItem('hanzi_tales_unlocked')).toBeNull();
     expect(localStorage.getItem(SIDE_OWNER_KEY)).toBe('uid-new');
+  });
+
+  it('scrubs again when the same empty uid still has museum leftovers', () => {
+    localStorage.setItem(SIDE_OWNER_KEY, 'uid-new');
     localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"你":{"status":"learning"}}}');
-    const second = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
-    expect(second.wiped).toBe(false);
-    expect(localStorage.getItem('hanzi_char_ledger')).toBeTruthy();
+    localStorage.setItem('hanzi_samurai_grammar_srs', '{"hsk_1":{"repetitions":2}}');
+    expect(orphanMuseumStoresOccupied()).toBe(true);
+    const again = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
+    expect(again.wiped).toBe(true);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeNull();
+    expect(localStorage.getItem('hanzi_samurai_grammar_srs')).toBeNull();
+  });
+
+  it('leaves Tone Gym / path-only stores alone on a clean empty revisit', () => {
+    localStorage.setItem(SIDE_OWNER_KEY, 'uid-new');
+    localStorage.setItem('hanzi_phonetics_ledger', '{"shi":{"status":"learning"}}');
+    localStorage.setItem('hanzi_path_done_2026-08-13', '["tone-gym"]');
+    expect(orphanMuseumStoresOccupied()).toBe(false);
+    const again = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
+    expect(again.wiped).toBe(false);
+    expect(localStorage.getItem('hanzi_phonetics_ledger')).toBeTruthy();
+    expect(localStorage.getItem('hanzi_path_done_2026-08-13')).toBeTruthy();
   });
 
   it('keeps stores when adopting guest study', () => {
@@ -252,5 +295,23 @@ describe('claimDeviceSideStoresForAccount', () => {
     const r = claimDeviceSideStoresForAccount('uid-g', { hasSrs: false, adoptedGuest: true });
     expect(r.wiped).toBe(false);
     expect(localStorage.getItem('hanzi_char_ledger')).toBeTruthy();
+  });
+
+  it('keeps museum stores once the account has real meaning evidence', () => {
+    localStorage.setItem(SIDE_OWNER_KEY, 'uid-old');
+    localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"中":{"status":"learning"}}}');
+    const r = claimDeviceSideStoresForAccount('uid-old', { meaningsMet: true });
+    expect(r.wiped).toBe(false);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeTruthy();
+  });
+
+  it('wipes museum leftovers even when ghost SRS keys made hasSrs look true', () => {
+    localStorage.setItem(SIDE_OWNER_KEY, 'uid-ghost');
+    localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"中":{"status":"learning"}}}');
+    localStorage.setItem('hanzi_samurai_grammar_srs', '{"hsk_1":{"repetitions":2}}');
+    const r = claimDeviceSideStoresForAccount('uid-ghost', { hasSrs: true, meaningsMet: false });
+    expect(r.wiped).toBe(true);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeNull();
+    expect(localStorage.getItem('hanzi_samurai_grammar_srs')).toBeNull();
   });
 });

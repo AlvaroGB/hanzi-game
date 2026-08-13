@@ -14,7 +14,11 @@ import { MODE_LABEL, SELF_GRADED_MODES, ratingQuestion, ratingQuestionParts } fr
 
 // Reveal+rate modes = every known card mode that isn't self-graded. These are the
 // only modes that render the Again/Hard/Good/Easy row after reveal.
-const revealRateModes = Object.keys(MODE_LABEL).filter(m => !SELF_GRADED_MODES.has(m));
+// bloom-taste is a Smart Mix cameo that advances itself (cardOwnsAdvance);
+// it never shows the Again/Hard/Good/Easy row.
+const revealRateModes = Object.keys(MODE_LABEL).filter(
+  (m) => !SELF_GRADED_MODES.has(m) && m !== 'bloom-taste',
+);
 
 describe('ratingQuestion', () => {
   it('gives every reveal+rate mode an explicit, non-fallback prompt', () => {

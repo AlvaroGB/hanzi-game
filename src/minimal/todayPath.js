@@ -16,11 +16,11 @@ import { isDrillUnlocked, isDrillFocusUnlocked, getDrill } from './drills.js';
 import { currentHskTarget } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import STORIES from '../stories.json';
-import { getReleasedIds, getReadTaleIds, getTaleReadAt } from '../utils/tales.js';
+import { getReleasedIds, getReadTaleIds, getTaleReadAt, topicMeta } from '../utils/tales.js';
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v9_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v10_';
 
 /** Newcomer template while the learner has fewer than this many studied meanings. */
 export const NEWCOMER_PATH_UNTIL = 8;
@@ -90,11 +90,29 @@ export function pickTalePathStep({
     key: PATH_TALES_TODAY,
     glyph: '书',
     color: 'var(--mn-gold)',
-    title: reread ? `Re-read · ${story.title}` : story.title,
-    blurb: reread
-      ? (story.titleEn ? `${story.titleEn} — still at your level` : 'A tale still at your level')
-      : (story.titleEn || 'A short story you can already read'),
+    ...talePathCopy(story, reread),
     launch: { kind: 'tale', opts: { taleId: story.id } },
+  };
+}
+
+/** Path title + blurb for a tale step. Title names the story; blurb sells the read. */
+export function talePathCopy(story, reread = false) {
+  const zh = String(story?.title || '').trim();
+  const en = String(story?.titleEn || '').trim();
+  const topic = topicMeta(story?.topic).label.toLowerCase();
+  const title = zh && en
+    ? (reread ? 'Re-read the {zh} ({en}) tale' : 'Read the {zh} ({en}) tale')
+    : zh
+      ? (reread ? 'Re-read the {zh} tale' : 'Read the {zh} tale')
+      : (reread ? 'Re-read a tale' : 'Read a tale');
+  const blurb = reread
+    ? 'The {topic} story again — see how much smoother it reads'
+    : 'A {topic} scene in words you already know — tap a line to hear it';
+  return {
+    title,
+    blurb,
+    titleParams: { zh, en },
+    blurbParams: { topic },
   };
 }
 

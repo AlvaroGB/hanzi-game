@@ -972,6 +972,25 @@
   pointer-events: none;
 }
 
+/* In-card meet beat (sound icon → hanzi). Same leave / hold / enter clock as
+   CardSwap, but opacity only — a slide would feel like a new card. */
+@keyframes mn-beat-leave {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes mn-beat-enter {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.mn-beat-leave {
+  animation: mn-beat-leave 300ms cubic-bezier(.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+.mn-beat-hold { opacity: 0; }
+.mn-beat-enter {
+  animation: mn-beat-enter 400ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
 /* Command palette (⌘K) — a crisp Linear-grade entry: the backdrop dims + blurs
    in, the panel scales from 98% while fading. Exit is instant (closing a
    palette is an urgent action, so no unmount animation). */
@@ -1007,7 +1026,9 @@
   50%      { box-shadow: 0 0 0 10px color-mix(in oklab, currentColor 6%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-enter, .mn-card-swap, .mn-card-leave, .mn-slip-down { animation: none; }
+  .mn-enter, .mn-card-swap, .mn-card-leave, .mn-slip-down,
+  .mn-beat-leave, .mn-beat-enter { animation: none; }
+  .mn-beat-hold { opacity: 1; }
   .mn-reveal-shell { transition: none; }
   /* Inline-style pulse on dragon crest — kill transform animation */
 }
@@ -1496,8 +1517,8 @@
   width: 100%;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 80vh;
-  padding: 28px 20px 36px;
+  min-height: 0;
+  padding: 16px 20px 24px;
   overflow: hidden;
   display: flex;
   justify-content: center;
@@ -1540,19 +1561,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 .mn-result-seal {
   display: block;
-  margin: 0 auto 6px;
-  filter: drop-shadow(0 8px 28px color-mix(in oklab, var(--mn-text) 12%, transparent));
+  margin: 0 auto 2px;
+  filter: drop-shadow(0 6px 18px color-mix(in oklab, var(--mn-text) 12%, transparent));
 }
 .mn-results-pct {
-  font-size: clamp(56px, 14vw, 72px);
+  font-size: clamp(40px, 10vw, 52px);
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.04em;
-  margin: 2px 0 8px;
+  margin: 0 0 4px;
   text-shadow:
     0 0 28px color-mix(in oklab, currentColor 45%, transparent),
     0 2px 0 color-mix(in oklab, var(--mn-bg) 40%, transparent);
@@ -1565,8 +1586,8 @@
   vertical-align: super;
 }
 .mn-results-title {
-  margin-bottom: 10px;
-  font-size: clamp(26px, 6.5vw, 32px);
+  margin-bottom: 6px;
+  font-size: clamp(22px, 5.4vw, 26px);
 }
 .mn-results-score {
   font-size: 15px;
@@ -1583,29 +1604,37 @@
 .mn-results-score-of { color: var(--mn-text-2); font-weight: 600; }
 .mn-results-score-label { color: var(--mn-text-2); font-weight: 500; }
 
+.mn-results-digest {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 340px;
+  margin: 8px auto 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--mn-text-2);
+  text-align: left;
+}
 .mn-results-skills {
   text-align: left;
-  padding: 14px 14px 12px;
-  margin-bottom: 12px;
-  border-radius: 22px;
+  padding: 10px 12px 10px;
+  margin-bottom: 10px;
+  border-radius: 16px;
   background:
     linear-gradient(165deg,
       color-mix(in oklab, var(--mn-surface) 92%, transparent),
       color-mix(in oklab, var(--mn-surface-2) 88%, transparent));
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-  box-shadow:
-    0 1px 0 color-mix(in oklab, var(--mn-text) 4%, transparent) inset,
-    var(--mn-shadow-2);
 }
 .mn-results-skills-head { margin-bottom: 8px; }
 .mn-results-skills-sub { margin-top: 2px; color: var(--mn-text-2); }
 
 .mn-results-spectrum {
   display: flex;
-  height: 12px;
+  height: 8px;
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   background: color-mix(in oklab, var(--mn-text) 6%, transparent);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--mn-text) 6%, transparent),
@@ -1624,102 +1653,41 @@
 }
 
 .mn-results-skill-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .mn-result-skill {
-  position: relative;
-  overflow: hidden;
-  padding: 14px 14px 12px;
-  border-radius: 18px;
-  text-align: left;
-  background:
-    linear-gradient(155deg,
-      color-mix(in oklab, var(--skill) 26%, var(--mn-surface)),
-      color-mix(in oklab, var(--skill) 9%, var(--mn-surface-2)));
-  border: 1px solid color-mix(in oklab, var(--skill) 48%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--skill) 12%, transparent) inset,
-    0 10px 28px color-mix(in oklab, var(--skill) 22%, transparent),
-    0 0 36px color-mix(in oklab, var(--skill) 16%, transparent);
-}
-.mn-result-skill::before {
-  content: '';
-  position: absolute;
-  inset: -40% -20% auto;
-  height: 70%;
-  background: radial-gradient(circle at 30% 20%,
-    color-mix(in oklab, var(--skill) 55%, transparent), transparent 65%);
-  opacity: 0.7;
-  pointer-events: none;
-}
-.mn-result-skill-top {
-  position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--skill) 14%, var(--mn-surface));
+  border: 0.5px solid color-mix(in oklab, var(--skill) 32%, transparent);
 }
 .mn-result-skill-glyph {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--skill);
   line-height: 1;
 }
 .mn-result-skill-label {
-  flex: 1;
-  min-width: 0;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--mn-text);
-  letter-spacing: -0.01em;
-}
-.mn-result-skill-share {
-  font-size: 12px;
-  font-weight: 650;
-  color: color-mix(in oklab, var(--skill) 75%, var(--mn-text-2));
 }
 .mn-result-skill-n {
-  position: relative;
-  font-size: 38px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: 12px;
+  font-weight: 750;
   color: var(--skill);
-  text-shadow:
-    0 0 22px color-mix(in oklab, var(--skill) 55%, transparent),
-    0 0 4px color-mix(in oklab, var(--skill) 35%, transparent);
-  margin: 2px 0 10px;
-}
-.mn-result-skill-track {
-  position: relative;
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
-  overflow: hidden;
-}
-.mn-result-skill-fill {
-  height: 100%;
-  width: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg,
-    color-mix(in oklab, var(--skill) 75%, white),
-    var(--skill));
-  box-shadow: 0 0 10px color-mix(in oklab, var(--skill) 55%, transparent);
-  animation: mn-results-bar-fill 820ms var(--mn-ease-out) both;
-  animation-delay: var(--fill-delay, 620ms);
-}
-@keyframes mn-results-bar-fill {
-  from { width: 0; }
-  to   { width: var(--fill, 0%); }
 }
 
 .mn-results-meta-row {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 @media (min-width: 420px) {
   .mn-results-meta-row:has(.mn-results-unlock) {
@@ -1727,8 +1695,8 @@
   }
 }
 .mn-results-meta {
-  padding: 14px;
-  border-radius: 18px;
+  padding: 10px 12px;
+  border-radius: 14px;
   text-align: left;
   background: color-mix(in oklab, var(--mn-surface) 90%, transparent);
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
@@ -1742,17 +1710,30 @@
 .mn-results-ctas {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.mn-results-path-cta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .mn-results-path-eyebrow {
   text-align: center;
-  color: var(--mn-accent);
+  color: var(--mn-text-3);
 }
+.mn-results-alt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+}
+.mn-results-alt-btn {
+  background: none;
+  border: 0;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mn-text-2);
+  cursor: pointer;
+}
+.mn-results-alt-btn:hover { color: var(--mn-tint); }
 
 .mn-results.is-sharp .mn-results-wash { filter: saturate(1.28) brightness(1.04); }
 .mn-results.is-solid .mn-results-wash { filter: saturate(1.18); }
@@ -1763,10 +1744,7 @@
   .mn-result-ring, .mn-result-check { stroke-dashoffset: 0 !important; }
   .mn-result-in { opacity: 1 !important; }
   .mn-results-wash { animation: none; opacity: 0.75; transform: none; }
-  .mn-results-spectrum-seg,
-  .mn-result-skill-fill { animation: none !important; }
-  .mn-results-spectrum-seg { transform: none; opacity: 1; }
-  .mn-result-skill-fill { width: var(--fill, 0%) !important; }
+  .mn-results-spectrum-seg { animation: none !important; transform: none; opacity: 1; }
 }
 
 /* ── Answer-feedback beat on graded MC option tiles ───────────────────
@@ -3141,15 +3119,54 @@
   .mn-settings-panel { animation: none; }
 }
 
-/* ── Settings sections (bounded, disclosure-style groups) ────────────────────
-   Settings carries ~11 unrelated concerns. Rendering them as plain text labels
-   over an unbounded scroll made every option compete at once. Each concern is
-   now ONE section: a header button (title + optional HelpTip) over a single
-   grouped card/list, and the header folds the body away — so the panel opens on
-   what people actually change (account, appearance, study) and keeps the rest a
-   tap away. No new colours or radii: all chrome comes from existing tokens. */
-.mn-set-group { margin-bottom: 16px; }
+/* ── Settings sections ──────────────────────────────────────────────────────
+   Everyday prefs (theme, language, HSK, session) are one grouped card of
+   labeled rows. Rare groups (Yun, Help, Class, Danger) stay foldable. */
+.mn-set-group { margin-bottom: 14px; }
 .mn-set-group:last-child { margin-bottom: 0; }
+.mn-set-label {
+  margin: 0 4px 8px;
+  font-family: var(--mn-font-ui);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+}
+.mn-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+.mn-pref-row:last-child { border-bottom: none; }
+.mn-pref-row.is-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.mn-pref-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--mn-text);
+}
+.mn-pref-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: min(64%, 280px);
+}
+.mn-pref-row.is-stack .mn-pref-control { max-width: none; }
+.mn-pref-control .mn-seg { width: 100%; }
+.mn-pref-control .mn-seg-btn {
+  padding: 7px 6px;
+  font-size: 13px;
+}
 .mn-set-head {
   display: flex;
   align-items: center;
@@ -3179,12 +3196,7 @@
 .mn-set-head-btn:hover { color: var(--mn-tint); }
 
 /* ── Segmented control (Settings) ────────────────────────────────────────────
-   One idiom for the panel's small either/or choices. Theme used to be three
-   full-width rows with radio dots — ~140px of dialog for a three-way switch,
-   and a different selection idiom from the language pills sitting directly
-   below it. Both are now the same track-with-a-raised-thumb control, which
-   costs one row, reads as a switch at a glance, and lets Appearance and
-   Language stand as two peer sections instead of one tall column. */
+   Track-with-a-raised-thumb for every either/or pref row. */
 .mn-seg {
   display: flex;
   gap: 4px;
@@ -6500,6 +6512,29 @@
     -webkit-text-fill-color: currentColor;
     text-shadow: 0 0 8px color-mix(in oklab, var(--mn-warn) 34%, transparent);
   }
+}
+
+/* Tales reader — each speaker keeps a tint; live line intensifies it. */
+.mn-tale-line {
+  --mn-tale-speaker: var(--mn-text-2);
+  border-color: color-mix(in oklab, var(--mn-tale-speaker) 22%, transparent);
+  background: color-mix(in oklab, var(--mn-tale-speaker) 7%, var(--mn-surface));
+  transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease;
+}
+.mn-tale-line.is-here:not(.is-live) {
+  border-color: color-mix(in oklab, var(--mn-tale-speaker) 38%, transparent);
+  background: color-mix(in oklab, var(--mn-tale-speaker) 11%, var(--mn-surface));
+}
+.mn-tale-line.is-live {
+  border-color: color-mix(in oklab, var(--mn-tale-speaker) 58%, transparent);
+  background: color-mix(in oklab, var(--mn-tale-speaker) 18%, var(--mn-surface));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-tale-speaker) 20%, transparent);
+}
+.mn-tale-line .mn-tale-speaker {
+  color: color-mix(in oklab, var(--mn-tale-speaker) 82%, var(--mn-text-2));
+}
+.mn-tale-line.is-live .mn-tale-speaker {
+  color: var(--mn-tale-speaker);
 }
 
 /* Tales reader — character-map highlight (opt-in). Colours match inventory legend:

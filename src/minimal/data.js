@@ -832,6 +832,24 @@ export function currentHskTarget(srsMap, focusLevel = null) {
   return 3;
 }
 
+/**
+ * Point new-word study at an HSK band. Never touches srsMap — existing
+ * memory, streaks, and ledgers stay put. Reviews of already-studied words
+ * still surface even when they sit below this focus (see pickPool).
+ */
+export function setStudyHskFocus(level, { srsMap, stats } = {}) {
+  const focus = normalizeHskFocusLevel(level);
+  if (!focus) return null;
+  const save = loadGame() || {};
+  const map = srsMap ?? save.srsMap ?? {};
+  const nextStats = stats ?? save.stats ?? defaultStats();
+  saveGame(map, nextStats, [focus], {
+    hskFocusLevel: focus,
+    hskFocusSetAt: Date.now(),
+  });
+  return { hskFocusLevel: focus, hskLevels: [focus] };
+}
+
 // Given a save's current unlocked levels + srsMap, return the levels that SHOULD
 // be unlocked: HSK 1 always, plus one level above the highest beaten level (cap 3).
 // GROW-ONLY — never drops a level the learner already had. Returns a new ascending

@@ -58,6 +58,7 @@ export default function Onboarding({ onDone, onDoneToTones }) {
     const level = knowSome ? focusLevel : DEFAULT_HSK;
     saveGame({}, save.stats, [level], {
       hskFocusLevel: level,
+      hskFocusSetAt: Date.now(),
       replaceSrsMap: true,
       ...(placement ? { placement } : {}),
     });

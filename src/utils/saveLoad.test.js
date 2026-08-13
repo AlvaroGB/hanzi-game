@@ -468,6 +468,26 @@ describe('mock-exam result persistence', () => {
     expect('mockExams' in merged).toBe(false);
   });
 
+  it('mergeSaves honours the later explicit HSK focus stamp', () => {
+    const local = {
+      version: 11,
+      srsMap: {},
+      timestamp: 100,
+      hskFocusLevel: 1,
+      hskFocusSetAt: 500,
+    };
+    const cloud = {
+      version: 11,
+      srsMap: {},
+      timestamp: 200,
+      hskFocusLevel: 3,
+      hskFocusSetAt: 100,
+    };
+    const merged = mergeSaves(local, cloud);
+    expect(merged.hskFocusLevel).toBe(1);
+    expect(merged.hskFocusSetAt).toBe(500);
+  });
+
   it('mergeSaves unions sideProgress so phonetics/belts/path follow the account', () => {
     const local = {
       version: 11,

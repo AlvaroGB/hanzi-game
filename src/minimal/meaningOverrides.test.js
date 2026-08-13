@@ -125,7 +125,9 @@ describe('legacy manual green migration', () => {
       meanings: { [id]: { status: 'learned', updatedAt: 1 } },
       prefs: { showOverrides: true },
     }));
-    saveGame({}, defaultStats(), [1]);
+    // Empty SRS is treated as an orphan slate and must not re-embed leftover
+    // museum marks. Migration still rides the next save of a real study map.
+    saveGame({ [id]: studyMasteredEntry() }, defaultStats(), [1]);
     const saved = readLocalSaveData();
     expect(saved.meaningOverrides).toMatchObject({ version: 2, meanings: { [id]: { status: 'learning' } } });
   });

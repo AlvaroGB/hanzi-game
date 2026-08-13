@@ -940,8 +940,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                       >
                         <IconHanzi glyph={s.glyph} color={s.color} />
                         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-                          <div className="mn-path-title">{t(s.title)}</div>
-                          {s.blurb && <div className="mn-caption mn-path-blurb">{t(s.blurb)}</div>}
+                          <div className="mn-path-title">{t(s.title, s.titleParams)}</div>
+                          {s.blurb && <div className="mn-caption mn-path-blurb">{t(s.blurb, s.blurbParams)}</div>}
                         </div>
                         <Chevron />
                       </button>

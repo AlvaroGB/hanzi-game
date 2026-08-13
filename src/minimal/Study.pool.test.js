@@ -64,6 +64,15 @@ describe('pickPool — introduced-but-ungraded words are re-served (orphan-word 
     expect(servedCount).toBe(RUNS);
   });
 
+  it('still reviews a due HSK-1 word after the study focus moves to HSK 2', () => {
+    const dueId = hsk1[0].id;
+    const srsMap = { [dueId]: gradedDueCard() };
+    const pool = pickPool([2], srsMap, 12);
+    expect(pool.some((c) => c.word.id === dueId)).toBe(true);
+    const fresh = pool.filter((c) => !srsMap[c.word.id]);
+    expect(fresh.every((c) => c.word.hsk === 2 || c.mode === 'bloom-taste')).toBe(true);
+  });
+
   it('still serves a genuinely due/graded word, and still surfaces truly-fresh words', () => {
     const introId = hsk1[0].id;
     const dueId = hsk1[1].id;

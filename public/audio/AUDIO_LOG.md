@@ -70,6 +70,10 @@ should be verified for natural rendering — `pair-nihao.mp3` (你好), `pair-sh
 syllable]. Swap the word for another with the same pattern if a clip is off —
 never post-process.
 
+**2026-08-13:** Re-baked `qu1–qu4` with hanzi (区/渠/取/去). Bare pinyin `qū` was
+voiced as English “queue”. `BAKE_HANZI` in `pinyinSyllables.js` keeps this from
+regressing. Clips postprocessed.
+
 ## Example Sentences
 
 Sentence recordings live under `manifest.json` in `sentences`, keyed by their Chinese text. Runtime playback uses recordings only, so missing sentence audio is surfaced as a warning instead of falling back to browser speech.

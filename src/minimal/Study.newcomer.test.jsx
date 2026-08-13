@@ -21,11 +21,12 @@
 // pickPool uses Math.random directly (no seed), so distributional assertions run many
 // trials. getItemsStudied() persists a high-water floor to localStorage, so each test
 // clears it in beforeEach and derives the unlock/newcomer state purely from its srsMap.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { pickPool } from './Study.jsx';
+import { pickPool, pickZeroLevelSentence, readingSample } from './Study.jsx';
 import { STARTER_WORD_IDS } from '../constants/starterWords.js';
 import { makeMultiTonePair } from './pinyinTone.js';
+import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
 import vocabAll from '../hsk-vocabulary.json';
 
 const hsk1 = vocabAll.filter((v) => v.hsk === 1);
@@ -49,6 +50,10 @@ const isCameo = (c) => c.mode === 'bloom-taste';
 const corePool = (pool) => pool.filter((c) => !isCameo(c));
 const modesOf = (pool) => corePool(pool).map((c) => c.mode);
 const freshCount = (pool, srsMap) => corePool(pool).filter((c) => !srsMap[c.word.id]).length;
+
+beforeAll(async () => {
+  await preloadSentenceVocab();
+});
 
 beforeEach(() => {
   try { localStorage.clear(); } catch { /* no storage */ }
@@ -184,6 +189,33 @@ describe('pickPool newcomer — gentle mode gate (lever 3)', () => {
       const pool = pickPool([1], srsMap, 12);
       expect(phoneticsCount(pool)).toBe(0);
       for (const mode of modesOf(pool)) expect(gentle.has(mode)).toBe(true);
+    }
+  });
+
+  it('never assigns Read in context unless every other token is a starter or studied', () => {
+    const studied = hsk1.slice(0, 4);
+    const srsMap = {};
+    for (const w of studied) srsMap[w.id] = studiedCard({ recall: true });
+    const studiedIds = new Set(studied.map((w) => w.id));
+
+    for (let t = 0; t < 40; t++) {
+      const pool = pickPool([1], srsMap, 12);
+      for (const card of corePool(pool)) {
+        if (card.mode !== 'reading') continue;
+        expect(pickZeroLevelSentence(card.word, studiedIds)).toBeTruthy();
+        expect(readingSample(card.word, studiedIds)).toBeTruthy();
+      }
+    }
+  });
+
+  it('a zero account does not get reading cards for opaque example sentences', () => {
+    const empty = new Set();
+    for (let t = 0; t < 20; t++) {
+      const pool = pickPool([1], {}, 12);
+      for (const card of corePool(pool)) {
+        if (card.mode !== 'reading') continue;
+        expect(pickZeroLevelSentence(card.word, empty)).toBeTruthy();
+      }
     }
   });
 });

@@ -14,6 +14,7 @@ import {
   PATH_TALES_TODAY,
   pickTalePathStep,
   taleFitsLearnerLevel,
+  talePathCopy,
 } from './todayPath.js';
 import { clearPathDone } from './pathProgress.js';
 
@@ -259,6 +260,9 @@ describe('pickTalePathStep', () => {
     });
     expect(step.key).toBe(PATH_TALES_TODAY);
     expect(step.launch).toEqual({ kind: 'tale', opts: { taleId: breakfast } });
+    expect(step.title).toBe('Read the {zh} ({en}) tale');
+    expect(step.titleParams).toMatchObject({ zh: '早饭', en: 'Breakfast' });
+    expect(step.blurb).toMatch(/words you already know/i);
     expect(step.title).not.toMatch(/Re-read/);
   });
 
@@ -292,6 +296,17 @@ describe('pickTalePathStep', () => {
       readAt: { [breakfast]: weekAgo },
     });
     expect(odd).toBeNull();
+    expect(even.title).toBe('Re-read the {zh} ({en}) tale');
+  });
+});
+
+describe('talePathCopy', () => {
+  it('names the tale in Chinese and English', () => {
+    const copy = talePathCopy({ title: '买东西', titleEn: 'Shopping', topic: 'shopping' });
+    expect(copy.title).toBe('Read the {zh} ({en}) tale');
+    expect(copy.titleParams).toEqual({ zh: '买东西', en: 'Shopping' });
+    expect(copy.blurb).toMatch(/words you already know/);
+    expect(copy.blurbParams.topic).toBe('shopping');
   });
 });
 

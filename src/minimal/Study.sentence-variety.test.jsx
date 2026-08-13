@@ -24,7 +24,7 @@
 // rerollSentenceVariety() call.
 import { describe, expect, it } from 'vitest';
 
-import { clozeSample, wordExampleSentence, sentenceBuilderSample, pickPool, pickZeroLevelSentence } from './Study.jsx';
+import { clozeSample, wordExampleSentence, sentenceBuilderSample, pickPool, pickZeroLevelSentence, readingSample } from './Study.jsx';
 import { rerollSentenceVariety, getSentenceVarietySalt } from '../utils/srs.js';
 import sentences from '../example-sentences.json';
 import vocabAll from '../hsk-vocabulary.json';
@@ -183,5 +183,40 @@ describe('pickZeroLevelSentence', () => {
       seen.add(wordExampleSentence(w)?.zh);
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+});
+
+describe('readingSample — zero-level refuses opaque companions', () => {
+  it('matches pickZeroLevelSentence when the learner has no studied set size yet', async () => {
+    const { preloadSentenceVocab } = await import('../utils/sentenceVocab.js');
+    await preloadSentenceVocab();
+    const empty = new Set();
+    const words = withPool(1).filter((w) => w.hsk === 1).slice(0, 80);
+    expect(words.length).toBeGreaterThan(10);
+    let sawBaby = 0;
+    let sawBlocked = 0;
+    for (const w of words) {
+      const shown = readingSample(w, empty);
+      expect(shown).toEqual(pickZeroLevelSentence(w, empty));
+      if (shown) sawBaby += 1;
+      else if ((sentences[w.id] || sentences[w.hanzi] || []).length) sawBlocked += 1;
+    }
+    // Some HSK-1 words have a starter-only line; others have only opaque ones.
+    expect(sawBaby).toBeGreaterThan(0);
+    expect(sawBlocked).toBeGreaterThan(0);
+  });
+
+  it('opens up to a normal example once the learner is past the newcomer band', async () => {
+    const { preloadSentenceVocab } = await import('../utils/sentenceVocab.js');
+    await preloadSentenceVocab();
+    const empty = new Set();
+    const opaque = withPool(1).find((w) => (
+      w.hsk === 1
+      && !pickZeroLevelSentence(w, empty)
+      && (sentences[w.id] || sentences[w.hanzi] || []).length
+    ));
+    expect(opaque).toBeTruthy();
+    const matureIds = new Set(vocabAll.filter((v) => v.hsk === 1).slice(0, 40).map((v) => v.id));
+    expect(readingSample(opaque, matureIds)?.zh).toBeTruthy();
   });
 });

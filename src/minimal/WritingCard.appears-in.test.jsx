@@ -62,7 +62,7 @@ describe("WritingCard 'Appears in' panel", () => {
     ['听到', '听见', '听写', 'tīngjiàn', 'tīngxiě', 'dictation'].forEach((t) =>
       expect(c.textContent).toContain(t),
     );
-    expect(c.querySelectorAll('button').length).toBe(3);
+    expect(c.querySelectorAll('[data-appears-in]').length).toBe(3);
   });
 
   it('caps the grid at 6 words on desktop but always keeps the word being studied', () => {
@@ -71,7 +71,7 @@ describe("WritingCard 'Appears in' panel", () => {
       id: `w${i}`, hanzi: `明${i}`, pinyin: `míng${i}`, english: `gloss ${i}`, hsk: 2,
     }));
     const c = render(focus, [focus, ...others]);
-    expect(c.querySelectorAll('button').length).toBe(6);
+    expect(c.querySelectorAll('[data-appears-in]').length).toBe(6);
     expect(c.textContent).toContain('明白'); // focus survives the random cut
   });
 
@@ -82,7 +82,7 @@ describe("WritingCard 'Appears in' panel", () => {
       id: `w${i}`, hanzi: `明${i}`, pinyin: `míng${i}`, english: `gloss ${i}`, hsk: 2,
     }));
     const c = render(focus, [focus, ...others]);
-    expect(c.querySelectorAll('button').length).toBe(2);
+    expect(c.querySelectorAll('[data-appears-in]').length).toBe(2);
     expect(c.textContent).toContain('明白'); // focus always survives on mobile too
   });
 
@@ -91,7 +91,7 @@ describe("WritingCard 'Appears in' panel", () => {
     expect(c.textContent).toContain('Appears in');
     expect(c.textContent).toContain('人');
     expect(c.textContent).toContain('rén');
-    expect(c.querySelectorAll('button').length).toBe(1);
+    expect(c.querySelectorAll('[data-appears-in]').length).toBe(1);
   });
 });
 

@@ -32,9 +32,11 @@ import {
   countMeaningOverrides,
 } from './meaningOverrides.js';
 import { useViewport } from './useViewport.js';
-import { SESSION_LENGTHS, getSessionLength, setSessionLength, discoveredBreakdown, scrubSoftKnownMeanings } from './data.js';
+import { SESSION_LENGTHS, getSessionLength, setSessionLength, discoveredBreakdown, scrubSoftKnownMeanings, setStudyHskFocus, currentHskTarget } from './data.js';
 import { deleteUserData, firebaseConfigured, restoreProgressServer } from '../firebase';
-import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
+import { paywallEnabled, isPro, isTrialing, trialDaysLeft, isHskLevelLocked } from './plan.js';
+import { markClassLevelOverride, getClassLevel } from './classCap.js';
+import { ensureHskLevels } from '../constants/vocabData.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
 import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
@@ -76,12 +78,29 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-// ── Section ────────────────────────────────────────────────────────────────
-// One concern = one bounded, foldable group: a header button (title + optional
-// HelpTip) over a single card/list. Everything a learner rarely touches (Yun's
-// vibe, admin, help, the danger zone) starts folded, so opening Settings shows
-// a short list of headings instead of every option at once. Collapsing is
-// presentation only — nothing is removed, and no control changes behaviour.
+// Everyday prefs: a quiet label over a card of compact rows (no chevron).
+function PrefGroup({ title, children }) {
+  return (
+    <section className="mn-set-group">
+      {title ? <div className="mn-set-label">{title}</div> : null}
+      <div className="mn-card">{children}</div>
+    </section>
+  );
+}
+
+function PrefRow({ label, tip, tipTitle, stack = false, children }) {
+  return (
+    <div className={`mn-pref-row${stack ? ' is-stack' : ''}`}>
+      <div className="mn-pref-label">
+        <span>{label}</span>
+        {tip && <HelpTip title={tipTitle || label}>{tip}</HelpTip>}
+      </div>
+      <div className="mn-pref-control">{children}</div>
+    </div>
+  );
+}
+
+// Rare groups stay foldable so wipe / Yun / help don't crowd the first screen.
 function Section({ title, tip, tipTitle, tone, defaultOpen = true, children }) {
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
@@ -214,6 +233,14 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const [deviceSnaps, setDeviceSnaps] = useState([]);
   const [deviceSnapMsg, setDeviceSnapMsg] = useState(null);
   const [yunPrefs, setYunPrefs] = useState(loadYunPrefs);
+  const [hskFocus, setHskFocus] = useState(() => {
+    try {
+      const save = loadGame();
+      return currentHskTarget(save?.srsMap, save?.hskFocusLevel);
+    } catch {
+      return 1;
+    }
+  });
   // `t` keys off the English source string and falls back to it, so any string
   // not yet in the Castilian table still renders readable English.
   const { lang: uiLang, t } = useUiLanguage();
@@ -255,6 +282,19 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const setGoalAndSave = (n) => {
     setGoal(n);
     writeGoal(n);
+    onChanged?.();
+  };
+
+  const setHskFocusAndSave = (level) => {
+    if (isHskLevelLocked(level)) {
+      onUpgrade?.(level === 3 ? 'hsk3' : 'hsk2');
+      return;
+    }
+    const next = setStudyHskFocus(level);
+    if (!next) return;
+    setHskFocus(next.hskFocusLevel);
+    if (getClassLevel()) markClassLevelOverride();
+    if (level > 1) ensureHskLevels(level === 3 ? [1, 2, 3] : [1, 2]).catch(() => {});
     onChanged?.();
   };
 
@@ -420,12 +460,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
         {/* ── Account & plan ─────────────────────────────────────────────── */}
         {firebaseConfigured && (
-        <Section
-          title={t('Account')}
-          tipTitle={t('Why sign in?')}
-          tip="Signing in syncs your vocabulary, streak and progress to the cloud, so you can pick up on your phone where you left off on your laptop — and never lose your history if you clear this browser. It's optional: everything works signed out, stored on this device."
-        >
-        <div className="mn-card" style={{ padding: 16 }}>
+        <PrefGroup title={t('Account')}>
+        <div style={{ padding: 16 }}>
           {!authResolved ? (
             <div className="mn-caption" style={{ textAlign: 'center', padding: '6px 0' }}>
               Checking sign-in…
@@ -482,7 +518,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             )}
           </div>
         </div>
-        </Section>
+        </PrefGroup>
         )}
 
         {/* Plan — only visible once the paywall is live (dormant by default). */}
@@ -625,69 +661,6 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </Section>
         )}
 
-        {/* ── Appearance ─────────────────────────────────────────────────── */}
-        <Section
-          title={t('Appearance')}
-          tip={t('Theme follows your device or stays light or dark.')}
-        >
-        <div className="mn-card" style={{ padding: 12 }}>
-          <div className="mn-seg" role="group" aria-label={t('Theme')}>
-            {THEME_OPTIONS.map(opt => {
-              const on = theme === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  className="mn-seg-btn mn-pressable"
-                  onClick={() => onThemeChange?.(opt.key)}
-                  aria-pressed={on}
-                >
-                  <span>{t(opt.label)}</span>
-                  {opt.hint && <span className="mn-seg-hint">{t(opt.hint)}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        </Section>
-
-        {/* ── Language ───────────────────────────────────────────────────────
-            Its own section, not a card buried under the theme rows. Nobody
-            hunting for "language" thinks to open "Appearance", so the switch was
-            effectively invisible — a section title is the only thing this panel
-            offers as a wayfinder. Labelled in the ACTIVE language so a learner
-            who lands in the wrong one can still recognise the way back. */}
-        <Section
-          title={t('Language')}
-          tipTitle={t('App Language')}
-          tip={uiLang === 'spanish'
-            ? 'Inglés o español (España) para significados, consejos de gramática y textos de la interfaz. El chino que estudias no cambia.'
-            : 'English or Spanish (Spain) for meanings, grammar tips, and interface copy. The Chinese you study never changes.'}
-        >
-        <div className="mn-card" style={{ padding: 12 }}>
-          <div
-            className="mn-seg"
-            role="group"
-            aria-label={t('App Language')}
-          >
-            {UI_LANGUAGE_OPTIONS.map(({ code, label }) => {
-              const active = code === 'spanish' ? uiLang === 'spanish' : uiLang === 'en';
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  className="mn-seg-btn mn-pressable"
-                  onClick={() => setUiLanguage(code)}
-                  aria-pressed={active}
-                >
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        </Section>
-
         {/* ── Yun's vibe ─────────────────────────────────────────────────── */}
         <Section
           title="Tea House · Yun"
@@ -806,143 +779,179 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
           <div className="mn-settings-col mn-settings-col--study">
 
-        {/* ── Study — the three things that shape a session ───────────────── */}
-        <Section
-          title={t('Study')}
-          tip="Three dials: how much you aim for in a day, how long one sitting runs, and whether the Meanings shelf shows the status marks you set by hand."
-        >
-        <div className="mn-card">
-
-          {/* Daily goal */}
-          <div className="mn-set-block">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, gap: 12 }}>
-              <div style={{ minWidth: 0 }}>
-                <div className="mn-set-block-head">
-                  {t('Cards per day')}
-                  <HelpTip title={t('Daily goal')}>
-                    {t('How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.')}
-                  </HelpTip>
-                </div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>{t('Fills the ring on Today')}</div>
-              </div>
-              <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
+        <PrefGroup title={t('Preferences')}>
+          <PrefRow
+            label={t('Appearance')}
+            tip={t('Theme follows your device or stays light or dark.')}
+          >
+            <div className="mn-seg" role="group" aria-label={t('Theme')}>
+              {THEME_OPTIONS.map((opt) => {
+                const on = theme === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className="mn-seg-btn mn-pressable"
+                    onClick={() => onThemeChange?.(opt.key)}
+                    aria-pressed={on}
+                  >
+                    <span>{t(opt.label)}</span>
+                  </button>
+                );
+              })}
             </div>
+          </PrefRow>
+
+          <PrefRow
+            label={t('Language')}
+            tipTitle={t('App Language')}
+            tip={uiLang === 'spanish'
+              ? 'Inglés o español (España) para significados, consejos de gramática y textos de la interfaz. El chino que estudias no cambia.'
+              : 'English or Spanish (Spain) for meanings, grammar tips, and interface copy. The Chinese you study never changes.'}
+          >
+            <div className="mn-seg" role="group" aria-label={t('App Language')}>
+              {UI_LANGUAGE_OPTIONS.map(({ code, label }) => {
+                const active = code === 'spanish' ? uiLang === 'spanish' : uiLang === 'en';
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    className="mn-seg-btn mn-pressable"
+                    onClick={() => setUiLanguage(code)}
+                    aria-pressed={active}
+                  >
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </PrefRow>
+
+          <PrefRow
+            label={t('HSK level')}
+            tip={t('Choose where new words come from. Words you already know stay in your memory and still come up for review.')}
+          >
+            <div className="mn-seg" role="radiogroup" aria-label={t('HSK level')}>
+              {[1, 2, 3].map((level) => {
+                const locked = isHskLevelLocked(level);
+                const on = hskFocus === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    role="radio"
+                    className="mn-seg-btn mn-pressable"
+                    aria-checked={on}
+                    aria-label={locked ? t('HSK {n} — Pro', { n: level }) : t('HSK {n}', { n: level })}
+                    onClick={() => setHskFocusAndSave(level)}
+                  >
+                    <span>{level}</span>
+                    {locked && <span className="mn-seg-hint">{t('Pro')}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </PrefRow>
+
+          <PrefRow
+            label={t('Cards per session')}
+            tipTitle={t('Session length')}
+            tip={t('How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.')}
+          >
+            <div className="mn-seg" role="group" aria-label={t('Cards per session')}>
+              {SESSION_LENGTHS.map((n) => {
+                const on = sessionLen === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className="mn-seg-btn mn-pressable mn-mono"
+                    aria-pressed={on}
+                    onClick={() => setSessionAndSave(n)}
+                  >
+                    <span>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </PrefRow>
+
+          <PrefRow
+            label={t('Manual status marks')}
+            tipTitle={t('Meanings shelf')}
+            tip="Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning. Green Learned is earned through spaced Study, so it is the same trustworthy measure on Today and Progress. Turning this off hides the manual shelf colours only; the marks stay until you clear them."
+          >
+            <div className="mn-seg" role="group" aria-label={t('Show manual status marks')}>
+              <button
+                type="button"
+                className="mn-seg-btn mn-pressable"
+                aria-pressed={!showMeaningOverrides}
+                onClick={() => {
+                  setShowMeaningOverrides(false);
+                  setShowMeaningOverridesUi(false);
+                }}
+              >
+                <span>{t('Off')}</span>
+              </button>
+              <button
+                type="button"
+                className="mn-seg-btn mn-pressable"
+                aria-pressed={showMeaningOverrides}
+                aria-label={t('Show manual status marks')}
+                onClick={() => {
+                  setShowMeaningOverrides(true);
+                  setShowMeaningOverridesUi(true);
+                }}
+              >
+                <span>{t('On')}</span>
+              </button>
+            </div>
+          </PrefRow>
+
+          <PrefRow
+            stack
+            label={`${t('Cards per day')} · ${goal}`}
+            tipTitle={t('Daily goal')}
+            tip={t('How many cards you finish each day (a card is any drill answered). It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.')}
+          >
             <input
               type="range"
               min={5} max={100} step={5}
               value={goal}
-              onChange={e => setGoalAndSave(parseInt(e.target.value, 10))}
+              onChange={(e) => setGoalAndSave(parseInt(e.target.value, 10))}
               aria-label={t('Cards per day')}
               style={{ width: '100%', accentColor: 'var(--mn-tint)' }}
             />
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span className="mn-caption">5</span>
-              <span className="mn-caption">100</span>
-            </div>
             <DailyLadder goal={goal} />
-          </div>
-
-          {/* Session length */}
-          <div className="mn-set-block">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <div style={{ minWidth: 0 }}>
-                <div className="mn-set-block-head">
-                  {t('Cards per session')}
-                  <HelpTip title={t('Session length')}>
-                    {t('How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.')}
-                  </HelpTip>
-                </div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>{t('Smart Mix & drills')}</div>
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {SESSION_LENGTHS.map(n => {
-                  const on = sessionLen === n;
-                  return (
-                    <button
-                      key={n}
-                      onClick={() => setSessionAndSave(n)}
-                      className="mn-pill mn-mono mn-pressable"
-                      aria-pressed={on}
-                      style={{
-                        minWidth: 40, justifyContent: 'center',
-                        ...(on ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' } : {}),
-                      }}
-                    >
-                      {n}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Meanings shelf */}
-          <div className="mn-set-block">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <div style={{ minWidth: 0 }}>
-                <div className="mn-set-block-head">
-                  {t('Manual status marks')}
-                  <HelpTip title={t('Meanings shelf')}>
-                    Right-click (or long-press) a meaning on the shelf to set Not yet → Seen → Learning. Green Learned is earned through spaced Study, so it is the same trustworthy measure on Today and Progress. Turning this off hides the manual shelf colours only; the marks stay until you clear them.
-                  </HelpTip>
-                </div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {t('Off: the shelf shows study-derived colours only')}
-                </div>
-              </div>
+          </PrefRow>
+          {overrideCount > 0 && (
+            <PrefRow
+              label={t('Manual status marks')}
+              tip={t('Sends the shelf and progress back to study-derived status')}
+            >
               <button
                 type="button"
                 className="mn-pill mn-pressable"
-                aria-pressed={showMeaningOverrides}
-                aria-label={t('Show manual status marks')}
                 onClick={() => {
-                  const next = !showMeaningOverrides;
-                  setShowMeaningOverrides(next);
-                  setShowMeaningOverridesUi(next);
+                  const { removed } = clearAllMeaningOverrides();
+                  setOverrideCount(countMeaningOverrides());
+                  setOverrideClearMsg(removed
+                    ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
+                    : 'Nothing to clear.');
+                  onChanged?.();
                 }}
-                style={{
-                  flexShrink: 0,
-                  background: showMeaningOverrides
-                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                    : 'var(--mn-surface-2)',
-                  color: showMeaningOverrides ? 'var(--mn-tint)' : 'var(--mn-text)',
-                  fontWeight: 600,
-                }}
+                style={{ background: 'var(--mn-surface-2)', fontWeight: 600 }}
               >
-                {showMeaningOverrides ? t('On') : t('Off')}
+                Clear all marks ({overrideCount})
               </button>
-            </div>
-            {overrideCount > 0 && (
-              <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="mn-pill mn-pressable"
-                  onClick={() => {
-                    const { removed } = clearAllMeaningOverrides();
-                    setOverrideCount(countMeaningOverrides());
-                    setOverrideClearMsg(removed
-                      ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
-                      : 'Nothing to clear.');
-                    onChanged?.();
-                  }}
-                  style={{ background: 'var(--mn-surface-2)', fontWeight: 600 }}
-                >
-                  Clear all marks ({overrideCount})
-                </button>
-                <span className="mn-caption" style={{ flex: 1, minWidth: 140, lineHeight: 1.45 }}>
-                  {t('Sends the shelf and progress back to study-derived status')}
-                </span>
-                {overrideClearMsg && (
-                  <div className="mn-caption" style={{ width: '100%', lineHeight: 1.4 }} aria-live="polite">
-                    {overrideClearMsg}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-        </div>
-        </Section>
+              {overrideClearMsg && (
+                <div className="mn-caption" style={{ marginTop: 6, lineHeight: 1.4 }} aria-live="polite">
+                  {overrideClearMsg}
+                </div>
+              )}
+            </PrefRow>
+          )}
+        </PrefGroup>
 
         {/* ── Recover — automatic device / cloud copies after a wipe ──────── */}
         {(resetHint || deviceSnaps.length > 0) && (

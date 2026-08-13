@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import stories from '../stories.json';
 import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
+import { assignStorySpeakerTints } from '../utils/taleVoices.js';
+import { smoothScrollToCenter } from '../utils/smoothScroll.js';
 import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
 import { knownShare, UNLOCK_THRESHOLD, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
@@ -501,6 +503,8 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
   const [playingAll, setPlayingAll] = useState(false);
   const [activeLine, setActiveLine] = useState(-1);   // line currently sounding
   const [readingLine, setReadingLine] = useState(-1); // last line tapped/heard — a quiet "you are here" marker that persists after audio stops
+  const lineRefs = useRef([]);
+  const scrollCancelRef = useRef(null);
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
   const toggleHighlight = () => {
@@ -519,7 +523,17 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
   const sentences = story.sentences || [];
   // One voice per character for the whole story (right gender, distinct, stable).
   const voices = useMemo(() => assignStoryVoices(sentences), [story]);
+  const speakerTints = useMemo(() => assignStorySpeakerTints(sentences), [story]);
   const rate = slow ? 0.75 : 1;
+
+  useEffect(() => {
+    if (activeLine < 0) return undefined;
+    const el = lineRefs.current[activeLine];
+    if (!el) return undefined;
+    scrollCancelRef.current?.();
+    scrollCancelRef.current = smoothScrollToCenter(el, { duration: 680 });
+    return () => scrollCancelRef.current?.();
+  }, [activeLine]);
 
   // Character-map coverage for this tale (unique glyphs earned through SRS mastery).
   const charStats = useMemo(() => taleCharStats(story, srsMap), [story, srsMap]);
@@ -668,28 +682,16 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
           {sentences.map((s, i) => (
             <div
               key={i}
-              className="mn-card"
+              ref={(el) => { lineRefs.current[i] = el; }}
+              className={`mn-card mn-tale-line${activeLine === i ? ' is-live' : ''}${readingLine === i ? ' is-here' : ''}`}
               style={{
                 padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start',
-                transition: 'border-color 120ms ease, background 120ms ease, box-shadow 120ms ease',
-                ...(activeLine === i ? {
-                  // Currently sounding — the firmer of the two states.
-                  borderColor: 'var(--mn-selection-border)',
-                  background: 'var(--mn-selection-bg)',
-                  boxShadow: 'none',
-                } : readingLine === i ? {
-                  // Reading position — a quiet left accent + faint wash that
-                  // lingers after audio stops so you don't lose your place.
-                  borderColor: 'var(--mn-selection-border)',
-                  background: 'var(--mn-selection-bg)',
-                  boxShadow: 'none',
-                } : {}),
+                '--mn-tale-speaker': speakerTints[s.speaker] || 'var(--mn-text-2)',
               }}
             >
               {s.speaker && (
-                <div className="mn-hanzi" style={{
+                <div className="mn-hanzi mn-tale-speaker" style={{
                   fontSize: 14, fontWeight: 500,
-                  color: activeLine === i ? 'var(--mn-tint)' : 'var(--mn-text-2)',
                   minWidth: 56, textAlign: 'right',
                 }}>{s.speaker}</div>
               )}

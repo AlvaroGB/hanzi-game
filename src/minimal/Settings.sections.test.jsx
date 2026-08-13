@@ -1,8 +1,6 @@
 /* @vitest-environment jsdom */
-// Settings IA guard — the panel is a set of BOUNDED, foldable sections, not one
-// flat scroll of every option. These tests pin the structure (headings present,
-// rarely-used groups folded, the danger zone folded AND still type-to-confirm
-// gated) plus the read-only cloud-sync readout in Account.
+// Settings IA: everyday prefs are compact labeled rows (theme / language / HSK /
+// session). Rare groups stay folded. Danger stays type-to-confirm gated.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 
 vi.mock('../firebase', () => ({
   firebaseConfigured: true,
+  auth: { currentUser: null },
   deleteUserData: vi.fn(),
   restoreProgressServer: vi.fn(),
   getMyClasses: vi.fn(async () => []),
@@ -46,26 +45,30 @@ const headBtn = (label) => [...container.querySelectorAll('.mn-set-head-btn')]
   .find((b) => b.textContent.trim() === label);
 
 describe('Settings sections', () => {
-  it('groups every concern under a bounded section header', () => {
+  it('keeps only the rare groups behind foldable headers', () => {
     const root = renderSettings({ user: USER });
     expect(heads()).toEqual(expect.arrayContaining([
-      'Account', 'Class', 'Appearance', 'Tea House · Yun', 'Help & about',
-      'Study', 'Danger zone',
+      'Class', 'Tea House · Yun', 'Help & about', 'Danger zone',
     ]));
-    // No orphan option sits outside a section.
-    expect(container.querySelectorAll('.mn-set-group').length).toBe(heads().length);
+    expect(heads()).not.toEqual(expect.arrayContaining([
+      'Appearance', 'Language', 'Study',
+    ]));
     act(() => root.unmount());
   });
 
-  it('opens on the everyday sections and folds the rest away', () => {
+  it('opens on compact toggles and folds the rest away', () => {
     const root = renderSettings({ user: USER });
+    expect(container.textContent).toMatch(/Preferences/);
+    expect(container.textContent).toMatch(/Appearance/);
+    expect(container.textContent).toMatch(/Language/);
+    expect(container.textContent).toMatch(/HSK level/);
+    expect(container.querySelector('.mn-pref-row')).toBeTruthy();
+
     const expanded = (label) => headBtn(label).getAttribute('aria-expanded');
-    expect(expanded('Account')).toBe('true');
-    expect(expanded('Appearance')).toBe('true');
-    expect(expanded('Study')).toBe('true');
     expect(expanded('Tea House · Yun')).toBe('false');
     expect(expanded('Help & about')).toBe('false');
     expect(expanded('Class')).toBe('false');
+    expect(expanded('Danger zone')).toBe('false');
     act(() => root.unmount());
   });
 
@@ -85,19 +88,43 @@ describe('Settings sections', () => {
     act(() => { headBtn('Danger zone').click(); });
     const input = container.querySelector('#mn-clear-confirm');
     expect(input).toBeTruthy();
-    // Still inert until the confirm word is typed — unchanged by the redesign.
     const clearBtn = [...container.querySelectorAll('button')]
       .find((b) => b.textContent.trim() === 'Clear all progress');
     expect(clearBtn.disabled).toBe(true);
     act(() => root.unmount());
   });
 
-  it('shows the theme radio list and the study dials without unfolding', () => {
+  it('shows theme, language and study dials without unfolding', () => {
     const root = renderSettings({ user: USER, theme: 'dark' });
     expect(container.textContent).toMatch(/Auto/);
+    expect(container.textContent).toMatch(/HSK level/);
+    expect(container.querySelector('[aria-label="HSK 1"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="HSK 2"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="HSK 3"]')).toBeTruthy();
     expect(container.textContent).toMatch(/Cards per day/);
     expect(container.textContent).toMatch(/Cards per session/);
     expect(container.textContent).toMatch(/Manual status marks/);
+    act(() => root.unmount());
+  });
+
+  it('lets the learner move HSK focus without wiping studied words', async () => {
+    const { saveGame, loadGame, defaultStats } = await import('../utils/saveLoad.js');
+    const { newMultiSrsEntry } = await import('../utils/srs.js');
+    const vocab = (await import('../hsk-vocabulary.json')).default;
+    const id = vocab.find((w) => w.hsk === 1)?.id;
+    const card = newMultiSrsEntry();
+    card.everCorrect = true;
+    card.recall.repetitions = 5;
+    saveGame({ [id]: card }, defaultStats(), [1], { hskFocusLevel: 1 });
+
+    const root = renderSettings({ user: USER });
+    const hsk2 = [...container.querySelectorAll('[role="radio"]')]
+      .find((b) => b.getAttribute('aria-label') === 'HSK 2');
+    expect(hsk2).toBeTruthy();
+    act(() => { hsk2.click(); });
+    const save = loadGame();
+    expect(save.hskFocusLevel).toBe(2);
+    expect(save.srsMap[id].recall.repetitions).toBe(5);
     act(() => root.unmount());
   });
 
@@ -113,7 +140,6 @@ describe('Settings sections', () => {
 
   it('surfaces cloud sync state for signed-in learners only', () => {
     const root = renderSettings({ user: USER });
-    // Nothing pushed in this test process → the idle wording.
     expect(container.textContent).toMatch(/Nothing new to save yet/);
     act(() => root.unmount());
 

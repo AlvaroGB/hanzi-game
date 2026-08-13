@@ -163,6 +163,27 @@ export function collectSideProgress() {
   return bag;
 }
 
+const MUSEUM_SIDE_FIELDS = [
+  'blooms',
+  'grammarSrs',
+  'grammarSeen',
+  'talesUnlocked',
+  'talesUnseen',
+  'talesCardDismissed',
+  'talesRead',
+  'talesReadAt',
+  'talesLastUnlock',
+  'wordsStudied',
+];
+
+/** Drop bags that paint Today as already-started (empty first-session accounts). */
+export function stripMuseumFromSideProgress(bag) {
+  if (!bag || typeof bag !== 'object') return bag;
+  const next = { ...bag };
+  for (const field of MUSEUM_SIDE_FIELDS) delete next[field];
+  return next;
+}
+
 /**
  * Write a sideProgress bag into device localStorage (no cloud push).
  * Merges array/object fields with existing local where both exist.

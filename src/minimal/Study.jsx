@@ -18,7 +18,7 @@ import { pickCharFrontierWords } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
 import { pickModeForSkill, recordModeServed, markStudyDay } from './modeMix.js';
 import { isDrillNew, markDrillPractised, hasPractisedDrill } from './notifications.js';
-import { allowedHskLevels } from './plan.js';
+import { allowedHskLevels, isHskLevelLocked } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { useViewport } from './useViewport.js';
@@ -34,6 +34,8 @@ import { preloadSentenceVocab, getLoadedSentenceVocab } from '../utils/sentenceV
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import {
+  CARD_LEAVE_MS,
+  CARD_HOLD_MS,
   CARD_ENTER_MS,
   CARD_AUTOPLAY_MS,
   CARD_REVEAL_AUTOPLAY_MS,
@@ -55,8 +57,9 @@ export { default as RevealBlock } from './RevealBlock.jsx';
 
 // Kick off the comprehensible-input index load when the study module mounts so
 // the reading / listen-sentence pickers below have a live sync index by the time
-// the learner reaches those cards. Fire-and-forget: until it resolves the
-// pickers fall back to today's first-sentence choice (never starve a card).
+// the learner reaches those cards. Fire-and-forget: until it resolves, zero-level
+// reading fails closed (headword-only lines still pass). Mature pickers still
+// fall back to any example.
 preloadSentenceVocab().catch(() => {});
 
 // The reading-skill drills whose antonym/synonym variants Smart Mix folds in —
@@ -520,7 +523,9 @@ export function canRenderStudyMode(w, mode, studiedSet) {
   // L1→Chinese modes share the speakable-English gate (see canPromptFromEnglish).
   if (L1_PRODUCE_STUDY_MODES.has(mode) && !canPromptFromEnglish(w)) return false;
   return (
-    mode === 'reading'   ? !!sample :
+    // Near-zero: only a sentence whose other tokens are starters or studied.
+    // Mature: any example. readingSample encodes that split.
+    mode === 'reading'   ? !!readingSample(w, studiedSet) :
     mode === 'antonym'   ? antonymsFor(w).length > 0 :
     mode === 'synonym'   ? synonymsFor(w).length > 0 :
     mode === 'phonetics' ? !!makeMultiTonePair(w.pinyin) :
@@ -641,8 +646,8 @@ export function pickZeroLevelSentence(word, studiedIds = null) {
     if ((coverage.unknownCount || 0) > 0) return;
     for (const id of coverage.ids) {
       if (id === word.id) continue;
-      const v = VOCAB_BY_ID[id];
-      if (v && v.hsk > 1) return;
+      // Known = starter or already studied. HSK band does not override that —
+      // a studied HSK-2 token is readable; an unstudied HSK-1 token is not.
       if (!allowed.has(id)) return;
     }
     ok.push(s);
@@ -1384,9 +1389,10 @@ export function speedReadingSample(word, studiedIds = null) {
 export function readingSample(word, studiedIds = null) {
   if (!word) return null;
   const n = studiedIdCount(studiedIds);
+  // Zero / near-zero: only a line the learner can actually parse. Falling back
+  // to any example dumps opaque companions and makes the drill feel like noise.
   if (n != null && n < NEWCOMER_ITEMS_STUDIED_MAX) {
-    const baby = pickZeroLevelSentence(word, studiedIds);
-    if (baby) return baby;
+    return pickZeroLevelSentence(word, studiedIds);
   }
   const byId = sentences[word.id];
   const entries = byId || sentences[word.hanzi] || [];
@@ -1595,7 +1601,8 @@ export const EXTRA_SMART_MIX_LENGTH = 80;
 export const EXTRA_SMART_MIX_MIN = 50;
 export const EXTRA_SMART_MIX_MAX = 100;
 // The skills a newcomer's default Smart Mix may assign. The core three are always
-// allowed; phonetics is allowed too but only once the learner has a small footing
+// allowed; reading only when readingSample finds a line of known tokens (starters
+// or studied). Phonetics is allowed too but only once the learner has a small footing
 // (itemsStudied ≥ PHONETICS_MIN_STUDIED, enforced in the gate below) and is held to a
 // hard per-session cap — see the phonetics blend (Layer 2). Still NO writing / production
 // / recall-produce / sentence or discrimination promotions until past the max.
@@ -1635,21 +1642,21 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   if (singleWordId) {
     const w = vocab.find(v => v.id === singleWordId);
     if (!w) return [];
-    // "Study this word" must respect level selection / paywall, just like the
-    // main pool — otherwise Library becomes a backdoor into locked HSK levels.
-    if (!allowed.includes(w.hsk)) return [];
+    // Paywall still blocks unpurchased bands. Already-studied words stay
+    // reachable from Library after the learner moves the HSK focus.
+    if (isHskLevelLocked(w.hsk)) return [];
+    if (!allowed.includes(w.hsk) && !srsMap[w.id]) return [];
     // Path "Hear it" / "Recall" for a newcomer pass both wordId and focusDrill —
     // serve that one mode, not the Library multi-angle mini-session.
     if (focusDrill) {
       const mode = getDrill(focusDrill)?.mode;
       if (mode) return [{ word: w, mode }];
     }
-    // Existence probe, not the displayed sentence: `sample` is only ever read as
-    // a boolean ("has an example") by the reading gate, so it stays pinned to the
-    // first entry — the card picks its own sentence at render time.
-    const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+    // Same render bar as the mix: a sentence only if the learner can parse the
+    // other tokens (starters / studied). Existence of *any* example is not enough.
+    const studiedForWord = buildStudiedIdSet(srsMap);
     const modes = ['recall'];
-    if (sample) modes.push('reading');
+    if (readingSample(w, studiedForWord)) modes.push('reading');
     modes.push('listening');
     if (makeMultiTonePair(w.pinyin)) modes.push('phonetics');
     return modes.map(mode => ({ word: w, mode }));
@@ -1675,7 +1682,10 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   }
 
   const levels = new Set(allowed);
-  let all = vocab.filter(v => levels.has(v.hsk));
+  const studiedIds = new Set(Object.keys(srsMap || {}));
+  // New words come from the selected HSK band. Already-studied words from any
+  // band stay in the review pool so changing focus never hides existing memory.
+  let all = vocab.filter(v => levels.has(v.hsk) || studiedIds.has(v.id));
   if (weakOnly) {
     const weak = new Set(weakIds(srsMap));
     all = all.filter(v => weak.has(v.id));
@@ -1722,9 +1732,16 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
 
   // Smart-mix renderability is keyed by the SKILL that surfaced a card; reading
   // there folds in the antonym/synonym variants (reassigned to those modes below).
-  const canRender = (w, skill, sample) =>
-    skill === 'reading' ? (!!sample || antonymsFor(w).length > 0 || synonymsFor(w).length > 0)
-                        : canRenderMode(w, skill, sample);
+  // Near-zero must still pass readingSample (known companions) — a raw example
+  // or an antonym pair is not a readable sentence.
+  const canRender = (w, skill, sample) => {
+    if (skill === 'reading') {
+      if (canRenderMode(w, 'reading', sample)) return true;
+      if (itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX) return false;
+      return antonymsFor(w).length > 0 || synonymsFor(w).length > 0;
+    }
+    return canRenderMode(w, skill, sample);
+  };
 
   // Resolve the focus into a concrete set of allowed card modes. A specific
   // drill → just its mode; a skill → all of its UNLOCKED drill modes blended.
@@ -2096,7 +2113,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       .filter(s => canRender(w, s, sample))
       .filter(s => !isNewcomer || (
         NEWCOMER_MODES.has(s)
-        && (s !== 'reading' || !!sample)
+        && (s !== 'reading' || !!readingSample(w, studiedSet))
         && (s !== 'phonetics' || itemsStudied >= PHONETICS_MIN_STUDIED)
       ));
     const renderableSkills = prefs.length ? prefs : ['recall'];
@@ -2632,10 +2649,45 @@ function TeachConnect({ word, srsMap }) {
 // already met. When present this is not a brand-new character but a NEW MEANING of
 // a familiar one, so the heading and instruction say so explicitly — anchoring the
 // new sense to the one they know rather than pretending it's all fresh.
+function introPrefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch { return false; }
+}
+
 function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedIds = null, formShown = false }) {
   const { t } = useUiLanguage();
   const sample = wordExampleSentence(word, studiedIds);
-  const showForm = charFocus || formShown || revealed;
+  const wantForm = charFocus || formShown || revealed;
+  // Delay the speaker → hanzi swap so it uses the same leave / hold / enter
+  // fade as CardSwap, not an instant ternary swap.
+  const [showForm, setShowForm] = useState(wantForm);
+  const [beat, setBeat] = useState('idle');
+  const showFormRef = useRef(showForm);
+  showFormRef.current = showForm;
+  useEffect(() => {
+    if (!wantForm) {
+      setShowForm(false);
+      setBeat('idle');
+      return undefined;
+    }
+    if (showFormRef.current) return undefined;
+    if (introPrefersReducedMotion()) {
+      setShowForm(true);
+      setBeat('idle');
+      return undefined;
+    }
+    const timers = [];
+    setBeat('leave');
+    timers.push(setTimeout(() => {
+      setBeat('hold');
+      timers.push(setTimeout(() => {
+        setShowForm(true);
+        setBeat('enter');
+        timers.push(setTimeout(() => setBeat('idle'), CARD_ENTER_MS));
+      }, CARD_HOLD_MS));
+    }, CARD_LEAVE_MS));
+    return () => timers.forEach(clearTimeout);
+  }, [wantForm]);
   // The new word is the subject: R/S act on it, E plays the example.
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
@@ -2660,8 +2712,13 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
         : revealed
           ? t('Sound, form, meaning — three faces of the same word')
           : t('This is the character. Next: what it means.');
+  const beatClass = beat === 'leave' ? 'mn-beat-leave'
+    : beat === 'hold' ? 'mn-beat-hold'
+    : beat === 'enter' ? 'mn-beat-enter'
+    : undefined;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      <div className={beatClass} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, width: '100%' }}>
       {prior ? (
         <DrillHeading label={t('New meaning')} color="var(--mn-teach)" note={note} />
       ) : charFocus ? (
@@ -2698,6 +2755,7 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
           {revealed && <WordMeta word={word} />}
         </div>
       )}
+      </div>
       <RevealBlock show={revealed}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <Reveal bare word={word} sample={sample}
@@ -3299,9 +3357,6 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
           </div>
           <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
           <div className="mn-gloss">{sample.en}</div>
-          <div className="mn-caption" style={{ marginTop: 4, color: 'var(--mn-text-3)' }}>
-            {word.hanzi} · {word.pinyin} · {word.english}
-          </div>
         </div>
       </RevealBlock>
     </div>
@@ -3311,9 +3366,9 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
 
 export function ReadingCard({ word, revealed, studiedIds = null }) {
   const { t } = useUiLanguage();
-  // Prefer the sentence the learner can most comprehend (i+1); falls back to the
-  // first sentence (today's choice) when the index is unloaded or nothing scores
-  // higher. Memoized on word.id so the pick is fixed for this card's lifetime —
+  // Prefer a sentence the learner can parse. Near-zero refuses opaque companions
+  // (readingSample → pickZeroLevelSentence); mature uses i+1 then any example.
+  // Memoized on word.id so the pick is fixed for this card's lifetime —
   // an async index arriving mid-card can't swap the sentence out (the card is
   // key={word.id}, so this instance keeps its already-chosen sentence). Shared
   // helper so sessionShownSentenceZh resolves the exact same line.
@@ -3794,22 +3849,44 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
         )}
       </div>
 
-      {/* Silent read — no tap-to-play until feedback (audio would spoil the drill). */}
+      {/* Silent until check — then the hanzi itself replays the sentence. */}
       <div
         style={{
           display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 8,
           maxWidth: 480, padding: '8px 0',
         }}
       >
-        <span
-          className={`mn-hanzi${revealed && audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
-          style={{
-            fontSize: 36, lineHeight: 1.45, fontWeight: 400, textAlign: 'center',
-            color: 'var(--mn-text)',
-          }}
-        >
-          {sample.zh}
-        </span>
+        {revealed ? (
+          <button
+            type="button"
+            onClick={audio.playSentence}
+            aria-label={t('Play sentence')}
+            style={{
+              display: 'inline-flex', alignItems: 'center',
+              background: 'transparent', maxWidth: 480, padding: 0, cursor: 'pointer',
+            }}
+          >
+            <span
+              className={`mn-hanzi${audio.playing === 'sentence' ? ' mn-speaking' : ''}`}
+              style={{
+                fontSize: 36, lineHeight: 1.45, fontWeight: 400, textAlign: 'center',
+                color: 'var(--mn-text)',
+              }}
+            >
+              {sample.zh}
+            </span>
+          </button>
+        ) : (
+          <span
+            className="mn-hanzi"
+            style={{
+              fontSize: 36, lineHeight: 1.45, fontWeight: 400, textAlign: 'center',
+              color: 'var(--mn-text)',
+            }}
+          >
+            {sample.zh}
+          </span>
+        )}
         {(showPy || revealed) && sample.py && (
           <span className="mn-mono" style={{ fontSize: 16, color: 'var(--mn-text-2)', textAlign: 'center' }}>
             {sample.py}
@@ -3851,18 +3928,6 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
             Focus word · <span className="mn-hanzi" style={{ color: 'var(--mn-skill-reading)' }}>{word.hanzi}</span>
             {' · '}{word.english}
           </div>
-          <button
-            type="button"
-            onClick={audio.playSentence}
-            className="mn-pill"
-            style={{
-              marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
-              color: 'var(--mn-skill-reading)',
-            }}
-          >
-            <SpeakerGlyph size={14} /> {t('Hear sentence')}
-          </button>
         </div>
       </RevealBlock>
     </div>

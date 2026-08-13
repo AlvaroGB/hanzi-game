@@ -8,6 +8,7 @@ import {
   clearKnownMeaning,
   currentHskTarget,
   beatenHskLevels,
+  setStudyHskFocus,
 } from './data.js';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { newMultiSrsEntry } from '../utils/srs.js';
@@ -45,6 +46,32 @@ describe('currentHskTarget', () => {
     }));
     expect(beatenHskLevels(learned)).toContain(1);
     expect(currentHskTarget(learned, 1)).toBe(2);
+  });
+});
+
+describe('setStudyHskFocus', () => {
+  it('moves the study band without rewriting existing cards', () => {
+    const id = hsk1Id();
+    const card = newMultiSrsEntry();
+    card.everCorrect = true;
+    card.recall.repetitions = 4;
+    saveGame({ [id]: card }, defaultStats(), [1], { hskFocusLevel: 1 });
+
+    const result = setStudyHskFocus(2);
+    expect(result).toEqual({ hskFocusLevel: 2, hskLevels: [2] });
+
+    const save = loadGame();
+    expect(save.hskFocusLevel).toBe(2);
+    expect(save.hskLevels).toEqual([2]);
+    expect(save.srsMap[id].recall.repetitions).toBe(4);
+    expect(save.srsMap[id].everCorrect).toBe(true);
+    expect(currentHskTarget(save.srsMap, save.hskFocusLevel)).toBe(2);
+  });
+
+  it('rejects a junk level and leaves the save alone', () => {
+    saveGame({}, defaultStats(), [1], { hskFocusLevel: 1 });
+    expect(setStudyHskFocus(9)).toBeNull();
+    expect(loadGame().hskFocusLevel).toBe(1);
   });
 });
 

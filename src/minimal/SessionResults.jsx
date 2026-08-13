@@ -48,48 +48,48 @@ function useCountUp(target, duration = 700, delay = 0) {
 }
 
 function ResultSeal({ color }) {
-  const R = 40;
+  const R = 28;
   const CIRC = 2 * Math.PI * R;
-  const CHECK = 46;
+  const CHECK = 32;
   return (
     <svg
       className="mn-result-seal"
-      width="108"
-      height="108"
-      viewBox="0 0 108 108"
+      width="72"
+      height="72"
+      viewBox="0 0 72 72"
       role="img"
       aria-label="Session complete"
     >
       <circle
-        cx="54"
-        cy="54"
+        cx="36"
+        cy="36"
         r={R}
         fill="none"
-        strokeWidth="4.5"
+        strokeWidth="3.5"
         stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)"
       />
       <circle
         className="mn-result-ring"
-        cx="54"
-        cy="54"
+        cx="36"
+        cy="36"
         r={R}
         fill="none"
         stroke={color}
-        strokeWidth="4.5"
+        strokeWidth="3.5"
         strokeLinecap="round"
-        transform="rotate(-90 54 54)"
+        transform="rotate(-90 36 36)"
         style={{
           strokeDasharray: CIRC,
           '--mn-ring-len': CIRC,
-          filter: `drop-shadow(0 0 10px color-mix(in oklab, ${color} 55%, transparent))`,
+          filter: `drop-shadow(0 0 8px color-mix(in oklab, ${color} 55%, transparent))`,
         }}
       />
       <path
         className="mn-result-check"
-        d="M36 55 L48 67 L73 40"
+        d="M24 37 L32 45 L49 27"
         fill="none"
         stroke={color}
-        strokeWidth="5"
+        strokeWidth="4"
         strokeLinecap="round"
         strokeLinejoin="round"
         style={{ strokeDasharray: CHECK, '--mn-check-len': CHECK }}
@@ -111,30 +111,18 @@ function PileFullIcon({ size = 20 }) {
   );
 }
 
-function SkillTile({ skill, n, maxN, index, totalCards }) {
-  const shown = useCountUp(n, 780, 520 + index * 90);
-  const share = totalCards > 0 ? Math.round((n / totalCards) * 100) : 0;
-  const fillPct = maxN > 0 ? Math.round((n / maxN) * 100) : 0;
+function SkillChip({ skill, n, index }) {
   return (
     <div
       className="mn-result-skill mn-result-in"
       style={{
         '--skill': skill.color,
-        '--mn-stagger': `${560 + index * 80}ms`,
+        '--mn-stagger': `${520 + index * 50}ms`,
       }}
     >
-      <div className="mn-result-skill-top">
-        <span className="mn-result-skill-glyph mn-hanzi" aria-hidden="true">{skill.glyph}</span>
-        <span className="mn-result-skill-label">{skill.label}</span>
-        <span className="mn-result-skill-share mn-mono">{share}%</span>
-      </div>
-      <div className="mn-result-skill-n mn-mono">{shown}</div>
-      <div className="mn-result-skill-track" aria-hidden="true">
-        <div
-          className="mn-result-skill-fill"
-          style={{ '--fill': `${fillPct}%`, '--fill-delay': `${620 + index * 90}ms` }}
-        />
-      </div>
+      <span className="mn-result-skill-glyph mn-hanzi" aria-hidden="true">{skill.glyph}</span>
+      <span className="mn-result-skill-label">{skill.label}</span>
+      <span className="mn-result-skill-n mn-mono">{n}</span>
     </div>
   );
 }
@@ -204,7 +192,6 @@ export default function SessionResults({
   const bySkill = SKILLS
     .map((s) => ({ ...s, n: stats[s.key] || 0 }))
     .filter((b) => b.n > 0);
-  const maxSkillN = bySkill.reduce((m, b) => Math.max(m, b.n), 0);
 
   const accent = rank.current ? rank.current.color : FIRST_TIER.color;
   const washA = bySkill[0]?.color || accent;
@@ -275,36 +262,21 @@ export default function SessionResults({
           )}
           {showDigestNudge && (
             <div
-              className="mn-results-meta mn-result-in"
-              style={{
-                '--mn-stagger': '470ms',
-                marginTop: 12,
-                maxWidth: 360,
-                marginInline: 'auto',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10,
-              }}
+              className="mn-results-digest mn-result-in"
+              style={{ '--mn-stagger': '470ms' }}
             >
-              <span aria-hidden="true" style={{ color: 'var(--mn-tint)', flexShrink: 0, marginTop: 1 }}>
-                <PileFullIcon />
+              <span aria-hidden="true" style={{ color: 'var(--mn-tint)', flexShrink: 0 }}>
+                <PileFullIcon size={16} />
               </span>
-              <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--mn-text-2)' }}>
-                {t('Your Learning pile is full — next sessions will deepen what you started before adding more new words.')}
+              <span>
+                {t('Your Learning pile is full — next sessions will deepen what you started.')}
               </span>
             </div>
           )}
         </div>
 
         {bySkill.length > 0 && (
-          <section className="mn-results-skills mn-result-in" style={{ '--mn-stagger': '500ms' }}>
-            <div className="mn-results-skills-head">
-              <div className="mn-eyebrow" style={{ color: 'var(--mn-text)' }}>Skills fed</div>
-              <div className="mn-caption mn-results-skills-sub">
-                Each card grows a skill.
-              </div>
-            </div>
-
+          <section className="mn-results-skills mn-result-in" style={{ '--mn-stagger': '500ms' }} aria-label="Skills fed">
             <div className="mn-results-spectrum" aria-hidden="true">
               {bySkill.map((b, i) => (
                 <div
@@ -319,17 +291,9 @@ export default function SessionResults({
                 />
               ))}
             </div>
-
             <div className="mn-results-skill-grid">
               {bySkill.map((b, i) => (
-                <SkillTile
-                  key={b.key}
-                  skill={b}
-                  n={b.n}
-                  maxN={maxSkillN}
-                  index={i}
-                  totalCards={total}
-                />
+                <SkillChip key={b.key} skill={b} n={b.n} index={i} />
               ))}
             </div>
           </section>
@@ -376,8 +340,8 @@ export default function SessionResults({
 
         <div className="mn-results-ctas mn-result-in" style={{ '--mn-stagger': '780ms' }}>
           {onContinuePath && pathContinue?.cta ? (
-            <div className="mn-results-path-cta">
-              <div className="mn-eyebrow mn-results-path-eyebrow">
+            <>
+              <div className="mn-caption mn-results-path-eyebrow">
                 {pathContinue.eyebrow || "Today's path"}
               </div>
               <button
@@ -388,26 +352,28 @@ export default function SessionResults({
               >
                 {pathContinue.cta}
               </button>
-            </div>
-          ) : null}
-          {onAgain ? (
-            <button
-              type="button"
-              className={onContinuePath ? 'mn-cta mn-cta-tonal' : 'mn-cta'}
-              autoFocus={!onContinuePath}
-              onClick={onAgain}
-            >
+            </>
+          ) : onAgain ? (
+            <button type="button" className="mn-cta" autoFocus onClick={onAgain}>
               Study again
             </button>
-          ) : null}
-          <button
-            type="button"
-            className={onContinuePath || onAgain ? 'mn-cta mn-cta-tonal' : 'mn-cta'}
-            autoFocus={!onContinuePath && !onAgain}
-            onClick={onExit}
-          >
-            {onContinuePath ? 'Back to Today' : 'Done'}
-          </button>
+          ) : (
+            <button type="button" className="mn-cta" autoFocus onClick={onExit}>
+              Done
+            </button>
+          )}
+          {(onContinuePath || onAgain) && (
+            <div className="mn-results-alt">
+              {onContinuePath && onAgain && (
+                <button type="button" className="mn-results-alt-btn" onClick={onAgain}>
+                  Study again
+                </button>
+              )}
+              <button type="button" className="mn-results-alt-btn" onClick={onExit}>
+                {onContinuePath ? 'Today' : 'Done'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

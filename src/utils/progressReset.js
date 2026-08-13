@@ -142,21 +142,120 @@ export function srsMapHasCards(srsMap) {
   return !!(srsMap && typeof srsMap === 'object' && Object.keys(srsMap).length > 0);
 }
 
+const MEANING_EVIDENCE_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics'];
+
+/**
+ * True when the learner has actually met a meaning — not ghost keys, not
+ * Characters-map writing stamps. Those leftovers used to count as "has SRS"
+ * and skipped the orphan wipe, so 40% Characters came back after a clear.
+ */
+export function srsMapHasMeaningEvidence(srsMap) {
+  if (!srsMap || typeof srsMap !== 'object') return false;
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    if (card.everCorrect === true) return true;
+    if ((card.lastSeen || 0) > 0) return true;
+    if (MEANING_EVIDENCE_SKILLS.some((s) => (card[s]?.lastSeen || 0) > 0)) return true;
+    if ((card.writing?.repetitions || 0) > 0) return true;
+  }
+  return false;
+}
+
+/** Drop writing-only / empty SRS leftovers that still paint the Characters bar. */
+export function scrubGhostSrsEntries(srsMap) {
+  if (!srsMap || typeof srsMap !== 'object') return { map: {}, removed: 0 };
+  const map = { ...srsMap };
+  let removed = 0;
+  for (const [id, card] of Object.entries(map)) {
+    if (!card || typeof card !== 'object' || Object.keys(card).length === 0) {
+      delete map[id];
+      removed += 1;
+      continue;
+    }
+    const meaningHit = card.everCorrect === true
+      || (card.lastSeen || 0) > 0
+      || MEANING_EVIDENCE_SKILLS.some((s) => (card[s]?.lastSeen || 0) > 0)
+      || (card.writing?.repetitions || 0) > 0
+      || card.introduced === true;
+    const writingOnly = (card.writing?.lastSeen || 0) > 0 && !meaningHit;
+    if (writingOnly) {
+      delete map[id];
+      removed += 1;
+    }
+  }
+  return { map, removed };
+}
+
+// Side stores that paint Today as if the learner already started (Characters /
+// Grammar / Tales / Bloom / the words-studied high-water). Phonetics / path
+// ticks are allowed on an empty SRS — Tone Gym is the first path step.
+const ORPHAN_MUSEUM_BASES = new Set([
+  'hanzi_char_ledger',
+  'hanzi_meaning_overrides',
+  'hanzi_samurai_grammar_srs',
+  'hanzi_grammar_seen',
+  'hanzi_tales_unlocked',
+  'hanzi_tales_read',
+  'hanzi_tales_read_at',
+  'hanzi_tales_unseen',
+  'hanzi_blooms',
+  'hanzi_words_studied',
+]);
+
+function museumValueOccupied(base, raw) {
+  if (raw == null || raw === '' || raw === 'null' || raw === '[]' || raw === '{}') return false;
+  if (base === 'hanzi_words_studied') return (parseInt(raw, 10) || 0) > 0;
+  try {
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return false;
+    if (base === 'hanzi_char_ledger') return Object.keys(o.chars || {}).length > 0;
+    if (base === 'hanzi_meaning_overrides') return Object.keys(o.meanings || {}).length > 0;
+    if (Array.isArray(o)) return o.length > 0;
+    return Object.keys(o).length > 0;
+  } catch {
+    return String(raw).trim().length > 0;
+  }
+}
+
+/** True when leftover museum stores would paint progress on an empty first sitting. */
+export function orphanMuseumStoresOccupied() {
+  let keys;
+  try { keys = Object.keys(localStorage); } catch { return false; }
+  for (const k of keys) {
+    const sep = k.indexOf('__');
+    const base = sep !== -1 ? k.slice(0, sep) : k;
+    if (!ORPHAN_MUSEUM_BASES.has(base)) continue;
+    let raw;
+    try { raw = localStorage.getItem(k); } catch { continue; }
+    if (museumValueOccupied(base, raw)) return true;
+  }
+  return false;
+}
+
 /**
  * Bind this device's unscoped ledgers to `uid`.
  * If the account has no SRS yet (and we didn't just adopt guest study), wipe
  * leftover char/grammar/tale/drill stores from the previous occupant.
+ * Same-owner revisits still scrub when those museum stores are dirty — otherwise
+ * a localhost Google login keeps 40% Characters after the first claim no-op.
  * Returns { wiped } so the caller can strip those bags off the save blob —
  * otherwise loadGame/saveGame hydrate them right back.
  */
-export function claimDeviceSideStoresForAccount(uid, { hasSrs = false, adoptedGuest = false } = {}) {
+export function claimDeviceSideStoresForAccount(uid, {
+  hasSrs: _hasSrs = false,
+  meaningsMet = false,
+  adoptedGuest = false,
+} = {}) {
   if (!uid) return { wiped: false };
   let prev = null;
   try { prev = localStorage.getItem(SIDE_OWNER_KEY); } catch { /* */ }
-  if (prev === uid) return { wiped: false };
+  const sameOwner = prev === uid;
   let wiped = false;
-  if (!adoptedGuest && !hasSrs) {
-    clearOrphanDeviceSideStores();
+  // Ghost SRS keys used to count as hasSrs and skip this wipe. A first-session
+  // account (no meaning evidence) must not keep another occupant's museum.
+  const keepMuseum = adoptedGuest || meaningsMet;
+  if (!keepMuseum && (!sameOwner || orphanMuseumStoresOccupied())) {
+    clearOrphanMuseumStores();
     wiped = true;
   }
   try { localStorage.setItem(SIDE_OWNER_KEY, String(uid)); } catch { /* */ }
@@ -238,6 +337,11 @@ export const clearAllProgress = () => {
 export const clearOrphanDeviceSideStores = () => {
   clearKeysWithScopedVariants(SIDE_STORE_KEYS);
   clearDateKeyedPathStores();
+};
+
+/** Wipe only the stores that paint Today as already-started. Leaves Tone Gym. */
+export const clearOrphanMuseumStores = () => {
+  clearKeysWithScopedVariants([...ORPHAN_MUSEUM_BASES]);
 };
 
 // Sign-out wipe: progress plus account-scoped identity (and their scoped

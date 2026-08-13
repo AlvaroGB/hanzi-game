@@ -3,6 +3,7 @@ import { speak } from './audio.js';
 import { useViewport } from './useViewport.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
+import { useCardAudio } from './Study.jsx';
 
 // Pure picker for the "Appears in" panel. Keeps the focus word first (so the
 // traced glyph is always anchored in the word being studied) and randomises the
@@ -35,6 +36,13 @@ export default function WritingCard({ word, revealed, related }) {
   // For multi-char words, just demo the first character — keeps the card light.
   const char = (word.hanzi || '')[0];
   const isMultiChar = (word.hanzi || '').length > 1;
+  // Voice the traced glyph only — never the host word (学生 must not play for 学).
+  const audio = useCardAudio({
+    word: char ? () => speak(char, { wait: true }) : null,
+    sentence: null,
+    slow: char ? () => speak(char, { rate: 0.6, wait: true }) : null,
+    slowTarget: 'word',
+  });
 
   // "Appears in" panel: every word the learner has met that contains the traced
   // glyph (passed in from Study). Desktop shows a 2×3 grid (cap 6); MOBILE shows
@@ -133,9 +141,18 @@ export default function WritingCard({ word, revealed, related }) {
             style={{ width: box, height: box, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           />
         ) : (
-          <span className="mn-hanzi" style={{ fontSize: promptSize, lineHeight: 1, color: 'var(--mn-text)' }}>
+          <button
+            type="button"
+            onClick={audio.playWord}
+            aria-label={`Play ${char}`}
+            className={`mn-hanzi${audio.playing === 'word' ? ' mn-speaking' : ''}`}
+            style={{
+              fontSize: promptSize, lineHeight: 1, color: 'var(--mn-text)',
+              background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
+            }}
+          >
             {char}
-          </span>
+          </button>
         )}
       </div>
 
@@ -198,6 +215,8 @@ export default function WritingCard({ word, revealed, related }) {
           {shown.map((w) => (
             <button
               key={w.id}
+              type="button"
+              data-appears-in={w.id}
               onClick={() => speak(w.hanzi)}
               style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,

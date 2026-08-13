@@ -168,6 +168,15 @@ export function foldSyllableKey(s) {
  * Prefer Tone-Gym SYLLABLES hanzi when present; else pinyin text for TTS.
  * @param {Record<string,{pinyin:string,hanzi:string,tone:number,base:string}>} [syllablesTable]
  */
+// Grok TTS reads some bare pinyin as English (qū → "queue"). Always bake these
+// with a real character so Tone Gym / the Sounds chart stay Mandarin.
+const BAKE_HANZI = {
+  qu1: '区',
+  qu2: '渠',
+  qu3: '取',
+  qu4: '去',
+};
+
 export function legalSyllableBakeList(syllablesTable = {}) {
   const byBaseTone = new Map();
   for (const [id, s] of Object.entries(syllablesTable || {})) {
@@ -186,7 +195,8 @@ export function legalSyllableBakeList(syllablesTable = {}) {
         tone,
         pinyin: hit?.pinyin || pinyin,
         // Prefer real character for TTS quality; fall back to tone-marked pinyin.
-        hanzi: hit?.hanzi || pinyin,
+        // Bare "qū" is read as English "queue" by TTS — force a Chinese character.
+        hanzi: hit?.hanzi || BAKE_HANZI[id] || pinyin,
       });
     }
   }

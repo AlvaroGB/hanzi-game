@@ -71,6 +71,31 @@ export function assignStoryVoices(sentences = []) {
 
 // Resolve a single speaker label to a voice without story context. Falls back to
 // a deterministic pick.
+// Distinct card tints per speaker (CSS vars so they follow light/dark).
+export const SPEAKER_TINTS = [
+  'var(--mn-tint)',
+  'var(--mn-skill-reading)',
+  'var(--mn-skill-listening)',
+  'var(--mn-gold)',
+  'var(--mn-skill-production)',
+  'var(--mn-skill-writing)',
+  'var(--mn-skill-phonetics)',
+  'var(--mn-success)',
+];
+
+/** speaker label → CSS color. Stable in first-appearance order. */
+export function assignStorySpeakerTints(sentences = []) {
+  const map = {};
+  let n = 0;
+  for (const s of sentences) {
+    const sp = (s.speaker || '').trim();
+    if (!sp || map[sp]) continue;
+    map[sp] = SPEAKER_TINTS[n % SPEAKER_TINTS.length];
+    n += 1;
+  }
+  return map;
+}
+
 export function voiceForSpeaker(label) {
   const sp = (label || '').trim();
   if (!sp) return undefined;

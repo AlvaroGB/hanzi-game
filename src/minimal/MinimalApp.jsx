@@ -57,7 +57,7 @@ import {
   readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
   isCloudSyncRisky, LOCAL_SAVE_UPDATED_EVENT, stripEmbeddedSideProgress,
 } from '../utils/saveLoad.js';
-import { clearOnSignOut, clearAllProgress, claimDeviceSideStoresForAccount, srsMapHasCards } from '../utils/progressReset.js';
+import { clearOnSignOut, clearAllProgress, claimDeviceSideStoresForAccount, srsMapHasMeaningEvidence } from '../utils/progressReset.js';
 import { takeProgressSnapshot } from '../utils/saveSnapshots.js';
 import {
   getCachedProgressEpoch, setCachedProgressEpoch, resetCachedProgressEpoch,
@@ -425,7 +425,10 @@ export default function MinimalApp() {
     setCloudLoadInProgress(true);
     (async () => {
       try {
-        const cloud = await loadFromCloud(user.uid);
+        let cloud = await loadFromCloud(user.uid);
+        if (cloud && !srsMapHasMeaningEvidence(cloud.srsMap)) {
+          cloud = { ...stripEmbeddedSideProgress(cloud), srsMap: {} };
+        }
 
         // Read this account's local slate from its OWN scoped key. allowLegacy
         // adopts a pre-scoping save (raw SAVE_KEY) into the user key on first
@@ -437,14 +440,14 @@ export default function MinimalApp() {
           clearSave({ key: userSaveKey, deleteCloud: false });
           local = null;
         }
-        // First sign-in adoption: if this account has no scoped save yet, claim
-        // the guest slate (the words studied before signing in) — unless it's a
-        // different account's leftover on a shared device.
+        // First sign-in adoption: claim the guest slate only if it has real
+        // meaning study. Ghost SRS keys (Characters-map stamps) used to count
+        // as "progress" and skipped the museum strip — 40% Grammar came back.
         let adoptedGuest = false;
-        if (!local?.srsMap || Object.keys(local.srsMap).length === 0) {
+        if (!srsMapHasMeaningEvidence(local?.srsMap)) {
           const guestKey = getGuestSaveKey();
           const guest = loadGame({ key: guestKey });
-          if (guest?.srsMap && Object.keys(guest.srsMap).length > 0 && !isForeignSave(guest, user.uid)) {
+          if (srsMapHasMeaningEvidence(guest?.srsMap) && !isForeignSave(guest, user.uid)) {
             local = guest;
             adoptedGuest = true;
             writeLocalSaveData({ ...guest, ownerUid: user.uid }, { key: userSaveKey });
@@ -455,12 +458,16 @@ export default function MinimalApp() {
         // Bind this device's unscoped ledgers to this uid. A brand-new empty
         // account must not inherit the previous occupant's char/grammar/tales
         // stores — and must not re-embed them via merge/saveGame/loadGame.
-        const accountHasSrs = srsMapHasCards(cloud?.srsMap) || srsMapHasCards(local?.srsMap);
+        const meaningsMet = srsMapHasMeaningEvidence(cloud?.srsMap)
+          || srsMapHasMeaningEvidence(local?.srsMap);
         const { wiped: wipedOrphans } = claimDeviceSideStoresForAccount(user.uid, {
-          hasSrs: accountHasSrs,
+          meaningsMet,
           adoptedGuest,
         });
-        if (wipedOrphans && local) {
+        // Empty first-session accounts must not rehydrate another occupant’s
+        // Characters / Grammar / Tales bags from cloud or disk.
+        const stripEmptyAccountSides = !meaningsMet;
+        if (stripEmptyAccountSides && local) {
           local = stripEmbeddedSideProgress(local);
           writeLocalSaveData(local, { key: userSaveKey });
         }
@@ -474,7 +481,9 @@ export default function MinimalApp() {
         let { merged, effectiveEpoch, localStale } =
           mergeSavesRespectingEpoch(local, cloud, getCachedProgressEpoch());
         setCachedProgressEpoch(effectiveEpoch);
-        if (wipedOrphans) merged = stripEmbeddedSideProgress(merged);
+        if (stripEmptyAccountSides) {
+          merged = { ...stripEmbeddedSideProgress(merged), srsMap: {} };
+        }
         if (localStale) {
           // This device's local slate predates the account's last clear — wipe
           // ALL its progress keys (streak, drills, tales, Tea House memory too)
@@ -492,7 +501,8 @@ export default function MinimalApp() {
           // flight) and fold it back in, so the reload can't clobber it. Stamp
           // ownership so the reloaded pass treats it as this account's save.
           const fresh = readLocalSaveData({ key: userSaveKey });
-          const finalMerged = fresh ? mergeSaves(fresh, merged) : merged;
+          let finalMerged = fresh ? mergeSaves(fresh, merged) : merged;
+          if (stripEmptyAccountSides) finalMerged = stripEmbeddedSideProgress(finalMerged);
           writeLocalSaveData({ ...finalMerged, ownerUid: user.uid }, { key: userSaveKey });
           // A freshly-unioned blob is the richest state this device ever holds —
           // snapshot it (throttled to one per 6h) so it stays recoverable even if
@@ -505,13 +515,13 @@ export default function MinimalApp() {
           // loadGame's hydrate runs after; writeLocalSaveData alone is enough for
           // loadGame → normalizeLoadedSaveData → hydrateCharLedgerFromSave.
           try {
-            if (finalMerged.charLedger) {
+            if (!stripEmptyAccountSides && finalMerged.charLedger) {
               import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged, { replace: !adoptedGuest })).catch(() => {});
             }
-            if (finalMerged.meaningOverrides) {
+            if (!stripEmptyAccountSides && finalMerged.meaningOverrides) {
               import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(finalMerged)).catch(() => {});
             }
-            if (finalMerged.sideProgress) {
+            if (!stripEmptyAccountSides && finalMerged.sideProgress) {
               import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
             }
           } catch { /* */ }
@@ -529,6 +539,7 @@ export default function MinimalApp() {
           save: merged, scope: userSaveKey, ownerUid: user.uid, reason: 'post-merge',
         }).catch(() => {});
         saveGame(merged.srsMap, merged.stats, merged.hskLevels, {
+          replaceSrsMap: stripEmptyAccountSides,
           ownerUid: user.uid,
           chatStats: merged.chatStats,
           grammarMap: merged.grammarMap,
@@ -542,19 +553,19 @@ export default function MinimalApp() {
           ...(merged.yunFacts ? { yunFacts: merged.yunFacts } : {}),
           // Characters map marks (manual + drill stamps) — must ride the merge
           // or a second device only sees SRS-derived "learning", never "learned".
-          ...(merged.charLedger ? { charLedger: merged.charLedger } : {}),
-          ...(merged.meaningOverrides ? { meaningOverrides: merged.meaningOverrides } : {}),
-          ...(merged.sideProgress ? { sideProgress: merged.sideProgress } : {}),
+          ...(!stripEmptyAccountSides && merged.charLedger ? { charLedger: merged.charLedger } : {}),
+          ...(!stripEmptyAccountSides && merged.meaningOverrides ? { meaningOverrides: merged.meaningOverrides } : {}),
+          ...(!stripEmptyAccountSides && merged.sideProgress ? { sideProgress: merged.sideProgress } : {}),
         });
         // Apply merged glyph ledger + side progress to this device's localStorage.
         try {
-          if (merged.charLedger) {
+          if (!stripEmptyAccountSides && merged.charLedger) {
             import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged, { replace: !adoptedGuest })).catch(() => {});
           }
-          if (merged.meaningOverrides) {
+          if (!stripEmptyAccountSides && merged.meaningOverrides) {
             import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(merged)).catch(() => {});
           }
-          if (merged.sideProgress) {
+          if (!stripEmptyAccountSides && merged.sideProgress) {
             import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(merged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
           }
         } catch { /* */ }
@@ -566,7 +577,7 @@ export default function MinimalApp() {
           const fallbackKey = getUserSaveKey(user.uid);
           const fallback = loadGame({ key: fallbackKey, allowLegacy: true });
           const { wiped } = claimDeviceSideStoresForAccount(user.uid, {
-            hasSrs: srsMapHasCards(fallback?.srsMap),
+            meaningsMet: srsMapHasMeaningEvidence(fallback?.srsMap),
           });
           if (wiped && fallback) {
             writeLocalSaveData(stripEmbeddedSideProgress(fallback), { key: fallbackKey });
@@ -589,7 +600,7 @@ export default function MinimalApp() {
     const key = getUserSaveKey(user.uid);
     const save = loadGame({ key, allowLegacy: true });
     const { wiped } = claimDeviceSideStoresForAccount(user.uid, {
-      hasSrs: srsMapHasCards(save?.srsMap),
+      meaningsMet: srsMapHasMeaningEvidence(save?.srsMap),
     });
     if (!wiped) return undefined;
     if (save) writeLocalSaveData(stripEmbeddedSideProgress(save), { key });

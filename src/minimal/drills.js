@@ -47,7 +47,8 @@ export const DRILLS = [
   { id: 'recall', label: 'Recall meaning', blurb: 'See the character — no sound until you ask — and recall the meaning',
     skills: ['recall'], launch: 'study', mode: 'recall', status: 'live', unlockAt: 0, glyph: '意' },
   // unlockAt 0 so Smart Mix can teach a word inside a sentence; focusAt hides
-  // the named drill until a sentence is a fair ask.
+  // the named drill until a sentence is a fair ask. The mix still refuses a
+  // line whose other tokens are unknown (see readingSample / pickZeroLevelSentence).
   { id: 'read-context', label: 'Read in context', blurb: 'Work out the word inside a sentence',
     skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, focusAt: 12, glyph: '读' },
   { id: 'listening', label: 'Word listening', blurb: 'Hear a word, then pick what it means',

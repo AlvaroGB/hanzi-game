@@ -21,7 +21,9 @@ import {
   hydrateSideProgress,
   mergeSideProgress,
   sideProgressHasData,
+  stripMuseumFromSideProgress,
 } from './progressSideStores.js';
+import { srsMapHasMeaningEvidence, clearOrphanMuseumStores, scrubGhostSrsEntries } from './progressReset.js';
 import { guardCloudPush, readProgressMark } from './progressGuard.js';
 import { backfillKnowledgeEvidence, mergeKnowledgeEvidence } from '../minimal/knowledgeState.js';
 
@@ -385,6 +387,11 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     const bag = collectSideProgress();
     if (sideProgressHasData(bag)) data.sideProgress = bag;
   } catch { /* ignore */ }
+  if (!srsMapHasMeaningEvidence(safeSrsMap)) {
+    delete data.charLedger;
+    delete data.meaningOverrides;
+    if (data.sideProgress) data.sideProgress = stripMuseumFromSideProgress(data.sideProgress);
+  }
   if (metaUpdates && typeof metaUpdates === 'object') {
     const { replaceSrsMap: _replaceFlag, ...rest } = metaUpdates;
     Object.assign(data, stripUndefinedDeep(rest));
@@ -630,10 +637,17 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     // An empty SRS save must not re-paint another occupant's ledgers / tale
     // unlocks onto this device (new Google login on localhost).
     const emptySrs = !data.srsMap || Object.keys(data.srsMap).length === 0;
-    if (emptySrs) {
+    const untouchedMeanings = emptySrs || !srsMapHasMeaningEvidence(data.srsMap);
+    if (untouchedMeanings) {
+      const { map, removed } = scrubGhostSrsEntries(data.srsMap);
+      if (removed) {
+        data.srsMap = map;
+        shouldPersistNormalized = true;
+      }
       if (data.charLedger) delete data.charLedger;
-      if (data.sideProgress) delete data.sideProgress;
       if (data.meaningOverrides) delete data.meaningOverrides;
+      if (data.sideProgress) data.sideProgress = stripMuseumFromSideProgress(data.sideProgress);
+      try { clearOrphanMuseumStores(); } catch { /* */ }
     } else {
       if (data.charLedger) {
         try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
@@ -952,13 +966,21 @@ export const mergeSaves = (local, cloud) => {
   const localLevels = Array.isArray(local?.hskLevels) ? local.hskLevels : [];
   const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
   const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
-  // Starting higher is an explicit curriculum preference, never evidence of
-  // learned lower-level meanings. Keep the furthest saved focus on a merge so a
-  // stale device cannot quietly push the learner back to HSK 1.
+  // Explicit Settings/onboarding choice wins when either side stamped a time.
+  // Otherwise keep the furthest saved focus so a stale device cannot quietly
+  // push the learner back to HSK 1.
+  const localFocusAt = Number(local?.hskFocusSetAt) || 0;
+  const cloudFocusAt = Number(cloud?.hskFocusSetAt) || 0;
   const focusCandidates = [local?.hskFocusLevel, cloud?.hskFocusLevel]
     .map(Number)
     .filter((level) => [1, 2, 3].includes(level));
-  const hskFocusLevel = focusCandidates.length ? Math.max(...focusCandidates) : null;
+  const newerFocus = localFocusAt || cloudFocusAt
+    ? (localFocusAt >= cloudFocusAt ? local?.hskFocusLevel : cloud?.hskFocusLevel)
+    : null;
+  const hskFocusLevel = [1, 2, 3].includes(Number(newerFocus))
+    ? Number(newerFocus)
+    : (focusCandidates.length ? Math.max(...focusCandidates) : null);
+  const hskFocusSetAt = Math.max(localFocusAt, cloudFocusAt) || null;
   const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   const hskGoalHistory = unionHskGoalHistory(local?.hskGoalHistory, cloud?.hskGoalHistory);
   const mockExams = unionMockExams(local?.mockExams, cloud?.mockExams);
@@ -999,6 +1021,7 @@ export const mergeSaves = (local, cloud) => {
     grammarMap: { ...(cloud?.grammarMap || {}), ...(local?.grammarMap || {}) },
     hskLevels: unionLevels.length ? unionLevels : (local?.hskLevels || cloud?.hskLevels || null),
     ...(hskFocusLevel ? { hskFocusLevel } : {}),
+    ...(hskFocusSetAt ? { hskFocusSetAt } : {}),
     // firstSmartTrainingCompleted is a monotonic "ever done a smart session"
     // flag — sticky like introduced/everCorrect. If either device has it, keep
     // it so a merge-reload never re-locks a feature the learner already unlocked.
