@@ -489,11 +489,14 @@ export function canPromptFromEnglish(word) {
 // another. Neutral scores make the whole pool one comparable group → pure
 // variety. Walking (rather than taking the head) means a rotation that lands on
 // an unblankable sentence still finds a usable one instead of dropping the drill.
-export function clozeSample(word) {
+export function clozeSample(word, studiedIds = null) {
+  const entries = groundedExamples(word, studiedIds);
   const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
   const ordered = orderComprehensibleSentences(entries, {
-    headword: byId ? word.id : word.hanzi, targetHanzi: word.hanzi, variety: 'cloze',
+    headword: byId ? word.id : word.hanzi,
+    targetHanzi: word.hanzi,
+    studiedIds: asStudiedSet(studiedIds) || undefined,
+    variety: 'cloze',
   });
   return ordered.find(s => s.zh && blankAnchorTokens(s.zh, word.hanzi)) || null;
 }
@@ -533,9 +536,9 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'writing'   ? !!(w.hanzi && w.hanzi.length > 0) :
     mode === 'char-meaning' ? !!charMeaningTarget(w) :
     mode === 'char-discover' ? !!(w.hanzi && [...w.hanzi].length === 1) :
-    mode === 'cloze'     ? !!clozeSample(w) :
+    mode === 'cloze'     ? !!clozeSample(w, studiedSet) :
     mode === 'measure-word' ? isMeasureWordTarget(w) :
-    mode === 'context'   ? !!clozeSample(w) :
+    mode === 'context'   ? !!clozeSample(w, studiedSet) :
     mode === 'collocation' ? collocationPairsFor(w).length > 0 :
     mode === 'word-family' ? !!wordFamilyFor(w) :
     mode === 'radical-quiz' ? !!radicalForWord(w) :
@@ -546,7 +549,7 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'assemble-word' ? !!assembleWordChars(w) :
     mode === 'component-build' ? !!buildWordParts(w) :
     mode === 'grammar'   ? !!grammarInfoFor(w) :
-    mode === 'listen-sentence' ? !!listeningSentence(w) :
+    mode === 'listen-sentence' ? !!listenSentenceSample(w, studiedSet) :
     mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
     mode === 'dictation' ? !!dictationChars(w) :
     mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
@@ -621,43 +624,62 @@ function asStudiedSet(studiedIds) {
  * already-studied tokens, one short clause. Returns null when nothing qualifies
  * — the card should then show pinyin + audio + gloss only.
  */
-export function pickZeroLevelSentence(word, studiedIds = null) {
-  if (!word) return null;
+/**
+ * Example lines whose non-target tokens are already known (studied or starter
+ * glue). `studiedIds == null` returns the raw bank (tests / audio audit).
+ */
+export function groundedExamples(word, studiedIds = null, { maxHanzi = null } = {}) {
+  if (!word) return [];
   const byId = sentences[word.id];
   const entries = byId || sentences[word.hanzi] || [];
-  if (!entries.length) return null;
+  if (!entries.length) return [];
   const headword = byId ? word.id : word.hanzi;
+  if (studiedIds == null) return entries.filter((s) => s?.zh);
   const allowed = new Set(STARTER_WORD_IDS);
   const studied = asStudiedSet(studiedIds);
   if (studied) for (const id of studied) allowed.add(id);
   allowed.add(word.id);
-
   const ok = [];
   entries.forEach((s, i) => {
     if (!s?.zh) return;
     const hanziLen = hanziContentLen(s.zh);
-    if (hanziLen > ZERO_LEVEL_HANZI_MAX) return;
+    if (maxHanzi != null && hanziLen > maxHanzi) return;
     const coverage = getLoadedSentenceVocab(headword, i);
     if (!coverage) {
-      // Fail closed unless the line is just the headword (+ punctuation).
       if (hanziLen <= (word.hanzi?.length || 1)) ok.push(s);
       return;
     }
     if ((coverage.unknownCount || 0) > 0) return;
     for (const id of coverage.ids) {
       if (id === word.id) continue;
-      // Known = starter or already studied. HSK band does not override that —
-      // a studied HSK-2 token is readable; an unstudied HSK-1 token is not.
       if (!allowed.has(id)) return;
     }
     ok.push(s);
   });
+  return ok;
+}
+
+export function pickGroundedSentence(word, studiedIds = null, {
+  variety = 'grounded',
+  maxHanzi = null,
+  preferContains = false,
+} = {}) {
+  const ok = groundedExamples(word, studiedIds, { maxHanzi });
   if (!ok.length) return null;
+  const byId = sentences[word.id];
   return pickComprehensibleSentence(ok, {
-    headword,
+    headword: byId ? word.id : word.hanzi,
     targetHanzi: word.hanzi,
-    studiedIds: studied || undefined,
+    studiedIds: asStudiedSet(studiedIds) || undefined,
+    preferContains,
+    variety,
+  });
+}
+
+export function pickZeroLevelSentence(word, studiedIds = null) {
+  return pickGroundedSentence(word, studiedIds, {
     variety: 'zero-level',
+    maxHanzi: ZERO_LEVEL_HANZI_MAX,
   });
 }
 
@@ -667,11 +689,7 @@ export function wordExampleSentence(word, studiedIds = null) {
   if (n != null && n < NEWCOMER_ITEMS_STUDIED_MAX) {
     return pickZeroLevelSentence(word, studiedIds);
   }
-  const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
-  return pickComprehensibleSentence(entries, {
-    headword: byId ? word.id : word.hanzi, targetHanzi: word.hanzi, variety: 'example',
-  });
+  return pickGroundedSentence(word, studiedIds, { variety: 'example' });
 }
 
 /**
@@ -734,7 +752,7 @@ function cardExampleSentence(word, mode, isIntro, studiedIds = null) {
   switch (mode) {
     case 'cloze':
     case 'context':
-      return clozeSample(word);
+      return clozeSample(word, studiedIds);
     case 'number-time':
       return NUMBER_TIME_AUDIO_MARKER;
     case 'grammar':
@@ -1260,8 +1278,8 @@ function numberTimePrereqsStudied(word, studiedSet) {
 // rotation adds variety without ever costing the drill a word it used to be able
 // to render. Gate and card call this identically, so they agree.
 export function sentenceBuilderSample(word, studiedIds = null) {
+  const entries = groundedExamples(word, studiedIds);
   const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
   const headword = byId ? word.id : word.hanzi;
   const ordered = orderComprehensibleSentences(entries, {
     headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'sentence-builder',
@@ -1356,24 +1374,18 @@ export function gradeSentenceBuilder(placedTiles, correctTiles, acceptedOrders =
 // Hear a whole sentence, repeat it aloud, self-rate speaking. Gated exactly like
 // sentence-listening: a comprehensible sentence must exist for the word.
 function sentenceShadowSample(word, studiedIds = null) {
-  const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
-  if (!entries.length) return null;
-  const headword = byId ? word.id : word.hanzi;
-  return pickComprehensibleSentence(entries, {
-    headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'sentence-shadow',
+  return pickGroundedSentence(word, studiedIds, {
+    variety: 'sentence-shadow',
+    preferContains: true,
   });
 }
 
 // Speed reading — flash a sentence on a timer; learner reads aloud (self-rate).
 // Same content gate as reading / sentence-shadow; distinct variety salt.
 export function speedReadingSample(word, studiedIds = null) {
-  const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
-  if (!entries.length) return null;
-  const headword = byId ? word.id : word.hanzi;
-  return pickComprehensibleSentence(entries, {
-    headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'speed-reading',
+  return pickGroundedSentence(word, studiedIds, {
+    variety: 'speed-reading',
+    preferContains: true,
   });
 }
 
@@ -1389,17 +1401,10 @@ export function speedReadingSample(word, studiedIds = null) {
 export function readingSample(word, studiedIds = null) {
   if (!word) return null;
   const n = studiedIdCount(studiedIds);
-  // Zero / near-zero: only a line the learner can actually parse. Falling back
-  // to any example dumps opaque companions and makes the drill feel like noise.
   if (n != null && n < NEWCOMER_ITEMS_STUDIED_MAX) {
     return pickZeroLevelSentence(word, studiedIds);
   }
-  const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
-  const headword = byId ? word.id : word.hanzi;
-  return pickComprehensibleSentence(entries, {
-    headword, targetHanzi: word.hanzi, studiedIds, variety: 'reading',
-  });
+  return pickGroundedSentence(word, studiedIds, { variety: 'reading' });
 }
 
 /**
@@ -1408,11 +1413,9 @@ export function readingSample(word, studiedIds = null) {
  */
 export function listenSentenceSample(word, studiedIds = null) {
   if (!word) return null;
-  const byId = sentences[word.id];
-  const entries = byId || sentences[word.hanzi] || [];
-  const headword = byId ? word.id : word.hanzi;
-  return pickComprehensibleSentence(entries, {
-    headword, targetHanzi: word.hanzi, studiedIds, preferContains: true, variety: 'listen-sentence',
+  return pickGroundedSentence(word, studiedIds, {
+    variety: 'listen-sentence',
+    preferContains: true,
   });
 }
 
@@ -1466,7 +1469,7 @@ export function sessionShownSentenceZh(pool, studiedIds = null, { introducedIds 
         break;
       case 'cloze':
       case 'context':
-        add(clozeSample(w));
+        add(clozeSample(w, studiedIds));
         break;
       case 'sentence-builder':
         add(sentenceBuilderSample(w, studiedIds)?.sample);
@@ -1892,13 +1895,26 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       .slice(0, focusCount)
       .map(x => x.w);
     if (merged.length < focusCount) {
+      // Aimed practice may top up with starters so day-0 listening isn't empty,
+      // but never more than the funnel's fresh cap — a full Settings-length dump
+      // of new words is discovery, not practice.
+      const stock = learningStockStats(srsMap);
+      const newcomerCap = itemsStudied < NEWCOMER_RAMP_STEP
+        ? NEWCOMER_FRESH_CAP_EARLY
+        : NEWCOMER_FRESH_CAP_MID;
+      const maxFresh = maxFreshForSession(focusCount, stock, {
+        isNewcomer: itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX,
+        newcomerCap,
+      });
       const have = new Set(merged.map((w) => w.id));
+      let added = 0;
       for (const id of starterIds) {
-        if (merged.length >= focusCount) break;
+        if (merged.length >= focusCount || added >= maxFresh) break;
         const w = VOCAB_BY_ID[id];
         if (!w || have.has(w.id) || !allowed.includes(w.hsk)) continue;
         merged.push(w);
         have.add(w.id);
+        added += 1;
       }
     }
   } else {
@@ -2931,9 +2947,9 @@ function CharMeaningCard({ word, revealed }) {
 // Cloze drill: an example sentence with the target word blanked out. The learner
 // recalls the missing word from the surrounding context + the English; reveal
 // fills the blank and shows the word. Graded on reading.
-function ClozeCard({ word, revealed }) {
+function ClozeCard({ word, revealed, studiedIds = null }) {
   const { t } = useUiLanguage();
-  const sample = clozeSample(word);
+  const sample = clozeSample(word, studiedIds);
   // The sentence is the subject: E plays it, S slows it (a deliberate audio
   // hint), R plays the isolated answer word. Hook called before the early return
   // to keep hook order stable across renders.
@@ -2943,7 +2959,7 @@ function ClozeCard({ word, revealed }) {
     slow: sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
     slowTarget: 'sentence',
   });
-  if (!sample) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
+  if (!sample) return <RecallCard word={word} revealed={revealed} studiedIds={studiedIds} />; // safety: shouldn't be picked
   // Segment-aware blanking: every standalone occurrence of the answer is a ＿＿
   // gap (reduplications fully blanked; compounds never mis-sliced).
   const blanked = blankAnchorTokens(sample.zh, word.hanzi);
@@ -5051,7 +5067,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'synonym')    cardBody = <SynonymCard    key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'measure-word') cardBody = <MeasureWordCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-    else if (mode === 'context')    cardBody = <InContextCard   key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'context')    cardBody = <InContextCard   key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'collocation') cardBody = <CollocationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'word-family') cardBody = <WordFamilyCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'radical-quiz') cardBody = <RadicalRecallCard key={word.id} word={word} revealed={viewRevealed} />;
@@ -5072,7 +5088,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={viewRevealed} onAutoGrade={rate} sample={pickZeroLevelSentence(word, studiedIds)} />;
     else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'char-meaning') cardBody = <CharMeaningCard key={word.id} word={word} revealed={viewRevealed} />;
-    else if (mode === 'cloze')      cardBody = <ClozeCard      key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'cloze')      cardBody = <ClozeCard      key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else                             cardBody = <RecallCard     key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
   }
 

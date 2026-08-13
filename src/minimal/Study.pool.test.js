@@ -73,6 +73,12 @@ describe('pickPool — introduced-but-ungraded words are re-served (orphan-word 
     expect(fresh.every((c) => c.word.hsk === 2 || c.mode === 'bloom-taste')).toBe(true);
   });
 
+  it('caps focus-drill starter top-up at the newcomer fresh cap', () => {
+    const pool = pickPool([1], {}, 12, null, false, null, 'listening');
+    expect(pool.length).toBeLessThanOrEqual(3);
+    expect(pool.every((c) => c.mode === 'listening')).toBe(true);
+  });
+
   it('still serves a genuinely due/graded word, and still surfaces truly-fresh words', () => {
     const introId = hsk1[0].id;
     const dueId = hsk1[1].id;

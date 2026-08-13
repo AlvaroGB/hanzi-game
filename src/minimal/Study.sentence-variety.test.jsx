@@ -184,6 +184,16 @@ describe('pickZeroLevelSentence', () => {
     }
     expect(seen.size).toBeGreaterThan(1);
   });
+
+  it('wordExampleSentence with a studied set refuses unknown companions', () => {
+    const you = vocabAll.find((v) => v.id === '你');
+    if (!you) return;
+    const sample = wordExampleSentence(you, new Set());
+    if (!sample) return;
+    // Empty knowledge → only starter glue + the headword itself.
+    const hanzi = [...sample.zh].filter((ch) => /\p{Script=Han}/u.test(ch)).length;
+    expect(hanzi).toBeLessThanOrEqual(6);
+  });
 });
 
 describe('readingSample — zero-level refuses opaque companions', () => {
@@ -206,8 +216,8 @@ describe('readingSample — zero-level refuses opaque companions', () => {
     expect(sawBlocked).toBeGreaterThan(0);
   });
 
-  it('opens up to a normal example once the learner is past the newcomer band', async () => {
-    const { preloadSentenceVocab } = await import('../utils/sentenceVocab.js');
+  it('shows an otherwise-opaque line only after its companions are studied', async () => {
+    const { preloadSentenceVocab, getLoadedSentenceVocab } = await import('../utils/sentenceVocab.js');
     await preloadSentenceVocab();
     const empty = new Set();
     const opaque = withPool(1).find((w) => (
@@ -216,7 +226,15 @@ describe('readingSample — zero-level refuses opaque companions', () => {
       && (sentences[w.id] || sentences[w.hanzi] || []).length
     ));
     expect(opaque).toBeTruthy();
-    const matureIds = new Set(vocabAll.filter((v) => v.hsk === 1).slice(0, 40).map((v) => v.id));
-    expect(readingSample(opaque, matureIds)?.zh).toBeTruthy();
+    const byId = sentences[opaque.id];
+    const headword = byId ? opaque.id : opaque.hanzi;
+    const entries = byId || sentences[opaque.hanzi] || [];
+    const studied = new Set();
+    entries.forEach((_, i) => {
+      const cov = getLoadedSentenceVocab(headword, i);
+      for (const id of cov?.ids || []) studied.add(id);
+    });
+    vocabAll.filter((v) => v.hsk === 1).slice(0, 20).forEach((v) => studied.add(v.id));
+    expect(readingSample(opaque, studied)?.zh).toBeTruthy();
   });
 });

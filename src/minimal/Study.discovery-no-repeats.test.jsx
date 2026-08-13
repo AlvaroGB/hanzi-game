@@ -36,14 +36,14 @@ describe('sessionShownSentenceZh — resolves what each card actually showed', (
   // Each entry: the mode, and the helper the card of that mode renders from.
   // Keep this table in step with the render switch in Study.jsx.
   const MODES = [
-    ['recall', (w) => wordExampleSentence(w)],
-    ['recall-produce', (w) => wordExampleSentence(w)],
-    ['listening', (w) => wordExampleSentence(w)],
+    ['recall', (w, s) => wordExampleSentence(w, s)],
+    ['recall-produce', (w, s) => wordExampleSentence(w, s)],
+    ['listening', (w, s) => wordExampleSentence(w, s)],
     ['reading', (w, s) => readingSample(w, s)],
     ['listen-sentence', (w, s) => listenSentenceSample(w, s)],
     ['speed-reading', (w, s) => speedReadingSample(w, s)],
-    ['cloze', (w) => clozeSample(w)],
-    ['context', (w) => clozeSample(w)],
+    ['cloze', (w, s) => clozeSample(w, s)],
+    ['context', (w, s) => clozeSample(w, s)],
     ['sentence-builder', (w, s) => sentenceBuilderSample(w, s)?.sample],
   ];
 

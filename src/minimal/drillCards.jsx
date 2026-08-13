@@ -1101,10 +1101,10 @@ export function MeasureWordCard({ word, onDone }) {
 // Self-grading MC: the correct English vs two distractor meanings. Trains
 // reading comprehension (working a word's sense out from its context), so it's
 // graded on reading. Reuses clozeSample for a sentence that contains the word.
-export function InContextCard({ word, onDone }) {
+export function InContextCard({ word, onDone, studiedIds = null }) {
   const { t } = useUiLanguage();
   const built = useMemo(() => {
-    const sample = clozeSample(word);
+    const sample = clozeSample(word, studiedIds);
     if (!sample) return null;
     const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
     const used = new Set([norm(word.english)]);
