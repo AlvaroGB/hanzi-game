@@ -9,10 +9,10 @@ test.describe('Today + navigation', () => {
   });
 
   test('Today hero shows cards studied and a study CTA', async ({ page }) => {
-    // "X cards studied" was retired for the "Today · N / M cards" effort strip
-    // a while back (see .mn-today-effort-label in Home.jsx) — this locator
-    // hadn't been updated to match and was failing CI outright.
-    await expect(page.getByText(/\d+\s*\/\s*\d+\s*cards?/i)).toBeVisible();
+    // Hero effort strip: aria-label "Today's cards", count is "N/M" (word "cards"
+    // lives on the label, not the meter).
+    await expect(page.getByLabel(/Today.?s cards/i)).toBeVisible();
+    await expect(page.locator('.mn-today-effort-count')).toHaveText(/\d+\s*\/\s*\d+/);
     // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
     const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Study|Tone Gym|Start session|Take today's path/i }).first();
     await expect(cta).toBeVisible();

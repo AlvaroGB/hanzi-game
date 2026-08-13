@@ -9,7 +9,8 @@ test.describe('onboarding', () => {
   test('welcome shows brand and a first spoken word', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('DuōMiàn', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('多面')).toBeVisible();
+    // BrandMark SVG also paints 多面 (aria-hidden); the visible caption is the callout.
+    await expect(page.locator('.mn-callout', { hasText: '多面' })).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
     await expect(page.getByText('你')).toBeVisible();
     await expect(page.getByText(/nǐ/i)).toBeVisible();
