@@ -134,7 +134,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
           disabled={overlayOpen}
           onClick={() => onToneGym?.()}
         >
-          Start Tone Gym
+          Start Tone gym
         </button>
       </div>
 
@@ -195,9 +195,9 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
                   }}>
                     {t('Sounds')}
                     <HelpTip title={t('Sounds')}>
-                      Tap any map tile (tones, initials, endings, pairs) to train it in Tone Gym.
+                      Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
                       Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
-                      for audio preview of every base — colours there update from Tone Gym answers, not browsing.
+                      for audio preview of every base — colours there update from Tone gym answers, not browsing.
                     </HelpTip>
                   </div>
                   {!isDesktop && (
@@ -251,7 +251,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
                   <span className="mn-sounds-syllables-toggle-text">
                     <span className="mn-sounds-syllables-title">All possible syllables</span>
                     <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
-                      {LEGAL_SYLLABLE_LIST.length} bases · preview · progress from Tone Gym
+                      {LEGAL_SYLLABLE_LIST.length} bases · preview · progress from Tone gym
                     </span>
                   </span>
                   <span className="mn-sounds-syllables-chevron" aria-hidden="true">

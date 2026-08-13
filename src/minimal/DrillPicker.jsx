@@ -6,7 +6,7 @@ import {
 } from './data.js';
 import {
   drillsForSkill, liveDrillCountForSkill, unlockedDrillCountForSkill,
-  liveModesForSkill, drillUnlockAt, getDrill,
+  liveModesForSkill, drillFocusAt, getDrill,
 } from './drills.js';
 import {
   drillPickerState, isDrillContentReady, drillReadyHint,
@@ -397,7 +397,7 @@ function SkillDrillGrid({
     <div className={`mn-drill-grid${dense ? ' mn-drill-picker-grid' : ''}`}>
       {drills.map(d => {
         const state = drillPickerState(d, itemsStudied, studiedSet, srsMap, hskLevels);
-        const need = drillUnlockAt(d);
+        const need = drillFocusAt(d);
         const locked = state === 'locked';
         const prereqBlocked = locked && itemsStudied >= need
           && !isDrillContentReady(d, studiedSet, srsMap, hskLevels);
@@ -414,6 +414,7 @@ function SkillDrillGrid({
             wins={beltWins[d.mode || d.id] || 0}
             locked={locked}
             lockLabel={locked && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
+            lockProgress={locked && need > 0 ? Math.min(1, itemsStudied / need) : null}
             lockHint={lockHint}
             highlight={d.id === highlightDrill}
             isNew={!locked && isDrillNew(d.id)}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate PWA/TWA app icons for DuoMian
+ * Generate PWA/TWA app icons for DuōMiàn
  * Uses sharp to convert inline SVG to PNG at multiple sizes.
  */
 import { mkdirSync } from 'fs';
@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const outDir = join(__dirname, '..', 'public', 'icons');
 mkdirSync(outDir, { recursive: true });
 
-// DuoMian icon: a red/yellow perspective cube that stays legible at favicon size.
+// DuōMiàn icon: a red/yellow perspective cube that stays legible at favicon size.
 const makeSVG = (size, maskable = false) => {
   const pad = maskable ? size * 0.1 : 0; // maskable safe zone = inner 80%
   const s = size;
@@ -87,6 +87,84 @@ for (const cfg of configs) {
   } catch (e) {
     console.error(`✗ Failed to generate ${cfg.name}: ${e.message}`);
   }
+}
+
+const makeSocialCardSVG = () => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="cardGlow" cx="34%" cy="36%" r="62%">
+      <stop offset="0%" stop-color="#3a2113"/>
+      <stop offset="58%" stop-color="#1d130d"/>
+      <stop offset="100%" stop-color="#0f0a06"/>
+    </radialGradient>
+    <linearGradient id="cardTop" x1="20%" y1="10%" x2="84%" y2="78%">
+      <stop offset="0%" stop-color="#fff36a"/>
+      <stop offset="55%" stop-color="#ffd33d"/>
+      <stop offset="100%" stop-color="#ffb21c"/>
+    </linearGradient>
+    <linearGradient id="cardLeft" x1="10%" y1="18%" x2="72%" y2="92%">
+      <stop offset="0%" stop-color="#ff6042"/>
+      <stop offset="58%" stop-color="#f2362f"/>
+      <stop offset="100%" stop-color="#a81724"/>
+    </linearGradient>
+    <linearGradient id="cardRight" x1="38%" y1="12%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#ffab2e"/>
+      <stop offset="58%" stop-color="#ff731f"/>
+      <stop offset="100%" stop-color="#d83a20"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-30%" y="-22%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity="0.48"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#cardGlow)"/>
+  <path d="M0 560 C260 500 450 610 690 548 C900 492 980 430 1200 470 L1200 630 L0 630 Z" fill="#26150d" opacity="0.72"/>
+  <g opacity="0.22">
+    <path d="M76 102 H1124" stroke="#e8c868" stroke-width="2"/>
+    <path d="M76 528 H1124" stroke="#d8442f" stroke-width="2"/>
+  </g>
+  <g filter="url(#cardShadow)" transform="translate(110 118)">
+    <polygon points="165,22 312,112 165,204 18,112" fill="url(#cardTop)" stroke="#4a1008" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="18,112 165,204 165,388 18,296" fill="url(#cardLeft)" stroke="#4a1008" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="312,112 165,204 165,388 312,296" fill="url(#cardRight)" stroke="#4a1008" stroke-width="8" stroke-linejoin="round"/>
+    <polyline points="18,112 165,204 312,112" fill="none" stroke="#fff6ac" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.62"/>
+    <line x1="165" y1="204" x2="165" y2="388" stroke="rgba(72,16,6,0.42)" stroke-width="5" stroke-linecap="round"/>
+    <line x1="56" y1="111" x2="146" y2="166" stroke="#fff7a8" stroke-width="7" stroke-linecap="round" opacity="0.82"/>
+  </g>
+  <g transform="translate(500 146)">
+    <text x="0" y="0"
+      font-family="'Cormorant Garamond', Georgia, serif"
+      font-size="82"
+      font-weight="700"
+      fill="#e8c868"
+      dominant-baseline="hanging">DuōMiàn</text>
+    <text x="424" y="8"
+      font-family="'Kaiti SC', 'STKaiti', 'KaiTi', 'Noto Serif SC', serif"
+      font-size="76"
+      font-weight="700"
+      fill="#d8442f"
+      dominant-baseline="hanging">多面</text>
+    <text x="0" y="142"
+      font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="40"
+      font-weight="700"
+      fill="#f8efe0">Learn Chinese from All Angles</text>
+    <text x="0" y="220"
+      font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="27"
+      font-weight="500"
+      fill="#cfc2ae">HSK 1–3 · spaced repetition · native audio</text>
+    <text x="0" y="272"
+      font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="24"
+      font-weight="500"
+      fill="#a99b88">Reading · Listening · Speaking · Writing · Tones · Recall</text>
+  </g>
+</svg>`;
+
+try {
+  await sharp(Buffer.from(makeSocialCardSVG())).png().toFile(join(outDir, '..', 'social-card.png'));
+  console.log('✓ Generated social-card.png (1200x630)');
+} catch (e) {
+  console.error(`✗ Failed to generate social-card.png: ${e.message}`);
 }
 
 console.log('\nDone! Icons saved to public/icons/');

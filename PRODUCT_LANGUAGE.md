@@ -1,6 +1,6 @@
 # Product Language
 
-DuoMian 多面 is an SRS-based Chinese vocabulary trainer with embedded discovery.
+DuōMiàn 多面 is an SRS-based Chinese vocabulary trainer with embedded discovery.
 
 ## Prefer
 

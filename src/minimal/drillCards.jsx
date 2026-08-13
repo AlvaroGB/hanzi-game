@@ -283,10 +283,15 @@ function MicroCoach({ target, wrong, mode, reason, tip }) {
 }
 
 /** Shared post-answer teaching line (collocation / register / sandhi). */
-export function DrillTip({ children, sub }) {
+export function DrillTip({ children, sub, title = null, color = null }) {
   if (!children) return null;
   return (
-    <div className="mn-enter mn-drill-tip" role="note">
+    <div
+      className="mn-enter mn-drill-tip"
+      role="note"
+      style={color ? { '--mn-drill-tip-tint': color } : undefined}
+    >
+      {title ? <div className="mn-drill-tip-title">{title}</div> : null}
       <div className="mn-drill-tip-body">{children}</div>
       {sub ? <span className="mn-drill-tip-sub">{sub}</span> : null}
     </div>
@@ -1288,7 +1293,11 @@ export function CollocationCard({ word, onDone }) {
       {picked != null && (
         <div className="mn-enter" style={{ textAlign: 'center', width: '100%' }}>
           <div className="mn-gloss" style={{ marginBottom: pair.note ? 10 : 0 }}>{pair.english}</div>
-          {pair.note ? <DrillTip>{pair.note}</DrillTip> : null}
+          {pair.note ? (
+            <DrillTip title={t('Explanation')} color="var(--mn-skill-production)">
+              {pair.note}
+            </DrillTip>
+          ) : null}
         </div>
       )}
       {picked != null && <ContinueButton onClick={advance} />}

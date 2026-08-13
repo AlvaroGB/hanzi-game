@@ -62,3 +62,28 @@ export const STARTER_WORD_IDS = [
   '朋友', // friend
   '名字', // name
 ];
+
+// First-week lists for someone who *starts* at HSK 2 or 3 (empty SRS, focus
+// floor only). Same job as STARTER_WORD_IDS — not a skip of the unlock ladder.
+export const STARTER_WORD_IDS_HSK2 = [
+  '因为', '但是', '已经', '可以', '为什么',
+  '便宜', '公司', '帮助_help_v', '快乐', '意思',
+  '问题', '音乐',
+];
+
+export const STARTER_WORD_IDS_HSK3 = [
+  '其实', '需要', '几乎', '终于', '关于',
+  '发生', '决定_decide', '环境', '文化', '经验_experience_n',
+  '城市', '总是', '美丽', '游泳', '值得',
+];
+
+/** Starters for the levels this sitting may actually serve. */
+export function starterIdsForLevels(hskLevels) {
+  const allowed = (Array.isArray(hskLevels) ? hskLevels : [1])
+    .map((n) => Number(n))
+    .filter((n) => n >= 1 && n <= 3);
+  const focus = allowed.length ? Math.max(...allowed) : 1;
+  if (focus >= 3) return STARTER_WORD_IDS_HSK3;
+  if (focus >= 2) return STARTER_WORD_IDS_HSK2;
+  return STARTER_WORD_IDS;
+}

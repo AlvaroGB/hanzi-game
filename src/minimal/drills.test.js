@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   DRILLS, LAST_UNLOCK, getDrill, drillState, isDrillUnlocked,
   drillsForSkill, liveModesForSkill, unlockedDrillCountForSkill,
-  liveDrillCountForSkill, drillUnlockAt, unlockedLiveDrills, nextLockedDrill,
+  liveDrillCountForSkill, drillUnlockAt, drillFocusAt, isDrillFocusUnlocked,
+  unlockedLiveDrills, nextLockedDrill, pickHomeDrillShelf, HOME_DRILL_CAPACITY,
   drillReady, drillPickerState, pickFeaturedDrills,
 } from './drills.js';
 import { modeToSkill, SELF_GRADED_MODES } from './Study.jsx';
@@ -87,6 +88,20 @@ describe('drillState', () => {
     expect(drillState(getDrill('recall'), 0)).toBe('unlocked');
     expect(drillState(getDrill('read-context'))).toBe('unlocked');
     expect(drillState(getDrill('writing'), 0)).toBe('unlocked');
+  });
+
+  it('focusAt keeps sentence and production homework locked at 0 words', () => {
+    expect(isDrillFocusUnlocked(getDrill('recall'), 0)).toBe(true);
+    expect(isDrillFocusUnlocked(getDrill('listening'), 0)).toBe(true);
+    expect(isDrillFocusUnlocked(getDrill('tone-gym'), 0)).toBe(true);
+    expect(isDrillFocusUnlocked(getDrill('read-context'), 0)).toBe(false);
+    expect(isDrillFocusUnlocked(getDrill('say-it'), 0)).toBe(false);
+    expect(isDrillFocusUnlocked(getDrill('writing'), 0)).toBe(false);
+    expect(isDrillFocusUnlocked(getDrill('sentence-bloom'), 0)).toBe(false);
+    expect(isDrillFocusUnlocked(getDrill('read-context'), 12)).toBe(true);
+    expect(isDrillFocusUnlocked(getDrill('sentence-bloom'), 20)).toBe(true);
+    expect(drillFocusAt(getDrill('read-context'))).toBe(12);
+    expect(drillFocusAt(getDrill('recall'))).toBe(0);
   });
 
   it('a not-yet-ported (soon) drill is never launchable, regardless of progress', () => {
@@ -175,6 +190,50 @@ describe('pickFeaturedDrills (Today featured trio)', () => {
     const picked = pickFeaturedDrills(0, null, { count: 3, seed: 99 });
     expect(picked.every(d => d.unlockAt === 0)).toBe(true);
   });
+
+  it('does not feature sentence homework at 0 studied', () => {
+    const picked = pickFeaturedDrills(0, null, { count: 6, seed: 99 });
+    const ids = picked.map((d) => d.id);
+    expect(ids).not.toContain('read-context');
+    expect(ids).not.toContain('sentence-bloom');
+    expect(ids).not.toContain('say-it');
+    expect(ids).not.toContain('writing');
+  });
+});
+
+describe('pickHomeDrillShelf (Today 3×4 wall)', () => {
+  it('fills a 12-tile shelf with a mix of unlocked and locked drills', () => {
+    const shelf = pickHomeDrillShelf(0, { seed: 20260813 });
+    expect(shelf).toHaveLength(HOME_DRILL_CAPACITY);
+    const unlocked = shelf.filter((s) => !s.locked);
+    const locked = shelf.filter((s) => s.locked);
+    expect(unlocked.length).toBeGreaterThan(0);
+    expect(locked.length).toBeGreaterThan(0);
+    expect(unlocked.every((s) => isDrillFocusUnlocked(s.drill, 0))).toBe(true);
+    expect(locked.every((s) => !isDrillFocusUnlocked(s.drill, 0))).toBe(true);
+  });
+
+  it('does not park every unlocked drill in the first row', () => {
+    const seeds = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+    const mixed = seeds.filter((seed) => {
+      const row = pickHomeDrillShelf(0, { seed }).slice(0, 4);
+      return row.some((s) => s.locked) && row.some((s) => !s.locked);
+    });
+    expect(mixed.length).toBeGreaterThan(seeds.length / 2);
+  });
+
+  it('reshuffles order across seeds', () => {
+    const a = pickHomeDrillShelf(0, { seed: 1 }).map((s) => s.drill.id);
+    const b = pickHomeDrillShelf(0, { seed: 99 }).map((s) => s.drill.id);
+    expect(a).not.toEqual(b);
+  });
+
+  it('still teases locked drills after many unlocks', () => {
+    const shelf = pickHomeDrillShelf(200, { seed: 7 });
+    const locked = shelf.filter((s) => s.locked);
+    expect(shelf).toHaveLength(HOME_DRILL_CAPACITY);
+    expect(locked.length).toBeGreaterThan(0);
+  });
 });
 
 describe('data-readiness gate (drillReady / drillPickerState)', () => {
@@ -217,6 +276,12 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
     expect(drillPickerState(getDrill('opposites'), 0, new Set())).toBe('locked');
   });
 
+  it('locks Read in context in the picker until focusAt even though unlockAt is 0', () => {
+    expect(drillState(getDrill('read-context'), 0)).toBe('unlocked');
+    expect(drillPickerState(getDrill('read-context'), 0, new Set())).toBe('locked');
+    expect(drillPickerState(getDrill('read-context'), 12, new Set())).toBe('unlocked');
+  });
+
   it('look-alikes / match twins stay locked until a confusable single is studied', () => {
     const la = getDrill('look-alikes');
     const mt = getDrill('lookalike-match');
@@ -235,8 +300,8 @@ describe('unlockedLiveDrills / nextLockedDrill', () => {
     expect(unlocked.length).toBeGreaterThan(0);
     const next = nextLockedDrill(0);
     const expected = DRILLS
-      .filter(d => d.status === 'live' && d.unlockAt > 0)
-      .sort((a, b) => a.unlockAt - b.unlockAt)[0];
+      .filter(d => d.status === 'live' && drillFocusAt(d) > 0)
+      .sort((a, b) => drillFocusAt(a) - drillFocusAt(b) || a.unlockAt - b.unlockAt)[0];
     expect(next.id).toBe(expected.id);
   });
 

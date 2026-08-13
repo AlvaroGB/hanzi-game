@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { clearAllProgress, clearOnSignOut, PROGRESS_KEYS, ACCOUNT_KEYS } from './progressReset.js';
+import { clearAllProgress, clearOnSignOut, clearOrphanDeviceSideStores, claimDeviceSideStoresForAccount, SIDE_OWNER_KEY, PROGRESS_KEYS, ACCOUNT_KEYS } from './progressReset.js';
 
 // In-memory localStorage (vitest runs in node, which has no localStorage).
 // Modelled so `Object.keys(localStorage)` returns the STORED keys — matching the
@@ -211,5 +211,46 @@ describe('clearOnSignOut', () => {
       removeItem: () => { throw new Error('storage disabled'); },
     };
     expect(() => clearOnSignOut()).not.toThrow();
+  });
+});
+
+describe('clearOrphanDeviceSideStores', () => {
+  it('wipes ledgers and unlocks but keeps the account save blob', () => {
+    localStorage.setItem('hanziSamurai_save_user_new', JSON.stringify({ srsMap: {} }));
+    localStorage.setItem('hanzi_char_ledger', JSON.stringify({ version: 1, chars: { 中: { status: 'learning' } } }));
+    localStorage.setItem('hanzi_samurai_grammar_srs', JSON.stringify({ hsk_1: { repetitions: 4 } }));
+    localStorage.setItem('hanzi_tales_unlocked', JSON.stringify(['breakfast']));
+    localStorage.setItem('hanzi_words_studied', '80');
+    localStorage.setItem('hanzi_onboarded', '1');
+    clearOrphanDeviceSideStores();
+    expect(localStorage.getItem('hanziSamurai_save_user_new')).toBeTruthy();
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeNull();
+    expect(localStorage.getItem('hanzi_samurai_grammar_srs')).toBeNull();
+    expect(localStorage.getItem('hanzi_tales_unlocked')).toBeNull();
+    expect(localStorage.getItem('hanzi_words_studied')).toBeNull();
+    expect(localStorage.getItem('hanzi_onboarded')).toBe('1');
+  });
+});
+
+describe('claimDeviceSideStoresForAccount', () => {
+  it('wipes leftovers once for an empty new uid, then no-ops', () => {
+    localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"中":{"status":"learning"}}}');
+    localStorage.setItem('hanzi_tales_unlocked', '["breakfast"]');
+    const first = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
+    expect(first.wiped).toBe(true);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeNull();
+    expect(localStorage.getItem('hanzi_tales_unlocked')).toBeNull();
+    expect(localStorage.getItem(SIDE_OWNER_KEY)).toBe('uid-new');
+    localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"你":{"status":"learning"}}}');
+    const second = claimDeviceSideStoresForAccount('uid-new', { hasSrs: false });
+    expect(second.wiped).toBe(false);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeTruthy();
+  });
+
+  it('keeps stores when adopting guest study', () => {
+    localStorage.setItem('hanzi_char_ledger', '{"version":1,"chars":{"中":{"status":"learning"}}}');
+    const r = claimDeviceSideStoresForAccount('uid-g', { hasSrs: false, adoptedGuest: true });
+    expect(r.wiped).toBe(false);
+    expect(localStorage.getItem('hanzi_char_ledger')).toBeTruthy();
   });
 });

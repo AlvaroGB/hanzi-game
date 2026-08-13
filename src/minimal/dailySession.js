@@ -3,9 +3,7 @@
 //   1. Meanings (Smart Mix / due-first Study)
 //   2. Ear (focused Tone Gym if a reinforce suggestion exists, else free gym
 //      while the Sound Map is still unfinished)
-// Sentence Discovery (fresh sentences from the sitting) runs as a Smart Mix
-// finale inside Study — not a separate daily-run phase.
-//
+
 // Pure planner: no I/O. MinimalApp owns the run state machine.
 
 import { masterySummary, takeSuggestions } from './phoneticsLedger.js';
@@ -51,7 +49,7 @@ export function planDailySession(input = {}) {
     phases.push({
       kind: 'tones',
       pathKey: 'tone-gym',
-      label: 'Tone Gym',
+      label: 'Tone gym',
       opts: {},
     });
   }

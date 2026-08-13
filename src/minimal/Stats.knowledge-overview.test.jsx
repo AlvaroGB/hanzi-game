@@ -60,21 +60,25 @@ afterEach(() => {
 });
 
 describe('Stats knowledge overview', () => {
-  it('renders a passive big-picture overview without map or Tone Gym copy', () => {
+  it('opens on capability, then HSK, then habit — not a second Today dashboard', () => {
     act(() => {
       root.render(<Stats snapshot={snapshot()} progressReady isDesktop />);
     });
 
-    expect(container.textContent).toContain('Knowledge overview');
+    expect(container.textContent).toContain('What you know');
+    expect(container.textContent).toMatch(/14 meanings Learned/);
     for (const label of ['Meanings', 'Characters', 'Sounds', 'Grammar']) {
       expect(container.textContent).toContain(label);
     }
-    // Stages align with Today’s funnel language.
     expect(container.textContent).toMatch(/Learning/);
-    expect(container.textContent).toMatch(/Learned|Seen/);
-    // Overall-Chinese insight, not HSK-only labels.
+    expect(container.textContent).toMatch(/Learned/);
+    expect(container.textContent).toContain('By HSK level');
+    expect(container.textContent).toContain('Your days');
     expect(container.textContent).toMatch(/everyday|Sound Map|patterns/i);
     expect(container.textContent).not.toContain('Tone Gym');
+    expect(container.textContent).not.toContain('Your pipeline');
+    expect(container.textContent).not.toContain('Skill mastery');
+    expect(container.textContent).not.toContain('Today’s form');
     expect(container.querySelectorAll('.mn-row-tap')).toHaveLength(0);
     expect(container.querySelectorAll('.mn-knowledge-pillar').length).toBe(4);
   });

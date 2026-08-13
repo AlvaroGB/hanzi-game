@@ -1,23 +1,21 @@
-// Sentence Discovery — Smart Mix finale.
+// PARKED — Final trial / Sentence Discovery is not wired into the live app.
+// Do not mount this from Study or the catalogue until it is redesigned as a
+// level-relative hard mix of several drills, not a dump of long HSK-1 lines.
 // Picks a few “almost ready” example sentences from words just practiced,
 // preferring slightly denser / longer lines than the session’s easy reads.
 
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { pickComprehensibleSentence, orderComprehensibleSentences } from '../utils/srs.js';
+import { pickComprehensibleSentence, orderComprehensibleSentences, buildStudiedIdSet } from '../utils/srs.js';
 
 export const DISCOVERY_COUNT = 3;
 
-/** Smart Mix / daily path sittings only — not focused drills or refresh. */
-export function sessionWantsDiscovery({
-  refreshOnly = false,
-  weakOnly = false,
-  wordId = null,
-  focusSkill = null,
-  focusDrill = null,
-} = {}) {
-  if (refreshOnly || weakOnly || wordId || focusSkill || focusDrill) return false;
-  return true;
+/** Distinct studied meanings before Final trial is a fair ask. */
+export const DISCOVERY_MIN_STUDIED = 20;
+
+/** Parked: never attach a finale until Final trial is redesigned. */
+export function sessionWantsDiscovery() {
+  return false;
 }
 
 function uniqueSessionWords(pool) {
@@ -155,4 +153,18 @@ export function buildSentenceDiscovery(
   }
 
   return out;
+}
+
+/** Standalone Final trial: sentences from the learner's studied bank, not a mix. */
+export function buildStandaloneDiscovery(srsMap, { count = DISCOVERY_COUNT } = {}) {
+  const studiedIds = buildStudiedIdSet(srsMap || {});
+  const pool = [];
+  const seen = new Set();
+  for (const id of studiedIds) {
+    const w = VOCAB_BY_ID[id];
+    if (!w?.id || seen.has(w.id)) continue;
+    seen.add(w.id);
+    pool.push({ word: w, mode: 'recall' });
+  }
+  return buildSentenceDiscovery(pool, studiedIds, { count });
 }

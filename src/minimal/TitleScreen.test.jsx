@@ -27,7 +27,7 @@ function render(props) {
 describe('TitleScreen (hard sign-in gate)', () => {
   it('shows the brand, the mandatory-sign-in framing and the Google button', () => {
     const c = render({ onSignIn: () => {}, signingIn: false, authError: null, isDesktop: true });
-    expect(c.textContent).toContain('DuoMian');
+    expect(c.textContent).toContain('DuōMiàn');
     expect(c.textContent).toContain('多面');
     expect(c.textContent).toContain('Sign in to start learning.');
     expect(c.textContent).toContain('Sign in with Google');

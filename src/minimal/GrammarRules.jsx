@@ -35,6 +35,15 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
   const [groupFilter, setGroupFilter] = useState('all'); // 'all' | group id
   const [selectedId, setSelectedId] = useState(null);
   const [lang, setLang] = useState(() => getUiLanguage());
+  // Topic groups start open; collapsing one is a deliberate "I know this
+  // block" choice that should survive switching the HSK-level filter, so it's
+  // keyed by group id rather than reset whenever `sections` is recomputed.
+  const [collapsedGroups, setCollapsedGroups] = useState(() => new Set());
+  const toggleGroup = (id) => setCollapsedGroups((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   // Re-read if the user changes app language in Settings (same tab or storage).
   useEffect(() => {
@@ -221,14 +230,31 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             </div>
           ) : (
             <div className="mn-grammar-list-inner">
-              {sections.map((sec) => (
+              {sections.map((sec) => {
+                const collapsed = showSectionHeads && collapsedGroups.has(sec.id);
+                const bodyId = `mn-grammar-section-body-${sec.id}`;
+                return (
                 <div key={sec.id} className="mn-grammar-section">
                   {showSectionHeads && (
-                    <div className="mn-grammar-section-head">
-                      <div className="mn-grammar-section-title">{sec.label}</div>
-                      <div className="mn-grammar-section-blurb">{sec.blurb}</div>
-                    </div>
+                    <button
+                      type="button"
+                      className="mn-grammar-section-head"
+                      onClick={() => toggleGroup(sec.id)}
+                      aria-expanded={!collapsed}
+                      aria-controls={bodyId}
+                    >
+                      <svg className="mn-grammar-section-chev" width="8" height="11" viewBox="0 0 8 12" fill="none" aria-hidden="true">
+                        <path d="M2 1.5 6.5 6 2 10.5" stroke="currentColor" strokeWidth="1.6"
+                              strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <span className="mn-grammar-section-headtext">
+                        <span className="mn-grammar-section-title">{sec.label}</span>
+                        <span className="mn-grammar-section-blurb">{sec.blurb}</span>
+                      </span>
+                    </button>
                   )}
+                  {!collapsed && (
+                  <div className="mn-grammar-section-body" id={bodyId}>
                   {sec.rules.map((r) => {
                     const active = selected?.id === r.id;
                     return (
@@ -263,8 +289,11 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                       </button>
                     );
                   })}
+                  </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

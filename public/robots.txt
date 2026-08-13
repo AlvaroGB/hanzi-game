@@ -1,9 +1,4 @@
-# DuoMian — https://chinese.alvaroga.com
 User-agent: *
 Allow: /
 
-# Legal / public pages
-Allow: /privacy.html
-Allow: /terms.html
-
-Sitemap: https://chinese.alvaroga.com/sitemap.xml
+Sitemap: https://duomian.app/sitemap.xml

@@ -10,10 +10,14 @@ vi.mock('./uiSfx.js', () => ({ playUiSfx: vi.fn(), playGradeSfx: vi.fn() }));
 import DrillIntroCurtain, {
   sessionWantsDrillIntro,
   sessionAllowsEndlessMode,
+  markSmartMixCurtainShown,
   CURTAIN_FADE_MS,
 } from './DrillIntroCurtain.jsx';
 
 describe('sessionWantsDrillIntro', () => {
+  beforeEach(() => {
+    try { localStorage.clear(); } catch { /* */ }
+  });
   it('is true for focused / named sittings', () => {
     expect(sessionWantsDrillIntro({ focusDrill: 'look-alikes' })).toBe(true);
     expect(sessionWantsDrillIntro({ focusSkill: 'reading' })).toBe(true);
@@ -22,8 +26,11 @@ describe('sessionWantsDrillIntro', () => {
     expect(sessionWantsDrillIntro({ wordId: 'x' })).toBe(true);
     expect(sessionWantsDrillIntro({ reviewLearning: true })).toBe(true);
   });
-  it('is true for Smart Mix / daily meanings too', () => {
+  it('is once per day for Smart Mix', () => {
     expect(sessionWantsDrillIntro({})).toBe(true);
+    markSmartMixCurtainShown();
+    expect(sessionWantsDrillIntro({})).toBe(false);
+    expect(sessionWantsDrillIntro({ focusDrill: 'listening' })).toBe(true);
   });
 });
 

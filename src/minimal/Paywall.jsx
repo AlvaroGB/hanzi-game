@@ -83,7 +83,7 @@ export default function Paywall({
           <div className="mn-title-1" style={{ marginBottom: 4 }}>{heading}</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>
             {user
-              ? 'Unlock the full DuoMian 多面 with Pro.'
+              ? 'Unlock the full DuōMiàn 多面 with Pro.'
               : `Try everything free for ${TRIAL_DAYS} days.`}
           </div>
           <div className="mn-caption" style={{ marginTop: 8 }}>

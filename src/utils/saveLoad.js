@@ -269,6 +269,17 @@ export const removeScopedStorageItem = (
   }
 };
 
+/** Drop embedded ledgers so an empty new account can't rehydrate another user's side stores. */
+export const stripEmbeddedSideProgress = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  const next = { ...data };
+  delete next.charLedger;
+  delete next.sideProgress;
+  delete next.meaningOverrides;
+  next.grammarMap = {};
+  return next;
+};
+
 export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
@@ -616,15 +627,23 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     if (!Array.isArray(data.mockExams)) data.mockExams = [];
     // Characters map: fold cloud/local save stamps into device localStorage so
     // the Characters tab matches the account, not just this browser.
-    if (data.charLedger) {
-      try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
-    }
-    if (data.meaningOverrides) {
-      try { hydrateMeaningOverridesFromSave(data); } catch { /* ignore */ }
-    }
-    // Side progress bag (phonetics, blooms, belts, path, tales, …).
-    if (data.sideProgress) {
-      try { hydrateSideProgress(data.sideProgress); } catch { /* ignore */ }
+    // An empty SRS save must not re-paint another occupant's ledgers / tale
+    // unlocks onto this device (new Google login on localhost).
+    const emptySrs = !data.srsMap || Object.keys(data.srsMap).length === 0;
+    if (emptySrs) {
+      if (data.charLedger) delete data.charLedger;
+      if (data.sideProgress) delete data.sideProgress;
+      if (data.meaningOverrides) delete data.meaningOverrides;
+    } else {
+      if (data.charLedger) {
+        try { hydrateCharLedgerFromSave(data); } catch { /* ignore */ }
+      }
+      if (data.meaningOverrides) {
+        try { hydrateMeaningOverridesFromSave(data); } catch { /* ignore */ }
+      }
+      if (data.sideProgress) {
+        try { hydrateSideProgress(data.sideProgress); } catch { /* ignore */ }
+      }
     }
     // Kill poison "838 cards / Dragon today" after every cloud hydrate.
     try {

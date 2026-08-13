@@ -48,8 +48,21 @@ primitive, don’t hand-roll a near-lookalike.
 - **`launch`** — `'study'` (renders inside the shared card runner via `mode`) or a standalone surface like `'bloom'` (its own screen; `mode: null`).
 - **`mode`** — the card-mode string the Study runner registers. Must be unique. For standalone drills it's `null`.
 - **`status`** — `'live'` (launchable) or `'soon'` (listed but disabled; placeholder for a not-yet-ported drill, `mode` string reserved).
-- **`unlockAt`** — owned by the **drill-unlock-ladder** skill / `scripts/compute-drill-ladder.mjs`. Set a rough interim value for ordering, then regenerate. Don't hand-pick final numbers.
+- **`unlockAt`** — owned by the **drill-unlock-ladder** skill. When Smart Mix may use this mode.
+- **`focusAt`** — optional. When the learner may open the named drill (path, Your drills, All-drills, unlock toast). Defaults to `unlockAt`. Use it so a sentence/production drill can stay in the mix without appearing as day-0 homework.
 - **`glyph`** — a single evocative hanzi capturing the drill (意 recall, 反 opposites, 填 cloze, 听 listening). Pick one that reads at a glance.
+
+## Card jobs (perceived variety)
+
+Every card has a **job** (`src/minimal/cardJob.js`) — Meet / Meaning / Ear / Read / Say / Hand / Tones / Build / Grow. The runner paints the job chip in the session crest and pops it when Smart Mix switches sports. Two drills that share the Study shell must still feel like different jobs: different front, different payoff, not “hanzi → audio → English flip.”
+
+- **Meet** (teach): sound → character → meaning. Not a graded flip.
+- **Meaning** (recall): silent hanzi. Audio is a hint, never autoplay.
+- **Ear** (word listening): hear, then **choose the English**. No flip-to-gloss.
+- **Say**: English on the front.
+- **Hand / Tones / Build / Grow**: already distinct interactions; keep them that way.
+
+Do **not** route a new drill through the shared `<Reveal>` English block if a choice, trace, or produce is the honest climax.
 
 ## Two grading models — pick one, follow it exactly
 
@@ -58,7 +71,8 @@ Every Study card uses one of two established interaction patterns. Do not invent
 ### A. Reveal-then-rate (self-assessed)
 The learner thinks, taps to reveal the answer, then rates their own recall on the 4-button
 SRS scale. Used for open recall where there's no single tappable answer:
-`recall, reading, listening, writing, production, char-meaning, cloze, radical-quiz, grammar`.
+`recall, reading, writing, production, char-meaning, cloze, radical-quiz, grammar`.
+Word listening is model B (choose the meaning).
 
 - Component signature `({ word, revealed })`. When `revealed` is true, render the answer block (usually the shared `<Reveal>`).
 - The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/tint/success)`) after reveal and calls `rateWord` on `skills[0]`, then `creditSecondarySkills` for any further `skills[]`. Good is blue (`--mn-tint`, learning) and Easy is green (`--mn-success`, trained) — same inventory language as Characters / Sounds, not “green = correct”.
@@ -69,7 +83,7 @@ The learner taps an option; the card shows right/wrong colour and the revealed a
 for an explicit **Continue** (or Enter/Space on desktop) — it does **not** auto-advance on a timer.
 Used when there's a checkable answer: `phonetics, antonym, synonym, measure-word, context,
 collocation, word-family, char-disc, char-pick, radical-spot, component-build, listen-choice,
-dictation`.
+listening, dictation`.
 
 - Component signature `({ word, onDone })`. Call `onDone(correct: boolean)`; the runner maps `correct ? 'good' : 'again'`.
 - Build options in a `useMemo(() => …, [word.id])` so they're stable per word; return `null` when the word can't host the drill and fall back: `if (!built) return <RecallCard word={word} revealed />;`.

@@ -157,7 +157,7 @@ export default function SyllableChart({ isDesktop, compact = true }) {
                       type="button"
                       className="mn-pressable"
                       onClick={() => play(base)}
-                      title={`Play ${label} (preview — progress from Tone Gym)`}
+                      title={`Play ${label} (preview — progress from Tone gym)`}
                       aria-label={`Play ${label}`}
                       style={{
                         minWidth: chipMin, height: chipH, padding: '0 6px',

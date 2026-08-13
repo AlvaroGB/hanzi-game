@@ -54,9 +54,11 @@ describe('drill content readiness (never launch empty)', () => {
     expect(isDrillContentReady(la, new Set([w.id]), srsMap, [1, 2, 3])).toBe(true);
   });
 
-  it('standalone bloom / tone-gym stay content-ready without vocab', () => {
-    expect(studyDrillHasContent(getDrill('sentence-bloom'), {}, [1, 2, 3])).toBe(true);
+  it('standalone bloom needs a small studied bank; tone-gym stays vocab-free', () => {
+    expect(isDrillContentReady(getDrill('sentence-bloom'), new Set(), {}, [1, 2, 3])).toBe(false);
+    expect(isDrillContentReady(getDrill('sentence-bloom'), new Set(['我', '你', '一', '好', '是']), {}, [1, 2, 3])).toBe(true);
     expect(studyDrillHasContent(getDrill('tone-gym'), {}, [1, 2, 3])).toBe(true);
+    expect(isDrillContentReady(getDrill('tone-gym'), new Set(), {}, [1, 2, 3])).toBe(true);
   });
 
   it('char-discover is ready even with an empty srsMap (frontier words)', () => {

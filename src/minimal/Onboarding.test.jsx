@@ -29,66 +29,69 @@ function renderOnboarding(props = {}) {
 }
 
 describe('Onboarding', () => {
-  it('keeps Six skills free of ear-training CTA', () => {
+  it('opens on the brand and a spoken first word, not a skill lecture', () => {
     const root = renderOnboarding();
+    expect(container.textContent).toContain('DuōMiàn');
+    expect(container.textContent).toContain('你');
+    expect(container.textContent).toMatch(/nǐ/i);
+    expect(container.textContent).not.toMatch(/Six skills/);
+    expect(container.textContent).not.toMatch(/Three maps/);
+    expect(container.textContent).not.toMatch(/SRS/i);
+    act(() => root.unmount());
+  });
+
+  it('offers word vs tones on the second step and persists HSK 1', () => {
+    const onDone = vi.fn();
+    const root = renderOnboarding({ onDone });
     const cont = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Continue');
     act(() => { cont.click(); });
-    expect(container.textContent).toMatch(/Six skills/);
-    expect(container.textContent).not.toMatch(/ear training/i);
-    act(() => root.unmount());
-  });
-
-  it('offers ear path on Where to begin, not on skills', () => {
-    const root = renderOnboarding();
-    const clickContinue = () => {
-      const b = [...container.querySelectorAll('button')].find((b) => /^Continue/.test(b.textContent.trim()));
-      act(() => { b.click(); });
-    };
-    clickContinue(); // skills
-    clickContinue(); // maps
-    clickContinue(); // begin
     expect(container.textContent).toMatch(/Where to begin/);
-    const ear = [...container.querySelectorAll('[role="radio"]')]
-      .find((b) => /Warm up the ear/i.test(b.textContent));
-    expect(ear).toBeTruthy();
-    act(() => { ear.click(); });
-    expect([...container.querySelectorAll('button')]
-      .some((b) => /Continue to ear training/i.test(b.textContent))).toBe(true);
-    act(() => root.unmount());
-  });
-
-  it('persists an honest HSK 2 starting focus without creating learned cards', () => {
-    const root = renderOnboarding();
-    const clickContinue = () => {
-      const b = [...container.querySelectorAll('button')].find((btn) => /^Continue/.test(btn.textContent.trim()));
-      act(() => { b.click(); });
-    };
-    clickContinue(); // skills
-    clickContinue(); // maps
-    clickContinue(); // begin
-    const hsk2 = [...container.querySelectorAll('[role="radio"]')].find((b) => b.textContent.trim() === 'HSK 2');
-    act(() => { hsk2.click(); });
-    clickContinue(); // sync (persists focus)
+    expect(container.textContent).toMatch(/Start with a word/);
+    expect(container.textContent).toMatch(/Start with tones/);
+    expect(container.textContent).toMatch(/I know some/);
+    expect(container.textContent).not.toMatch(/Save your progress/);
+    const go = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Meet your first word');
+    act(() => { go.click(); });
+    expect(onDone).toHaveBeenCalledTimes(1);
     const save = loadGame();
-    expect(save.hskLevels).toEqual([2]);
-    expect(save.hskFocusLevel).toBe(2);
+    expect(save.hskLevels).toEqual([1]);
+    expect(save.hskFocusLevel).toBe(1);
     expect(save.srsMap).toEqual({});
     act(() => root.unmount());
   });
 
-  it('shows three maps and colour key', () => {
-    const root = renderOnboarding();
-    const clickContinue = () => {
-      const b = [...container.querySelectorAll('button')].find((btn) => btn.textContent === 'Continue');
+  it('hands off to ear training when tones are picked', () => {
+    const onDoneToTones = vi.fn();
+    const root = renderOnboarding({ onDoneToTones });
+    const click = (label) => {
+      const b = [...container.querySelectorAll('button')].find((el) => el.textContent.trim() === label);
       act(() => { b.click(); });
     };
-    clickContinue(); // → skills
-    clickContinue(); // → maps
-    expect(container.textContent).toMatch(/Three maps/);
-    expect(container.textContent).toMatch(/Sounds/);
-    expect(container.textContent).toMatch(/Characters/);
-    expect(container.textContent).toMatch(/Meanings/);
-    expect(container.querySelector('[aria-label="Status colour key"]')).toBeTruthy();
+    click('Continue');
+    const ear = [...container.querySelectorAll('[role="radio"]')]
+      .find((b) => /Start with tones/i.test(b.textContent));
+    expect(ear).toBeTruthy();
+    act(() => { ear.click(); });
+    click('Warm up the ear');
+    expect(onDoneToTones).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+  });
+
+  it('can start at HSK 2 without writing any studied words', async () => {
+    const onDone = vi.fn();
+    const root = renderOnboarding({ onDone });
+    const click = (re) => {
+      const b = [...container.querySelectorAll('button')].find((el) => re.test(el.textContent));
+      act(() => { b.click(); });
+    };
+    click(/^Continue$/);
+    click(/I know some/);
+    expect(container.textContent).toMatch(/HSK 2/);
+    click(/^HSK 2$/);
+    click(/Meet your first word/);
+    expect(container.textContent).toMatch(/Preparing|does not unlock|What does this mean/);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(loadGame()?.srsMap || {}).toEqual({});
     act(() => root.unmount());
   });
 });

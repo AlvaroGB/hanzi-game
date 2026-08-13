@@ -115,7 +115,12 @@ const ADAPTIVE = [
   'hanzi_milestones',
 ];
 
-export const PROGRESS_KEYS = [SAVE, ...DAILY_AND_STREAK, ...DRILLS, ...FEATURES, ...NOTIFICATIONS, ...ADAPTIVE];
+// Everything except the SRS save blob. A brand-new account on a shared device
+// must drop the previous occupant's ledgers / tale unlocks / drill high-water
+// without deleting the new account's empty scoped save.
+export const SIDE_STORE_KEYS = [...DAILY_AND_STREAK, ...DRILLS, ...FEATURES, ...NOTIFICATIONS, ...ADAPTIVE];
+
+export const PROGRESS_KEYS = [SAVE, ...SIDE_STORE_KEYS];
 
 // Account-scoped keys: entitlement (Pro) cache and institutional role/class.
 // These are NOT learning progress, so resetting progress ("Start New Game",
@@ -127,7 +132,36 @@ export const ACCOUNT_KEYS = [
   'hanzi_plan',
   'hanzi_user_role',
   'hanzi_class_id',
+  'hanzi_side_owner_uid',
 ];
+
+/** Which Google/guest uid last owned this device's side stores. */
+export const SIDE_OWNER_KEY = 'hanzi_side_owner_uid';
+
+export function srsMapHasCards(srsMap) {
+  return !!(srsMap && typeof srsMap === 'object' && Object.keys(srsMap).length > 0);
+}
+
+/**
+ * Bind this device's unscoped ledgers to `uid`.
+ * If the account has no SRS yet (and we didn't just adopt guest study), wipe
+ * leftover char/grammar/tale/drill stores from the previous occupant.
+ * Returns { wiped } so the caller can strip those bags off the save blob —
+ * otherwise loadGame/saveGame hydrate them right back.
+ */
+export function claimDeviceSideStoresForAccount(uid, { hasSrs = false, adoptedGuest = false } = {}) {
+  if (!uid) return { wiped: false };
+  let prev = null;
+  try { prev = localStorage.getItem(SIDE_OWNER_KEY); } catch { /* */ }
+  if (prev === uid) return { wiped: false };
+  let wiped = false;
+  if (!adoptedGuest && !hasSrs) {
+    clearOrphanDeviceSideStores();
+    wiped = true;
+  }
+  try { localStorage.setItem(SIDE_OWNER_KEY, String(uid)); } catch { /* */ }
+  return { wiped };
+}
 
 // Remove every localStorage key that is exactly one of `bases`, or a per-account
 // scoped child of one (`${base}__…`). See the SCOPED VARIANTS note at the top:
@@ -176,10 +210,7 @@ export const clearKeysWithScopedVariants = (bases) => {
 // snapshots (see purgeProgressSnapshots). Do not add them to the lists above.
 
 // Remove every progress key (and its per-account scoped variants).
-export const clearAllProgress = () => {
-  clearKeysWithScopedVariants(PROGRESS_KEYS);
-  // Daily path done/progress keys are date-suffixed (`hanzi_path_done_YYYY-MM-DD`),
-  // not listed as fixed bases — wipe by prefix so a reset can't leave yesterday's ticks.
+function clearDateKeyedPathStores() {
   try {
     const keys = Object.keys(localStorage);
     for (const k of keys) {
@@ -188,6 +219,25 @@ export const clearAllProgress = () => {
       }
     }
   } catch { /* storage disabled */ }
+}
+
+export const clearAllProgress = () => {
+  clearKeysWithScopedVariants(PROGRESS_KEYS);
+  // Daily path done/progress keys are date-suffixed (`hanzi_path_done_YYYY-MM-DD`),
+  // not listed as fixed bases — wipe by prefix so a reset can't leave yesterday's ticks.
+  clearDateKeyedPathStores();
+};
+
+/**
+ * Wipe device-global learning side stores but leave the current account's
+ * scoped SRS save in place. Used when a brand-new (empty) account signs in
+ * on a machine that still holds the previous occupant's char ledger, grammar
+ * SRS, tale unlocks, and drill high-water — otherwise Today paints 40%
+ * complete and tales already unlocked.
+ */
+export const clearOrphanDeviceSideStores = () => {
+  clearKeysWithScopedVariants(SIDE_STORE_KEYS);
+  clearDateKeyedPathStores();
 };
 
 // Sign-out wipe: progress plus account-scoped identity (and their scoped

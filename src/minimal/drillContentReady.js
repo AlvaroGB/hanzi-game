@@ -2,15 +2,18 @@
 //
 // Rule: a study drill must stay LOCKED until a focused launch would serve at
 // least one card. Never launch into an empty session ("No words to study yet").
-// Standalone surfaces (Sentence Bloom, Tone Gym) are always content-ready.
+// Tone Gym is always content-ready (no vocab). Sentence Bloom needs a small
+// studied bank so a focused launch isn't "grow a sentence from nothing".
 //
 // Study's render gates load on demand — a static import of Study.jsx here used
 // to pull the whole Study graph into Home/Today boot and into Sounds whenever
 // shared ear chunks evaluated that graph (production white-screen).
 
 import {
-  drillState, drillReady as legacyDrillReady,
+  drillFocusState, drillReady as legacyDrillReady,
 } from './drills.js';
+
+const BLOOM_READY_STUDIED = 5;
 
 export const DEFAULT_READY_HINT = 'Study a few more words this drill can use first';
 
@@ -49,6 +52,9 @@ export function isDrillContentReady(drill, studiedSet, srsMap, hskLevels = [1, 2
   if (!drill) return false;
   // Preserve explicit prereq predicates (clearer hints) before the pool scan.
   if (!legacyDrillReady(drill, studiedSet)) return false;
+  if (drill.id === 'sentence-bloom') {
+    return (studiedSet?.size || 0) >= BLOOM_READY_STUDIED;
+  }
   if (drill.launch !== 'study' || !drill.mode) return true;
   if (!studyDrillHasContent) {
     warmDrillContentGates();
@@ -63,7 +69,7 @@ export function isDrillContentReady(drill, studiedSet, srsMap, hskLevels = [1, 2
  * Without srsMap, falls back to the legacy studiedSet-only gate (tests).
  */
 export function drillPickerState(drill, itemsStudied = 0, studiedSet = null, srsMap = null, hskLevels = [1, 2, 3]) {
-  const state = drillState(drill, itemsStudied);
+  const state = drillFocusState(drill, itemsStudied);
   if (state !== 'unlocked') return state;
   if (srsMap != null) {
     return isDrillContentReady(drill, studiedSet, srsMap, hskLevels) ? 'unlocked' : 'locked';

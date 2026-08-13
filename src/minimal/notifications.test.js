@@ -10,7 +10,7 @@ import {
   collectWelcome, seedWelcomeBaseline,
   logToneGymMilestone,
 } from './notifications.js';
-import { unlockedLiveDrills } from './drills.js';
+import { unlockedLiveDrills, drillFocusAt } from './drills.js';
 import { NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 
 // In-memory localStorage so the announce/log persistence is exercised (vitest
@@ -35,7 +35,7 @@ describe('drill-unlock notifications', () => {
     expect(collectNewlyUnlockedDrills(0)).toEqual([]);
     // Crossing to 80 surfaces every live non-baseline drill unlocked by 80, in
     // unlock order — derived from the registry so it survives ladder retuning.
-    const expected = unlockedLiveDrills(80).filter(d => d.unlockAt > 0).map(d => d.id);
+    const expected = unlockedLiveDrills(80).filter(d => drillFocusAt(d) > 0).map(d => d.id);
     expect(expected.length).toBeGreaterThan(0);
     const crossed = collectNewlyUnlockedDrills(80).map(d => d.id);
     expect(crossed).toEqual(expected);
@@ -282,7 +282,7 @@ describe('Tone Gym milestone notifications', () => {
     expect(entries.length).toBe(1);
     const e = entries[0];
     expect(e.key).toBe('tonegym-unit:initials');
-    expect(e.title).toBe('Tone Gym: Initials passed');
+    expect(e.title).toBe('Tone gym: Initials passed');
     expect(e.accent).toBe('var(--mn-skill-phonetics)');
     expect(e.glyph).toBe('耳');
     expect(e.nav).toEqual({ type: 'tones' });
@@ -294,7 +294,7 @@ describe('Tone Gym milestone notifications', () => {
     logToneGymMilestone({ mastered: true });       // dedup → no-op
     const mastered = getNotificationLog().filter(n => n.key === 'tonegym-mastered');
     expect(mastered.length).toBe(1);
-    expect(mastered[0].title).toBe('Tone Gym mastered — your ear is trained');
+    expect(mastered[0].title).toBe('Tone gym mastered — your ear is trained');
     expect(mastered[0].nav).toEqual({ type: 'tones' });
   });
 

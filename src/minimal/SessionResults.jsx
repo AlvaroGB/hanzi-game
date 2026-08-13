@@ -98,6 +98,19 @@ function ResultSeal({ color }) {
   );
 }
 
+// Stacked-layers glyph for the "Learning pile is full" nudge — same line-icon
+// grammar as the tab bar (20px, 1.7 stroke, currentColor), with the top layer
+// filled solid to read as "topped off" rather than a generic stack/library icon.
+function PileFullIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M3 12.5 12 17l9-4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 16.5 12 21l9-4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function SkillTile({ skill, n, maxN, index, totalCards }) {
   const shown = useCountUp(n, 780, 520 + index * 90);
   const share = totalCards > 0 ? Math.round((n / totalCards) * 100) : 0;
@@ -262,17 +275,23 @@ export default function SessionResults({
           )}
           {showDigestNudge && (
             <div
-              className="mn-caption mn-result-in"
+              className="mn-results-meta mn-result-in"
               style={{
                 '--mn-stagger': '470ms',
-                marginTop: 10,
-                maxWidth: '34ch',
+                marginTop: 12,
+                maxWidth: 360,
                 marginInline: 'auto',
-                color: 'var(--mn-text-2)',
-                lineHeight: 1.4,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
               }}
             >
-              {t('Your Learning pile is full — next sessions will deepen what you started before adding more new words.')}
+              <span aria-hidden="true" style={{ color: 'var(--mn-tint)', flexShrink: 0, marginTop: 1 }}>
+                <PileFullIcon />
+              </span>
+              <span style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--mn-text-2)' }}>
+                {t('Your Learning pile is full — next sessions will deepen what you started before adding more new words.')}
+              </span>
             </div>
           )}
         </div>

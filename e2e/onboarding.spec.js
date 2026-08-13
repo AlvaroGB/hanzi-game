@@ -6,58 +6,38 @@ test.describe('onboarding', () => {
     await freshGuest(page);
   });
 
-  test('welcome shows brand and rank ladder glimpse', async ({ page }) => {
+  test('welcome shows brand and a first spoken word', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('DuoMian', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('DuōMiàn', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('多面')).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
-    // Rank ladder emblems are present on welcome
-    await expect(page.getByText(/Snake|Alligator|memory/i).first()).toBeVisible();
+    await expect(page.getByText('你')).toBeVisible();
+    await expect(page.getByText(/nǐ/i)).toBeVisible();
+    await expect(page.getByText('Six skills')).toHaveCount(0);
   });
 
-  test('five-step guest path lands on Today', async ({ page }) => {
+  test('two-step guest path lands on Today', async ({ page }) => {
     await completeOnboarding(page);
     await expectToday(page);
-    await expect(page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Take today's path|Study|Tone Gym/i }).first()).toBeVisible();
+    await expect(page.getByText('Your first session starts HSK 1')).toBeVisible();
   });
 
-  test('back navigation works on skills step', async ({ page }) => {
+  test('back navigation works on the start-choice step', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Six skills')).toBeVisible();
+    await expect(page.getByText('Where to begin')).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByText('DuoMian', { exact: true })).toBeVisible();
+    await expect(page.getByText('DuōMiàn', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   });
 
-  test('skills step lists six skills without ear-training CTA', async ({ page }) => {
+  test('begin step can hand off to the ear path', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    for (const skill of ['Recall', 'Reading', 'Listening', 'Production', 'Phonetics', 'Writing']) {
-      await expect(page.getByText(skill, { exact: true }).first()).toBeVisible();
-    }
-    await expect(page.getByRole('button', { name: /ear training/i })).toHaveCount(0);
-  });
-
-  test('maps step introduces Sounds, Characters, Meanings', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Three maps')).toBeVisible();
-    await expect(page.getByText('Sounds', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Characters', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Meanings', { exact: true }).first()).toBeVisible();
-    await expect(page.getByLabel('Status colour key')).toBeVisible();
-  });
-
-  test('begin step can hand off to ear path label', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Where to begin')).toBeVisible();
-    await page.getByRole('radio', { name: /Warm up the ear/i }).click();
-    await expect(page.getByRole('button', { name: /Continue to ear training/i })).toBeVisible();
+    await page.getByRole('radio', { name: /Start with tones/i }).click();
+    await expect(page.getByRole('button', { name: /Warm up the ear/i })).toBeVisible();
   });
 
   test('returning guest with onboarded flag skips intro', async ({ page }) => {

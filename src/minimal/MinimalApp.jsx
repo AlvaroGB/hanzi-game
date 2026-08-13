@@ -9,6 +9,7 @@ import TitleScreen from './TitleScreen.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import AppTour from './AppTour.jsx';
+import { markSmartMixCurtainShown } from './DrillIntroCurtain.jsx';
 import FeedbackFab, { FeedbackIcon } from './FeedbackFab.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
@@ -54,9 +55,9 @@ import {
   loadGame, saveGame, mergeSaves, mergeSavesRespectingEpoch, srsSignature, isForeignSave,
   setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
   readLocalSaveData, writeLocalSaveData, clearSave, setCloudLoadInProgress,
-  isCloudSyncRisky, LOCAL_SAVE_UPDATED_EVENT,
+  isCloudSyncRisky, LOCAL_SAVE_UPDATED_EVENT, stripEmbeddedSideProgress,
 } from '../utils/saveLoad.js';
-import { clearOnSignOut, clearAllProgress } from '../utils/progressReset.js';
+import { clearOnSignOut, clearAllProgress, claimDeviceSideStoresForAccount, srsMapHasCards } from '../utils/progressReset.js';
 import { takeProgressSnapshot } from '../utils/saveSnapshots.js';
 import {
   getCachedProgressEpoch, setCachedProgressEpoch, resetCachedProgressEpoch,
@@ -77,7 +78,7 @@ import {
   seedNotificationLogIfEmpty, collectWelcome,
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
-import { getDrill } from './drills.js';
+import { getDrill, bumpHomeDrillShelfSeed } from './drills.js';
 import { isDrillContentReady } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
@@ -154,6 +155,15 @@ const SIDEBAR_SECTIONS = [
   { id: 'experiences', label: 'Practice', keys: ['tales', 'teahouse'] },
 ];
 
+// Mobile "More" sheet: the full menu, not just what's missing from the tab bar.
+// Every destination lives in one of these groups (Settings/Feedback are appended
+// as a fourth "System" group in the render, since they're actions, not tabs).
+const MOBILE_MENU_SECTIONS = [
+  { id: 'main', label: 'Main', keys: ['home', 'stats'] },
+  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'] },
+  { id: 'experiences', label: 'Practice', keys: ['tales', 'teahouse'] },
+];
+
 export default function MinimalApp() {
   // Nav labels live in the TABS / SIDEBAR_SECTIONS constants, so they're
   // translated at the render site rather than in the data.
@@ -210,12 +220,15 @@ export default function MinimalApp() {
   const [pendingWord, setPendingWord] = useState(null);
   // Characters path quest: 'place' | 'exposed' | null — consumed once on open.
   const [pendingCharFocus, setPendingCharFocus] = useState(null);
+  const [pendingTaleId, setPendingTaleId] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
   const [focusDrill, setFocusDrill] = useState(null);
   const [weakOnly, setWeakOnly] = useState(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
   const [extraSmartMix, setExtraSmartMix] = useState(false);
+  const [startEndless, setStartEndless] = useState(false);
+  const [postPathExtra, setPostPathExtra] = useState(false);
   // Characters → Review Learning: quiz words that use Learning glyphs (no discovery).
   const [reviewLearning, setReviewLearning] = useState(false);
   // Set only once Study reaches its Results screen. A Today's-path study row is
@@ -427,14 +440,29 @@ export default function MinimalApp() {
         // First sign-in adoption: if this account has no scoped save yet, claim
         // the guest slate (the words studied before signing in) — unless it's a
         // different account's leftover on a shared device.
+        let adoptedGuest = false;
         if (!local?.srsMap || Object.keys(local.srsMap).length === 0) {
           const guestKey = getGuestSaveKey();
           const guest = loadGame({ key: guestKey });
           if (guest?.srsMap && Object.keys(guest.srsMap).length > 0 && !isForeignSave(guest, user.uid)) {
             local = guest;
+            adoptedGuest = true;
             writeLocalSaveData({ ...guest, ownerUid: user.uid }, { key: userSaveKey });
             clearSave({ key: guestKey, deleteCloud: false });
           }
+        }
+
+        // Bind this device's unscoped ledgers to this uid. A brand-new empty
+        // account must not inherit the previous occupant's char/grammar/tales
+        // stores — and must not re-embed them via merge/saveGame/loadGame.
+        const accountHasSrs = srsMapHasCards(cloud?.srsMap) || srsMapHasCards(local?.srsMap);
+        const { wiped: wipedOrphans } = claimDeviceSideStoresForAccount(user.uid, {
+          hasSrs: accountHasSrs,
+          adoptedGuest,
+        });
+        if (wipedOrphans && local) {
+          local = stripEmbeddedSideProgress(local);
+          writeLocalSaveData(local, { key: userSaveKey });
         }
 
         // Always union both sides — never a whole-blob winner — but gated by the
@@ -443,9 +471,10 @@ export default function MinimalApp() {
         // never unioned, so wiped progress can't resurrect through this merge.
         // The effective epoch also folds in whatever the fetched cloud blob
         // carries, covering the window before the profile listener delivers it.
-        const { merged, effectiveEpoch, localStale } =
+        let { merged, effectiveEpoch, localStale } =
           mergeSavesRespectingEpoch(local, cloud, getCachedProgressEpoch());
         setCachedProgressEpoch(effectiveEpoch);
+        if (wipedOrphans) merged = stripEmbeddedSideProgress(merged);
         if (localStale) {
           // This device's local slate predates the account's last clear — wipe
           // ALL its progress keys (streak, drills, tales, Tea House memory too)
@@ -477,13 +506,13 @@ export default function MinimalApp() {
           // loadGame → normalizeLoadedSaveData → hydrateCharLedgerFromSave.
           try {
             if (finalMerged.charLedger) {
-              import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged)).catch(() => {});
+              import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged, { replace: !adoptedGuest })).catch(() => {});
             }
             if (finalMerged.meaningOverrides) {
               import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(finalMerged)).catch(() => {});
             }
             if (finalMerged.sideProgress) {
-              import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress)).catch(() => {});
+              import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
             }
           } catch { /* */ }
           window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
@@ -520,18 +549,29 @@ export default function MinimalApp() {
         // Apply merged glyph ledger + side progress to this device's localStorage.
         try {
           if (merged.charLedger) {
-            import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged)).catch(() => {});
+            import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(merged, { replace: !adoptedGuest })).catch(() => {});
           }
           if (merged.meaningOverrides) {
             import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(merged)).catch(() => {});
           }
           if (merged.sideProgress) {
-            import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(merged.sideProgress)).catch(() => {});
+            import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(merged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
           }
         } catch { /* */ }
         refresh();
         setCloudSettled(true);
       } catch {
+        // Localhost / Firestore blips used to skip the orphan wipe entirely.
+        try {
+          const fallbackKey = getUserSaveKey(user.uid);
+          const fallback = loadGame({ key: fallbackKey, allowLegacy: true });
+          const { wiped } = claimDeviceSideStoresForAccount(user.uid, {
+            hasSrs: srsMapHasCards(fallback?.srsMap),
+          });
+          if (wiped && fallback) {
+            writeLocalSaveData(stripEmbeddedSideProgress(fallback), { key: fallbackKey });
+          }
+        } catch { /* */ }
         setAuthError('Signed in, but cloud sync failed. Progress stays local.');
         setCloudSettled(true);
       } finally {
@@ -539,6 +579,23 @@ export default function MinimalApp() {
       }
     })();
   }, [user]);
+
+  // Already-signed-in localhost sessions skip the merge (uid already claimed).
+  // Run the same empty-account orphan wipe so a refresh after deploy still
+  // clears leaked ledgers / tale unlocks / "Double down on Learning".
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    if (firebaseConfigured && !cloudSettled) return undefined;
+    const key = getUserSaveKey(user.uid);
+    const save = loadGame({ key, allowLegacy: true });
+    const { wiped } = claimDeviceSideStoresForAccount(user.uid, {
+      hasSrs: srsMapHasCards(save?.srsMap),
+    });
+    if (!wiped) return undefined;
+    if (save) writeLocalSaveData(stripEmbeddedSideProgress(save), { key });
+    refresh();
+    return undefined;
+  }, [user, cloudSettled]);
 
   // Full HSK 1–3 bank on boot for funnel counting. Study may still respect the
   // paywall for *which* levels you drill, but Progress denominators and
@@ -1116,10 +1173,13 @@ export default function MinimalApp() {
     const drillId = opts.drill || opts.focusDrill || null;
     if (drillId) {
       const drill = getDrill(drillId);
-      if (drill?.launch === 'study' && drill.mode) {
+      // Recall / listening / tone-match can fill from starter words — never
+      // refuse a path launch into an "empty" pool.
+      const starterOk = drill?.id === 'recall' || drill?.id === 'listening'
+        || drill?.id === 'tone-match' || drill?.id === 'say-it' || drill?.id === 'writing';
+      if (drill?.launch === 'study' && drill.mode && !starterOk) {
         const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
         if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
-          // Picker should have locked this; refuse deep-links into an empty session.
           showToast(drill.readyHint || 'Study a few more words this drill can use first.');
           return;
         }
@@ -1135,6 +1195,8 @@ export default function MinimalApp() {
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
     setExtraSmartMix(!!opts.extraSmartMix);
+    setStartEndless(!!opts.endless);
+    setPostPathExtra(!!opts.postPathExtra);
     setReviewLearning(!!opts.reviewLearning);
     setStudySessionComplete(false);
     setStudying(true);
@@ -1162,7 +1224,7 @@ export default function MinimalApp() {
     const next = firstOpenTodayPathStep({ snapshot, pathDone: getPathDone() });
     // Smart Mix is the only row whose launch delegates back to this CTA.
     if (!next) {
-      goStudy(null, { extraSmartMix: true });
+      goStudy(null, { endless: true, postPathExtra: true });
       return;
     }
     if (next.launch?.kind === 'daily') {
@@ -1201,6 +1263,7 @@ export default function MinimalApp() {
   };
 
   const exitStudy = (result = {}) => {
+    bumpHomeDrillShelfSeed();
     const answered = Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current);
     const pathKind = focusDrill ? 'drill' : refreshOnly ? 'refresh' : 'mix';
     const pathEarned = result.completed === true || studySessionComplete;
@@ -1222,7 +1285,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setReviewLearning(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1238,7 +1301,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setReviewLearning(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1294,6 +1357,7 @@ export default function MinimalApp() {
     setNotebookCopy(true);
   };
   const exitNotebookCopy = () => {
+    bumpHomeDrillShelfSeed();
     // Handwriting is off Today's path (pen & paper not always available) — do
     // not tick characters-today; that step is Next characters only.
     setNotebookCopy(false);
@@ -1303,6 +1367,7 @@ export default function MinimalApp() {
   // Tone Gym path ticks live in ToneGym itself (full round only). Leaving early
   // must not cross out tone-gym / reinforce on Today's path.
   const exitToneGym = (result = {}) => {
+    bumpHomeDrillShelfSeed();
     const completed = !!result?.completed;
     try {
       import('./phoneticsLedger.js').then((p) => {
@@ -1336,7 +1401,12 @@ export default function MinimalApp() {
       }
       return;
     }
-    goStudy();
+    const next = firstOpenTodayPathStep({ snapshot, pathDone: getPathDone() });
+    if (next) {
+      launchPathStep(next);
+      return;
+    }
+    goStudy(null, { endless: true, postPathExtra: true });
   };
 
   // Mock Exam: another standalone body swap, no rank/streak bookkeeping (it has no
@@ -1386,6 +1456,7 @@ export default function MinimalApp() {
   // sentence (revealed ≥2 steps). Opening the picker and leaving must not check
   // the path row off.
   const exitBloom = (result = {}) => {
+    bumpHomeDrillShelfSeed();
     if (result?.completed) {
       try { markPathStepDone('drill-sentence-bloom'); } catch { /* */ }
     }
@@ -1410,6 +1481,13 @@ export default function MinimalApp() {
     if (kind === 'sounds') {
       clearDailyRun();
       setTab('sounds');
+      return;
+    }
+    if (kind === 'tale') {
+      clearDailyRun();
+      setPendingTaleId(opts?.taleId || null);
+      try { markPathStepDone('tales-today'); } catch { /* */ }
+      setTab('tales');
     }
   };
 
@@ -1626,7 +1704,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -1661,6 +1739,11 @@ export default function MinimalApp() {
                  }}
                  onOpenSounds={() => setTab('sounds')}
                  onOpenGrammar={() => setTab('grammar')}
+                 onOpenTale={(opts) => {
+                   setPendingTaleId(opts?.taleId || null);
+                   try { markPathStepDone('tales-today'); } catch { /* */ }
+                   setTab('tales');
+                 }}
                  overlayOpen={anyModalOpen} />;
   } else if (tab === 'library') {
     // Fixed viewport frame (same shell as Today): chrome stays put; the meanings
@@ -1721,7 +1804,9 @@ export default function MinimalApp() {
     body = talesUnlocked
       ? <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
                onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')}
-               overlayOpen={anyModalOpen} />
+               overlayOpen={anyModalOpen}
+               openTaleId={pendingTaleId}
+               onConsumeOpenTale={() => setPendingTaleId(null)} />
       : <TalesLocked srsMap={snapshot.srsMap} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else if (tab === 'teahouse') {
     // Chat chrome + composer stay put; only the transcript scrolls (see
@@ -1905,7 +1990,7 @@ export default function MinimalApp() {
           <aside className="mn-sidebar">
             <div className="mn-sidebar-brand">
               <span className="mn-sidebar-brand-hanzi" lang="zh-Hans">多面</span>
-              <span className="mn-sidebar-brand-label">DuoMian</span>
+              <span className="mn-sidebar-brand-label">DuōMiàn</span>
             </div>
 
             <button
@@ -2143,7 +2228,10 @@ export default function MinimalApp() {
 
         <AppTour
           open={tourOpen}
-          onClose={() => setTourOpen(false)}
+          onClose={() => {
+            setTourOpen(false);
+            markSmartMixCurtainShown();
+          }}
           onNavigate={(nextTab) => {
             setMoreOpen(false);
             setTab(nextTab || 'home');
@@ -2236,7 +2324,10 @@ export default function MinimalApp() {
           </nav>
         )}
 
-        {/* Mobile More sheet — Practice (experiences) + Progress */}
+        {/* Mobile More sheet — the full menu (every destination, grouped
+            Main/Knowledge/Practice/System), not just what's missing from the
+            tab bar. Mirrors SIDEBAR_SECTIONS' grouping so mobile and desktop
+            nav read as the same taxonomy. */}
         {moreOpen && !isDesktop && (
           <div
             role="dialog"
@@ -2277,76 +2368,73 @@ export default function MinimalApp() {
                 </div>
               </div>
               <div className="mn-sheet-body" style={{ paddingLeft: 16, paddingRight: 16 }}>
-              {[
-                { eyebrow: 'Knowledge', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'knowledge') },
-                { eyebrow: 'Practice', keys: MORE_TAB_KEYS.filter((k) => TAB_BY_KEY[k]?.group === 'experiences') },
-              ].filter((sec) => sec.keys.length > 0).map((sec) => (
-                <div key={sec.eyebrow} style={{ marginBottom: 14 }}>
-                  <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{sec.eyebrow}</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {MOBILE_MENU_SECTIONS.map((sec) => (
+                <div key={sec.id} style={{ marginBottom: 20 }}>
+                  <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t(sec.label)}</div>
+                  <div className="mn-list">
                     {sec.keys.map((key) => {
                       const navTab = TAB_BY_KEY[key];
-                      const locked = (key === 'tales' && !talesUnlocked)
-                        || (key === 'teahouse' && !snapshot.hsk1Complete);
                       return (
                         <button
                           key={key}
                           type="button"
-                          className="mn-row-tap mn-pressable"
+                          className="mn-row mn-row-tap mn-pressable"
+                          aria-selected={tab === key}
                           onClick={() => { setMoreOpen(false); setTab(key); }}
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: 12,
-                            padding: '11px 12px', borderRadius: 14, textAlign: 'left',
-                            width: '100%',
-                            border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                            background: tab === key ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
-                          }}
+                          style={{ width: '100%', textAlign: 'left' }}
                         >
-                          <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>{navTab.glyph}</span>
-                          <span style={{ flex: 1, fontWeight: 600 }}>{t(navTab.label)}</span>
-                          {key === 'tales' && unseenTales.length > 0 && (
-                            <span className="mn-callout" style={{ color: 'var(--mn-tint)' }}>{unseenTales.length} new</span>
-                          )}
-                          {locked && <span aria-hidden="true" style={{ opacity: 0.7 }}><LockGlyph size={12} /></span>}
+                          <span className="mn-hanzi" aria-hidden="true" style={{ fontSize: 20, width: 28, flexShrink: 0, textAlign: 'center' }}>
+                            {navTab.glyph}
+                          </span>
+                          <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 500, fontSize: 16 }}>
+                            {t(navTab.label)}
+                            {key === 'tales' && unseenTales.length > 0 && (
+                              <span className="mn-callout" style={{ color: 'var(--mn-tint)', fontSize: 13 }}>{unseenTales.length} new</span>
+                            )}
+                            {key === 'teahouse' && !snapshot.hsk1Complete && (
+                              <>
+                                <span aria-hidden="true" style={{ opacity: 0.75, display: 'inline-flex', lineHeight: 0 }}><LockGlyph size={11} /></span>
+                                <LevelTag />
+                              </>
+                            )}
+                            {key === 'tales' && !talesUnlocked && (
+                              <span aria-hidden="true" style={{ opacity: 0.75, display: 'inline-flex', lineHeight: 0 }}><LockGlyph size={11} /></span>
+                            )}
+                          </span>
+                          <span className="mn-caption" aria-hidden="true" style={{ flexShrink: 0 }}>›</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
               ))}
-              <div className="mn-eyebrow" style={{ marginBottom: 8 }}>Today</div>
-              <button
-                type="button"
-                className="mn-row-tap mn-pressable"
-                onClick={() => { setMoreOpen(false); setTab('stats'); }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '11px 12px', borderRadius: 14, textAlign: 'left',
-                  width: '100%',
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                  background: tab === 'stats' ? 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2))' : 'var(--mn-surface-2)',
-                }}
-              >
-                <span className="mn-hanzi" style={{ fontSize: 22, width: 32, textAlign: 'center' }}>进</span>
-                <span style={{ flex: 1, fontWeight: 600 }}>Progress</span>
-              </button>
-              <button
-                type="button"
-                className="mn-row-tap mn-pressable"
-                onClick={() => { setMoreOpen(false); setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '11px 12px', borderRadius: 14, textAlign: 'left',
-                  width: '100%', marginTop: 6,
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                  background: 'var(--mn-surface-2)',
-                }}
-              >
-                <span style={{ width: 32, display: 'flex', justifyContent: 'center', color: 'var(--mn-text-2)' }}>
-                  <FeedbackIcon size={20} />
-                </span>
-                <span style={{ flex: 1, fontWeight: 600 }}>{t('Send feedback')}</span>
-              </button>
+              <div style={{ marginBottom: 4 }}>
+                <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('System')}</div>
+                <div className="mn-list">
+                  <button
+                    type="button"
+                    className="mn-row mn-row-tap mn-pressable"
+                    onClick={() => { setMoreOpen(false); setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
+                    style={{ width: '100%', textAlign: 'left' }}
+                  >
+                    <span aria-hidden="true" style={{ width: 28, flexShrink: 0, display: 'flex', justifyContent: 'center', color: 'var(--mn-text-2)' }}>
+                      <FeedbackIcon size={19} />
+                    </span>
+                    <span style={{ flex: 1, fontWeight: 500, fontSize: 16 }}>{t('Send feedback')}</span>
+                    <span className="mn-caption" aria-hidden="true">›</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mn-row mn-row-tap mn-pressable"
+                    onClick={() => { setMoreOpen(false); openSettings(); }}
+                    style={{ width: '100%', textAlign: 'left' }}
+                  >
+                    <span aria-hidden="true" style={{ width: 28, flexShrink: 0, textAlign: 'center', color: 'var(--mn-text-2)' }}>⚙</span>
+                    <span style={{ flex: 1, fontWeight: 500, fontSize: 16 }}>{t('Settings')}</span>
+                    <span className="mn-caption" aria-hidden="true">›</span>
+                  </button>
+                </div>
+              </div>
               </div>
             </div>
           </div>

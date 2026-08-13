@@ -158,7 +158,7 @@ export default function GuideScreen({ onClose }) {
             Guide
           </h1>
           <p style={{ fontSize: '10px', letterSpacing: '0.1em', color: C.textDim, margin: 0 }}>
-            DuoMian
+            DuōMiàn
           </p>
         </div>
         <button
@@ -199,7 +199,7 @@ export default function GuideScreen({ onClose }) {
               color: C.goldLight,
               marginBottom: '8px',
             }}>
-              DuoMian
+              DuōMiàn
             </h2>
             <p style={{ fontSize: '13px', lineHeight: '1.65', color: C.text, maxWidth: '340px', margin: '0 auto 20px' }}>
               A Chinese vocabulary trainer built on <span style={{ color: C.gold }}>spaced repetition</span>. Every word is tracked across six skills, each on its own study schedule.
@@ -338,7 +338,7 @@ export default function GuideScreen({ onClose }) {
             color: C.textDim,
             letterSpacing: '0.1em',
           }}>
-            Accidental Learning • DuoMian
+            Accidental Learning • DuōMiàn
           </p>
 
         </div>

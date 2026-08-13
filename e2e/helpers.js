@@ -1,5 +1,5 @@
 /**
- * Playwright helpers for DuoMian guest flows.
+ * Playwright helpers for DuōMiàn guest flows.
  * Prefer role/text selectors over brittle CSS.
  */
 import { expect, test } from '@playwright/test';
@@ -161,25 +161,19 @@ export async function readPathDone(page) {
   });
 }
 
-/** Complete guest onboarding (Welcome → Skills → Maps → Begin → Sync skip). */
+/** Complete guest onboarding (Welcome → choose a word → Today). */
 export async function completeOnboarding(page) {
   await page.goto('/');
   await expectHanziBrand(page);
-  // Step 0 Welcome
+  await expect(page.getByText('你')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
-  // Step 1 Skills
-  await expect(page.getByText('Six skills')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // Step 2 Maps
-  await expect(page.getByText('Three maps')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // Step 3 Begin (default: Start studying)
   await expect(page.getByText('Where to begin')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // Step 4 Sync — guest
-  await expect(page.getByText(/Save your progress/i)).toBeVisible();
-  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await page.getByRole('button', { name: 'Meet your first word' }).click();
   await expectToday(page);
+  const skipTour = page.getByRole('button', { name: 'Skip' });
+  if (await skipTour.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await skipTour.click();
+  }
 }
 
 /** Today screen is ready (page h1, not the nav tab or notification groups). */
@@ -188,7 +182,7 @@ export async function expectToday(page) {
 }
 
 export async function expectHanziBrand(page) {
-  await expect(page.getByText('DuoMian').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('DuōMiàn').first()).toBeVisible({ timeout: 15_000 });
 }
 
 /** Nav label aliases (product renames the tab; e2e still accepts old names). */
@@ -329,7 +323,7 @@ export async function dismissDrillIntroCurtain(page) {
 export async function startSmartMix(page, { dismissIntro = true } = {}) {
   // Hero CTA on Today card (daily session or free practice)
   const heroCta = page.getByRole('button', {
-    name: /Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
+    name: /Take today's path|Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
@@ -337,7 +331,7 @@ export async function startSmartMix(page, { dismissIntro = true } = {}) {
     return;
   }
   // Path hero: Smart Mix Continue
-  const pathMix = page.getByRole('button', { name: /Smart Mix/i }).first();
+  const pathMix = page.getByRole('button', { name: /Smart Mix|^Study\b|Meet your first meanings/i }).first();
   if (await pathMix.isVisible().catch(() => false)) {
     await pathMix.click();
     if (dismissIntro) await dismissDrillIntroCurtain(page);

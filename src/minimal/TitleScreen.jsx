@@ -35,8 +35,9 @@ export default function TitleScreen({ onSignIn, signingIn = false, authError, is
         {/* Brand — the mark brushes on, then the wordmark stagger lands, mirroring
             the onboarding WelcomeStep so the two first impressions read as one. */}
         <BrandMark animated size={104} style={{ margin: '0 auto 24px' }} />
-        <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>DuoMian</div>
-        <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>多面</div>
+        {/* No standalone 多面 caption here — the mark above already carries the
+            hanzi, so repeating it as its own line was pure redundancy. */}
+        <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 14, letterSpacing: '-0.02em' }}>DuōMiàn</div>
         <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
           A calm, focused way to learn Chinese words from every side: meaning, sound, reading, writing, and use.
         </div>

@@ -48,7 +48,7 @@ export function logEarMilestones(summary) {
     keys.push({
       id: 'first-unit',
       title: 'First ear unit passed',
-      body: 'Tone Gym progress is on the board — keep training weak contrasts.',
+      body: 'Tone gym progress is on the board — keep training weak contrasts.',
     });
   }
   if (total > 0 && passed >= Math.ceil(total / 2)) {
@@ -62,7 +62,7 @@ export function logEarMilestones(summary) {
     keys.push({
       id: 'all-units',
       title: 'Ear training complete',
-      body: 'All Tone Gym curriculum units passed. Sounds map is yours to polish.',
+      body: 'All Tone gym curriculum units passed. Sounds map is yours to polish.',
     });
   }
   for (const k of keys) {

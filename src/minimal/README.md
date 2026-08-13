@@ -1,6 +1,6 @@
 # Minimal UI — Apple-style prototype
 
-A parallel reimagining of DuoMian's surface in a calm, Apple-system
+A parallel reimagining of DuōMiàn's surface in a calm, Apple-system
 aesthetic. Lives entirely in `src/minimal/`; the live app at `/` is
 untouched.
 
@@ -27,8 +27,8 @@ Knowledge order in the sidebar: **Sounds · Characters · Meanings · Grammar ru
 | **Tea House** | Chat with Yun (云) via the live app's `/api/chat` endpoint, posting a `vocabContext` built from the learner's SRS map. iMessage-style bubbles with hanzi/pinyin/english toggles and `newWords` chips. Falls back gracefully when the backend is unreachable. |
 | **Progress** | Four headline tiles, character-map snapshot (learned / learning / % of text), a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
 
-Plus modal surfaces: **Onboarding** (Welcome → Six skills → Three maps →
-Where to begin → Sync),
+Plus modal surfaces: **Onboarding** (a spoken first word → Start with a word
+or Start with tones; HSK 1 is silent),
 **Settings** (Account / Google sign-in · HSK toggles · daily goal ·
 **session length** · theme · clear progress), and a desktop-only
 **⌘K command palette** (quick actions + vocab search, with the matched

@@ -11,7 +11,10 @@ least one successful rep on any skill, the same figure as the "Studied" stat
 (`getItemsStudied` in `src/minimal/data.js`, a strictly monotonic high-water mark).
 Crossing a live drill's milestone unlocks it and fires a Today notification
 (`src/minimal/notifications.js`). The set of milestones is the **unlock ladder**,
-defined by each drill's `unlockAt` field in `src/minimal/drills.js`.
+defined by each drill's `unlockAt` field in `src/minimal/drills.js`. Named
+homework (Today's path, Your drills, All-drills, unlock toasts) uses
+`focusAt` when set — so a skill can keep a baseline *mode* in Smart Mix
+without handing a beginner the named drill on day 0.
 
 This skill is the source of truth for **how those `unlockAt` values are chosen**,
 so the ladder stays coherent as drills are added or ported.
@@ -20,11 +23,18 @@ so the ladder stays coherent as drills are added or ported.
 
 1. **A baseline in every skill (`unlockAt: 0`).** Every one of the six skills
    (recall, reading, listening, production, phonetics, writing) must have at least
-   one *live* drill at `unlockAt: 0`, so there is always something to practise in
-   each skill from the very first session. Today's baselines: recall→`recall`,
-   reading→`read-context`, listening→`listening`, phonetics→`tone-match`,
-   writing→`writing`, production→`say-it` (+ the flagship `sentence-bloom`, also 0).
-   Never let a skill lose its last `unlockAt: 0` drill.
+   one *live* drill at `unlockAt: 0`, so Smart Mix always has something to
+   practise in each skill from the very first session. Today's baselines:
+   recall→`recall`, reading→`read-context`, listening→`listening`,
+   phonetics→`tone-match`, writing→`writing`, production→`say-it` (+ the
+   flagship `sentence-bloom`, also 0). Never let a skill lose its last
+   `unlockAt: 0` drill.
+
+   **`focusAt` (named homework).** Optional. When set, the picker, Today's
+   path featured slots, Home "Your drills", and unlock toasts wait until
+   `itemsStudied >= focusAt`. Smart Mix and skill-radar still use `unlockAt`.
+   Day-0 `focusAt` lifts: Stroke order 5, Say it aloud 8, Read in context 12,
+   Sentence Bloom 20. Omit `focusAt` to keep both gates the same.
 
 2. **Decelerating cadence (the opposite of exponential growth).** Rewards come
    thick-and-fast at first, then space out. Concretely the *k*-th of *N*
@@ -85,9 +95,11 @@ for the next unported drill rather than a state anything is in.
 
 ## Files
 
-- `src/minimal/drills.js` — the `DRILLS` registry + `unlockAt`, and the unlock-state
-  helpers (`drillState`, `isDrillUnlocked`, `unlockedLiveDrills`, `nextLockedDrill`,
-  `liveModesForSkill`, …). `LAST_UNLOCK = 500`.
+- `src/minimal/drills.js` — the `DRILLS` registry + `unlockAt` / `focusAt`, and
+  the unlock-state helpers (`drillState`, `isDrillUnlocked`, `drillFocusAt`,
+  `isDrillFocusUnlocked`, `unlockedLiveDrills`, `nextLockedDrill`,
+  `liveModesForSkill`, …). `LAST_UNLOCK = 1550`. `unlockedLiveDrills` and
+  the picker count use **focus**. `liveModesForSkill` (mix) uses **unlock**.
 - `scripts/compute-drill-ladder.mjs` — regenerates / validates the ladder.
 - `src/minimal/data.js` — `getItemsStudied` (the counter the ladder rides on):
   a monotonic high-water mark over the distinct-studied-word count, derived from

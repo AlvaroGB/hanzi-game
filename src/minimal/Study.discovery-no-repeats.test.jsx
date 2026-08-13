@@ -80,7 +80,9 @@ describe('sessionShownSentenceZh — resolves what each card actually showed', (
     const shown = sessionShownSentenceZh(
       [{ word: w, mode: 'antonym' }], new Set(), { introducedIds: new Set() },
     );
-    expect(shown.has(wordExampleSentence(w).zh)).toBe(true);
+    const introSample = wordExampleSentence(w, new Set());
+    if (introSample?.zh) expect(shown.has(introSample.zh)).toBe(true);
+    else expect(shown.size).toBe(0);
     // Already introduced → no teach card, and antonym shows no sentence.
     const known = sessionShownSentenceZh(
       [{ word: w, mode: 'antonym' }], new Set(), { introducedIds: new Set([w.id]) },

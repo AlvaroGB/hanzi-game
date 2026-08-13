@@ -1,6 +1,15 @@
 // Pure helpers for the Today hero campaign bar + today-effort strip.
 // Display only — does not change unlock math (HSK_BEAT_RATIO / isWordLearned).
 
+import {
+  LEARNING_STOCK_ELEVATED,
+  LEARNING_STOCK_OVERLOAD,
+} from './knowledgeState.js';
+
+// Default `t` for pure helpers: substitute {vars} like i18n's English fallback.
+const passthroughT = (key, vars = {}) => String(key)
+  .replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
+
 /**
  * Nested funnel counts from a four-bucket breakdown (meanings / characters / sounds).
  * @param {{ learned?: number, learning?: number, linedUp?: number, unseen?: number }} breakdown
@@ -32,16 +41,51 @@ export function funnelFromBreakdown(breakdown, total = null) {
  * @param {number} total — |V| for active HSK level
  * @param {number} beatRatio — HSK_BEAT_RATIO (0.9)
  */
+/** How much each exclusive funnel stage counts toward a display bar. Unlock math stays Learned-only. */
+export const HERO_STAGE_WEIGHTS = Object.freeze({
+  learned: 1,
+  learning: 0.5,
+  met: 0.1,
+});
+
+/**
+ * Weighted progress toward a bank: Learned=1, Learning=0.5, Met-only=0.1.
+ * Denominator is the full total so Learning/Met cannot paint the bar as "done".
+ *
+ * @param {{ learned?: number, working?: number, met?: number, total?: number }} funnel
+ * @returns {{ score: number, total: number, ratio: number, pct: number }}
+ */
+export function weightedProgressRatio(funnel) {
+  const total = Math.max(0, Number(funnel?.total) || 0);
+  const learned = Math.max(0, Number(funnel?.learned) || 0);
+  const learning = Math.max(0, Number(funnel?.working) || 0);
+  const metOnly = Math.max(0, (Number(funnel?.met) || 0) - learning - learned);
+  const score = learned * HERO_STAGE_WEIGHTS.learned
+    + learning * HERO_STAGE_WEIGHTS.learning
+    + metOnly * HERO_STAGE_WEIGHTS.met;
+  const ratio = total > 0 ? Math.min(1, score / total) : 0;
+  return {
+    score,
+    total,
+    ratio,
+    pct: Math.min(100, Math.round(ratio * 100)),
+  };
+}
+
 export function hskCampaignFromBreakdown(meanings, total, beatRatio = 0.9) {
   const base = funnelFromBreakdown(meanings, total);
   const target = base.total > 0 ? Math.ceil(base.total * beatRatio) : 0;
   const remaining = Math.max(0, target - base.learned);
   const unlockRatio = target > 0 ? Math.min(1, base.learned / target) : 0;
+  const weighted = weightedProgressRatio(base);
   return {
     ...base,
     target,
     remaining,
     unlockRatio,
+    weightedScore: weighted.score,
+    weightedRatio: weighted.ratio,
+    weightedPct: weighted.pct,
   };
 }
 
@@ -126,23 +170,118 @@ export function globalDomainProgress(domainFunnels) {
   };
 }
 
+/** Ideal mix of the met stack (Met-only · Learning · Learned) for a healthy pipeline. */
+export const PIPELINE_IDEAL_SHARES = Object.freeze({
+  met: 0.12,
+  learning: 0.28,
+  learned: 0.60,
+});
+
+/**
+ * Cross-domain pipeline shape: sum Learning/Learned/Met across Meanings,
+ * Characters, Sounds, and Grammar — one story for "how full is Learning?"
+ *
+ * Level blends meaning absolute stock (same knobs as Smart Mix) with
+ * cross-domain Learning share of active work, so Progress isn't meanings-only.
+ *
+ * @param {{ meanings?: object, characters?: object, sounds?: object, grammar?: object }} domainFunnels
+ */
+export function pipelineShapeFromDomainFunnels(domainFunnels) {
+  const keys = ['meanings', 'characters', 'sounds', 'grammar'];
+  const domains = [];
+  let learning = 0;
+  let learned = 0;
+  let met = 0;
+  let total = 0;
+  for (const key of keys) {
+    const d = domainFunnels?.[key];
+    const t = Math.max(0, Number(d?.total) || 0);
+    if (t <= 0) continue;
+    const L = Math.max(0, Number(d?.learned) || 0);
+    const W = Math.max(0, Number(d?.working) || 0);
+    const M = Math.max(0, Number(d?.met) || 0);
+    learning += W;
+    learned += L;
+    met += M;
+    total += t;
+    const active = W + L;
+    domains.push({
+      key,
+      learning: W,
+      learned: L,
+      metOnly: Math.max(0, M - W - L),
+      met: M,
+      total: t,
+      solidRatio: active > 0 ? L / active : 1,
+    });
+  }
+  const metOnly = Math.max(0, met - learning - learned);
+  const active = learning + learned;
+  const solidRatio = active > 0 ? learned / active : 1;
+  const learningShareOfActive = active > 0 ? learning / active : 0;
+  const metStack = Math.max(1, metOnly + learning + learned);
+  const current = {
+    met: metOnly / metStack,
+    learning: learning / metStack,
+    learned: learned / metStack,
+  };
+  const meaningLearning = Math.max(0, Number(domainFunnels?.meanings?.working) || 0);
+  let level = 'healthy';
+  if (
+    meaningLearning >= LEARNING_STOCK_OVERLOAD
+    || (learningShareOfActive >= 0.7 && learning >= LEARNING_STOCK_OVERLOAD)
+  ) {
+    level = 'overload';
+  } else if (
+    meaningLearning >= LEARNING_STOCK_ELEVATED
+    || (learningShareOfActive >= 0.55 && learning >= LEARNING_STOCK_ELEVATED)
+  ) {
+    level = 'elevated';
+  }
+  return {
+    learning,
+    learned,
+    metOnly,
+    met,
+    total,
+    active,
+    solidRatio,
+    learningShareOfActive,
+    current,
+    ideal: { ...PIPELINE_IDEAL_SHARES },
+    domains,
+    level,
+  };
+}
+
+/**
+ * One quiet line for Today when the pipeline is heavy; null when healthy.
+ * @param {ReturnType<typeof pipelineShapeFromDomainFunnels>} shape
+ * @param {(key: string, vars?: object) => string} [t]
+ */
+export function pipelineStockLine(shape, t = passthroughT) {
+  if (!shape || shape.level === 'healthy' || shape.learning <= 0) return null;
+  if (shape.level === 'overload') {
+    return t('Learning is full across Chinese ({n} in progress) — deepen before expanding', {
+      n: shape.learning,
+    });
+  }
+  return t('Learning is heavy ({n} in progress across meanings, characters, sounds & grammar)', {
+    n: shape.learning,
+  });
+}
+
 /**
  * Unlock headline for the active HSK level.
- * Working learners see "Toward HSK N" (the level they are currently filling),
- * not "HSK N · toward HSK N+1" — that next-level frame only kicks in when the
- * beat gate is already met.
+ * Working learners see "HSK N" (the level they are currently filling).
+ * The next-level frame only kicks in when the beat gate is already met.
  */
 // `t` is injected so this stays a pure, testable copy builder while still
 // producing Castilian when the learner has picked Español.
-//
-// The default is NOT a bare identity: it must still substitute {vars}, exactly
-// as i18n's t() does on its English fallback path. A plain `(k) => k` returns
-// the literal "Toward HSK {n}" to every caller that omits `t` — which is what
-// the homeProgress tests caught.
-const passthroughT = (key, vars = {}) => String(key)
-  .replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
+// (Default passthroughT lives at top of file — substitutes {vars}.)
 
-export function campaignGoalCopy(level, nextLevel, remaining, target, learned, t = passthroughT) {
+export function campaignGoalCopy(level, nextLevel, remaining, target, learned, t = passthroughT, beatPct = 90) {
+  const pct = Math.max(1, Math.round(Number(beatPct) || 90));
   if (nextLevel && remaining <= 0) {
     return {
       title: t('HSK {n} is ready', { n: nextLevel }),
@@ -160,13 +299,25 @@ export function campaignGoalCopy(level, nextLevel, remaining, target, learned, t
     };
   }
   return {
-    title: t('Toward HSK {n}', { n: level }),
+    title: t('HSK {n}', { n: level }),
     eyebrow: `HSK ${level}`,
-    goal: t('Toward HSK {n}', { n: level }),
+    goal: t('HSK {n}', { n: level }),
     gate: nextLevel
-      ? t('{n} more Learned to open HSK {lvl}', { n: remaining, lvl: nextLevel })
-      : t('{n} more Learned to complete HSK {lvl}', { n: remaining, lvl: level }),
+      ? t('Reach {pct}% to unlock HSK {lvl}', { pct, lvl: nextLevel })
+      : t('Reach {pct}% to complete HSK {lvl}', { pct, lvl: level }),
   };
+}
+
+/**
+ * Label for the weighted HSK progress bar ("Progress toward HSK n").
+ * The percent itself sits to the right of the bar — not in this copy.
+ * Learned=1, Learning=0.5, Met=0.1 — see weightedProgressRatio.
+ */
+export function campaignScoreCopy(level, t = passthroughT, { fresh = false } = {}) {
+  const translate = typeof t === 'function' ? t : passthroughT;
+  const n = Math.max(1, Math.min(6, Math.round(Number(level) || 1)));
+  if (fresh) return translate('Your first session starts HSK {n}', { n });
+  return translate('Progress toward HSK {n}', { n });
 }
 
 /**

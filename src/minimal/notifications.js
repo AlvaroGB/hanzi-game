@@ -475,7 +475,7 @@ export function logToneGymMilestone({ unitId, mastered } = {}) {
       glyph: '耳',
       glyphHanzi: true,
       accent: 'var(--mn-skill-phonetics)',
-      title: 'Tone Gym mastered — your ear is trained',
+      title: 'Tone gym mastered — your ear is trained',
       body: 'Every tone, consonant, final, and tone pair — trained. Your ear is ready for the real thing.',
       nav: { type: 'tones' },
     }]);
@@ -489,7 +489,7 @@ export function logToneGymMilestone({ unitId, mastered } = {}) {
     glyph: '耳',
     glyphHanzi: true,
     accent: 'var(--mn-skill-phonetics)',
-    title: `Tone Gym: ${label} passed`,
+    title: `Tone gym: ${label} passed`,
     body: TONEGYM_UNIT_BODY[unitId] || `You've passed the ${label} unit.`,
     nav: { type: 'tones' },
   }]);

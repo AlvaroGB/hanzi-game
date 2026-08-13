@@ -136,7 +136,7 @@ def render_3d_html(payload: dict) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DuoMian — knowledge graph (3D)</title>
+<title>DuōMiàn — knowledge graph (3D)</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{

@@ -187,9 +187,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'DuoMian 多面',
-        short_name: 'DuoMian',
-        description: 'Learn Chinese from all angles with spaced repetition, native audio, and sentence practice',
+        name: 'DuōMiàn 多面',
+        short_name: 'DuōMiàn',
+        description: 'Study Chinese from every angle with spaced repetition, native audio, and six-skill drills covering HSK 1–3',
         theme_color: '#0f0a06',
         background_color: '#0f0a06',
         display: 'fullscreen',

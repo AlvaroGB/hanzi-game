@@ -75,7 +75,7 @@ describe('sentenceOnScreen', () => {
   });
 
   it('tracks reveal where the sentence lands in the reveal block', () => {
-    for (const mode of ['recall', 'recall-produce', 'listening', 'grammar', 'speed-reading']) {
+    for (const mode of ['recall', 'recall-produce', 'grammar', 'speed-reading']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
       expect(sentenceOnScreen(mode, true, false)).toBe(true);
     }
@@ -85,7 +85,7 @@ describe('sentenceOnScreen', () => {
   });
 
   it('conservatively hides for cards that show no sentence', () => {
-    for (const mode of ['char-meaning', 'phonetics', 'antonym', 'writing', 'listen-choice', 'dictation']) {
+    for (const mode of ['char-meaning', 'phonetics', 'antonym', 'writing', 'listen-choice', 'listening', 'dictation']) {
       expect(sentenceOnScreen(mode, false, false)).toBe(false);
       expect(sentenceOnScreen(mode, true, false)).toBe(false);
     }
@@ -108,9 +108,10 @@ describe('WORD_MANUAL_REPLAY_ONLY', () => {
   it('does NOT exclude genuinely self-voiced or prompt-voiced modes', () => {
     // phonetics/listen-choice/dictation self-voice their own prompt (AUTO_SELF_VOICED);
     // recall/antonym legitimately auto-voice the headword prompt on mount.
-    for (const mode of ['phonetics', 'listen-choice', 'dictation', 'recall', 'antonym']) {
+    for (const mode of ['phonetics', 'listen-choice', 'dictation', 'antonym']) {
       expect(WORD_MANUAL_REPLAY_ONLY.has(mode)).toBe(false);
     }
+    expect(WORD_MANUAL_REPLAY_ONLY.has('recall')).toBe(true);
   });
 });
 

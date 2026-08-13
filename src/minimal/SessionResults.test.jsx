@@ -100,15 +100,15 @@ describe('SessionResults', () => {
     const onContinuePath = vi.fn();
     const pathContinue = {
       eyebrow: "Today's path",
-      cta: 'Continue · Tone Gym',
-      title: 'Tone Gym',
-      action: { type: 'daily-next', phase: { kind: 'tones', label: 'Tone Gym' } },
+      cta: 'Continue · Tone gym',
+      title: 'Tone gym',
+      action: { type: 'daily-next', phase: { kind: 'tones', label: 'Tone gym' } },
     };
     const c = render({ pathContinue, onContinuePath });
     expect(c.textContent).toMatch(/Today's path/);
-    expect(c.textContent).toMatch(/Continue · Tone Gym/);
+    expect(c.textContent).toMatch(/Continue · Tone gym/);
     act(() => {
-      [...c.querySelectorAll('button')].find((b) => /Continue · Tone Gym/.test(b.textContent))?.click();
+      [...c.querySelectorAll('button')].find((b) => /Continue · Tone gym/.test(b.textContent))?.click();
     });
     expect(onContinuePath).toHaveBeenCalledWith(pathContinue);
   });

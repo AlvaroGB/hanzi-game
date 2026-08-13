@@ -11,6 +11,9 @@ import {
   resolveStudyPathContinue,
   PATH_CHARACTERS_TODAY,
   PATH_SOUNDS_TODAY,
+  PATH_TALES_TODAY,
+  pickTalePathStep,
+  taleFitsLearnerLevel,
 } from './todayPath.js';
 import { clearPathDone } from './pathProgress.js';
 
@@ -18,7 +21,7 @@ describe('nextOpenPathStep', () => {
   const steps = [
     { key: 'smart-mix', title: 'Smart Mix' },
     { key: 'refresh', title: 'To refresh' },
-    { key: 'tone-gym', title: 'Tone Gym' },
+    { key: 'tone-gym', title: 'Tone gym' },
   ];
 
   it('returns first unfinished step', () => {
@@ -152,6 +155,59 @@ describe('daily pillars', () => {
     expect(step.launch?.kind).toMatch(/tones|study/);
   });
 
+  it('labels the first path row Study for a brand-new learner', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 0, studiedEverCount: 0, hsk: [1] },
+      daySeed: 20260805,
+    });
+    expect(steps[0].key).toBe('smart-mix');
+    expect(steps[0].title).toBe('Study');
+  });
+
+  it('gives a brand-new learner five doable steps and no sentence homework', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 0, studiedEverCount: 0, hsk: [1] },
+      daySeed: 20260805,
+    });
+    expect(steps).toHaveLength(5);
+    const titles = steps.map((s) => s.title);
+    const keys = steps.map((s) => s.key);
+    expect(titles).toContain('Study');
+    expect(titles).toContain('Tone gym');
+    expect(titles).toContain('Next characters');
+    expect(titles).toContain('Word listening');
+    expect(titles).toContain('Say it out loud');
+    expect(titles).not.toContain('Recall meaning');
+    expect(keys).not.toContain('drill-sentence-bloom');
+    expect(keys).not.toContain('drill-read-context');
+    expect(titles).not.toContain('Read in context');
+    expect(titles).not.toContain('Sentence Bloom');
+    const chars = steps.find((s) => s.key === PATH_CHARACTERS_TODAY);
+    expect(chars.launch).toEqual({ kind: 'study', opts: { focusDrill: 'char-discover' } });
+    expect(steps.find((s) => s.key === 'drill-listening').launch.opts.wordId).toBeUndefined();
+    expect(steps.find((s) => s.key === 'drill-say-it').launch.opts.wordId).toBeUndefined();
+    expect(keys).not.toContain(PATH_TALES_TODAY);
+  });
+
+  it('does not pad a mature path with Bloom or Read in context when they are not ready', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 40, studiedEverCount: 40, hsk: [1] },
+      daySeed: 20260805,
+    });
+    const keys = steps.map((s) => s.key);
+    const titles = steps.map((s) => s.title);
+    expect(keys).not.toContain('drill-sentence-bloom');
+    expect(titles).not.toContain('Sentence Bloom');
+  });
+
+  it('pads a mature path to at least five rows even with an empty SRS map', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 40, studiedEverCount: 40, hsk: [1] },
+      daySeed: 20260805,
+    });
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+  });
+
   it('buildTodayPathSteps always includes sounds; characters only when real hand work exists', () => {
     const steps = buildTodayPathSteps({
       snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
@@ -166,6 +222,76 @@ describe('daily pillars', () => {
       expect(char.title).not.toMatch(/mark known|exposed/i);
       expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
     }
+  });
+});
+
+describe('taleFitsLearnerLevel', () => {
+  it('keeps the focus band and one below, never above', () => {
+    expect(taleFitsLearnerLevel({ hsk: 1 }, 1)).toBe(true);
+    expect(taleFitsLearnerLevel({ hsk: 2 }, 1)).toBe(false);
+    expect(taleFitsLearnerLevel({ hsk: 1 }, 2)).toBe(true);
+    expect(taleFitsLearnerLevel({ hsk: 2 }, 2)).toBe(true);
+    expect(taleFitsLearnerLevel({ hsk: 1 }, 3)).toBe(false);
+    expect(taleFitsLearnerLevel({ hsk: 2 }, 3)).toBe(true);
+    expect(taleFitsLearnerLevel({ hsk: 3 }, 3)).toBe(true);
+  });
+});
+
+describe('pickTalePathStep', () => {
+  const breakfast = 'breakfast';
+
+  it('stays off the newcomer path', () => {
+    expect(pickTalePathStep({
+      snapshot: { srsMap: {}, itemsStudied: 4, hskFocusLevel: 1 },
+      releasedIds: [breakfast],
+      readIds: [],
+      readAt: {},
+    })).toBeNull();
+  });
+
+  it('puts an unread released tale on a mature path', () => {
+    const step = pickTalePathStep({
+      snapshot: { srsMap: {}, itemsStudied: 40, hskFocusLevel: 1 },
+      daySeed: 2,
+      releasedIds: [breakfast],
+      readIds: [],
+      readAt: {},
+    });
+    expect(step.key).toBe(PATH_TALES_TODAY);
+    expect(step.launch).toEqual({ kind: 'tale', opts: { taleId: breakfast } });
+    expect(step.title).not.toMatch(/Re-read/);
+  });
+
+  it('does not reread an HSK 1 tale for an HSK 3 focus', () => {
+    expect(pickTalePathStep({
+      snapshot: { srsMap: {}, itemsStudied: 80, hskFocusLevel: 3 },
+      daySeed: 2,
+      releasedIds: [breakfast],
+      readIds: [breakfast],
+      readAt: { [breakfast]: 1 },
+    })).toBeNull();
+  });
+
+  it('rereads a stale same-level tale on even day seeds', () => {
+    const weekAgo = Date.now() - 8 * 24 * 60 * 60 * 1000;
+    const even = pickTalePathStep({
+      snapshot: { srsMap: {}, itemsStudied: 40, hskFocusLevel: 1 },
+      daySeed: 2,
+      now: Date.now(),
+      releasedIds: [breakfast],
+      readIds: [breakfast],
+      readAt: { [breakfast]: weekAgo },
+    });
+    expect(even?.title).toMatch(/Re-read/);
+    const odd = pickTalePathStep({
+      snapshot: { srsMap: {}, itemsStudied: 40, hskFocusLevel: 1 },
+      daySeed: 3,
+      now: Date.now(),
+      releasedIds: [breakfast],
+      readIds: [breakfast],
+      readAt: { [breakfast]: weekAgo },
+    });
+    expect(odd).toBeNull();
   });
 });
 
@@ -232,7 +358,7 @@ describe('resolveStudyPathContinue', () => {
       index: 0,
       phases: [
         { kind: 'study', pathKey: 'smart-mix', label: 'Due meanings' },
-        { kind: 'tones', pathKey: 'tone-gym', label: 'Tone Gym' },
+        { kind: 'tones', pathKey: 'tone-gym', label: 'Tone gym' },
       ],
     };
     const meta = resolveStudyPathContinue({
@@ -241,7 +367,7 @@ describe('resolveStudyPathContinue', () => {
       snapshot: { srsMap: {}, itemsStudied: 80, studiedEverCount: 80, hsk: [1] },
       pathDone: new Set(),
     });
-    expect(meta.cta).toBe('Continue · Tone Gym');
+    expect(meta.cta).toBe('Continue · Tone gym');
     expect(meta.action).toEqual({
       type: 'daily-next',
       phase: dailyRun.phases[1],
@@ -257,7 +383,7 @@ describe('resolveStudyPathContinue', () => {
         index: 0,
         phases: [
           { kind: 'study', pathKey: 'smart-mix', label: 'Due meanings' },
-          { kind: 'tones', pathKey: 'tone-gym', label: 'Tone Gym' },
+          { kind: 'tones', pathKey: 'tone-gym', label: 'Tone gym' },
         ],
       },
       snapshot: { srsMap: {}, itemsStudied: 80, hsk: [1] },

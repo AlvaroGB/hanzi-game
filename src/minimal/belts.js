@@ -3,7 +3,7 @@
 // ------------------------------------------------------------
 // Each drill carries a martial-arts belt that climbs as you work it:
 // white → yellow → orange → green → blue → brown → black. On-theme for
-// DuoMian, and it turns the drill grid from a menu into a set of
+// DuōMiàn, and it turns the drill grid from a menu into a set of
 // things you are visibly levelling up.
 //
 // Deliberately counted on CORRECT answers, not on reps served. Counting

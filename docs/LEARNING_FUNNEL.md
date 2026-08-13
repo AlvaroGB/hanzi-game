@@ -19,14 +19,17 @@ move 1:1 with every new meaning.
 
 ## Today hero
 
-- **Rank medallion** (daily flag) beside the campaign head  
-- **HSK title** + unlock % (Learned toward 90% gate)  
-- **Three domain funnels** — Meanings · Characters · Sounds — same stacked
-  colours: pale met → mid Learning → solid Learned  
+- **HSK title** (`HSK N`) + **Reach 90% to unlock HSK N+1**  
+- **One target bar** — weighted fill (Learned=1, Learning=0.5, Met=0.1) against
+  the full level, labelled “Progress toward HSK n” with the percent on the bar. Unlock math is
+  still Learned × 90%  
+- **Four faces** of the same HSK level — Meanings · Characters · Sounds · Grammar —
+  stacked bars (pale met → mid Learning → solid Learned) with Learned / total  
+- **Rank medallion** (daily animal) beside the campaign head  
 - **Today** strip: cards / goal (fast effort)  
-- No long gate sentence; no inventory cards in the hero  
+- No lens chips, no blended Learned/Learning %, no pipeline lecture on the hero  
 
-Helpers: `src/minimal/homeProgress.js` (`funnelFromBreakdown`, …).
+Helpers: `src/minimal/homeProgress.js` (`funnelFromBreakdown`, `campaignScoreCopy`, …).
 
 ## Session composition targets
 
@@ -66,9 +69,18 @@ Watch **Learned / (Learning + Learned)** rising over weeks. If it falls while
 
 ### Post-path extra Smart Mix
 
-After Today's path is complete, the opt-in extra round is a **long mix**
-(50–100 cards, default **80**), not another short 8–12 sitting. Goal: deep
-review + light new trickle without re-running the full path ceremony.
+After Today's path is complete, **Keep studying** is leftover *time*, not leftover
+quota: an endless Settings-length mix. Fresh words only if the Learning pipe
+still has room.
+
+| Learner | Extra sitting |
+|---|---|
+| Newcomer (`itemsStudied < 15`) | 0 brand-new. Review what the path just taught. |
+| Mature + Learning healthy (`< 40`) | ≤ 2 new per ~12-card chunk |
+| Elevated / overload, or session-new would push Learning ≥ 40 | 0 new |
+
+Each refill re-checks stock plus brand-new ids already added this sitting.
+Leave when done — there is no 80-card target.
 
 ## Daily intake (design persona)
 

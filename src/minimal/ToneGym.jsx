@@ -652,14 +652,14 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
-          title={drill?.label || 'Tone Gym'}
+          title={drill?.label || 'Tone gym'}
           sub={sub}
           tag="Drill"
           glyph={drill?.glyph || '耳'}
           tint={tint}
           dismiss="confirm"
           isDesktop={isDesktop}
-          ariaLabel="Tone Gym — tap or Space to start"
+          ariaLabel="Tone gym — tap or Space to start"
           allowEndless
           endless={endlessMode}
           onEndlessChange={setEndlessMode}
@@ -678,7 +678,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
             <button
               type="button"
               onClick={() => onExit?.({ completed: finished })}
-              aria-label={t('Exit Tone Gym')}
+              aria-label={t('Exit Tone gym')}
               className="mn-session-back"
             >
               <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
@@ -741,7 +741,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 340, lineHeight: 1.5 }}>{finishNote}</div>
               {/* Primary: learn words next — new users need Smart Mix progress, not only ear loops. */}
               <button className="mn-cta" style={{ marginTop: 2, width: '100%' }} onClick={goSmartMix}>
-                {t('Continue to Smart Mix')}
+                {t('Continue')}
               </button>
               <button
                 type="button"
@@ -749,7 +749,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                 style={{ width: '100%' }}
                 onClick={newRound}
               >
-                {t('Another Tone Gym round')}
+                {t('Another Tone gym round')}
               </button>
               <button
                 type="button"
@@ -787,7 +787,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
             <div style={{ width: '100%' }}>
               <DrillHeading
-                label={t('Tone Gym')}
+                label={t('Tone gym')}
                 color="var(--mn-skill-phonetics)"
                 note={isPair ? 'Listen, then tap the tone pattern you heard' : 'Listen, then tap the one you heard'}
               />

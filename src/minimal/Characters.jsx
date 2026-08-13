@@ -31,6 +31,8 @@ import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { markPathStepDone } from './pathProgress.js';
+import { PATH_CHARACTERS_TODAY } from './todayPath.js';
 
 // Domain keys (unknown/exposed/learning/learned) + visual-only `hint`
 // (unknown, but built from learned components) → shared inventory accents.
@@ -174,6 +176,10 @@ const QUEST_COPY = {
     title: 'Train exposed hanzi',
     body: 'These showed up in meanings you’ve met but aren’t trained yet. Review them into Learning (blue), or study a related word to earn green through SRS.',
   },
+  meet: {
+    title: 'Meet this character',
+    body: 'This is one written character. Tap it to hear how it sounds. You will meet more as you study.',
+  },
 };
 
 export default function Characters({
@@ -184,7 +190,7 @@ export default function Characters({
   onNotebookCopy,
   onReviewLearning = null,
   overlayOpen = false,
-  focusIntent = null, // 'place' | 'exposed' | null — from Today path
+  focusIntent = null, // 'place' | 'exposed' | a single glyph | null — from Today path
   onConsumeFocus,
 }) {
   const { t } = useUiLanguage();
@@ -243,6 +249,19 @@ export default function Characters({
       setGroupKey('all');
       setRadicalKey(null);
       setQuest('place');
+    } else if (typeof focusIntent === 'string' && [...focusIntent].length >= 1) {
+      const glyph = [...focusIntent][0];
+      const item = CHAR_BY_GLYPH[glyph];
+      if (item) {
+        setDetail(item);
+        setQuest('meet');
+        setHskKey(item.hskMin ? String(Math.min(3, item.hskMin)) : '1');
+        setFilter('all');
+        setRangeKey('all');
+        setGroupKey('all');
+        setRadicalKey(null);
+        try { markPathStepDone(PATH_CHARACTERS_TODAY); } catch { /* */ }
+      }
     }
     onConsumeFocus?.();
   }, [focusIntent, onConsumeFocus]);
@@ -1184,7 +1203,11 @@ function StudyNextCard({
             fontWeight: 650,
           }}
         >
-          Review Learning{learningCount > 0 ? ` · ${learningCount}` : ''}
+          {/* No live count here — learningCount recomputes on every SRS save
+              anywhere in the app (any card graded, any word marked), so a
+              number on this button visibly ticked up/down mid-session. It's
+              a nav CTA, not a live counter. */}
+          Review Learning
         </button>
       )}
       {onNotebookCopy && learningCount > 0 && (

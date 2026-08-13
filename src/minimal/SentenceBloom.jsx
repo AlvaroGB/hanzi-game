@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { STARTER_WORD_IDS } from '../constants/starterWords.js';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { ALL_SKILLS, getSkillCard, getWeakestSkill, isStruggling } from '../utils/srs.js';
@@ -88,12 +89,25 @@ function pickSeeds(srsMap, skipIds = new Set()) {
       .map(id => VOCAB_BY_ID[id])
       .filter(v => v?.hanzi && v?.id);
     const queue = all.filter(v => !skipIds.has(v.id));
-    return { queue: queue.length ? queue : all, all, weak, isFallback: true };
+    return { queue: queue.length ? queue : all, all, weak, isFallback: true, spice: 1 };
   }
 
-  const all = studied.map(s => s.v);
+  const starterFirst = studied.length < 30
+    ? [...studied].sort((a, b) => {
+      const as = STARTER_WORD_IDS.includes(a.v.id) ? 0 : 1;
+      const bs = STARTER_WORD_IDS.includes(b.v.id) ? 0 : 1;
+      return as - bs || (b.score - a.score);
+    })
+    : studied;
+  const all = starterFirst.map(s => s.v);
   const queue = all.filter(v => !skipIds.has(v.id));
-  return { queue: queue.length ? queue : all, all, weak, isFallback: false };
+  return {
+    queue: queue.length ? queue : all,
+    all,
+    weak,
+    isFallback: false,
+    spice: studied.length < 30 ? 1 : 2,
+  };
 }
 
 // hanzi → {py, en} gloss for every HSK 1–3 word, built once. Powers word-level
@@ -218,7 +232,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
             english: chosenSeed.english || '',
           },
           mode: 'sequence',
-          maxSteps: MAX_STEPS,
+          maxSteps: seeds?.spice === 1 ? 2 : MAX_STEPS,
           vocabContext,
         }),
       });
@@ -748,7 +762,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
 
                     {atLatest && !loading && !fullyRevealed && (
                       <div className="mn-caption" style={{ marginTop: 16, fontSize: 12 }}>
-                        Say it aloud, then grow it
+                        Say it out loud, then grow it
                       </div>
                     )}
                   </div>

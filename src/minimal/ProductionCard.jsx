@@ -26,6 +26,14 @@ const SR_SUPPORTED = !!SR_CLASS;
 // full target (learner said the word inside a short phrase).
 // Do NOT accept the reverse (target contains transcript) — saying 好 for 你好
 // or 学 for 学生 must NOT auto-grade as good (that was a real false-positive).
+/** Example line is only useful if it is more than the headword plus punctuation. */
+export function sampleAddsContext(sample, word) {
+  const zh = String(sample?.zh || '').trim();
+  if (!zh) return false;
+  const strip = (s) => String(s || '').replace(/[\s。，、！？!?,.;:：；“”‘’"'…—\-]/g, '');
+  return strip(zh) !== strip(word?.hanzi);
+}
+
 export function looseMatches(transcript, target) {
   if (!transcript || !target) return false;
   const clean = (s) => s.replace(/[\s。，、！？.,!?;:'"“”‘’\-]/g, '');
@@ -37,7 +45,7 @@ export function looseMatches(transcript, target) {
   return t.length > g.length && t.includes(g);
 }
 
-export default function ProductionCard({ word, revealed, onAutoGrade }) {
+export default function ProductionCard({ word, revealed, onAutoGrade, sample = null }) {
   const [status, setStatus] = useState('idle'); // 'idle' | 'listening' | 'heard' | 'error'
   const [transcript, setTranscript] = useState('');
   const [matched, setMatched] = useState(null); // boolean once we've evaluated
@@ -119,8 +127,8 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <DrillHeading label="Production" color="var(--mn-skill-production)"
-        note="Say this word aloud in Chinese" />
+      <DrillHeading label="Say it out loud" color="var(--mn-skill-production)"
+        note="Say this word in Chinese" />
 
       {/* Prompt: the English meaning is what's shown, the user has to produce the Chinese */}
       <div style={{ textAlign: 'center', padding: '4px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -203,6 +211,11 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
             <SpeakerGlyph />
             {word.pinyin}
           </button>
+          {sampleAddsContext(sample, word) && (
+            <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-text-2)', textAlign: 'center' }}>
+              {sample.zh}
+            </div>
+          )}
         </div>
       </RevealBlock>
     </div>

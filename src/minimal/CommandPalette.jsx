@@ -43,7 +43,7 @@ export default function CommandPalette({
       ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
       : []),
     { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
-    { key: 'tones',      label: 'Tone Gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
+    { key: 'tones',      label: 'Tone gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
     { key: 'sounds',     label: 'Open Sounds',           hint: 'Sound map, tones & contrasts', icon: '声', accent: 'var(--mn-skill-phonetics)' },
     { key: 'characters', label: 'Open Characters',       hint: 'Frequency grid & reading coverage', icon: '字', accent: 'var(--mn-skill-writing)' },
     { key: 'library',    label: 'Open Meanings',         hint: 'Browse all meanings', icon: '词', accent: 'var(--mn-skill-reading)' },

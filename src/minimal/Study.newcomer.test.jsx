@@ -45,8 +45,10 @@ function studiedCard({ recall = true, writing = false, phonetics = false } = {})
   return c;
 }
 
-const modesOf = (pool) => pool.map((c) => c.mode);
-const freshCount = (pool, srsMap) => pool.filter((c) => !srsMap[c.word.id]).length;
+const isCameo = (c) => c.mode === 'bloom-taste';
+const corePool = (pool) => pool.filter((c) => !isCameo(c));
+const modesOf = (pool) => corePool(pool).map((c) => c.mode);
+const freshCount = (pool, srsMap) => corePool(pool).filter((c) => !srsMap[c.word.id]).length;
 
 beforeEach(() => {
   try { localStorage.clear(); } catch { /* no storage */ }
@@ -62,10 +64,13 @@ describe('pickPool newcomer — curated fresh ordering (lever 1)', () => {
     const expected = STARTER_WORD_IDS.filter((id) => hsk1Ids.has(id));
     expect(expected.length).toBeGreaterThan(0);
 
-    const servedIds = pool.map((c) => c.word.id);
+    const servedIds = corePool(pool).map((c) => c.word.id);
     // The FIRST cards served are the easiest starters, in list order.
     const lead = expected.slice(0, servedIds.length);
     expect(servedIds.slice(0, lead.length)).toEqual(lead);
+    // A Sentence Bloom cameo may trail the sitting; it is not part of the ramp.
+    const cameo = pool.filter(isCameo);
+    expect(cameo.length).toBeLessThanOrEqual(1);
   });
 });
 
@@ -96,6 +101,16 @@ describe('pickPool newcomer — new-word ramp (lever 2)', () => {
     });
     expect(extra).toHaveLength(12);
     expect(freshCount(extra, srsMap)).toBeGreaterThan(3);
+  });
+
+  it('post-path extra sitting introduces no brand-new words for a newcomer', () => {
+    const srsMap = {};
+    for (const w of hsk1.slice(0, 4)) srsMap[w.id] = studiedCard();
+    const extra = pickPool([1], srsMap, 12, null, false, null, null, false, {
+      postPathExtra: true,
+    });
+    expect(freshCount(extra, srsMap)).toBe(0);
+    expect(extra.length).toBeGreaterThan(0);
   });
 
   it('caps brand-new words at 5 while 6 ≤ itemsStudied < 15', () => {

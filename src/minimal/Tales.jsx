@@ -74,7 +74,7 @@ function saveHighlightUnknown(on) {
   try { localStorage.setItem(HIGHLIGHT_UNKNOWN_KEY, on ? '1' : '0'); } catch { /* */ }
 }
 
-export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false }) {
+export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false, openTaleId = null, onConsumeOpenTale = null }) {
   const { t } = useUiLanguage();
   const [hsk, setHsk] = useState('all');
   const [size, setSize] = useState('all');
@@ -114,6 +114,14 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     markTaleOpened(s.id);
     setStory(s);
   };
+
+  useEffect(() => {
+    if (!openTaleId) return;
+    const s = stories.find((x) => x.id === openTaleId);
+    onConsumeOpenTale?.();
+    if (s) openStory(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTaleId]);
 
   const toggleRead = (id) => {
     setRead(prev => {

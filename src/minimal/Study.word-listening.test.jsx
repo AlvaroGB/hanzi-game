@@ -13,6 +13,7 @@ const {
   ListeningCard,
   exactPinyinStudiedMatches,
   wordExampleSentence,
+  listeningMeaningOptions,
 } = await import('./Study.jsx');
 const vocabAll = (await import('../hsk-vocabulary.json')).default;
 
@@ -36,6 +37,32 @@ function click(el) {
   act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 }
 
+describe('Word listening meaning choice', () => {
+  it('builds English options and no hanzi in the stems', () => {
+    const he = byId('他');
+    const options = listeningMeaningOptions(he);
+    expect(options).toBeTruthy();
+    expect(options).toHaveLength(3);
+    expect(options.filter((o) => o.correct)).toHaveLength(1);
+    expect(options.some((o) => o.text === he.english)).toBe(true);
+    for (const opt of options) {
+      expect(opt.text).not.toMatch(/[\u4e00-\u9fff]/);
+    }
+  });
+
+  it('asks for a meaning on the front, not a flip', () => {
+    const he = byId('他');
+    act(() => {
+      root.render(
+        <ListeningCard word={he} onDone={() => {}} />,
+      );
+    });
+    expect(container.textContent).toContain('choose the meaning');
+    expect(container.textContent).toContain(he.english);
+    expect(container.textContent).not.toContain(he.hanzi);
+  });
+});
+
 describe('Word listening same-pinyin reveal', () => {
   it('lists every studied item with the exact same pinyin, not toneless near-matches', () => {
     const matches = exactPinyinStudiedMatches(byId('他'), new Set(['她', '它', '十']));
@@ -45,15 +72,16 @@ describe('Word listening same-pinyin reveal', () => {
   it('switches the example sentence when a same-pinyin item is clicked', () => {
     const he = byId('他');
     const she = byId('她');
-    const sheSample = wordExampleSentence(she);
-    expect(he && she && sheSample?.zh).toBeTruthy();
+    const studiedIds = new Set(['她', '它']);
+    const sheSample = wordExampleSentence(she, studiedIds);
+    expect(he && she).toBeTruthy();
 
     act(() => {
       root.render(
         <ListeningCard
           word={he}
           revealed
-          studiedIds={new Set(['她', '它'])}
+          studiedIds={studiedIds}
         />,
       );
     });
@@ -69,6 +97,7 @@ describe('Word listening same-pinyin reveal', () => {
 
     click(sheButton);
 
-    expect(container.textContent).toContain(sheSample.zh);
+    expect(container.textContent).toContain(she.english);
+    if (sheSample?.zh) expect(container.textContent).toContain(sheSample.zh);
   });
 });

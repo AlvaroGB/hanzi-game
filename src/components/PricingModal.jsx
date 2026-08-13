@@ -360,7 +360,7 @@ export default function PricingModal({
       meta: business100.seats,
       features: copy.features.business,
       primaryLabel: copy.contact,
-      onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=DuoMian%20Business', '_blank', 'noopener'),
+      onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=Du%C5%8DMi%C3%A0n%20Business', '_blank', 'noopener'),
     },
     {
       title: `${copy.business} 250`,
@@ -373,7 +373,7 @@ export default function PricingModal({
       badge: copy.bestValue,
       recommended: true,
       primaryLabel: copy.contact,
-      onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=DuoMian%20Business', '_blank', 'noopener'),
+      onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=Du%C5%8DMi%C3%A0n%20Business', '_blank', 'noopener'),
     },
   ];
 

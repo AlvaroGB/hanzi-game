@@ -526,7 +526,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                         </>
                       ) : (
                         <>
-                          <div style={{ fontSize: 15, fontWeight: 600 }}>DuoMian Pro</div>
+                          <div style={{ fontSize: 15, fontWeight: 600 }}>DuōMiàn Pro</div>
                           <div className="mn-caption" style={{ marginTop: 1 }}>{t('Active — thank you for supporting the app.')}</div>
                         </>
                       )}
@@ -759,7 +759,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             >
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 500 }}>{t('Guided app tour')}</div>
-                <div className="mn-caption" style={{ marginTop: 2 }}>{t('A quick walkthrough of Today, maps, grammar, and practice')}</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>{t('A 30-second look at Today and the path — then you play a card')}</div>
               </div>
               <span className="mn-pill" style={{ color: 'var(--mn-tint)', background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' }}>{t('Start')}</span>
             </button>

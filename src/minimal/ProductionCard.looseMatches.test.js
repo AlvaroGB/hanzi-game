@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { looseMatches } from './ProductionCard.jsx';
+import { looseMatches, sampleAddsContext } from './ProductionCard.jsx';
 
 describe('looseMatches (ASR auto-grade)', () => {
   it('accepts exact match', () => {
@@ -24,5 +24,17 @@ describe('looseMatches (ASR auto-grade)', () => {
 
   it('rejects unrelated words', () => {
     expect(looseMatches('谢谢', '你好')).toBe(false);
+  });
+});
+
+describe('sampleAddsContext', () => {
+  it('hides a sentence that is just the word plus punctuation', () => {
+    expect(sampleAddsContext({ zh: '不客气!' }, { hanzi: '不客气' })).toBe(false);
+    expect(sampleAddsContext({ zh: '不客气。' }, { hanzi: '不客气' })).toBe(false);
+    expect(sampleAddsContext({ zh: '不客气' }, { hanzi: '不客气' })).toBe(false);
+  });
+
+  it('keeps a real extra sentence', () => {
+    expect(sampleAddsContext({ zh: '谢谢你' }, { hanzi: '谢谢' })).toBe(true);
   });
 });

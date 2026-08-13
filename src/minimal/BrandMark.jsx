@@ -1,4 +1,4 @@
-// BrandMark — the DuoMian 多面 signature mark.
+// BrandMark — the DuōMiàn 多面 signature mark.
 //
 // Roadmap item #4 ("a real logo mark"). One reusable, asset-free wordmark:
 // the 多面 glyphs set in the hanzi serif stack with a thin same-colour stroke for

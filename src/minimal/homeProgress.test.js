@@ -5,10 +5,16 @@ import {
   stackedBarPercents,
   funnelSelectedCount,
   campaignGoalCopy,
+  campaignScoreCopy,
+  weightedProgressRatio,
   todayEffortCopy,
   soundStageFromEvidence,
   globalDomainProgress,
+  pipelineShapeFromDomainFunnels,
+  pipelineStockLine,
+  PIPELINE_IDEAL_SHARES,
 } from './homeProgress.js';
+import { LEARNING_STOCK_ELEVATED, LEARNING_STOCK_OVERLOAD } from './knowledgeState.js';
 
 const seen = (card) => !!(card && (card.everCorrect || card.recall?.lastSeen || card.listening?.lastSeen));
 const studied = (card) => !!(card && card.everCorrect === true);
@@ -49,6 +55,62 @@ describe('funnelSelectedCount', () => {
 
   it('returns 0 when nothing selected', () => {
     expect(funnelSelectedCount(f, [])).toBe(0);
+  });
+});
+
+describe('pipelineShapeFromDomainFunnels', () => {
+  it('sums Learning and Learned across all four domains', () => {
+    const shape = pipelineShapeFromDomainFunnels({
+      meanings: funnelFromBreakdown({ learned: 10, learning: 20, linedUp: 5, unseen: 65 }, 100),
+      characters: funnelFromBreakdown({ learned: 30, learning: 10, linedUp: 0, unseen: 60 }, 100),
+      sounds: funnelFromBreakdown({ learned: 5, learning: 5, linedUp: 10, unseen: 80 }, 100),
+      grammar: funnelFromBreakdown({ learned: 2, learning: 3, linedUp: 1, unseen: 10 }, 16),
+    });
+    expect(shape.learning).toBe(20 + 10 + 5 + 3);
+    expect(shape.learned).toBe(10 + 30 + 5 + 2);
+    expect(shape.domains.length).toBe(4);
+    expect(shape.ideal).toEqual(PIPELINE_IDEAL_SHARES);
+    expect(shape.current.learned + shape.current.learning + shape.current.met).toBeCloseTo(1, 5);
+  });
+
+  it('elevates when meaning Learning hits stock knobs', () => {
+    const heavy = funnelFromBreakdown({
+      learned: 5,
+      learning: LEARNING_STOCK_ELEVATED,
+      linedUp: 0,
+      unseen: 0,
+    }, LEARNING_STOCK_ELEVATED + 5);
+    expect(pipelineShapeFromDomainFunnels({ meanings: heavy }).level).toBe('elevated');
+
+    const overload = funnelFromBreakdown({
+      learned: 5,
+      learning: LEARNING_STOCK_OVERLOAD,
+      linedUp: 0,
+      unseen: 0,
+    }, LEARNING_STOCK_OVERLOAD + 5);
+    expect(pipelineShapeFromDomainFunnels({ meanings: overload }).level).toBe('overload');
+  });
+
+  it('pipelineStockLine is quiet when healthy', () => {
+    const shape = pipelineShapeFromDomainFunnels({
+      meanings: funnelFromBreakdown({ learned: 20, learning: 5, linedUp: 2, unseen: 50 }, 100),
+    });
+    expect(shape.level).toBe('healthy');
+    expect(pipelineStockLine(shape)).toBeNull();
+  });
+
+  it('pipelineStockLine names the cross-domain backlog when elevated', () => {
+    const shape = pipelineShapeFromDomainFunnels({
+      meanings: funnelFromBreakdown({
+        learned: 5,
+        learning: LEARNING_STOCK_ELEVATED,
+        linedUp: 0,
+        unseen: 0,
+      }, LEARNING_STOCK_ELEVATED + 5),
+    });
+    const line = pipelineStockLine(shape);
+    expect(line).toMatch(/heavy/i);
+    expect(line).toMatch(String(LEARNING_STOCK_ELEVATED));
   });
 });
 
@@ -118,6 +180,36 @@ describe('hskCampaignFromBreakdown', () => {
     expect(c.target).toBe(90);
     expect(c.unlockRatio).toBeCloseTo(0.5, 5);
   });
+
+  it('weights Learning at half and Met at a tenth for the display bar', () => {
+    const c = hskCampaignFromBreakdown(
+      { learned: 10, learning: 20, linedUp: 30, unseen: 40 },
+      100,
+      0.9,
+    );
+    // 10*1 + 20*0.5 + 30*0.1 = 23 / 100
+    expect(c.weightedScore).toBeCloseTo(23, 5);
+    expect(c.weightedRatio).toBeCloseTo(0.23, 5);
+    expect(c.weightedPct).toBe(23);
+    expect(c.unlockRatio).toBeCloseTo(10 / 90, 5);
+  });
+});
+
+describe('weightedProgressRatio', () => {
+  it('does not let Learning fill the bar', () => {
+    const w = weightedProgressRatio(
+      funnelFromBreakdown({ learned: 0, learning: 100, linedUp: 0, unseen: 0 }, 100),
+    );
+    expect(w.ratio).toBeCloseTo(0.5, 5);
+    expect(w.pct).toBe(50);
+  });
+
+  it('counts exclusive Met only, not Learning or Learned again', () => {
+    const w = weightedProgressRatio(
+      funnelFromBreakdown({ learned: 10, learning: 10, linedUp: 10, unseen: 70 }, 100),
+    );
+    expect(w.score).toBeCloseTo(10 + 5 + 1, 5);
+  });
 });
 
 describe('stackedBarPercents', () => {
@@ -138,8 +230,8 @@ describe('stackedBarPercents', () => {
 describe('campaignGoalCopy', () => {
   it('frames progress as Toward the level you are filling', () => {
     const g = campaignGoalCopy(1, 2, 100, 496, 12);
-    expect(g.title).toBe('Toward HSK 1');
-    expect(g.gate).toMatch(/100 more Learned to open HSK 2/);
+    expect(g.title).toBe('HSK 1');
+    expect(g.gate).toMatch(/Reach 90% to unlock HSK 2/);
   });
 
   it('says next level is ready when remaining is 0', () => {
@@ -147,9 +239,21 @@ describe('campaignGoalCopy', () => {
     expect(g.title).toBe('HSK 2 is ready');
   });
 
-  it('still says Toward HSK 2 while filling that level', () => {
+  it('still says HSK 2 while filling that level', () => {
     const g = campaignGoalCopy(2, 3, 50, 760, 100);
-    expect(g.title).toBe('Toward HSK 2');
+    expect(g.title).toBe('HSK 2');
+  });
+});
+
+describe('campaignScoreCopy', () => {
+  it('labels progress toward the active HSK level', () => {
+    expect(campaignScoreCopy(1)).toBe('Progress toward HSK 1');
+    expect(campaignScoreCopy(3)).toBe('Progress toward HSK 3');
+  });
+
+  it('uses a first-session line when the bar is still empty', () => {
+    expect(campaignScoreCopy(1, undefined, { fresh: true }))
+      .toBe('Your first session starts HSK 1');
   });
 });
 

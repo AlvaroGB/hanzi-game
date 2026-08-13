@@ -7,15 +7,10 @@ import {
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
 describe('sessionWantsDiscovery', () => {
-  it('is true for Smart Mix / daily defaults', () => {
-    expect(sessionWantsDiscovery({})).toBe(true);
-  });
-  it('is false for focused or refresh sittings', () => {
-    expect(sessionWantsDiscovery({ refreshOnly: true })).toBe(false);
-    expect(sessionWantsDiscovery({ weakOnly: true })).toBe(false);
-    expect(sessionWantsDiscovery({ wordId: 'x' })).toBe(false);
-    expect(sessionWantsDiscovery({ focusSkill: 'reading' })).toBe(false);
-    expect(sessionWantsDiscovery({ focusDrill: 'cloze' })).toBe(false);
+  it('is parked — never attaches a finale', () => {
+    expect(sessionWantsDiscovery()).toBe(false);
+    expect(sessionWantsDiscovery({ itemsStudied: 0 })).toBe(false);
+    expect(sessionWantsDiscovery({ itemsStudied: 500 })).toBe(false);
   });
 });
 

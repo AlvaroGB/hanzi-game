@@ -78,6 +78,24 @@ describe('maxFreshForSession', () => {
     const stock = learningStockStats({}); // healthy
     expect(maxFreshForSession(12, stock, { isNewcomer: true, newcomerCap: 3 })).toBe(3);
   });
+
+  it('post-path extra: newcomers and a full pipe get 0; healthy mature get ≤2', () => {
+    const healthy = learningStockStats({});
+    expect(maxFreshForSession(12, healthy, { postPathExtra: true, isNewcomer: true })).toBe(0);
+    expect(maxFreshForSession(12, healthy, { postPathExtra: true })).toBe(2);
+
+    const elevated = learningStockStats(
+      Object.fromEntries(Array.from({ length: LEARNING_STOCK_ELEVATED }, (_, i) => [`w${i}`, learningCard()])),
+    );
+    expect(maxFreshForSession(12, elevated, { postPathExtra: true })).toBe(0);
+
+    const almostElevated = learningStockStats(
+      Object.fromEntries(Array.from({ length: LEARNING_STOCK_ELEVATED - 2 }, (_, i) => [`w${i}`, learningCard()])),
+    );
+    expect(almostElevated.level).toBe('healthy');
+    expect(maxFreshForSession(12, almostElevated, { postPathExtra: true, sessionNewCount: 2 })).toBe(0);
+    expect(maxFreshForSession(12, almostElevated, { postPathExtra: true, sessionNewCount: 1 })).toBe(2);
+  });
 });
 
 describe('nearLearnedScore', () => {
@@ -98,5 +116,47 @@ describe('pickPool stock gate', () => {
     const freshCount = pool.filter((c) => !srsMap[c.word?.id]).length;
     expect(freshCount).toBeLessThanOrEqual(1);
     expect(pool.length).toBeGreaterThan(0);
+  });
+
+  it('post-path extra: newcomer pool introduces no brand-new words', () => {
+    try { localStorage.setItem('hanzi_words_studied', '4'); } catch { /* */ }
+    const hsk1 = ALL_VOCAB.filter((v) => v.hsk === 1);
+    const srsMap = {};
+    for (const w of hsk1.slice(0, 4)) srsMap[w.id] = learningCard();
+    const pool = pickPool([1], srsMap, 12, null, false, null, null, false, {
+      postPathExtra: true,
+    });
+    expect(pool.filter((c) => !srsMap[c.word?.id]).length).toBe(0);
+    expect(pool.length).toBeGreaterThan(0);
+  });
+
+  it('post-path extra: mature healthy pool introduces at most 2 new words', () => {
+    const hsk1 = ALL_VOCAB.filter((v) => v.hsk === 1);
+    expect(hsk1.length).toBeGreaterThan(30);
+    const srsMap = {};
+    for (const w of hsk1.slice(0, 20)) srsMap[w.id] = learningCard();
+    const pool = pickPool([1], srsMap, 12, null, false, null, null, false, {
+      postPathExtra: true,
+    });
+    expect(pool.filter((c) => !srsMap[c.word?.id]).length).toBeLessThanOrEqual(2);
+    expect(pool.length).toBeGreaterThan(0);
+  });
+
+  it('post-path extra: elevated stock and session-new that hits elevated get 0 fresh', () => {
+    const hsk1 = ALL_VOCAB.filter((v) => v.hsk === 1);
+    const elevatedMap = {};
+    for (const w of hsk1.slice(0, LEARNING_STOCK_ELEVATED)) elevatedMap[w.id] = learningCard();
+    const elevatedPool = pickPool([1], elevatedMap, 12, null, false, null, null, false, {
+      postPathExtra: true,
+    });
+    expect(elevatedPool.filter((c) => !elevatedMap[c.word?.id]).length).toBe(0);
+
+    const almostMap = {};
+    for (const w of hsk1.slice(0, LEARNING_STOCK_ELEVATED - 2)) almostMap[w.id] = learningCard();
+    const afterTwo = pickPool([1], almostMap, 12, null, false, null, null, false, {
+      postPathExtra: true,
+      sessionNewCount: 2,
+    });
+    expect(afterTwo.filter((c) => !almostMap[c.word?.id]).length).toBe(0);
   });
 });

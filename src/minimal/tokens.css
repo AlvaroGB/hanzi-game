@@ -1,4 +1,4 @@
-/* DuoMian — Minimal (Apple-style) design tokens
+/* DuōMiàn — Minimal (Apple-style) design tokens
  * Goal: clean, calm, Apple-system aesthetic.  Used only when MinimalApp mounts.
  */
 
@@ -1794,10 +1794,18 @@
   margin-top: 4px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 8%, var(--mn-surface-2));
-  border: 0.5px solid color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 18%, transparent);
+  background: color-mix(in oklab, var(--mn-drill-tip-tint, var(--mn-stage-tint, var(--mn-tint))) 8%, var(--mn-surface-2));
+  border: 0.5px solid color-mix(in oklab, var(--mn-drill-tip-tint, var(--mn-stage-tint, var(--mn-tint))) 18%, transparent);
   text-align: left;
   box-sizing: border-box;
+}
+.mn-drill-tip-title {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--mn-drill-tip-tint, var(--mn-stage-tint, var(--mn-tint)));
+  margin-bottom: 6px;
 }
 .mn-drill-tip-body {
   font-size: 15.5px;
@@ -2285,6 +2293,26 @@
   border-radius: 999px;
 }
 
+.mn-session-crest-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.mn-job-chip {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.mn-job-chip.is-swap {
+  animation: mn-job-swap 420ms cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes mn-job-swap {
+  0%   { transform: translateY(4px); opacity: 0.35; }
+  100% { transform: translateY(0); opacity: 1; }
+}
 .mn-session-crest-count {
   height: 26px;
   padding: 0 12px;
@@ -2532,7 +2560,7 @@
   flex-shrink: 0;
   background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
   border-right: 0.5px solid var(--mn-divider);
-  padding: 28px 12px 16px;
+  padding: 21px 12px 16px;
   flex-direction: column;
   gap: 4px;
 }
@@ -2557,8 +2585,8 @@
 
 .mn-sidebar-brand {
   position: relative;
-  display: flex; align-items: baseline; gap: 14px;
-  padding: 4px 10px 24px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 4px 10px 31px;
 }
 /* A brush-stroke rule under the wordmark — a tapered ink line with a faint
    cinnabar breath at its ends, so the sidebar header reads as a hand-inked
@@ -2578,25 +2606,26 @@
 }
 .mn-sidebar-brand-label {
   font-family: "Cormorant Garamond", var(--mn-font-ui);
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 1;
   color: #e8c868;
-  text-shadow:
-    0 1px 0 color-mix(in oklab, #fff2b8 28%, transparent),
-    0 0 14px color-mix(in oklab, #e8c868 20%, transparent);
+  text-shadow: 0 0 12px color-mix(in oklab, #e8c868 20%, transparent);
+  /* Optical, not box, centering: measured via pixel-weighted ink centroid
+     (canvas render + luminance-weighted average row), not eyeballing — the
+     two fonts' centroids land at different fractions of their own em, so
+     box-centering (align-items: center on the row) doesn't equalize them. */
+  transform: translateY(1.4px);
 }
 .mn-sidebar-brand-hanzi {
   font-family: var(--mn-font-kai);
   font-size: 33px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
-  line-height: 0.92;
+  line-height: 1;
   color: var(--mn-seal);
-  text-shadow:
-    0 1px 0 color-mix(in oklab, var(--mn-seal) 30%, #fff3d6),
-    0 0 16px color-mix(in oklab, var(--mn-seal) 22%, transparent);
+  text-shadow: 0 0 12px color-mix(in oklab, var(--mn-seal) 20%, transparent);
 }
 
 /* ── Brush-stroke divider (祥云-calm ink rule) ────────────────────────────────
@@ -3694,40 +3723,69 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 14%, transparent);
 }
 
-/* Pedagogical topic sections (Sentence core, Questions…) — not HSK level */
+/* Pedagogical topic sections (Sentence core, Questions…) — not HSK level.
+   Each one is now a visible, bordered card (previously just a sticky label
+   floating above a flat chip list, which read as "no groups at all" rather
+   than four distinct topics) whose header doubles as a collapse toggle —
+   same chevron/aria-expanded grammar as Settings' .mn-set-head-btn. */
 .mn-grammar-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   min-width: 0;
+  border-radius: var(--mn-r-md);
+  background: color-mix(in oklab, var(--mn-surface) 92%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  box-shadow: var(--mn-shadow-1);
+  overflow: hidden;
 }
 .mn-grammar-section-head {
-  padding: 10px 4px 4px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: linear-gradient(
-    to bottom,
-    var(--mn-surface) 70%,
-    color-mix(in oklab, var(--mn-surface) 0%, transparent)
-  );
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--mn-dur-fast) ease;
 }
-.mn-grammar-section:first-child .mn-grammar-section-head {
-  padding-top: 2px;
+.mn-grammar-section-head:hover { background: color-mix(in oklab, var(--mn-text) 4%, transparent); }
+.mn-grammar-section-chev {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--mn-text-3);
+  transition: transform var(--mn-dur-fast) var(--mn-ease-out);
+}
+.mn-grammar-section-head[aria-expanded="true"] .mn-grammar-section-chev { transform: rotate(90deg); }
+.mn-grammar-section-headtext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .mn-grammar-section-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--mn-text-2);
+  color: var(--mn-text);
 }
 .mn-grammar-section-blurb {
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.35;
   color: var(--mn-text-3);
   margin-top: 2px;
   max-width: 36ch;
+}
+.mn-grammar-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px 10px;
+  animation: mn-fade-up var(--mn-dur-med) var(--mn-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-grammar-section-body { animation: none; }
+  .mn-grammar-section-chev { transition: none; }
 }
 .mn-grammar-chip {
   display: flex;
@@ -4361,11 +4419,8 @@
    card instead of spreading the page downward, on any monitor height. The rail
    itself shrinks to fit that space but never grows past its content (no empty
    card tail); a min-height keeps it card-shaped when there are only a few rows. */
-/* Skills shares row 2 with "Your drills". The grid is `align-items: start`, so
-   Skills kept its natural height while the drills grid — which grows a row every
-   time a batch of drills unlocks — pushed the row taller, leaving dead space
-   under the radar. Stretch it like the hero, and let the card fill the section so
-   the radar sits centred in whatever height the row ends up at. */
+/* Skills shares row 2 with "Your drills". Skills' radar is the height-setter;
+   the drills shelf stretches to that same row (see .mn-home-drills-section). */
 .mn-app.is-desktop .mn-home-skills-section {
   align-self: stretch;
   display: flex;
@@ -5160,7 +5215,7 @@
 .mn-tier-seal {
   overflow: visible;
 }
-/* Learned % + stamp: one unit; both share the same vertical mid-line. */
+/* Daily-rank stamp sits opposite the HSK title. */
 .mn-hero-rank-cluster {
   flex: 0 0 auto;
   display: flex;
@@ -5212,44 +5267,17 @@
   line-height: 1.2;
   min-width: 0;
 }
-/* HSK level blend — Learned + Learning, mid-aligned with the rank seal. */
-.mn-campaign-level-pcts {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 5px;
-  text-align: right;
-}
-.mn-campaign-level-pct {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--mn-text-3);
-}
-.mn-campaign-level-pct strong {
-  font-size: 14px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-.mn-campaign-level-pct.is-learned strong { color: var(--mn-success); }
-.mn-campaign-level-pct.is-learning strong {
-  color: var(--mn-tint);
-}
-.mn-campaign-level-pct span {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--mn-text-3);
-  line-height: 1.1;
-}
 .mn-campaign-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text);
+  line-height: 1.3;
+}
+.mn-campaign-gate {
   font-size: 13px;
   font-weight: 600;
   color: var(--mn-text-2);
@@ -5262,6 +5290,88 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+.mn-campaign-target {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mn-campaign-target-copy {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* Match .mn-campaign-faces-label ("HSK n · four faces") */
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: var(--mn-text-3);
+}
+.mn-campaign-target-meter {
+  display: grid;
+  grid-template-columns: 1fr 3.2em;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mn-campaign-target-track-wrap {
+  position: relative;
+  min-width: 0;
+  /* Room for the unlock notch to sit slightly taller than the track */
+  padding: 3px 0;
+}
+.mn-campaign-target-track {
+  height: 12px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
+  overflow: hidden;
+}
+.mn-campaign-target-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--mn-success);
+  transition: width 600ms cubic-bezier(.2,.7,.2,1);
+}
+/* 90% beat-gate notch — next HSK unlocks when Learned meanings hit this mark */
+.mn-campaign-unlock-mark {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 18px;
+  border-radius: 1px;
+  background: color-mix(in oklab, var(--mn-text) 55%, transparent);
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--mn-surface) 90%, transparent),
+    0 0 0 0.5px color-mix(in oklab, var(--mn-text) 20%, transparent);
+  pointer-events: auto;
+  z-index: 1;
+}
+.mn-campaign-unlock-mark.is-met {
+  background: var(--mn-gold, #c9a227);
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--mn-surface) 90%, transparent),
+    0 0 4px color-mix(in oklab, var(--mn-gold, #c9a227) 45%, transparent);
+}
+.mn-campaign-target-pct {
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-success);
+  text-align: right;
+}
+.mn-campaign-faces-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
 }
 .mn-domain-funnels {
   display: flex;
@@ -5278,7 +5388,7 @@
    every row's bar the same length regardless of what the numbers say. */
 .mn-domain-funnel {
   display: grid;
-  grid-template-columns: 78px 1fr 4.6em;
+  grid-template-columns: 78px 1fr 3.2em;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -5344,64 +5454,8 @@
   color: var(--mn-text);
   font-weight: 700;
 }
-.mn-campaign-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--mn-text-3);
-}
-/* Multi-select lens chips — toggle which exclusive funnel buckets sum into X/Y. */
-.mn-campaign-lens-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0;
-  padding: 4px 9px 4px 7px;
-  border-radius: 999px;
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
-  background: transparent;
-  color: var(--mn-text-3);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, opacity 140ms ease;
-  opacity: 0.72;
-}
-.mn-campaign-lens-chip:hover,
-.mn-campaign-lens-chip:focus-visible {
-  opacity: 1;
-  color: var(--mn-text-2);
-  outline: none;
-}
-.mn-campaign-lens-chip.is-on {
-  opacity: 1;
-  color: var(--mn-text);
-  background: color-mix(in oklab, var(--mn-text) 7%, var(--mn-surface-2));
-  border-color: color-mix(in oklab, var(--mn-text) 18%, transparent);
-}
-.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-learned {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-success) 28%, transparent);
-}
-.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-working {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-tint) 28%, transparent);
-}
-.mn-campaign-lens-chip.is-on .mn-campaign-stat-dot.is-met {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--mn-warn) 28%, transparent);
-}
-.mn-campaign-stat-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 99px;
-  flex-shrink: 0;
-}
-
 @media (max-width: 420px) {
-  .mn-domain-funnel { grid-template-columns: 68px 1fr 4.2em; gap: 6px; }
+  .mn-domain-funnel { grid-template-columns: 68px 1fr 3em; gap: 6px; }
   .mn-domain-funnel-label { font-size: 11px; }
 }
 
@@ -5409,42 +5463,57 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 2px;
-  padding-top: 12px;
-  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-}
-.mn-today-effort-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  /* Same extra air as .mn-campaign-faces-label above the four faces */
+  margin-top: 14px;
 }
 .mn-today-effort-label {
-  font-size: 13px;
-  color: var(--mn-text-2);
-}
-.mn-today-effort-label strong {
-  color: var(--mn-text);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* Match .mn-campaign-faces-label / .mn-campaign-target-copy */
+  font-size: 11px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: var(--mn-text-3);
 }
 .mn-today-effort-rank {
   font-size: 13px;
   font-weight: 650;
   color: var(--mn-text-2);
 }
+/* Same meter grid as .mn-campaign-target-meter so bars end on one vertical line. */
+.mn-today-effort-meter {
+  display: grid;
+  grid-template-columns: 1fr 3.2em;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .mn-today-effort-track {
-  height: 6px;
+  height: 10px; /* match .mn-domain-funnel-track */
   border-radius: 99px;
   background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
   overflow: hidden;
+  min-width: 0;
 }
 .mn-today-effort-fill {
   height: 100%;
   border-radius: 99px;
   transition: width 500ms cubic-bezier(.2,.7,.2,1);
   background: var(--mn-today-effort-color, var(--mn-tint));
+}
+.mn-today-effort-count {
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text-2);
+  text-align: right;
+}
+.mn-today-effort-count strong {
+  color: var(--mn-text);
+  font-weight: 750;
 }
 
 .mn-inventory-links {
@@ -5486,6 +5555,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mn-domain-funnel-layer,
+  .mn-campaign-target-fill,
   .mn-today-effort-fill { transition: none !important; }
 }
 
@@ -5834,26 +5904,32 @@
   gap: var(--mn-sp-2);
 }
 .mn-app.is-desktop .mn-drill-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Desktop: the grid is the right column's growable region (the role the
-   notification log used to play), so this side ends flush with the Skills card
-   opposite it instead of stopping short and leaving a ragged bottom edge. The
-   section stretches to its grid row, and `grid-auto-rows: 1fr` spreads the
-   leftover height evenly across the tile rows rather than pooling it under the
-   last one. minmax keeps the 92px floor so a short column never crushes a tile. */
+/* Desktop: Your drills shares a row with Skills. Skills' radar sets the row
+   height (`height: 0; min-height: 100%` stops this column's 12 tiles from
+   inflating the row). The grid then fills that height with three equal rows
+   so every tile is the same size and the two columns end flush. */
 .mn-app.is-desktop .mn-home-drills-section {
   align-self: stretch;
   display: flex;
   flex-direction: column;
+  height: 0;
+  min-height: 100%;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-grid {
   flex: 1 1 auto;
-  grid-auto-rows: minmax(92px, 1fr);
+  min-height: 0;
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+}
+.mn-app.is-desktop .mn-home-drills-section .mn-drill-tile {
+  height: 100%;
+  min-height: 0;
 }
 .mn-drill-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 6px;
   /* A floor, not a fixed height: two-line drill labels must not
      spill, and every tile in a row stretches to the tallest anyway. */
@@ -5867,13 +5943,6 @@
   transition: background var(--mn-dur-fast) ease, border-color var(--mn-dur-fast) ease;
 }
 .mn-drill-tile-glyph {
-  /* Pairs with the belt band's own `margin-top: auto` below. Two auto margins
-     split the tile's free space evenly — above the glyph and above the belt — so
-     the glyph+label group sits optically centred in the space over the belt
-     instead of being shoved to the top once the tile stretches to fill the
-     column. `justify-content: center` on the tile can't do this: the belt's auto
-     margin would eat all the slack first. */
-  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5889,13 +5958,14 @@
   font-weight: 500;
   line-height: 1.25;
   color: var(--mn-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-/* The belt band. Sits at the bottom of the tile, pushed there by margin-top:auto
-   so it stays pinned however tall the label wraps. The TRACK is the belt you
-   currently hold; the FILL is how far into the next one you are — two facts in
-   6px, and no competition with the tile's skill tint above it. */
+/* The belt band. Sits in the centred stack under the label (no auto margin —
+   that used to park unlocked tiles on the floor once the bar was hidden). */
 .mn-drill-belt {
-  margin-top: auto;
   width: 100%;
   height: 6px;
   border-radius: 999px;
@@ -5912,22 +5982,56 @@
   background: var(--mn-belt, var(--mn-text-3));
   transition: width 420ms cubic-bezier(.2, .7, .2, 1);
 }
-/* Locked tile (All-drills picker only — Today never shows one). Kept in the grid
-   at full size so the ladder ahead is legible as a shape, but drained of colour
-   and interaction so it never competes with what you can actually play now. */
+/* Locked tile — glyph stays so you can see what's coming; colour and
+   interaction drain so it never competes with playable drills. */
 .mn-drill-tile.is-locked {
   cursor: default;
   background: color-mix(in oklab, var(--mn-text) 4%, transparent);
   border-color: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  opacity: 0.78;
 }
 .mn-drill-tile.is-locked .mn-drill-tile-glyph {
   background: color-mix(in oklab, var(--mn-text) 8%, transparent);
   color: var(--mn-text-3);
+  position: relative;
+}
+.mn-drill-tile-lock-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-surface);
+  color: var(--mn-text-3);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-text) 16%, transparent);
 }
 .mn-drill-tile.is-locked .mn-drill-tile-label { color: var(--mn-text-3); }
+.mn-drill-unlock {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.mn-drill-unlock-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-drill-unlock-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 38%, transparent);
+}
 .mn-drill-tile-lock {
-  margin-top: auto;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--mn-text-3);
   font-variant-numeric: tabular-nums;

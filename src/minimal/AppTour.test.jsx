@@ -27,16 +27,19 @@ function click(button) {
 }
 
 describe('AppTour', () => {
-  it('uses tight screen-section anchors instead of whole-screen wrappers', () => {
+  it('stays on Today — no catalog of empty maps or locked rooms', () => {
+    expect(APP_TOUR_STEPS).toHaveLength(3);
+    expect(APP_TOUR_STEPS.every((step) => step.tab === 'home')).toBe(true);
     const targets = APP_TOUR_STEPS.map((step) => step.target).filter(Boolean);
-    expect(targets).toContain('[data-tour="sounds-map"]');
-    expect(targets).toContain('[data-tour="characters-map"]');
-    expect(targets).toContain('[data-tour="meanings-shelf"]');
-    expect(targets).not.toContain('[data-tour="screen-sounds"]');
-    expect(targets).not.toContain('[data-tour="sounds-overview"]');
+    expect(targets).toContain('[data-tour="today-hero"]');
+    expect(targets).toContain('[data-tour="today-path"]');
+    expect(targets).toContain('[data-tour="today-cta"]');
+    expect(targets).not.toContain('[data-tour="sounds-map"]');
+    expect(targets).not.toContain('[data-tour="teahouse-panel"]');
+    expect(targets).not.toContain('[data-tour="skills-radar"]');
   });
 
-  it('walks through steps, requests tab navigation, and closes at the end', () => {
+  it('walks three home steps and closes', () => {
     vi.useFakeTimers();
     const onClose = vi.fn();
     const onNavigate = vi.fn();
@@ -45,39 +48,20 @@ describe('AppTour', () => {
       root.render(<AppTour open onClose={onClose} onNavigate={onNavigate} />);
     });
 
-    expect(container.textContent).toContain('You just unlocked the map');
+    expect(container.textContent).toContain('This is today');
     expect(onNavigate).toHaveBeenCalledWith('home');
 
-    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Show me around'));
-    // Content fade + optional tab settle before the next step copy lands.
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
     act(() => { vi.advanceTimersByTime(600); });
+    expect(container.textContent).toContain('This is the plan');
 
-    expect(container.textContent).toContain('One screen for the whole day');
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(container.textContent).toMatch(/You.?re ready\. Go/);
 
-    for (let i = 1; i < APP_TOUR_STEPS.length - 1; i++) {
-      const next = [...container.querySelectorAll('button')]
-        .find((b) => b.textContent === 'Next' || b.textContent === 'Finish' || b.textContent === "Let's go");
-      click(next);
-      act(() => { vi.advanceTimersByTime(600); });
-    }
-
-    expect(container.textContent).toMatch(/You.?re ready\. Go play a card/);
     click([...container.querySelectorAll('button')].find((b) => b.textContent === "Let's go"));
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onNavigate).toHaveBeenCalledWith('sounds');
-    expect(onNavigate).toHaveBeenCalledWith('characters');
-    expect(onNavigate).toHaveBeenCalledWith('library');
-    expect(onNavigate).toHaveBeenCalledWith('grammar');
-    expect(onNavigate).toHaveBeenCalledWith('tales');
-    expect(onNavigate).toHaveBeenCalledWith('teahouse');
+    expect(onNavigate.mock.calls.every((c) => c[0] === 'home')).toBe(true);
     vi.useRealTimers();
-  });
-
-  it('includes a Tea House step even when the room is locked', () => {
-    const tea = APP_TOUR_STEPS.find((s) => s.key === 'teahouse');
-    expect(tea).toBeTruthy();
-    expect(tea.tab).toBe('teahouse');
-    expect(tea.target).toBe('[data-tour="teahouse-panel"]');
-    expect(tea.body.toLowerCase()).toMatch(/hsk 1/);
   });
 });

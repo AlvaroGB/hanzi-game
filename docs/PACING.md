@@ -49,6 +49,6 @@ Front-loaded for W0/W1; specialty after. See `unlockAt` on each entry in `src/mi
 5. Cap ~5 distinct modes per 12-card session.
 6. All-drills picker always offers full unlocked set for deliberate practice.
 7. **New vs review funnel** — introduce → learning → learned; see `docs/LEARNING_FUNNEL.md`.
-8. **Post-path extra Smart Mix** is a long round (50–100 cards, default 80), not another short sitting.
+8. **Post-path extra Smart Mix** is leftover time (endless), not leftover quota. Newcomers get 0 extra fresh; mature + healthy get ≤2 new per chunk; elevated/overload get 0. See `docs/LEARNING_FUNNEL.md`.
 
 Meta storage: `localStorage` key `hanzi_mode_mix_meta` (see `src/minimal/modeMix.js`).

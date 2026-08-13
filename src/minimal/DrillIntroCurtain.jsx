@@ -1,6 +1,6 @@
-// Shared shiny “level load” curtain — Sentence Discovery finale + focused-drill
-// starts. Confirm mode (default) requires Tap/Space so the learner reads what
-// they’re about to train; hold mode auto-advances (Smart Mix finale).
+// Shared shiny “level load” curtain for focused-drill starts.
+// Confirm mode (default) requires Tap/Space so the learner reads what
+// they’re about to train.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hapticTap } from './drillCards.jsx';
@@ -38,8 +38,23 @@ export function makeCurtainDrops(count = 12) {
   return drops;
 }
 
-/** Every scored Study sitting gets an onboard curtain so the session starts with
- * the same deliberate beat whether it is Smart Mix or a named drill. */
+const MIX_CURTAIN_DAY_KEY = 'hanzi_mix_curtain_day';
+
+function localDayStamp() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function smartMixCurtainPending() {
+  try { return localStorage.getItem(MIX_CURTAIN_DAY_KEY) !== localDayStamp(); }
+  catch { return true; }
+}
+
+export function markSmartMixCurtainShown() {
+  try { localStorage.setItem(MIX_CURTAIN_DAY_KEY, localDayStamp()); } catch { /* */ }
+}
+
+/** Named / focused sittings always get a curtain. Smart Mix: at most once a day. */
 export function sessionWantsDrillIntro({
   focusDrill = null,
   focusSkill = null,
@@ -48,7 +63,8 @@ export function sessionWantsDrillIntro({
   wordId = null,
   reviewLearning = false,
 } = {}) {
-  return true;
+  if (focusDrill || focusSkill || weakOnly || refreshOnly || wordId || reviewLearning) return true;
+  return smartMixCurtainPending();
 }
 
 /**
@@ -81,6 +97,8 @@ export function sessionAllowsEndlessMode({
  *   allowEndless?: boolean,
  *   endless?: boolean,
  *   onEndlessChange?: (next: boolean) => void,
+ *   skills?: Array<{ key: string, label: string, color?: string }>,
+ *   lines?: string[],
  *   onDone: () => void,
  * }} props
  */
@@ -98,6 +116,8 @@ export default function DrillIntroCurtain({
   allowEndless = false,
   endless = false,
   onEndlessChange,
+  skills = [],
+  lines = [],
   onDone,
 }) {
   const { t } = useUiLanguage();
@@ -220,6 +240,31 @@ export default function DrillIntroCurtain({
         {tag ? <div className="mn-discover-finale-tag">{tag}</div> : null}
         <div className="mn-discover-slam mn-display">{title}</div>
         {sub ? <div className="mn-discover-curtain-sub">{sub}</div> : null}
+        {skills.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 12 }}>
+            {skills.map((s) => (
+              <span
+                key={s.key}
+                className="mn-pill"
+                style={{
+                  color: s.color || 'var(--mn-text-2)',
+                  background: `color-mix(in oklab, ${s.color || 'var(--mn-text)'} 14%, transparent)`,
+                }}
+              >
+                {s.label}
+              </span>
+            ))}
+          </div>
+        )}
+        {lines.length > 0 && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 320 }}>
+            {lines.map((line) => (
+              <div key={line} className="mn-caption" style={{ color: 'var(--mn-text-2)', lineHeight: 1.4, textAlign: 'center' }}>
+                {line}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="mn-discover-curtain-bar" aria-hidden="true">
           <span />
         </div>

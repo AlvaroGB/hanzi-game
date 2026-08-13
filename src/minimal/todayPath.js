@@ -7,21 +7,96 @@ import { buildStudiedIdSet } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
 import { masterySummary, takeSuggestions } from './phoneticsLedger.js';
 import { CONTOUR, SOUND_SETS, patternLabel } from '../constants/toneDrills.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { loadBlooms } from '../utils/blooms.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { dueCount, refreshIdsInLevels } from './data.js';
 import { allowedHskLevels } from './plan.js';
 import { countDueGrammarPatterns } from './grammarTruth.js';
-import { isDrillUnlocked, getDrill } from './drills.js';
+import { isDrillUnlocked, isDrillFocusUnlocked, getDrill } from './drills.js';
+import { currentHskTarget } from './data.js';
+import { isHskLevelLocked } from './plan.js';
+import STORIES from '../stories.json';
+import { getReleasedIds, getReadTaleIds, getTaleReadAt } from '../utils/tales.js';
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v3_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v9_';
+
+/** Newcomer template while the learner has fewer than this many studied meanings. */
+export const NEWCOMER_PATH_UNTIL = 8;
 
 /** Stable path keys for the daily hand / ear pillars (variants change; keys don't). */
 export const PATH_CHARACTERS_TODAY = 'characters-today';
 export const PATH_SOUNDS_TODAY = 'sounds-today';
+export const PATH_TALES_TODAY = 'tales-today';
+
+/** A tale is still worth the path if it is at or one band below the focus. */
+export function taleFitsLearnerLevel(story, focusLevel) {
+  const hsk = Number(story?.hsk) || 1;
+  const focus = Number(focusLevel) || 1;
+  if (hsk > focus) return false;
+  return focus - hsk <= 1;
+}
+
+const TALE_REREAD_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * At most one tale on a mature Today path. Prefer an unread released tale;
+ * otherwise, every other day, a finished tale that is still at their level.
+ */
+export function pickTalePathStep({
+  snapshot,
+  daySeed = 0,
+  now = Date.now(),
+  releasedIds,
+  readIds,
+  readAt,
+} = {}) {
+  const itemsStudied = snapshot?.itemsStudied || snapshot?.studiedEverCount || 0;
+  if ((itemsStudied || 0) < NEWCOMER_PATH_UNTIL) return null;
+
+  const focus = currentHskTarget(snapshot?.srsMap || {}, snapshot?.hskFocusLevel);
+  const released = new Set(releasedIds || getReleasedIds());
+  const finished = new Set(readIds || getReadTaleIds());
+  const opened = readAt || getTaleReadAt();
+
+  const pool = STORIES.filter((s) => {
+    if (!released.has(s.id)) return false;
+    if (isHskLevelLocked(s.hsk)) return false;
+    return taleFitsLearnerLevel(s, focus);
+  });
+  if (!pool.length) return null;
+
+  const unread = pool.filter((s) => !finished.has(s.id));
+  let story = null;
+  let reread = false;
+  if (unread.length) {
+    story = unread[0];
+  } else {
+    if (Math.abs(daySeed) % 2 === 1) return null;
+    const stale = pool
+      .filter((s) => {
+        const ts = opened[s.id];
+        if (ts == null) return true;
+        return now - ts >= TALE_REREAD_AFTER_MS;
+      })
+      .sort((a, b) => (opened[a.id] || 0) - (opened[b.id] || 0));
+    if (!stale.length) return null;
+    story = stale[0];
+    reread = true;
+  }
+
+  return {
+    key: PATH_TALES_TODAY,
+    glyph: '书',
+    color: 'var(--mn-gold)',
+    title: reread ? `Re-read · ${story.title}` : story.title,
+    blurb: reread
+      ? (story.titleEn ? `${story.titleEn} — still at your level` : 'A tale still at your level')
+      : (story.titleEn || 'A short story you can already read'),
+    launch: { kind: 'tale', opts: { taleId: story.id } },
+  };
+}
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -74,7 +149,7 @@ export function pickMapEarStepMeta({
       key: 'tone-gym',
       glyph: '耳',
       color: 'var(--mn-skill-phonetics)',
-      title: 'Tone Gym',
+      title: getDrill('tone-gym')?.label || 'Tone gym',
       blurb: showToneHero
         ? 'Hear the four tones apart, so meanings stop blurring'
         : 'Train your ear to tell tones and sounds apart',
@@ -87,7 +162,7 @@ export function pickMapEarStepMeta({
       key: 'tone-gym',
       glyph: '耳',
       color: 'var(--mn-skill-phonetics)',
-      title: 'Tone Gym',
+      title: getDrill('tone-gym')?.label || 'Tone gym',
       blurb: 'Train your ear to tell tones and sounds apart',
       launch: { kind: 'tones', opts: {} },
     };
@@ -114,7 +189,7 @@ export function pickCharacterPathStep({
   void studiedEverCount;
   void daySeed;
   const discover = getDrill('char-discover');
-  const discoverReady = discover && isDrillUnlocked(discover, itemsStudied);
+  const discoverReady = discover && isDrillFocusUnlocked(discover, itemsStudied);
   if (!discoverReady) return null;
 
   return {
@@ -193,7 +268,7 @@ export function pickSoundPathStep({
     key: PATH_SOUNDS_TODAY,
     glyph: '耳',
     color: 'var(--mn-skill-phonetics)',
-    title: 'Tone Gym',
+    title: getDrill('tone-gym')?.label || 'Tone gym',
     blurb: showToneHero
       ? 'Hear the four tones apart, so meanings stop blurring'
       : gym?.mastered
@@ -216,11 +291,164 @@ export function pickSoundPathStep({
   return step;
 }
 
+function pickMeetCharacterStep() {
+  const discover = getDrill('char-discover');
+  return {
+    key: PATH_CHARACTERS_TODAY,
+    glyph: discover?.glyph || '字',
+    color: 'var(--mn-skill-writing)',
+    title: getDrill('char-discover')?.label || 'Next characters',
+    blurb: 'Meet a handful of high-frequency characters, one by one',
+    launch: { kind: 'study', opts: { focusDrill: 'char-discover' } },
+  };
+}
+
+function featuredStepFor(drill, grownBlooms = 0) {
+  let caption = drill.blurb;
+  if (drill.id === 'sentence-bloom' && grownBlooms > 0) {
+    caption = 'Grow another short sentence into a longer one';
+  }
+  let launch;
+  if (drill.launch === 'bloom') launch = { kind: 'bloom' };
+  else if (drill.launch === 'tones') launch = { kind: 'tones', opts: {} };
+  else if (drill.launch === 'notebook') launch = { kind: 'notebook' };
+  else launch = { kind: 'study', opts: { drill: drill.id } };
+  return {
+    key: `drill-${drill.id}`,
+    glyph: drill.glyph || '练',
+    color: drillSkillColor(drill),
+    title: drill.label,
+    blurb: caption,
+    launch,
+  };
+}
+
+function grownBloomCount() {
+  try {
+    const store = loadBlooms();
+    let n = 0;
+    for (const id of Object.keys(store)) {
+      const list = store[id];
+      if (Array.isArray(list)) n += list.filter((b) => b?.steps?.length >= 2).length;
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+function idsAlreadyOnPath(steps) {
+  const ids = new Set(['notebook-copy']);
+  for (const step of steps) {
+    if (step.key.startsWith('drill-')) ids.add(step.key.slice(6));
+    if (step.key === PATH_SOUNDS_TODAY) {
+      ids.add('tone-gym');
+      ids.add('listen-sentence');
+      ids.add('listen-choice');
+    }
+    if (step.key === PATH_CHARACTERS_TODAY) ids.add('char-discover');
+    if (step.key === 'tone-gym') ids.add('tone-gym');
+  }
+  return ids;
+}
+
+const PAD_FALLBACK_IDS = ['recall', 'listening', 'tone-match', 'writing', 'say-it'];
+
+function padPathToMin(steps, {
+  itemsStudied,
+  studiedSet,
+  srsMap,
+  hskLevels,
+  seed,
+  min = 5,
+} = {}) {
+  if (!Array.isArray(steps) || steps.length >= min) return steps;
+  const featured = pickFeaturedDrills(itemsStudied, studiedSet, {
+    count: min - steps.length,
+    excludeIds: [...idsAlreadyOnPath(steps)],
+    seed,
+    isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, hskLevels),
+  });
+  const grown = grownBloomCount();
+  const out = steps.slice();
+  for (const d of featured) out.push(featuredStepFor(d, grown));
+  if (out.length >= min) return out;
+
+  // Featured can come up empty (Study gates still loading, or no renderable
+  // pool). Fill with focus-unlocked single-word drills + the character meet
+  // so a frozen day never stays at 2–3 rows.
+  const used = idsAlreadyOnPath(out);
+  for (const id of PAD_FALLBACK_IDS) {
+    if (out.length >= min) break;
+    const d = getDrill(id);
+    if (!d || used.has(id) || !isDrillFocusUnlocked(d, itemsStudied)) continue;
+    used.add(id);
+    out.push(featuredStepFor(d, grown));
+  }
+  if (out.length < min && !used.has('char-discover')) {
+    out.push(pickMeetCharacterStep());
+  }
+  return out;
+}
+
+function buildNewcomerPathSteps({
+  due,
+  itemsStudied,
+  suggestion,
+  showToneHero,
+}) {
+  const freshStart = (itemsStudied || 0) < 1;
+
+  return [
+    {
+      key: 'smart-mix',
+      glyph: '学',
+      color: 'var(--mn-tint)',
+      title: freshStart ? 'Study' : 'Smart Mix',
+      blurb: due > 0
+        ? 'Catch your reviews right before you’d forget them'
+        : (freshStart
+          ? 'Meet your first meanings'
+          : 'Meet new meanings and catch the ones slipping away'),
+      launch: { kind: 'daily' },
+    },
+    {
+      key: PATH_SOUNDS_TODAY,
+      glyph: '耳',
+      color: 'var(--mn-skill-phonetics)',
+      title: getDrill('tone-gym')?.label || 'Tone gym',
+      blurb: showToneHero
+        ? 'Hear the four tones apart, so meanings stop blurring'
+        : 'Train your ear to tell tones and sounds apart',
+      launch: { kind: 'tones', opts: suggestion?.key ? { focus: suggestion.key } : {} },
+    },
+    pickMeetCharacterStep(),
+    {
+      key: 'drill-say-it',
+      glyph: '说',
+      color: 'var(--mn-skill-production)',
+      title: getDrill('say-it')?.label || 'Say it out loud',
+      blurb: 'See the English, say the Chinese — the other direction',
+      launch: { kind: 'study', opts: { focusDrill: 'say-it' } },
+    },
+    {
+      key: 'drill-listening',
+      glyph: '听',
+      color: 'var(--mn-skill-listening)',
+      title: getDrill('listening')?.label || 'Word listening',
+      blurb: 'Hear a word you just met, then pick the meaning',
+      launch: { kind: 'study', opts: { focusDrill: 'listening' } },
+    },
+  ];
+}
+
 /**
  * Ordered path steps for Today (same shape Home uses for the checklist).
  * Each step has `launch: { kind, opts }` for shell routing.
  *
- * Skeleton: Smart Mix → refresh? → grammar? → Characters today → Sounds today → craft
+ * Newcomers (itemsStudied < 8): fixed 5 doable steps, no sentence homework.
+ * Later: Smart Mix → refresh? → grammar? → Characters today → Sounds today → craft,
+ * padded to 5 with focus-unlocked, content-ready featured drills.
  *
  * @param {{ snapshot: object, daySeed?: number }} input
  */
@@ -242,17 +470,36 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
 
   const earStillLearning = !gym.mastered;
   const showToneHero = earStillLearning && !isToneWarmupDone();
+  const seed = daySeed != null ? daySeed : daySeedDefault();
+  const studiedSet = buildStudiedIdSet(srsMap);
+  const hskLevels = snapshot?.hsk || [1, 2, 3];
+
+  if ((itemsStudied || 0) < NEWCOMER_PATH_UNTIL) {
+    return buildNewcomerPathSteps({
+      due,
+      itemsStudied,
+      suggestion,
+      studiedSet,
+      srsMap,
+      hskLevels,
+      seed,
+      showToneHero,
+    });
+  }
 
   const steps = [];
 
+  const freshStart = (itemsStudied || 0) < 1;
   steps.push({
     key: 'smart-mix',
     glyph: '学',
     color: 'var(--mn-tint)',
-    title: 'Smart Mix',
+    title: freshStart ? 'Study' : 'Smart Mix',
     blurb: due > 0
       ? 'Catch your reviews right before you’d forget them'
-      : 'Meet new meanings and catch the ones slipping away',
+      : (freshStart
+        ? 'Meet your first meanings'
+        : 'Meet new meanings and catch the ones slipping away'),
     launch: { kind: 'daily' },
   });
 
@@ -284,10 +531,6 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     });
   }
 
-  const seed = daySeed != null ? daySeed : daySeedDefault();
-  const studiedSet = buildStudiedIdSet(srsMap);
-  const hskLevels = snapshot?.hsk || [1, 2, 3];
-
   const charStep = pickCharacterPathStep({
     charProg,
     itemsStudied,
@@ -307,51 +550,17 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     showToneHero,
   }));
 
-  // One craft drill — pillars already cover hand + ear.
-  const featured = pickFeaturedDrills(itemsStudied, studiedSet, {
-    count: 1,
-    excludeIds: [
-      'tone-gym',
-      'notebook-copy',
-      'char-discover',
-      'listen-sentence',
-      'listen-choice',
-    ],
+  const taleStep = pickTalePathStep({ snapshot, daySeed: seed });
+  if (taleStep) steps.push(taleStep);
+
+  return padPathToMin(steps, {
+    itemsStudied,
+    studiedSet,
+    srsMap,
+    hskLevels,
     seed,
-    isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, hskLevels),
+    min: 5,
   });
-
-  let grownBlooms = 0;
-  try {
-    const store = loadBlooms();
-    for (const id of Object.keys(store)) {
-      const list = store[id];
-      if (Array.isArray(list)) grownBlooms += list.filter((b) => b?.steps?.length >= 2).length;
-    }
-  } catch { /* */ }
-
-  for (const d of featured) {
-    let caption = d.blurb;
-    if (d.id === 'sentence-bloom' && grownBlooms > 0) {
-      caption = 'Grow another short sentence into a longer one';
-    }
-    let launch;
-    if (d.launch === 'bloom') launch = { kind: 'bloom' };
-    else if (d.launch === 'tones') launch = { kind: 'tones', opts: {} };
-    else if (d.launch === 'notebook') launch = { kind: 'notebook' };
-    else launch = { kind: 'study', opts: { drill: d.id } };
-
-    steps.push({
-      key: `drill-${d.id}`,
-      glyph: d.glyph || '练',
-      color: drillSkillColor(d),
-      title: d.label,
-      blurb: caption,
-      launch,
-    });
-  }
-
-  return steps;
 }
 
 function localDaySuffix() {

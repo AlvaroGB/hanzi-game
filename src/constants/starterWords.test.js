@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import vocab from '../hsk-vocabulary.json';
-import { STARTER_WORD_IDS } from './starterWords.js';
+import { STARTER_WORD_IDS, STARTER_WORD_IDS_HSK2, STARTER_WORD_IDS_HSK3, starterIdsForLevels } from './starterWords.js';
 
 const byId = new Map(vocab.map((entry) => [entry.id, entry]));
 
@@ -27,5 +27,22 @@ describe('STARTER_WORD_IDS', () => {
       .filter((entry) => entry && entry.hsk !== 1)
       .map((entry) => `${entry.id} (hsk ${entry.hsk})`);
     expect(wrongLevel).toEqual([]);
+  });
+});
+
+describe('higher-HSK starter lists', () => {
+  it('every HSK 2/3 starter id exists at that level', () => {
+    for (const id of STARTER_WORD_IDS_HSK2) {
+      expect(byId.get(id)?.hsk, id).toBe(2);
+    }
+    for (const id of STARTER_WORD_IDS_HSK3) {
+      expect(byId.get(id)?.hsk, id).toBe(3);
+    }
+  });
+
+  it('starterIdsForLevels follows the highest allowed band', () => {
+    expect(starterIdsForLevels([1])).toEqual(STARTER_WORD_IDS);
+    expect(starterIdsForLevels([2])).toEqual(STARTER_WORD_IDS_HSK2);
+    expect(starterIdsForLevels([1, 2, 3])).toEqual(STARTER_WORD_IDS_HSK3);
   });
 });

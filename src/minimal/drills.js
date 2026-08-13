@@ -27,8 +27,11 @@
 //
 // Three rules shape the ladder:
 //   1. BASELINE PER SKILL — every skill has at least one `unlockAt: 0` drill (its
-//      most fundamental high-yield exercise), so there is always something to do
-//      in each of the six skills from the very first session.
+//      most fundamental high-yield exercise), so Smart Mix always has something
+//      to practise in each of the six skills from the very first session.
+//      Named homework (path, Your drills, All-drills, unlock toasts) uses
+//      `focusAt` when set, so a sentence drill can stay in the mix without
+//      appearing as a day-0 tap target.
 //   2. TRIAL-FIRST, THEN DRIP — front-load high-value modes so a Regular user
 //      (~4–5 new meanings/day) sees depth in the free trial week and first paid
 //      month (refund window), then specialty tools drip for stickiness. Smart Mix
@@ -41,25 +44,27 @@ import { lookAlikesReady } from '../constants/confusables.js';
 
 export const DRILLS = [
   // ——— Live: ported to the minimal Study runner ———
-  { id: 'recall', label: 'Recall meaning', blurb: 'See the character, recall what it means',
+  { id: 'recall', label: 'Recall meaning', blurb: 'See the character — no sound until you ask — and recall the meaning',
     skills: ['recall'], launch: 'study', mode: 'recall', status: 'live', unlockAt: 0, glyph: '意' },
+  // unlockAt 0 so Smart Mix can teach a word inside a sentence; focusAt hides
+  // the named drill until a sentence is a fair ask.
   { id: 'read-context', label: 'Read in context', blurb: 'Work out the word inside a sentence',
-    skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, glyph: '读' },
-  { id: 'listening', label: 'Word listening', blurb: 'Hear a word, then choose the meaning',
+    skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, focusAt: 12, glyph: '读' },
+  { id: 'listening', label: 'Word listening', blurb: 'Hear a word, then pick what it means',
     skills: ['listening'], launch: 'study', mode: 'listening', status: 'live', unlockAt: 0, glyph: '听' },
   { id: 'tone-match', label: 'Tone match', blurb: 'Hear it, pick the right tones',
     skills: ['phonetics'], launch: 'study', mode: 'phonetics', status: 'live', unlockAt: 0, glyph: '声' },
   { id: 'writing', label: 'Stroke order', blurb: 'Trace the character stroke by stroke',
-    skills: ['writing'], launch: 'study', mode: 'writing', status: 'live', unlockAt: 0, glyph: '写' },
-  { id: 'say-it', label: 'Say it aloud', blurb: 'Speak the word from its meaning',
-    skills: ['production'], launch: 'study', mode: 'production', status: 'live', unlockAt: 0, glyph: '说' },
-  // A flagship standalone surface launched from Home + the command palette, not a
-  // within-skill variant — kept unlockAt 0 so it's never hidden behind a milestone.
+    skills: ['writing'], launch: 'study', mode: 'writing', status: 'live', unlockAt: 0, focusAt: 5, glyph: '写' },
+  { id: 'say-it', label: 'Say it out loud', blurb: 'See the English, say the Chinese',
+    skills: ['production'], launch: 'study', mode: 'production', status: 'live', unlockAt: 0, focusAt: 8, glyph: '说' },
+  // Flagship standalone. unlockAt 0 keeps production's mix baseline; focusAt
+  // waits until the learner has a small word bank to grow from.
   { id: 'sentence-bloom', label: 'Sentence Bloom', blurb: 'Grow one word into a full sentence',
-    skills: ['production', 'reading', 'recall'], launch: 'bloom', mode: null, status: 'live', unlockAt: 0, glyph: '长' },
+    skills: ['production', 'reading', 'recall'], launch: 'bloom', mode: null, status: 'live', unlockAt: 0, focusAt: 20, glyph: '长' },
   // Standalone ear-training — unanchored from vocabulary (pure tones + minimal
   // pairs), so it's available from the very first day. Launches its own flow.
-  { id: 'tone-gym', label: 'Tone Gym', blurb: 'Train your ear: tones and tricky sound pairs',
+  { id: 'tone-gym', label: 'Tone gym', blurb: 'Train your ear: tones and tricky sound pairs',
     skills: ['phonetics'], launch: 'tones', mode: null, status: 'live', unlockAt: 0, glyph: '耳' },
   // Standalone Characters practice — timed hand-writing of known glyphs.
   // Launched from Characters (and the All-drills picker); not Smart Mix.
@@ -151,6 +156,15 @@ export function drillUnlockAt(drill) {
   return drill.unlockAt || 0;
 }
 
+// When the learner may open this drill on purpose (path, Your drills, All-drills,
+// unlock toast). Defaults to unlockAt. Smart Mix still uses unlockAt so a
+// baseline mode can appear inside a new-word stream before it is homework.
+export function drillFocusAt(drill) {
+  if (!drill) return 0;
+  if (Number.isFinite(drill.focusAt)) return drill.focusAt;
+  return drillUnlockAt(drill);
+}
+
 // A drill's availability given the learner's cumulative items studied
 // (`itemsStudied`, a number — see data.js `getItemsStudied`):
 //   'soon'     — not yet ported to the minimal UI (can't be launched at all)
@@ -168,6 +182,16 @@ export function isDrillUnlocked(drill, itemsStudied = 0) {
   return drillState(drill, itemsStudied) === 'unlocked';
 }
 
+export function drillFocusState(drill, itemsStudied = 0) {
+  if (!drill) return 'soon';
+  if (drill.status !== 'live') return 'soon';
+  return (itemsStudied || 0) >= drillFocusAt(drill) ? 'unlocked' : 'locked';
+}
+
+export function isDrillFocusUnlocked(drill, itemsStudied = 0) {
+  return drillFocusState(drill, itemsStudied) === 'unlocked';
+}
+
 // Data-readiness gate, layered ON TOP of the items-studied count.
 // Explicit `requiresReady` predicates (e.g. number-time digits) live on the
 // drill entry. Full "would this focused session be empty?" checks live in
@@ -181,7 +205,7 @@ export function drillReady(drill, studiedSet) {
 // Count-only picker state. Prefer drillContentReady.drillPickerState when an
 // srsMap is available — that also locks drills with no renderable content.
 export function drillPickerState(drill, itemsStudied = 0, studiedSet = null) {
-  const state = drillState(drill, itemsStudied);
+  const state = drillFocusState(drill, itemsStudied);
   if (state === 'unlocked' && !drillReady(drill, studiedSet)) return 'locked';
   return state;
 }
@@ -208,8 +232,8 @@ export function getDrillByMode(mode) {
 // unlock order — powers the unlock-notification feed and "what did I just get?".
 export function unlockedLiveDrills(itemsStudied = 0) {
   return DRILLS
-    .filter(d => d.status === 'live' && isDrillUnlocked(d, itemsStudied))
-    .sort((a, b) => a.unlockAt - b.unlockAt);
+    .filter(d => d.status === 'live' && isDrillFocusUnlocked(d, itemsStudied))
+    .sort((a, b) => drillFocusAt(a) - drillFocusAt(b) || a.unlockAt - b.unlockAt);
 }
 
 // Seeded 0..1 RNG (mulberry32) so Home can feature a stable daily trio.
@@ -241,7 +265,7 @@ export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
   const exclude = new Set(excludeIds || []);
   const pool = DRILLS.filter(d =>
     d.status === 'live'
-    && isDrillUnlocked(d, itemsStudied)
+    && isDrillFocusUnlocked(d, itemsStudied)
     && drillReady(d, studiedSet)
     && (!isContentReady || isContentReady(d))
     && !exclude.has(d.id)
@@ -282,8 +306,84 @@ export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
 // every live drill is unlocked. Lets the UI show "next unlock at N".
 export function nextLockedDrill(itemsStudied = 0) {
   return DRILLS
-    .filter(d => d.status === 'live' && !isDrillUnlocked(d, itemsStudied))
-    .sort((a, b) => a.unlockAt - b.unlockAt)[0] || null;
+    .filter(d => d.status === 'live' && !isDrillFocusUnlocked(d, itemsStudied))
+    .sort((a, b) => drillFocusAt(a) - drillFocusAt(b) || a.unlockAt - b.unlockAt)[0] || null;
+}
+
+// Today's "Your drills" shelf: a fixed 3×4 (12). Samples the live catalogue —
+// unlocked and locked mixed, positions shuffled — so the wall shows the menu,
+// not a block of "what you can already do" on row one. `seed` is a session
+// salt (rerolled when a sitting ends) so the mix changes each visit back.
+export const HOME_DRILL_CAPACITY = 12;
+const HOME_SHELF_SEED_KEY = 'hanzi_home_drill_shelf_seed';
+
+function shuffleInPlace(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+export function getHomeDrillShelfSeed() {
+  try {
+    const n = Number(sessionStorage.getItem(HOME_SHELF_SEED_KEY));
+    if (Number.isFinite(n) && n !== 0) return n >>> 0;
+    const fresh = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0 || 1;
+    sessionStorage.setItem(HOME_SHELF_SEED_KEY, String(fresh));
+    return fresh;
+  } catch {
+    return (Date.now() >>> 0) || 1;
+  }
+}
+
+export function bumpHomeDrillShelfSeed() {
+  try {
+    const next = (getHomeDrillShelfSeed() + 0x9e3779b9) >>> 0 || 1;
+    sessionStorage.setItem(HOME_SHELF_SEED_KEY, String(next));
+    return next;
+  } catch {
+    return (Date.now() >>> 0) || 1;
+  }
+}
+
+/**
+ * @returns {{ drill: object, locked: boolean }[]}
+ */
+export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAPACITY, seed = 0 } = {}) {
+  const rng = mulberry32((seed ?? 0) >>> 0);
+  const live = DRILLS.filter((d) => d.status === 'live');
+  const unlocked = shuffleInPlace(
+    live.filter((d) => isDrillFocusUnlocked(d, itemsStudied)),
+    rng,
+  );
+  const locked = shuffleInPlace(
+    live.filter((d) => !isDrillFocusUnlocked(d, itemsStudied)),
+    rng,
+  );
+
+  if (locked.length === 0) {
+    return unlocked.slice(0, capacity).map((drill) => ({ drill, locked: false }));
+  }
+  if (unlocked.length === 0) {
+    return locked.slice(0, capacity).map((drill) => ({ drill, locked: true }));
+  }
+
+  // Roughly half-and-half when both sides are plentiful, so the wall reads as
+  // the catalogue (playable + coming) rather than "your four, then a tease row".
+  let unlockedSlots = Math.min(unlocked.length, Math.max(4, Math.round(capacity / 2)));
+  let lockedSlots = Math.min(locked.length, capacity - unlockedSlots);
+  if (unlockedSlots + lockedSlots < capacity) {
+    unlockedSlots = Math.min(unlocked.length, capacity - lockedSlots);
+  }
+
+  const picked = [
+    ...unlocked.slice(0, unlockedSlots).map((drill) => ({ drill, locked: false })),
+    ...locked.slice(0, lockedSlots).map((drill) => ({ drill, locked: true })),
+  ];
+  return shuffleInPlace(picked, rng);
 }
 
 // Drills tagged to a skill, live ones first (baseline → later unlocks), then
@@ -312,7 +412,7 @@ export function liveModesForSkill(skillKey, itemsStudied = 0) {
 // Count of UNLOCKED, launchable drills tagged to a skill — for the collapsed
 // skill-row summary ("3 drills").
 export function unlockedDrillCountForSkill(skillKey, itemsStudied = 0) {
-  return DRILLS.filter(d => d.skills.includes(skillKey) && isDrillUnlocked(d, itemsStudied)).length;
+  return DRILLS.filter(d => d.skills.includes(skillKey) && isDrillFocusUnlocked(d, itemsStudied)).length;
 }
 
 // Count of live (ported) drills tagged to a skill, locked or not — the ceiling

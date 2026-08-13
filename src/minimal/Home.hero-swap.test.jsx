@@ -78,16 +78,23 @@ function render(props) {
 }
 
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
-  it('shows rank flag, four domain funnels under it, and today effort', () => {
+  it('shows rank flag, HSK target, four domain faces, and today effort', () => {
     const c = render();
-    expect(c.textContent).toContain('Toward HSK 1');
-    expect(c.textContent).not.toContain('toward HSK 2');
-    expect(c.textContent).toMatch(/Study \d+ more cards to Snake|Study a card to reach Snake/);
-    expect(c.textContent).not.toMatch(/more to 蛇/);
-    expect(c.textContent).toMatch(/0%\s*Learned/);
-    expect(c.textContent).toMatch(/0%\s*Learning/);
-    expect(c.querySelector('.mn-campaign-rank')).toBeTruthy();
-    expect(c.querySelector('.mn-campaign-level-pcts')).toBeTruthy();
+    expect(c.textContent).toContain('HSK 1');
+    expect(c.textContent).not.toContain('Toward HSK');
+    expect(c.textContent).toContain('Your first session starts HSK 1');
+    expect(c.textContent).not.toContain('Progress toward HSK 1');
+    expect(c.textContent).not.toMatch(/Reach 90% to unlock HSK 2/);
+    expect(c.querySelector('.mn-campaign-gate')).toBeNull();
+    expect(c.querySelector('.mn-campaign-unlock-mark')).toBeNull();
+    expect(c.textContent).not.toMatch(/\d+\s*\/\s*\d+\s*Learned/);
+    expect(c.textContent).toMatch(/HSK 1 · four faces/);
+    expect(c.querySelector('.mn-campaign-faces-label .mn-helptip-btn')).toBeTruthy();
+    expect(c.querySelector('.mn-campaign-rank')).toBeNull();
+    expect(c.querySelector('.mn-campaign-target-pct')).toBeNull();
+    expect(c.querySelector('.mn-campaign-target')).toBeTruthy();
+    expect(c.querySelector('.mn-campaign-level-pcts')).toBeNull();
+    expect(c.querySelector('.mn-campaign-lens-chip')).toBeNull();
     expect(c.querySelector('.mn-hero-rank-cluster')).toBeTruthy();
     expect(c.querySelector('.mn-hero-rank-empty')).toBeTruthy();
     expect(c.textContent).toMatch(/Meanings/);
@@ -96,7 +103,10 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.textContent).toMatch(/Grammar/);
     expect(c.textContent).not.toMatch(/Learned of \d+ HSK/);
     expect(c.textContent).not.toContain('HSK 1 only');
-    expect(c.textContent).toMatch(/Today · 0 \/ 20 cards/);
+    expect(c.textContent).toMatch(/Your goal today \(cards studied\)/);
+    expect(c.querySelector('.mn-today-effort-count')?.textContent).toMatch(/0\s*\/\s*20/);
+    expect(c.querySelector('.mn-today-effort-meter')).toBeTruthy();
+    expect(c.querySelector('.mn-today-effort-rank')).toBeNull();
     expect(c.querySelector('.mn-campaign-unlock-pct')).toBeNull();
     expect(c.textContent).not.toMatch(/lined up/);
     expect(c.querySelector('.mn-ring')).toBeNull();
@@ -106,15 +116,28 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(4);
   });
 
+  it('keeps a compact 12-tile drill shelf with locked teasers', () => {
+    const c = render();
+    const tiles = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile');
+    expect(tiles.length).toBe(12);
+    const locked = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile.is-locked');
+    expect(locked.length).toBeGreaterThan(0);
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeTruthy();
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-unlock-track')).toBeTruthy();
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock')).toBeNull();
+    expect(c.textContent).toMatch(/Tone gym|Word listening|Say it out loud|Handwriting|Next characters/);
+  });
+
   it('highlights Smart Mix first; map/ear is at most one path step', () => {
     const c = render();
     // Coach model: prove meanings first (daily session CTA + Smart Mix path row).
     expect(c.textContent).toContain("Take today's path");
-    expect(c.textContent).toContain('Smart Mix');
+    expect(c.textContent).toContain('Study');
+    expect(c.textContent).not.toContain('Smart Mix');
     expect(c.textContent).not.toContain('Start here');
     const current = c.querySelector('[aria-current="step"]');
     expect(current).toBeTruthy();
-    expect(current.textContent).toContain('Smart Mix');
+    expect(current.textContent).toContain('Study');
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // Zero-progress path: the character pillar only appears when there is real
     // HAND work (handwriting / next-characters). Map self-assessment — "Mark
@@ -123,13 +146,13 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     // pickCharacterPathStep). The ear pillar fills the slot instead.
     expect(c.textContent).not.toContain('Mark known hanzi');
     expect(c.textContent).not.toContain('Train exposed hanzi');
-    expect(c.textContent).toContain('Tone Gym');
+    expect(c.textContent).toContain('Tone gym');
     // Hero keeps domain funnels as drill-down links (incl. Grammar).
     expect(c.textContent).toMatch(/Meanings/);
     expect(c.textContent).toMatch(/Characters/);
     expect(c.textContent).toMatch(/Sounds/);
     expect(c.textContent).toMatch(/Grammar/);
-    expect(c.textContent).toMatch(/0\/\d+/);
+    expect(c.textContent).toMatch(/0%/);
     expect(c.textContent).not.toMatch(/0 lined up/);
   });
 
@@ -145,10 +168,11 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     const onStudy = vi.fn();
     for (const step of getTodayPathSteps({ snapshot })) markPathStepDone(step.key);
     const c = render({ snapshot, onStudy });
-    expect(c.textContent).toContain('Long Smart Mix · 80 cards');
+    expect(c.textContent).toContain('Keep studying');
+    expect(c.textContent).not.toContain('Long Smart Mix');
     expect(c.textContent).not.toContain("Take today's path");
     act(() => c.querySelector('.mn-cta').click());
-    expect(onStudy).toHaveBeenCalledWith(null, { extraSmartMix: true });
+    expect(onStudy).toHaveBeenCalledWith(null, { endless: true, postPathExtra: true });
   });
 
   it('opens the clicked Smart Mix row even when it is already complete and refresh is next', () => {
@@ -179,7 +203,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
 });
 
 describe('Home hero HSK funnel', () => {
-  it('uses Toward HSK 2 while filling that level', () => {
+  it('uses HSK 2 while filling that level', () => {
     const total = HSK_TOTALS[2];
     const learned = Math.floor(total / 2);
     const c = render({
@@ -190,7 +214,8 @@ describe('Home hero HSK funnel', () => {
         masteredByHskLevel: { 1: 12, 2: learned, 3: 0 },
       },
     });
-    expect(c.textContent).toContain('Toward HSK 2');
+    expect(c.textContent).toContain('HSK 2');
+    expect(c.textContent).not.toContain('Toward HSK');
     expect(c.textContent).not.toContain('toward HSK 3');
     expect(c.textContent).not.toContain('HSK 2 only');
     expect(c.textContent).not.toContain('% learned');
@@ -205,7 +230,8 @@ describe('Home hero HSK funnel', () => {
         masteredByHskLevel: { 1: 99, 2: 99, 3: 0 },
       },
     });
-    expect(c.textContent).toContain('Toward HSK 3');
+    expect(c.textContent).toContain('HSK 3');
+    expect(c.textContent).not.toContain('Toward HSK');
     expect(c.textContent).not.toMatch(/% learned/);
   });
 });
@@ -214,7 +240,7 @@ describe('Home hero swap — all units passed (ear trained)', () => {
   it('restores the Smart Mix hero and features two drills (no More disclosure)', () => {
     seedMasteredLedger();
     const c = render();
-    expect(c.textContent).toContain('Smart Mix');
+    expect(c.textContent).toMatch(/Study|Smart Mix/);
     // Primary CTA is the composed daily session (not Tone Start here).
     expect(c.textContent).toContain("Take today's path");
     expect(c.textContent).not.toContain('Start here · Tone Gym');
@@ -230,7 +256,7 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     // stays short enough to leave the notification log room on a phone.)
     const featuredLabels = [
       'Recall meaning', 'Read in context', 'Word listening', 'Tone match',
-      'Stroke order', 'Say it aloud', 'Sentence Bloom', 'Tone Gym',
+      'Stroke order', 'Say it out loud', 'Sentence Bloom', 'Tone gym',
     ];
     const hits = featuredLabels.filter(label => c.textContent.includes(label));
     expect(hits.length).toBeGreaterThanOrEqual(2);
@@ -247,7 +273,7 @@ describe('Home hero swap — after Tone Gym warm-up round', () => {
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // With empty char ledger, the single map/ear step is still place-hanzi
     // (Tone Gym surfaces once placement is past the threshold, or via Sounds).
-    expect(c.textContent).toMatch(/Mark known hanzi|Tone Gym|Sounds/);
+    expect(c.textContent).toMatch(/Mark known hanzi|Tone gym|Sounds/);
     expect(c.textContent).not.toContain('Keep training your ear');
   });
 });
@@ -263,7 +289,7 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
     // Sounds pillar rotates by day seed among Reinforce / Tone Gym / listen drills.
     // With a suggestion present, either Reinforce or Tone Gym (always a candidate)
     // fills the ear step — never a blank sounds slot.
-    expect(c.textContent).toMatch(/Reinforce: zh vs z|Tone Gym/);
+    expect(c.textContent).toMatch(/Reinforce: zh vs z|Tone gym/);
     // The blurb is a plain sentence addressed to the learner. It deliberately no
     // longer names the source word ("from 中学生"): path captions are one short
     // human sentence each, with no bare ids, counts or "·" separators.

@@ -1,8 +1,8 @@
-# DuoMian 多面
+# DuōMiàn 多面
 
-A Chinese vocabulary trainer for HSK 1–3. DuoMian means "many-sided": learn words through guided introduction, spaced repetition, pronunciation practice, character work, and sentence practice with recorded native audio.
+A Chinese vocabulary trainer for HSK 1–3. DuōMiàn means "many-sided": learn words through guided introduction, spaced repetition, pronunciation practice, character work, and sentence practice with recorded native audio.
 
-**Live:** [chinese.alvaroga.com](https://chinese.alvaroga.com) (or your Vercel deployment)
+**Live:** [duomian.app](https://duomian.app) (or your Vercel deployment)
 
 ---
 
@@ -87,7 +87,7 @@ Required for subscriptions, lifecycle email, and GDPR consent flows:
 
 | Variable | Required | Description |
 |---|---|---|
-| `APP_BASE_URL` | Yes | Public app origin, e.g. `https://chinese.alvaroga.com` |
+| `APP_BASE_URL` | Yes | Public app origin, e.g. `https://duomian.app` |
 | `STRIPE_SECRET_KEY` | Yes | Stripe secret key for Checkout, Customer Portal, and webhooks |
 | `STRIPE_WEBHOOK_SECRET` | Yes | Stripe webhook signing secret |
 | `FIREBASE_ADMIN_PROJECT_ID` | Yes | Firebase Admin SDK project id used by server routes |

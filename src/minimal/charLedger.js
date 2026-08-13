@@ -140,15 +140,21 @@ export function mergeCharLedgers(a, b) {
  * Merges with any existing device marks so neither side is clobbered.
  * Does not re-push to cloud (caller may save next).
  */
-export function hydrateCharLedgerFromSave(saveOrLedger) {
+export function hydrateCharLedgerFromSave(saveOrLedger, { replace = false } = {}) {
   const incoming = normalizeCharLedger(saveOrLedger?.charLedger ?? saveOrLedger);
   if (!incoming || !Object.keys(incoming.chars).length) {
+    if (replace) {
+      const empty = freshLedger();
+      writeLedgerLocalOnly(empty);
+      return empty;
+    }
     // Still accept empty+prefs? Skip if no chars to avoid wiping.
     if (!incoming) return readLedger();
     // Empty cloud ledger: keep local.
     return readLedger();
   }
-  const merged = mergeCharLedgers(readLedger(), incoming);
+  const base = replace ? freshLedger() : readLedger();
+  const merged = mergeCharLedgers(base, incoming);
   writeLedgerLocalOnly(merged);
   return merged;
 }

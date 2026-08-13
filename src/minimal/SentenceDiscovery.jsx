@@ -39,7 +39,7 @@ function makeFinaleDrops(count = 10) {
 }
 
 /**
- * Smart Mix finale — a few fresh sentences from words just practiced.
+ * PARKED — not mounted. Former Smart Mix finale.
  * Opens with a one-shot “bonus round” beat (confirm dismiss only), then
  * crossfades into self-check cards.
  *

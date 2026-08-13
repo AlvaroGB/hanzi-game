@@ -24,7 +24,7 @@
 // rerollSentenceVariety() call.
 import { describe, expect, it } from 'vitest';
 
-import { clozeSample, wordExampleSentence, sentenceBuilderSample, pickPool } from './Study.jsx';
+import { clozeSample, wordExampleSentence, sentenceBuilderSample, pickPool, pickZeroLevelSentence } from './Study.jsx';
 import { rerollSentenceVariety, getSentenceVarietySalt } from '../utils/srs.js';
 import sentences from '../example-sentences.json';
 import vocabAll from '../hsk-vocabulary.json';
@@ -158,5 +158,30 @@ describe('pickPool re-seeds the rotation once per session', () => {
     clozeSample(w);
     sentenceBuilderSample(w);
     expect(getSentenceVarietySalt()).toBe(salt);
+  });
+});
+
+describe('pickZeroLevelSentence', () => {
+  it('returns null when the word has no example bank', () => {
+    expect(pickZeroLevelSentence({ id: '__nope__', hanzi: '𠀀', hsk: 1 })).toBeNull();
+  });
+
+  it('never returns a line longer than 6 hanzi', () => {
+    const you = vocabAll.find((v) => v.id === '你');
+    if (!you) return;
+    const sample = pickZeroLevelSentence(you, new Set());
+    if (!sample) return;
+    const hanzi = [...sample.zh].filter((ch) => /\p{Script=Han}/u.test(ch)).length;
+    expect(hanzi).toBeLessThanOrEqual(6);
+  });
+
+  it('wordExampleSentence stays varied when studiedIds is omitted (mature default)', () => {
+    const w = withPool(2)[0];
+    const seen = new Set();
+    for (let salt = 0; salt < SALTS; salt++) {
+      rerollSentenceVariety(salt);
+      seen.add(wordExampleSentence(w)?.zh);
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 });

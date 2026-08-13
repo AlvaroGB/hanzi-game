@@ -188,10 +188,21 @@ export function maxFreshForSession(count, stock, {
   newcomerCap = 5,
   consolidateOnly = false,
   fillNewcomerSession = false,
+  postPathExtra = false,
+  sessionNewCount = 0,
 } = {}) {
   if (consolidateOnly) return 0;
-  if (fillNewcomerSession) return Math.max(0, count); // post-path long round still stock-gated below
   const n = Math.max(0, count | 0);
+  if (postPathExtra) {
+    // Extra sitting after Today's path: leftover time, not leftover quota.
+    // Newcomers and a full Learning pipe get 0 new; healthy mature get ≤2.
+    if (isNewcomer) return 0;
+    const learning = (stock?.learning || 0) + Math.max(0, sessionNewCount | 0);
+    if (stock?.level && stock.level !== 'healthy') return 0;
+    if (learning >= LEARNING_STOCK_ELEVATED) return 0;
+    return Math.min(2, n);
+  }
+  if (fillNewcomerSession) return Math.max(0, count); // legacy long-round fill
   if (isNewcomer && !fillNewcomerSession) {
     // Stock can still tighten a newcomer who somehow accumulated a huge Learning pile.
     const fromStock = stock?.maxFreshAbsolute != null

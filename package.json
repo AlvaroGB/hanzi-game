@@ -5,8 +5,8 @@
   "type": "module",
   "author": "Álvaro García <hello@alvaroga.com>",
   "license": "UNLICENSED",
-  "homepage": "https://chinese.alvaroga.com",
-  "description": "Learn Chinese from all angles with spaced repetition, native audio, and sentence practice",
+  "homepage": "https://duomian.app",
+  "description": "Study Chinese from every angle with spaced repetition, native audio, and six-skill drills covering HSK 1-3",
   "scripts": {
     "dev": "vite",
     "dev:guest": "vite --mode guest",

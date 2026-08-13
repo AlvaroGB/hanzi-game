@@ -14,13 +14,13 @@ test.describe('Today + navigation', () => {
     // hadn't been updated to match and was failing CI outright.
     await expect(page.getByText(/\d+\s*\/\s*\d+\s*cards?/i)).toBeVisible();
     // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
-    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Tone Gym|Start session|Take today's path/i }).first();
+    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Study|Tone Gym|Start session|Take today's path/i }).first();
     await expect(cta).toBeVisible();
   });
 
   test('Today path offers Tone Gym and/or Smart Mix', async ({ page }) => {
     const tone = page.getByRole('button', { name: /Tone Gym/i });
-    const mix = page.getByRole('button', { name: /Smart Mix/i });
+    const mix = page.getByRole('button', { name: /Smart Mix|^Study\b|Meet your first meanings/i });
     const hasTone = await tone.first().isVisible().catch(() => false);
     const hasMix = await mix.first().isVisible().catch(() => false);
     expect(hasTone || hasMix).toBeTruthy();
@@ -32,7 +32,7 @@ test.describe('Today + navigation', () => {
     // Product tour strip ("What's inside") was removed; the live path is the
     // primary discovery surface for drills and ear training.
     await expect(
-      page.getByRole('button', { name: /Tone Gym|Smart Mix|Continue studying|Start session/i }).first(),
+      page.getByRole('button', { name: /Tone Gym|Smart Mix|Study|Continue studying|Start session|Take today's path/i }).first(),
     ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Today.?s path|Practice/i).first()).toBeVisible();
   });
