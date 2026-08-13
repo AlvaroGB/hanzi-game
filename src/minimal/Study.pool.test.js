@@ -79,6 +79,11 @@ describe('pickPool — introduced-but-ungraded words are re-served (orphan-word 
     expect(pool.every((c) => c.mode === 'listening')).toBe(true);
   });
 
+  it('caps a skill-spoke launch at the newcomer fresh cap too', () => {
+    const pool = pickPool([1], {}, 12, 'recall');
+    expect(pool.length).toBeLessThanOrEqual(3);
+  });
+
   it('still serves a genuinely due/graded word, and still surfaces truly-fresh words', () => {
     const introId = hsk1[0].id;
     const dueId = hsk1[1].id;

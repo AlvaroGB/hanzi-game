@@ -334,6 +334,30 @@ function grammarInfoFor(word) {
   return resolveWordGrammar(word?.hanzi) || null;
 }
 
+function grammarExampleIsGrounded(ex, studiedIds, targetHanzi) {
+  if (!ex?.zh) return false;
+  const allowed = new Set(STARTER_WORD_IDS);
+  const studied = asStudiedSet(studiedIds);
+  if (studied) for (const id of studied) allowed.add(id);
+  const tokens = segmentSentence(ex.zh);
+  for (const tok of tokens) {
+    if (tok.type === 'punct') continue;
+    if (tok.type === 'unknown') return false;
+    if (tok.text === targetHanzi) continue;
+    const ids = tok.vocabIds || [];
+    if (!ids.length) return false;
+    if (!ids.some((id) => allowed.has(id))) return false;
+  }
+  return true;
+}
+
+export function pickGroundedGrammarExamples(word, studiedIds = null, limit = 2) {
+  const all = grammarInfoFor(word)?.examples || [];
+  if (!all.length) return [];
+  if (studiedIds == null) return all.slice(0, limit);
+  return all.filter((ex) => grammarExampleIsGrounded(ex, studiedIds, word?.hanzi)).slice(0, limit);
+}
+
 function isGrammarRuleWord(word) {
   return word?._grammarSynthetic === true;
 }
@@ -756,7 +780,7 @@ function cardExampleSentence(word, mode, isIntro, studiedIds = null) {
     case 'number-time':
       return NUMBER_TIME_AUDIO_MARKER;
     case 'grammar':
-      return grammarInfoFor(word)?.examples?.[0] || null;
+      return pickGroundedGrammarExamples(word, studiedIds, 1)[0] || null;
     // recall / recall-produce / listening render exactly this pick, so the E key
     // and its hint stay in sync with the sentence on screen. reading and
     // listen-sentence choose their own (i+1, studied-set aware) sentence and
@@ -1477,7 +1501,7 @@ export function sessionShownSentenceZh(pool, studiedIds = null, { introducedIds 
       case 'grammar':
         // Curated grammar examples live in their own corpus, but a duplicate
         // string would read as a repeat all the same.
-        for (const ex of grammarInfoFor(w)?.examples || []) add(ex);
+        for (const ex of pickGroundedGrammarExamples(w, studiedIds)) add(ex);
         break;
       default:
         break;
@@ -1754,11 +1778,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       ? (liveModesForSkill(focusSkill, itemsStudied).length ? liveModesForSkill(focusSkill, itemsStudied) : [focusSkill])
       : null;
 
-  // Newcomer "slow lift-off": ONLY the default Smart Mix path (no focus drill, no
-  // focus skill, not weak/refresh) softens for a brand-new learner. Focus/weak/refresh
-  // and single-word sessions are untouched (isNewcomer is false for all of them), so
-  // skill-focused launches still bypass the gentle mode gate and the new-word ramp.
-  const isNewcomer = itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX
+  // Funnel cap follows items studied. Mode softening (no writing/produce spice)
+  // stays on the default Smart Mix only — a skill-spoke launch must still serve
+  // that skill, but it may not dump a mature-sized pile of brand-new words.
+  const newcomerStock = itemsStudied < NEWCOMER_ITEMS_STUDIED_MAX;
+  const isNewcomer = newcomerStock
     && !focusModes && !weakOnly && !refreshOnly && !focusDrill && !reviewLearning;
   // The core Today path stays gentle for a brand-new learner, but once they have
   // completed that path and explicitly ask for an extra Smart Mix round, Settings'
@@ -1931,11 +1955,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     const studiedShare = stock.level === 'overload' ? STUDIED_SHARE_OVERLOAD
       : stock.level === 'elevated' ? STUDIED_SHARE_ELEVATED
       : STUDIED_SHARE_HEALTHY;
-    const studyTarget = isNewcomer
+    const studyTarget = newcomerStock
       ? Math.max(0, count - newcomerFreshCap)
       : Math.ceil(count * studiedShare);
     const maxFresh = maxFreshForSession(count, stock, {
-      isNewcomer,
+      isNewcomer: newcomerStock,
       newcomerCap: newcomerFreshCap,
       consolidateOnly,
       fillNewcomerSession,
@@ -3574,13 +3598,14 @@ function RadicalRecallCard({ word, revealed }) {
 // the word; the learner recalls how it works in a sentence, then reveals its
 // function, the pattern, a usage tip, and worked examples. Sentence-pattern
 // comprehension → graded on reading.
-function GrammarCard({ word, revealed }) {
+function GrammarCard({ word, revealed, studiedIds = null }) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const g = grammarInfoFor(word);
+  const examples = pickGroundedGrammarExamples(word, studiedIds, isDesktop ? 2 : 1);
   // The first worked example is replayable after reveal. Hook before the early
   // return to keep hook order stable.
-  const ex0 = g?.examples?.[0];
+  const ex0 = examples[0];
   const tipChunks = useMemo(() => splitTeachingTip(g?.tip), [g?.tip]);
   const audio = useCardAudio({
     sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
@@ -3637,7 +3662,7 @@ function GrammarCard({ word, revealed }) {
           {/* Two worked examples on desktop; ONE on mobile so the reveal (function
               + pattern + tip + example) clears the viewport. One example is enough
               to anchor the pattern — grading is unchanged. */}
-          {(g.examples || []).slice(0, isDesktop ? 2 : 1).map((ex, i) => (
+          {examples.map((ex, i) => (
             <div key={i} style={{ marginTop: i === 0 ? 4 : 0, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
               <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
@@ -5077,7 +5102,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'assemble-word') cardBody = <AssembleWordCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-    else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={viewRevealed} />;
+    else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;

@@ -1,7 +1,7 @@
 /* @vitest-environment node */
 // Grammar drill renderability gate — particles/prepositions only.
 import { describe, expect, it } from 'vitest';
-import { canRenderStudyMode } from './Study.jsx';
+import { canRenderStudyMode, pickGroundedGrammarExamples } from './Study.jsx';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import { ALL_VOCAB } from '../constants/vocabData.js';
 
@@ -23,5 +23,15 @@ describe('canRenderStudyMode grammar', () => {
   it('rejects an ordinary noun without particle/prep grammar', () => {
     expect(plainNoun).toBeTruthy();
     expect(canRenderStudyMode(plainNoun, 'grammar')).toBe(false);
+  });
+});
+
+describe('pickGroundedGrammarExamples', () => {
+  it('drops examples whose companions are not yet studied', () => {
+    expect(particleWord).toBeTruthy();
+    const open = pickGroundedGrammarExamples(particleWord, null);
+    const closed = pickGroundedGrammarExamples(particleWord, new Set());
+    expect(open.length).toBeGreaterThan(0);
+    expect(closed.length).toBeLessThanOrEqual(open.length);
   });
 });

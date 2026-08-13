@@ -5,7 +5,8 @@ description: "How to keep Hanzi Samurai Vercel + GitHub CI deploys green: Hobby 
 
 # Deployment reliability (Vercel + GitHub CI)
 
-Production: **chinese.alvaroga.com** / **hanzi-game-eta.vercel.app**  
+Production: **duomian.app** / **hanzi-game-eta.vercel.app**  
+Legacy alias (do not treat as current): chinese.alvaroga.com.
 Branches that auto-deploy: **`main`** (Production) and **`dev`** (Preview).  
 CI workflow: `.github/workflows/ci.yml` — jobs `check` (lint soft, unit tests, build) then `e2e` (Playwright).
 
@@ -86,8 +87,8 @@ Never run e2e against a production-keyed local `dist` if you need guest flows �
 
 ```bash
 npx vercel ls
-npx vercel inspect https://chinese.alvaroga.com
-# status must be Ready; aliases must include chinese.alvaroga.com
+npx vercel inspect https://duomian.app
+# status must be Ready; aliases must include duomian.app
 ```
 
 **Fix:** Push a real commit to `main` (empty force-redeploy only if history is already correct — prefer a no-op only when intentionally re-triggering).
@@ -122,12 +123,12 @@ PLAYWRIGHT_SKIP_BUILD=1 npm run test:e2e   # after guest build above
 2. **Vercel** Production Ready + aliases:
    ```bash
    npx vercel ls
-   npx vercel inspect https://chinese.alvaroga.com
+   npx vercel inspect https://duomian.app
    ```
 
 3. **Smoke** live site (optional but good after API rewrites):
    ```bash
-   curl -s -o /dev/null -w "%{http_code}\n" https://chinese.alvaroga.com/
+   curl -s -o /dev/null -w "%{http_code}\n" https://duomian.app/
    # 200 expected
    ```
 
@@ -157,7 +158,7 @@ CI already runs `npm test` + `npm run build`. Consider adding the two cheap chec
 - Do not add a 13th `api/*.js` "just for this feature".
 - Do not treat lint errors as merge blockers (yet).
 - Do not rewrite e2e to skip flaky tests permanently — fix selectors to match product labels.
-- Do not assume Preview Ready ≡ production updated; always confirm `chinese.alvaroga.com` inspect.
+- Do not assume Preview Ready ≡ production updated; always confirm `duomian.app` inspect.
 
 ## Related skills
 

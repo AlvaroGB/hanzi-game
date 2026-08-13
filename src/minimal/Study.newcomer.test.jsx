@@ -286,4 +286,9 @@ describe('pickPool — newcomer gate is bypassed for focused sessions', () => {
     }
     expect(sawWriting).toBe(true);
   });
+
+  it('still caps brand-new words when a skill spoke is opened at zero', () => {
+    const pool = pickPool([1], {}, 12, /* focusSkill */ 'recall');
+    expect(pool.length).toBeLessThanOrEqual(3);
+  });
 });
