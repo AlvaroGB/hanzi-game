@@ -20,7 +20,7 @@ import { getReleasedIds, getReadTaleIds, getTaleReadAt, topicMeta } from '../uti
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v10_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v11_';
 
 /** Newcomer template while the learner has fewer than this many studied meanings. */
 export const NEWCOMER_PATH_UNTIL = 8;
@@ -414,10 +414,15 @@ function buildNewcomerPathSteps({
   itemsStudied,
   suggestion,
   showToneHero,
+  studiedSet,
+  srsMap,
+  hskLevels,
+  seed,
 }) {
   const freshStart = (itemsStudied || 0) < 1;
+  const n = itemsStudied || 0;
 
-  return [
+  const steps = [
     {
       key: 'smart-mix',
       glyph: '学',
@@ -440,31 +445,58 @@ function buildNewcomerPathSteps({
         : 'Train your ear to tell tones and sounds apart',
       launch: { kind: 'tones', opts: suggestion?.key ? { focus: suggestion.key } : {} },
     },
-    pickMeetCharacterStep(),
-    {
+  ];
+
+  // Only assign homework they can actually do. Say-it (focusAt 8) and Next
+  // characters (unlockAt 12) used to sit on the day-0 path and felt like
+  // content before starting — same complaint as the empty museum faces.
+  const listening = getDrill('listening');
+  if (listening && isDrillFocusUnlocked(listening, n)) {
+    steps.push({
+      key: 'drill-listening',
+      glyph: listening.glyph || '听',
+      color: 'var(--mn-skill-listening)',
+      title: listening.label || 'Word listening',
+      blurb: freshStart
+        ? 'Hear a new word, then pick what it means'
+        : 'Hear a word you just met, then pick the meaning',
+      launch: { kind: 'study', opts: { focusDrill: 'listening' } },
+    });
+  }
+
+  const say = getDrill('say-it');
+  if (say && isDrillFocusUnlocked(say, n)) {
+    steps.push({
       key: 'drill-say-it',
-      glyph: '说',
+      glyph: say.glyph || '说',
       color: 'var(--mn-skill-production)',
-      title: getDrill('say-it')?.label || 'Say it out loud',
+      title: say.label || 'Say it out loud',
       blurb: 'See the English, say the Chinese — the other direction',
       launch: { kind: 'study', opts: { focusDrill: 'say-it' } },
-    },
-    {
-      key: 'drill-listening',
-      glyph: '听',
-      color: 'var(--mn-skill-listening)',
-      title: getDrill('listening')?.label || 'Word listening',
-      blurb: 'Hear a word you just met, then pick the meaning',
-      launch: { kind: 'study', opts: { focusDrill: 'listening' } },
-    },
-  ];
+    });
+  }
+
+  const discover = getDrill('char-discover');
+  if (discover && isDrillFocusUnlocked(discover, n)) {
+    steps.push(pickMeetCharacterStep());
+  }
+
+  return padPathToMin(steps, {
+    itemsStudied: n,
+    studiedSet,
+    srsMap,
+    hskLevels,
+    seed,
+    min: 5,
+  });
 }
 
 /**
  * Ordered path steps for Today (same shape Home uses for the checklist).
  * Each step has `launch: { kind, opts }` for shell routing.
  *
- * Newcomers (itemsStudied < 8): fixed 5 doable steps, no sentence homework.
+ * Newcomers (itemsStudied < 8): Study + Tone Gym plus only focus-unlocked
+ * homework, padded to 5. No sentence / produce / character work before it's fair.
  * Later: Smart Mix → refresh? → grammar? → Characters today → Sounds today → craft,
  * padded to 5 with focus-unlocked, content-ready featured drills.
  *

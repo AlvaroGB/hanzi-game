@@ -1026,6 +1026,7 @@ const UI_STRINGS = {
     'Next level unlocks at {pct}% Learned meanings': 'El siguiente nivel se desbloquea al {pct}% de significados en Aprendido',
     'Complete this level at {pct}% Learned meanings': 'Completa este nivel al {pct}% de significados en Aprendido',
     'The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. The four faces below are this same HSK level.': 'La barra se mueve al estudiar: Aprendido cuenta entero, Aprendiendo la mitad, las primeras veces un poco. Abrir el siguiente nivel sigue pidiendo el {pct}% de los significados en Aprendido. Las cuatro caras de abajo son ese mismo nivel HSK.',
+    'The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned.': 'La barra se mueve al estudiar: Aprendido cuenta entero, Aprendiendo la mitad, las primeras veces un poco. Abrir el siguiente nivel sigue pidiendo el {pct}% de los significados en Aprendido.',
     'Meanings are ready to review — catch them while they’re warm': 'Tienes significados listos para repasar: cógelos mientras están frescos',
     'A meaning slipped — a quick refresh brings it back': 'Se te ha escapado un significado: un repaso rápido lo recupera',
     'Some meanings slipped — a quick refresh brings them back': 'Se te han escapado algunos significados: un repaso rápido los recupera',

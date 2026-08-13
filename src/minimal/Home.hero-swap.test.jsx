@@ -78,7 +78,7 @@ function render(props) {
 }
 
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
-  it('shows rank flag, HSK target, four domain faces, and today effort', () => {
+  it('shows rank flag, HSK target, and today effort — no empty museum faces', () => {
     const c = render();
     expect(c.textContent).toContain('HSK 1');
     expect(c.textContent).not.toContain('Toward HSK');
@@ -88,8 +88,8 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('.mn-campaign-gate')).toBeNull();
     expect(c.querySelector('.mn-campaign-unlock-mark')).toBeNull();
     expect(c.textContent).not.toMatch(/\d+\s*\/\s*\d+\s*Learned/);
-    expect(c.textContent).toMatch(/HSK 1 · four faces/);
-    expect(c.querySelector('.mn-campaign-faces-label .mn-helptip-btn')).toBeTruthy();
+    expect(c.textContent).not.toMatch(/HSK 1 · four faces/);
+    expect(c.querySelector('.mn-campaign-faces-label')).toBeNull();
     expect(c.querySelector('.mn-campaign-rank')).toBeNull();
     expect(c.querySelector('.mn-campaign-target-pct')).toBeNull();
     expect(c.querySelector('.mn-campaign-target')).toBeTruthy();
@@ -97,10 +97,6 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('.mn-campaign-lens-chip')).toBeNull();
     expect(c.querySelector('.mn-hero-rank-cluster')).toBeTruthy();
     expect(c.querySelector('.mn-hero-rank-empty')).toBeTruthy();
-    expect(c.textContent).toMatch(/Meanings/);
-    expect(c.textContent).toMatch(/Characters/);
-    expect(c.textContent).toMatch(/Sounds/);
-    expect(c.textContent).toMatch(/Grammar/);
     expect(c.textContent).not.toMatch(/Learned of \d+ HSK/);
     expect(c.textContent).not.toContain('HSK 1 only');
     expect(c.textContent).toMatch(/Your goal today \(cards studied\)/);
@@ -113,7 +109,35 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('.mn-hero-lang')).toBeTruthy();
     expect(c.querySelector('.mn-hero-rank')).toBeTruthy();
     expect(c.querySelector('.mn-hero-head')).toBeTruthy();
+    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
+  });
+
+  it('reveals four faces once a meaning is Learned', () => {
+    const id = Object.keys(VOCAB_BY_ID).find((k) => VOCAB_BY_ID[k].hsk === 1);
+    const now = Date.now();
+    const track = { repetitions: 8, lastSeen: now, interval: 21, easeFactor: 2.5, nextReview: now + 1e9 };
+    const c = render({
+      snapshot: {
+        ...freshSnapshot(),
+        itemsStudied: 1,
+        studiedEverCount: 1,
+        srsMap: {
+          [id]: {
+            everCorrect: true,
+            introduced: true,
+            lastSeen: now,
+            knowledgeEvidence: { learnedAt: now },
+            recall: track,
+            reading: track,
+            listening: track,
+          },
+        },
+      },
+    });
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(4);
+    expect(c.textContent).toMatch(/HSK 1 · four faces/);
+    expect(c.textContent).toMatch(/Meanings/);
+    expect(c.textContent).toMatch(/Characters/);
   });
 
   it('keeps a compact 12-tile drill shelf with locked teasers', () => {
@@ -147,12 +171,9 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.textContent).not.toContain('Mark known hanzi');
     expect(c.textContent).not.toContain('Train exposed hanzi');
     expect(c.textContent).toContain('Tone gym');
-    // Hero keeps domain funnels as drill-down links (incl. Grammar).
-    expect(c.textContent).toMatch(/Meanings/);
-    expect(c.textContent).toMatch(/Characters/);
-    expect(c.textContent).toMatch(/Sounds/);
-    expect(c.textContent).toMatch(/Grammar/);
-    expect(c.textContent).toMatch(/0%/);
+    // Empty slate: four faces would look like leftover museum before starting.
+    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
+    expect(c.textContent).not.toMatch(/HSK 1 · four faces/);
     expect(c.textContent).not.toMatch(/0 lined up/);
   });
 
@@ -245,9 +266,9 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     expect(c.textContent).toContain("Take today's path");
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
-    // Inventory links (Meanings / Characters / Sounds) stay under the campaign.
-    expect(c.textContent).toContain('Sounds');
-    expect(c.textContent).toContain('Meanings');
+    // Ear mastery ≠ meaning progress — four faces stay off until a word is Learned.
+    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
+    expect(c.textContent).toContain('Meet your first meanings');
     // The old "More practice" disclosure is gone; featured drills sit on the path.
     expect(c.textContent).not.toContain('More practice');
     // Two unlocked baseline drills of different skills are always available at 0

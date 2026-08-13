@@ -175,19 +175,35 @@ describe('daily pillars', () => {
     const keys = steps.map((s) => s.key);
     expect(titles).toContain('Study');
     expect(titles).toContain('Tone gym');
-    expect(titles).toContain('Next characters');
     expect(titles).toContain('Word listening');
-    expect(titles).toContain('Say it out loud');
-    expect(titles).not.toContain('Recall meaning');
+    // Produce / character homework is not fair at 0 words — those wait for focusAt.
+    expect(titles).not.toContain('Next characters');
+    expect(titles).not.toContain('Say it out loud');
+    expect(keys).not.toContain(PATH_CHARACTERS_TODAY);
+    expect(keys).not.toContain('drill-say-it');
     expect(keys).not.toContain('drill-sentence-bloom');
     expect(keys).not.toContain('drill-read-context');
     expect(titles).not.toContain('Read in context');
     expect(titles).not.toContain('Sentence Bloom');
-    const chars = steps.find((s) => s.key === PATH_CHARACTERS_TODAY);
-    expect(chars.launch).toEqual({ kind: 'study', opts: { focusDrill: 'char-discover' } });
     expect(steps.find((s) => s.key === 'drill-listening').launch.opts.wordId).toBeUndefined();
-    expect(steps.find((s) => s.key === 'drill-say-it').launch.opts.wordId).toBeUndefined();
     expect(keys).not.toContain(PATH_TALES_TODAY);
+    // Pad fill is only focus-unlocked single-word work (recall / tone-match).
+    for (const step of steps) {
+      if (step.launch?.kind === 'study' && step.launch.opts?.focusDrill) {
+        expect(['listening', 'recall', 'tone-match', 'writing']).toContain(step.launch.opts.focusDrill);
+      }
+    }
+  });
+
+  it('still withholds say-it and next-characters near the end of the newcomer band', () => {
+    const steps = buildTodayPathSteps({
+      snapshot: { srsMap: {}, itemsStudied: 7, studiedEverCount: 7, hsk: [1] },
+      daySeed: 20260805,
+    });
+    const titles = steps.map((s) => s.title);
+    expect(titles).not.toContain('Say it out loud');
+    expect(titles).not.toContain('Next characters');
+    expect(titles).not.toContain('Read in context');
   });
 
   it('does not pad a mature path with Bloom or Read in context when they are not ready', () => {

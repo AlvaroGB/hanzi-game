@@ -691,9 +691,13 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               <div className="mn-campaign-target-copy">
                 {progressReady ? campaignScore : '—'}
                 <HelpTip title={t('HSK {n}', { n: hsk.level })}>
-                  {t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. The four faces below are this same HSK level.', {
-                    pct: Math.round(HSK_BEAT_RATIO * 100),
-                  })}
+                  {campaignFresh
+                    ? t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned.', {
+                      pct: Math.round(HSK_BEAT_RATIO * 100),
+                    })
+                    : t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. The four faces below are this same HSK level.', {
+                      pct: Math.round(HSK_BEAT_RATIO * 100),
+                    })}
                 </HelpTip>
               </div>
               <div
@@ -750,6 +754,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 )}
               </div>
             </div>
+            {!campaignFresh && (
+            <>
             <div className="mn-campaign-faces-label">
               {t('HSK {n} · four faces', { n: hsk.level })}
               <HelpTip title={t('HSK {n} · four faces', { n: hsk.level })}>
@@ -790,6 +796,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 onClick={onOpenGrammar}
               />
             </div>
+            </>
+            )}
           </div>
 
           <div
