@@ -55,6 +55,7 @@ import { markToneWarmupDone } from './toneWarmup.js';
 import { markPathStepDone } from './pathProgress.js';
 import { recordBeltWin } from './belts.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { incrementDailyWordCount } from '../utils/streak.js';
 
 // Friendly names for the curriculum units (for the round-complete debrief).
 const UNIT_LABEL = { tones: 'Tones', initials: 'Initials', finals: 'Finals', pairs: 'Tone pairs' };
@@ -573,6 +574,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
     setPicked(id);
     hapticTap();
     playGradeSfx(correct);
+    try { incrementDailyWordCount(1); } catch { /* storage unavailable */ }
     setScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
     // Belt credit. Tone Gym grades here rather than through Study's rate(), so it
     // has to record its own win or its tile would sit at white belt forever.

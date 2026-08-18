@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   grammarIdForWord,
   linkedHskGrammarIds,
@@ -42,7 +42,7 @@ const createStorage = () => {
 
 describe('learnerTruth bridges', () => {
   beforeEach(() => {
-    global.localStorage = createStorage();
+    globalThis.localStorage = createStorage();
   });
 
   it('maps particle/prep words to GrammarSrs ids', () => {
@@ -153,7 +153,8 @@ describe('learnerTruth bridges', () => {
       },
     };
     // Wrong pick → again + confusedWith
-    creditMockExamEvidence(exam, { 'reading-1': exam.sections.reading.items[0].options[1] });
+    const result = creditMockExamEvidence(exam, { 'reading-1': exam.sections.reading.items[0].options[1] });
+    expect(result.credited).toBe(1);
     const save = loadGame();
     expect(save.srsMap[id].reading.repetitions).toBeGreaterThanOrEqual(0);
     expect(save.srsMap[id].confusedWith?.[foil]).toBeGreaterThanOrEqual(1);

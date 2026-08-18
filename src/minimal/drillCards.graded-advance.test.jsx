@@ -18,6 +18,7 @@ const {
   useGradedAdvance,
   hapticTap,
 } = await import('./drillCards.jsx');
+const { buildCollocationOptions } = await import('./collocationOptions.js');
 
 describe('optFeedbackClass', () => {
   it('maps correct / wrong / idle to shared mn-opt classes', () => {
@@ -40,6 +41,29 @@ describe('hapticTap', () => {
     vi.stubGlobal('navigator', {});
     expect(() => hapticTap()).not.toThrow();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('buildCollocationOptions', () => {
+  it('uses session option pinyin instead of relying on global Hanzi lookup', () => {
+    const pair = {
+      correctHanzi: '以为',
+      foilHanzi: '测试词',
+    };
+    const word = {
+      id: '以为',
+      hanzi: '以为',
+      pinyin: 'yǐwéi',
+      _options: [
+        { hanzi: '测试词', pinyin: 'cèshìcí' },
+        { hanzi: '以为', pinyin: 'yǐwéi' },
+      ],
+    };
+
+    expect(buildCollocationOptions(word, pair)).toEqual([
+      { hanzi: '测试词', py: 'cèshìcí', correct: false },
+      { hanzi: '以为', py: 'yǐwéi', correct: true },
+    ]);
   });
 });
 

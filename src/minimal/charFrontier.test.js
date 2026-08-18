@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { pickCharFrontierWords, singleCharWordFor } from './charFrontier.js';
 import { CHAR_LEDGER_KEY } from './charLedger.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
 beforeEach(() => {
   const store = new Map();
@@ -41,6 +42,22 @@ describe('pickCharFrontierWords', () => {
     // 的 is rank 1 but may lack singleIds in edge data; just ensure non-empty stable order
     const again = pickCharFrontierWords({}, { limit: 10, allowedHsk: [1, 2, 3] });
     expect(words.map((w) => w.id)).toEqual(again.map((w) => w.id));
+  });
+
+  it('skips new meanings for a single-character hanzi already met in SRS', () => {
+    const all = pickCharFrontierWords({}, { limit: 500, allowedHsk: [1, 2, 3] });
+    const target = all.find((w) => Object.values(VOCAB_BY_ID)
+      .some((other) => other.id !== w.id && other.hanzi === w.hanzi && [...other.hanzi].length === 1));
+    expect(target).toBeTruthy();
+    const knownSameGlyph = Object.values(VOCAB_BY_ID)
+      .find((other) => other.id !== target.id && other.hanzi === target.hanzi && [...other.hanzi].length === 1);
+    expect(knownSameGlyph).toBeTruthy();
+
+    const next = pickCharFrontierWords({
+      [knownSameGlyph.id]: { introduced: true },
+    }, { limit: 500, allowedHsk: [1, 2, 3] });
+
+    expect(next.some((w) => w.hanzi === target.hanzi)).toBe(false);
   });
 });
 

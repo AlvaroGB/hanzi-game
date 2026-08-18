@@ -147,6 +147,8 @@ export function pickMapEarStepMeta({
   earStillLearning,
   showToneHero,
 }) {
+  void studiedEverCount;
+  void charProg;
   if (suggestion?.key) {
     const from = 'Practise the sound that tripped you up';
     return {
@@ -726,6 +728,7 @@ export function resolveStudyPathContinue({
   weakOnly = false,
   wordId = null,
   focusSkill = null,
+  pathKeyOverride = null,
   snapshot,
   pathDone,
 } = {}) {
@@ -749,9 +752,9 @@ export function resolveStudyPathContinue({
   }
 
   const completing = pathEarned
-    ? pathKeyForStudySession({
+    ? (pathKeyOverride || pathKeyForStudySession({
       refreshOnly, focusDrill, weakOnly, wordId, focusSkill,
-    })
+    }))
     : null;
   const assumeDone = [
     completing,
@@ -764,7 +767,7 @@ export function resolveStudyPathContinue({
   );
   if (!next) return null;
 
-  const currentKey = pathKeyForStudySession({
+  const currentKey = pathKeyOverride || pathKeyForStudySession({
     refreshOnly, focusDrill, weakOnly, wordId, focusSkill,
   });
   // Don't advertise continuing the same unfinished row — offer Study again instead.

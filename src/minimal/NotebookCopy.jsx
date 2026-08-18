@@ -23,6 +23,8 @@ import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { incrementDailyWordCount } from '../utils/streak.js';
+import { notebookDailyCardCount } from './notebookDailyCount.js';
 
 /**
  * Single-glyph: grey outline + stroke-by-stroke ink.
@@ -651,6 +653,7 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
         correct: gotRight.has(i),
       }));
       const summary = creditNotebookRound(grades);
+      incrementDailyWordCount(notebookDailyCardCount(summary));
       setCredited(summary);
     } catch {
       setCredited({ writing: 0, reading: 0, missed: 0 });

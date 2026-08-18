@@ -25,7 +25,7 @@ import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
 import { recordBeltWin } from './belts.js';
-import { getDailyWordProgress } from '../utils/streak.js';
+import { getDailyWordProgress, incrementDailyWordCount } from '../utils/streak.js';
 import {
   pickComprehensibleSentence, orderComprehensibleSentences, rerollSentenceVariety, buildStudiedIdSet,
   sessionVarietyHash, isComponentOverlap, bankDistractors,
@@ -1692,9 +1692,9 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // Character discovery: next high-frequency glyphs (unknown/exposed) with a
   // single-char meaning — not the usual "already introduced only" focus path.
   if (focusDrill === 'char-discover') {
-    // Newcomers get a short sitting (six glyphs), not a full session-length
-    // dump of unknown characters. Mature launches still honour Settings length.
-    const discoverLimit = itemsStudied < 8 ? 6 : Math.max(count, 6);
+    // This is cognitively heavy: keep it a compact meet set instead of a full
+    // session-length dump of unknown characters.
+    const discoverLimit = Math.min(count, 4);
     const words = pickCharFrontierWords(srsMap, {
       limit: discoverLimit,
       allowedHsk: allowed,
@@ -4399,6 +4399,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       index: tierInfo.index,
     });
   }, [onRankClimb, goalTierIndex]);
+  const charDiscoverDailyCounted = useRef(new Set());
+  const countCharDiscoverDailyCard = useCallback((w) => {
+    const id = w?.id;
+    if (!id || charDiscoverDailyCounted.current.has(id)) return;
+    charDiscoverDailyCounted.current.add(id);
+    incrementDailyWordCount(1);
+    maybeCelebrateRank();
+  }, [maybeCelebrateRank]);
   // Index CardSwap is actually painting. Lags `idx` for the leave beat so the
   // body stays on the OUTGOING card until leave+hold finish.
   const [displayIdx, setDisplayIdx] = useState(0);
@@ -4674,6 +4682,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           seedTeachSkills(card.word);
           if (mode === 'char-discover' && card.word.hanzi && [...card.word.hanzi].length === 1) {
             try { creditCharsFromGrade(card.word.hanzi, 3, { skill: 'writing', mode: 'char-discover' }); } catch { /* */ }
+            countCharDiscoverDailyCard(card.word);
           }
           // Remember it's now taught so its remaining cards this session grade.
           locallyTaught.current.add(card.word.id);
@@ -5060,6 +5069,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // this intro is for a single-char meaning (Hard-quality threshold → learning).
     if (mode === 'char-discover' && word.hanzi && [...word.hanzi].length === 1) {
       try { creditCharsFromGrade(word.hanzi, 3, { skill: 'writing', mode: 'char-discover' }); } catch { /* */ }
+      countCharDiscoverDailyCard(word);
     }
     // Remember it's now taught so its remaining cards this session grade normally
     // (a tale-seen word stays outside introducedAtStart for the whole session).

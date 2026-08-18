@@ -370,7 +370,7 @@ export default function SessionResults({
                 </button>
               )}
               <button type="button" className="mn-results-alt-btn" onClick={onExit}>
-                {onContinuePath ? 'Today' : 'Done'}
+                {onContinuePath ? 'Go to Today' : 'Done'}
               </button>
             </div>
           )}

@@ -32,6 +32,7 @@ import { speak } from './audio.js';
 import { isHskLevelLocked } from './plan.js';
 import { saveMockExamResult } from '../utils/saveLoad.js';
 import { creditMockExamEvidence } from './examTruth.js';
+import { incrementDailyWordCount } from '../utils/streak.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 
@@ -422,7 +423,10 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
     // exam never reaches here, so it's never saved (saveMockExamResult dedupes by
     // dateISO+seed+level and caps the synced history).
     try { saveMockExamResult(r); } catch { /* storage unavailable — non-fatal */ }
-    try { creditMockExamEvidence(exam, responsesRef.current); } catch { /* soft SRS write — non-fatal */ }
+    try {
+      const credited = creditMockExamEvidence(exam, responsesRef.current);
+      incrementDailyWordCount(credited?.credited || 0);
+    } catch { /* soft SRS write — non-fatal */ }
   }, [exam]);
 
   const nextSection = useCallback(() => {

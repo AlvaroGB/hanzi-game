@@ -6,6 +6,26 @@ import { CHAR_LIST } from '../constants/charFrequency.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { charStatus } from './charLedger.js';
 
+function cardHasStudyEvidence(card) {
+  if (!card || typeof card !== 'object') return false;
+  if (card.introduced === true || card.everCorrect === true || (Number(card.lastSeen) || 0) > 0) return true;
+  for (const key of ['recall', 'reading', 'listening', 'production', 'writing', 'phonetics']) {
+    const sk = card[key];
+    if (!sk || typeof sk !== 'object') continue;
+    if ((Number(sk.repetitions) || 0) > 0 || (Number(sk.lastSeen) || 0) > 0) return true;
+  }
+  return false;
+}
+
+function glyphAlreadyMetAsSingleChar(glyph, srsMap) {
+  if (!glyph || !srsMap || typeof srsMap !== 'object') return false;
+  for (const [id, card] of Object.entries(srsMap)) {
+    const w = VOCAB_BY_ID[id];
+    if (w?.hanzi === glyph && [...w.hanzi].length === 1 && cardHasStudyEvidence(card)) return true;
+  }
+  return false;
+}
+
 /**
  * Resolve the best single-char vocab entry for a glyph (prefer lower HSK).
  * @returns {object|null} vocab entry
@@ -49,6 +69,7 @@ export function pickCharFrontierWords(srsMap = {}, opts = {}) {
     }
     const st = charStatus(item.char, srsMap, opts.ledger);
     if (st === 'learning' || st === 'learned') continue;
+    if (glyphAlreadyMetAsSingleChar(item.char, srsMap)) continue;
 
     const word = singleCharWordFor(item.char, allowedHsk);
     if (!word || seenIds.has(word.id)) continue;

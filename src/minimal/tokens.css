@@ -334,12 +334,25 @@
    "Now playing" line highlight) fade in and out instead of popping. Inert
    everywhere else — it only animates when one of those two properties actually
    changes, which happens nowhere except the speaking toggle. */
-.mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; transition: color 320ms ease, text-shadow 320ms ease; }
+.mn-hanzi {
+  font-family: var(--mn-font-hanzi);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+  transition: color 320ms ease, text-shadow 320ms ease;
+}
 /* Opt-in kai/brush face for LARGE display hanzi (≥16px only — the giant Study
    character, rank glyphs, decorative wordmarks). Gives Chinese a calligraphic,
    unmistakably far-eastern voice where a sans reads generic. Never put this on
    inline/body hanzi — small kai loses legibility (see the readability rule). */
-.mn-hanzi-kai { font-family: var(--mn-font-kai); font-weight: 400; }
+.mn-hanzi-kai {
+  font-family: var(--mn-font-kai);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+}
 
 /* Card — soft shadow + whisper hairline so surfaces separate from rice-paper
    without a heavy border. */
@@ -1246,16 +1259,17 @@
   position: absolute;
   z-index: 0;
   font-size: clamp(160px, 42vw, 280px);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
+  letter-spacing: 0;
   color: var(--mn-curtain-tint, var(--mn-skill-reading));
   opacity: 0;
   animation: mn-discover-mark-in 900ms var(--mn-ease-out) 60ms both;
   user-select: none;
 }
 @keyframes mn-discover-mark-in {
-  from { opacity: 0; transform: scale(1.2); }
-  to   { opacity: 0.1; transform: scale(1); }
+  from { opacity: 0; }
+  to   { opacity: 0.1; }
 }
 .mn-discover-float {
   pointer-events: none;
@@ -1264,16 +1278,17 @@
   top: 50%;
   left: 50%;
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 400;
+  letter-spacing: 0;
   color: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-skill-reading)) 70%, var(--mn-text));
   opacity: 0;
   animation: mn-discover-float-in 700ms var(--mn-ease-out) var(--dly, 220ms) both;
 }
 @keyframes mn-discover-float-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  from { opacity: 0; transform: translate(-50%, -50%); }
   to   {
     opacity: 0.55;
-    transform: translate(calc(-50% + var(--fx, 0px)), calc(-50% + var(--fy, 0px))) scale(1);
+    transform: translate(calc(-50% + var(--fx, 0px)), calc(-50% + var(--fy, 0px)));
   }
 }
 .mn-discover-curtain-copy {
@@ -1522,7 +1537,7 @@
   overflow: hidden;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
   box-sizing: border-box;
 }
 .mn-results-wash {
@@ -1653,13 +1668,14 @@
 }
 
 .mn-results-skill-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: 6px;
 }
 .mn-result-skill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 5px 8px;
   border-radius: 999px;
@@ -1720,20 +1736,30 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 4px 16px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .mn-results-alt-btn {
-  background: none;
-  border: 0;
-  padding: 6px 4px;
+  min-height: 38px;
+  min-width: 118px;
+  padding: 9px 14px;
+  border-radius: 999px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--mn-text-2);
+  color: var(--mn-text);
+  background: color-mix(in oklab, var(--mn-surface-2) 86%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 16%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, white 8%, transparent) inset;
   cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
 }
-.mn-results-alt-btn:hover { color: var(--mn-tint); }
+.mn-results-alt-btn:hover {
+  color: var(--mn-tint);
+  border-color: color-mix(in oklab, var(--mn-tint) 36%, transparent);
+  background: color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface-2));
+}
+.mn-results-alt-btn:active { transform: scale(0.98); }
 
 .mn-results.is-sharp .mn-results-wash { filter: saturate(1.28) brightness(1.04); }
 .mn-results.is-solid .mn-results-wash { filter: saturate(1.18); }

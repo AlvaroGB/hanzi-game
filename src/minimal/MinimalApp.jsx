@@ -226,6 +226,7 @@ export default function MinimalApp() {
   const [weakOnly, setWeakOnly] = useState(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
+  const [studyPathKeyOverride, setStudyPathKeyOverride] = useState(null);
   const [extraSmartMix, setExtraSmartMix] = useState(false);
   const [startEndless, setStartEndless] = useState(false);
   const [postPathExtra, setPostPathExtra] = useState(false);
@@ -1205,6 +1206,7 @@ export default function MinimalApp() {
     setWeakOnly(!!opts.weakOnly);
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
+    setStudyPathKeyOverride(opts.pathKey || null);
     setExtraSmartMix(!!opts.extraSmartMix);
     setStartEndless(!!opts.endless);
     setPostPathExtra(!!opts.postPathExtra);
@@ -1296,7 +1298,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1304,7 +1306,7 @@ export default function MinimalApp() {
     // Tick Today's path only after this exact session reaches Results. This works
     // for legitimate short drills and cannot be fooled by successful-card totals.
     if (pathEarned) {
-      const primary = pathKeyForStudySession({
+      const primary = studyPathKeyOverride || pathKeyForStudySession({
         refreshOnly, focusDrill, weakOnly, wordId: studyWordId, focusSkill,
       });
       if (primary) markPathStepDone(primary);
@@ -1312,7 +1314,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1479,7 +1481,7 @@ export default function MinimalApp() {
     if (!step?.launch) return;
     const { kind, opts } = step.launch;
     if (kind === 'daily') { clearDailyRun(); goStudy(); return; }
-    if (kind === 'study') { clearDailyRun(); goStudy(null, opts || {}); return; }
+    if (kind === 'study') { clearDailyRun(); goStudy(null, { ...(opts || {}), pathKey: step.key }); return; }
     if (kind === 'tones') { clearDailyRun(); goToneGym(opts || {}); return; }
     if (kind === 'bloom') { clearDailyRun(); goBloom(); return; }
     if (kind === 'notebook') { clearDailyRun(); goNotebookCopy(); return; }
@@ -1515,6 +1517,7 @@ export default function MinimalApp() {
       weakOnly,
       wordId: studyWordId,
       focusSkill,
+      pathKeyOverride: studyPathKeyOverride,
       snapshot,
       pathDone: getPathDone(),
     });
@@ -1543,7 +1546,7 @@ export default function MinimalApp() {
         continuePath: true,
         continueTitle: target.title || null,
       });
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null);
       // Advance only when earned; launch the phase frozen on the button (not a
       // freshly recomputed checklist row).
       if (!pathEarned || !dailyRunRef.current) {

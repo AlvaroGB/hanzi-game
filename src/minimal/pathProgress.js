@@ -47,6 +47,32 @@ function read(key) {
   }
 }
 
+function completionKeys(stepKey) {
+  if (!stepKey) return [];
+  const keys = new Set([stepKey]);
+
+  // Today path moved to stable pillar keys, but older stored day-plans and a
+  // few standalone flows still use their legacy drill keys.
+  if (stepKey === 'characters' || stepKey === 'characters-today' || stepKey === 'drill-char-discover') {
+    keys.add('characters');
+    keys.add('characters-today');
+    keys.add('drill-char-discover');
+  }
+  if (
+    stepKey === 'sounds-today'
+    || stepKey === 'tone-gym'
+    || stepKey === 'reinforce'
+    || stepKey === 'drill-tone-gym'
+  ) {
+    keys.add('sounds-today');
+    keys.add('tone-gym');
+    keys.add('reinforce');
+    keys.add('drill-tone-gym');
+  }
+
+  return [...keys];
+}
+
 // Drop every path-progress key that isn't today's. Cheap (localStorage is small
 // and this runs only on a step completion), and keeps the store from accreting
 // one dead key per day of use.
@@ -71,8 +97,13 @@ export function markPathStepDone(stepKey) {
   if (!stepKey) return;
   const key = todayKey();
   const done = read(key);
-  if (done.includes(stepKey)) return;
-  done.push(stepKey);
+  let changed = false;
+  for (const k of completionKeys(stepKey)) {
+    if (done.includes(k)) continue;
+    done.push(k);
+    changed = true;
+  }
+  if (!changed) return;
   try { localStorage.setItem(key, JSON.stringify(done)); } catch { /* private mode */ }
   sweepOldDays(key);
 }

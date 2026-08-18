@@ -24,6 +24,7 @@ import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
+import { buildCollocationOptions } from './collocationOptions.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
@@ -1233,13 +1234,9 @@ export function CollocationCard({ word, onDone }) {
     const pairs = collocationPairsFor(word);
     if (!pairs.length) return null;
     const pair = pairs[0];
-    const pyOf = (hz) => vocab.find(v => v.hanzi === hz)?.pinyin || '';
-    const options = [
-      { hanzi: pair.correctHanzi, py: word.pinyin, correct: true },
-      { hanzi: pair.foilHanzi, py: pyOf(pair.foilHanzi), correct: false },
-    ].sort(() => Math.random() - 0.5);
+    const options = buildCollocationOptions(word, pair);
     return { pair, options };
-  }, [word.id]);
+  }, [word]);
 
   const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 

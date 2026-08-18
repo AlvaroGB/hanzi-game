@@ -384,6 +384,19 @@ describe('Today path is frozen for the local day', () => {
 });
 
 describe('resolveStudyPathContinue', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+      get length() { return store.size; },
+      key: (i) => [...store.keys()][i] ?? null,
+    };
+    clearPathDone();
+  });
+
   it('freezes the next daily phase — never a checklist drill — while a daily run is active', () => {
     const dailyRun = {
       index: 0,
@@ -444,5 +457,28 @@ describe('resolveStudyPathContinue', () => {
     expect(meta.action.step.key).not.toBe('smart-mix');
     expect(meta.cta).toBe(`Continue · ${meta.title}`);
     expect(meta.action.step.title).toBe(meta.title);
+  });
+
+  it('uses the exact launched path row key when looking ahead from Results', () => {
+    const d = new Date();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const key = `hanzi_today_path_plan_v11_${d.getFullYear()}-${month}-${day}`;
+    localStorage.setItem(key, JSON.stringify([
+      { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
+      { key: 'drill-grammar', title: 'Grammar points', launch: { kind: 'study', opts: { focusDrill: 'grammar' } } },
+      { key: 'drill-cloze', title: 'Cloze', launch: { kind: 'study', opts: { focusDrill: 'cloze' } } },
+    ]));
+
+    const meta = resolveStudyPathContinue({
+      pathEarned: true,
+      dailyRun: null,
+      focusDrill: 'grammar',
+      pathKeyOverride: 'drill-grammar',
+      snapshot: { srsMap: {}, itemsStudied: 200, studiedEverCount: 200, hsk: [1] },
+      pathDone: new Set(['smart-mix']),
+    });
+
+    expect(meta.action.step.key).toBe('drill-cloze');
   });
 });

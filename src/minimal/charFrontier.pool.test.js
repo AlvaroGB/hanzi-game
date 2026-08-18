@@ -12,9 +12,10 @@ beforeEach(() => {
 });
 
 describe('pickPool char-discover', () => {
-  it('serves frontier single-char cards even when none are introduced', () => {
-    const pool = pickPool([1, 2, 3], {}, 8, null, false, null, 'char-discover', false);
+  it('serves a compact set of frontier single-char cards even when none are introduced', () => {
+    const pool = pickPool([1, 2, 3], {}, 12, null, false, null, 'char-discover', false);
     expect(pool.length).toBeGreaterThan(0);
+    expect(pool.length).toBeLessThanOrEqual(4);
     expect(pool.every((c) => c.mode === 'char-discover')).toBe(true);
     expect(pool.every((c) => [...c.word.hanzi].length === 1)).toBe(true);
   });

@@ -4,6 +4,7 @@ import React, { act } from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import NotebookCopy from './NotebookCopy.jsx';
+import { notebookDailyCardCount } from './notebookDailyCount.js';
 
 describe('NotebookCopy screen', () => {
   let root;
@@ -31,5 +32,10 @@ describe('NotebookCopy screen', () => {
 
     const text = host.textContent || '';
     expect(text.includes('Mark a few characters')).toBe(true);
+  });
+
+  it('counts every reviewed handwriting tile toward daily cards', () => {
+    expect(notebookDailyCardCount({ writing: 3, reading: 2, missed: 1 })).toBe(4);
+    expect(notebookDailyCardCount({ writing: 0, reading: 4, missed: 2 })).toBe(2);
   });
 });

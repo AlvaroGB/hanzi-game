@@ -110,7 +110,8 @@ describe('SessionResults', () => {
     expect(c.textContent).toMatch(/Continue · Tone gym/);
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
     expect(c.textContent).toMatch(/Study again/);
-    expect(c.textContent).toMatch(/Today/);
+    expect(c.textContent).toMatch(/Go to Today/);
+    expect(c.querySelectorAll('.mn-results-alt-btn').length).toBe(2);
     act(() => {
       [...c.querySelectorAll('button')].find((b) => /Continue · Tone gym/.test(b.textContent))?.click();
     });

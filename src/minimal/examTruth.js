@@ -17,7 +17,9 @@ const EXAM_CREDIT_CAP = 24;
 
 /**
  * After a finished mock exam, soft-rate each answered item's anchor word.
- * Wrong MC with a foil wordId grows confusedWith. No daily-goal inflation.
+ * Wrong MC with a foil wordId grows confusedWith. Returns the count of answered
+ * exam items that carried valid skill evidence; callers can count those as daily
+ * cards for deliberate mock-exam sittings.
  */
 export function creditMockExamEvidence(exam, responses = {}) {
   if (!exam?.sections) return { credited: 0 };
