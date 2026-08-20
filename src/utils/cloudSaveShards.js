@@ -54,6 +54,30 @@ const withoutKey = (value, key) => {
 };
 
 /**
+ * Compute an additive per-key update object for a shard's entries map.
+ * - Includes keys that are NEW or whose value CHANGED (by JSON equality).
+ * - Never includes deletions (keys present in `before` but missing in `after`).
+ *   This keeps cloud progress union-safe across devices: later writes do not
+ *   remove entries created by another device.
+ */
+export const computeShardEntryUpdates = (before, after) => {
+  const prev = isRecord(before) ? before : {};
+  const next = isRecord(after) ? after : {};
+  const updates = {};
+  for (const [key, value] of Object.entries(next)) {
+    const was = prev[key];
+    let changed = false;
+    try {
+      changed = JSON.stringify(was) !== JSON.stringify(value);
+    } catch {
+      changed = true;
+    }
+    if (changed) updates[key] = value;
+  }
+  return updates;
+};
+
+/**
  * Convert the familiar in-memory save shape into a small manifest plus shard
  * payloads. The returned manifest intentionally has no large learner maps.
  */

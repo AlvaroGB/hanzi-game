@@ -39,6 +39,7 @@ import {
   isShardedSaveManifest,
   shardId,
   splitSaveForCloud,
+  computeShardEntryUpdates,
 } from './utils/cloudSaveShards.js';
 
 const firebaseConfig = {
@@ -192,10 +193,18 @@ const writeShardedSave = async (uid, data) => {
       // On migration (or after an uncertain failed push), write every shard.
       // Afterwards a grade normally touches one deterministic document.
       if (!before || !sameJson(before[index], after[index])) {
-        batch.set(
-          doc(saveRef, descriptor.collection, shardId(index)),
-          { entries: after[index] },
-        );
+        const targetRef = doc(saveRef, descriptor.collection, shardId(index));
+        // Additive merge: only write NEW/CHANGED keys; never delete.
+        const entriesToMerge = before
+          ? computeShardEntryUpdates(before[index], after[index])
+          : (after[index] || {});
+        if (Object.keys(entriesToMerge).length > 0) {
+          batch.set(
+            targetRef,
+            { entries: entriesToMerge },
+            { merge: true },
+          );
+        }
       }
     }
   }
