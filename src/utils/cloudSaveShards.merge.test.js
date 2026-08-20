@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { computeShardEntryUpdates } from './cloudSaveShards.js';
 
+// Firestore behavior note:
+// - Client `set(data, { merge: true })` uses the SDK's field-mask of LEAF paths
+//   (e.g. "entries.x"), so sibling keys under `entries` are preserved.
+// - `update({ entries: { x: v } })` would overwrite the whole `entries` map.
+// - An empty `{ entries: {} }` with merge:true would wipe `entries` — callers
+//   must skip empty merges (the write path already guards this).
+// These tests only verify the helper's diffing (new/changed keys, no deletions).
+// They do NOT attempt to simulate Firestore writes.
 describe('computeShardEntryUpdates (additive shard-entry merge)', () => {
   it('returns all keys when there is no prior shard', () => {
     const after = { a: { lastSeen: 100 }, b: { lastSeen: 50 } };
@@ -27,20 +35,6 @@ describe('computeShardEntryUpdates (additive shard-entry merge)', () => {
     });
     expect(Object.prototype.hasOwnProperty.call(updates, 'a')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(updates, 'd')).toBe(false);
-  });
-
-  it('pins the two-writer clobber: disjoint keys merge without loss', () => {
-    // Two devices load the same cloud state (empty shard), then each writes a different key.
-    const cloudAtLoad = {};
-    const writerAAfter = { x: { lastSeen: 111 } };
-    const writerBAfter = { y: { lastSeen: 222 } };
-
-    const aUpdates = computeShardEntryUpdates(cloudAtLoad, writerAAfter);
-    const bUpdates = computeShardEntryUpdates(cloudAtLoad, writerBAfter);
-
-    // Batch.set(..., { merge: true }) with these partial maps preserves both keys.
-    const cloudUnion = { entries: { ...aUpdates, ...bUpdates } };
-    expect(cloudUnion).toEqual({ entries: { x: { lastSeen: 111 }, y: { lastSeen: 222 } } });
   });
 });
 
