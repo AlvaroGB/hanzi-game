@@ -201,6 +201,11 @@ const writeShardedSave = async (uid, data) => {
         if (Object.keys(entriesToMerge).length > 0) {
           batch.set(
             targetRef,
+            // Firestore note: merge:true applies a field mask of LEAF paths
+            // (e.g. "entries.x"), not the parent map ("entries"). This means
+            // sibling keys written by another device survive a partial merge.
+            // IMPORTANT: an EMPTY map ({ entries: {} }) would mask "entries"
+            // itself and wipe the whole nested map — never send an empty merge.
             { entries: entriesToMerge },
             { merge: true },
           );
