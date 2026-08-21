@@ -168,7 +168,7 @@ function CloudSyncLine() {
     : pending
       ? t('Saving to the cloud…')
       : state.lastPushAt
-        ? t('Synced {when}', { when: relSyncTime(state.lastPushAt) })
+        ? t('Uploaded {when}', { when: relSyncTime(state.lastPushAt) })
         : t('Nothing new to save yet');
 
   return (
@@ -506,7 +506,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <>
               <SignInButton onClick={onSignIn} signingIn={signingIn} />
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
-                {t('Optional — syncs your progress across devices.')}
+                {t('You need to sign in with Google.')}
               </div>
               <TermsPrivacyNote style={{ marginTop: 8 }} />
             </>
