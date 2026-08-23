@@ -30,7 +30,7 @@ export default function Landing() {
                 href="/app"
                 className="inline-flex items-center justify-center rounded-lg px-5 py-3 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition font-semibold shadow-sm"
               >
-                Start studying
+                Open the app
               </a>
             </div>
             <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-neutral-700 dark:text-neutral-300">
@@ -64,7 +64,7 @@ export default function Landing() {
               </div>
             </div>
             <p className="sr-only">
-              Preview of DuōMiàn study surfaces. Press “Start studying” to open the app.
+              Preview of DuōMiàn study surfaces. Press “Open the app” to go to sign-in.
             </p>
           </div>
         </section>
