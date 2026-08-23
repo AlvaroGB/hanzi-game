@@ -16,7 +16,7 @@ import {
 test.describe('Smart Mix study', () => {
   test.beforeEach(async ({ page }) => {
     await seedOnboarded(page, { sessionLength: 8 });
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
   });
 
@@ -43,7 +43,7 @@ test.describe('Smart Mix study', () => {
   test('advances a bounded Smart Mix sitting without crash', async ({ page }) => {
     // 8 is the shortest valid Settings session length.
     await seedOnboarded(page, { sessionLength: 8 });
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
 
     await startSmartMix(page);
@@ -68,7 +68,7 @@ test.describe('Smart Mix study', () => {
 
   test('Smart Mix shows its intro before the study counter', async ({ page }) => {
     await seedStudiedGuest(page, { sessionLength: 8, studiedCount: 50, dueSkills: ['recall'] });
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
     expect(await readDailyCardCount(page)).toBe(0);
     expect(await readPathDone(page)).not.toContain('smart-mix');
@@ -87,7 +87,7 @@ test.describe('Smart Mix study', () => {
 
   test('focused Sentence listening from All drills counts toward daily cards', async ({ page }) => {
     await seedStudiedGuest(page, { sessionLength: 2, studiedCount: 50, dueSkills: ['listening'] });
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
 
     await openAllDrills(page);

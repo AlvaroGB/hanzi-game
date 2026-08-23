@@ -163,7 +163,7 @@ export async function readPathDone(page) {
 
 /** Complete guest onboarding (Welcome → choose a word → Today). */
 export async function completeOnboarding(page) {
-  await page.goto('/');
+  await page.goto('/app');
   await expectHanziBrand(page);
   await expect(page.getByText('你')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -371,7 +371,7 @@ function gradeButton(page, which = 'good') {
 
 /**
  * Advance one study card. Handles intro / reveal-rate / self-graded MC-ish UIs,
- * plus Smart Mix Sentence Discovery (Final trial) and drill-intro curtains.
+ * plus Smart Mix Sentence Discovery (Final-trial curtain) and drill-intro curtains.
  * Returns true if a card was advanced, false if session ended.
  */
 export async function advanceStudyCard(page) {
