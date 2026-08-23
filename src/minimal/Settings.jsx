@@ -168,7 +168,7 @@ function CloudSyncLine() {
     : pending
       ? t('Saving to the cloud…')
       : state.lastPushAt
-        ? t('Synced {when}', { when: relSyncTime(state.lastPushAt) })
+        ? t('Uploaded {when}', { when: relSyncTime(state.lastPushAt) })
         : t('Nothing new to save yet');
 
   return (
@@ -190,10 +190,11 @@ function CloudSyncLine() {
         {label}
       </span>
       <HelpTip title={t('Cloud sync')}>
-        Your progress uploads to your account a moment after each change, and
-        merges with what's already there — it never overwrites study you did on
-        another device. If a push fails your work is still safe on this device
-        and goes up the next time you're online.
+        Your progress uploads to your account a moment after each change. New
+        entries add to what’s already in your cloud save — it won’t delete study
+        from another device. If both update the same word, the most recent edit
+        wins. If a push fails, your work is still safe on this device and goes
+        up the next time you’re online.
       </HelpTip>
     </div>
   );
@@ -505,7 +506,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <>
               <SignInButton onClick={onSignIn} signingIn={signingIn} />
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
-                {t('Optional — syncs your progress across devices.')}
+                {t('You need to sign in with Google.')}
               </div>
               <TermsPrivacyNote style={{ marginTop: 8 }} />
             </>
