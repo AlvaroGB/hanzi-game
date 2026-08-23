@@ -4508,7 +4508,11 @@
    zero and keep scrolling); the header + hero/progress ring keep their natural
    height and are never clipped. */
 .mn-scroll.is-fixed {
-  overflow: hidden;             /* the page itself no longer scrolls on Today */
+  /* Keep horizontal overflow clipped; allow vertical scrolling when content
+     exceeds the viewport so nothing is ever unreachable. Library/Tea House
+     explicitly override this back to hidden below. */
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -4619,10 +4623,15 @@
   .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 16px; }
   .mn-app.is-desktop .mn-scroll.is-fixed { padding-top: 20px; padding-bottom: 24px; }
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(176px, 20vh); height: auto; }
-  .mn-app.is-desktop .mn-scroll.is-fixed { overflow-y: auto; }
+  /* Anchor content to the top on short viewports so the header + grid don't
+     float mid-screen, which can visually clip the bottom of Skills/Drills. */
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
+    justify-content: flex-start;
+  }
+  /* Slightly tighter drill tiles to help fit Skills + Drills on ~15\" laptops. */
+  .mn-app.is-desktop .mn-drill-tile { min-height: 86px; }
 }
 @media (max-height: 699px) {
-  .mn-scroll.is-fixed { overflow-y: auto; }
   .mn-scroll.is-fixed .mn-home-notif-rail {
     flex: 0 1 auto;
     min-height: 220px;
