@@ -4,7 +4,7 @@ import { seedOnboarded,goTab,openSettings, openSettingsSection, expectToday } fr
 test.describe('Today + navigation', () => {
   test.beforeEach(async ({ page }) => {
     await seedOnboarded(page);
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
   });
 
