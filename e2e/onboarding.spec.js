@@ -7,7 +7,7 @@ test.describe('onboarding', () => {
   });
 
   test('welcome shows brand and a first spoken word', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await expect(page.getByText('DuōMiàn', { exact: true })).toBeVisible({ timeout: 15_000 });
     // BrandMark SVG also paints 多面 (aria-hidden); the visible caption is the callout.
     await expect(page.locator('.mn-callout', { hasText: '多面' })).toBeVisible();
@@ -25,7 +25,7 @@ test.describe('onboarding', () => {
   });
 
   test('back navigation works on the start-choice step', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Where to begin')).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
@@ -34,7 +34,7 @@ test.describe('onboarding', () => {
   });
 
   test('begin step can hand off to the ear path', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Where to begin')).toBeVisible();
     await page.getByRole('radio', { name: /Start with tones/i }).click();
@@ -50,7 +50,7 @@ test.describe('onboarding', () => {
       localStorage.setItem('hanziSamurai_save_guest', save);
       localStorage.setItem('hanziSamurai_save', save);
     });
-    await page.goto('/');
+    await page.goto('/app');
     await expectToday(page);
   });
 });
