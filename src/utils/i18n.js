@@ -748,6 +748,7 @@ const UI_STRINGS = {
 
     'Cloud sync': 'Sincronización en la nube',
     'Optional — syncs your progress across devices.': 'Opcional: sincroniza tu progreso entre dispositivos.',
+    'You need to sign in with Google.': 'Necesitas iniciar sesión con Google.',
     'Account': 'Cuenta',
     'Why sign in?': '¿Por qué iniciar sesión?',
 
@@ -1306,6 +1307,7 @@ const UI_STRINGS = {
     'Sync failed — check your connection': 'Fallo de sincronización: revisa tu conexión',
     'Saving to the cloud…': 'Guardando en la nube…',
     'Synced {when}': 'Sincronizado {when}',
+    'Uploaded {when}': 'Subido {when}',
     'Nothing new to save yet': 'Nada nuevo que guardar todavía',
   },
 };

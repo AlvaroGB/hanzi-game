@@ -39,6 +39,7 @@ import {
   isShardedSaveManifest,
   shardId,
   splitSaveForCloud,
+  computeShardEntryUpdates,
 } from './utils/cloudSaveShards.js';
 
 const firebaseConfig = {
@@ -192,10 +193,23 @@ const writeShardedSave = async (uid, data) => {
       // On migration (or after an uncertain failed push), write every shard.
       // Afterwards a grade normally touches one deterministic document.
       if (!before || !sameJson(before[index], after[index])) {
-        batch.set(
-          doc(saveRef, descriptor.collection, shardId(index)),
-          { entries: after[index] },
-        );
+        const targetRef = doc(saveRef, descriptor.collection, shardId(index));
+        // Additive merge: only write NEW/CHANGED keys; never delete.
+        const entriesToMerge = before
+          ? computeShardEntryUpdates(before[index], after[index])
+          : (after[index] || {});
+        if (Object.keys(entriesToMerge).length > 0) {
+          batch.set(
+            targetRef,
+            // Firestore note: merge:true applies a field mask of LEAF paths
+            // (e.g. "entries.x"), not the parent map ("entries"). This means
+            // sibling keys written by another device survive a partial merge.
+            // IMPORTANT: an EMPTY map ({ entries: {} }) would mask "entries"
+            // itself and wipe the whole nested map — never send an empty merge.
+            { entries: entriesToMerge },
+            { merge: true },
+          );
+        }
       }
     }
   }
