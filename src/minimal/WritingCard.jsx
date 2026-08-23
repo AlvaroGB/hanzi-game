@@ -64,10 +64,9 @@ export default function WritingCard({ word, revealed, related }) {
   const [replay, setReplay] = useState(0);
   const [failed, setFailed] = useState(false);
 
-  // The tracing canvas is the tallest fixed element on the card; on mobile it's
-  // shrunk so the whole card (canvas + Appears-in) clears the viewport. Still a
-  // comfortable touch-trace target at 176px.
-  const box = isDesktop ? 220 : 176;
+  // The tracing canvas is the tallest fixed element on the card; on mobile keep
+  // it comfortably thumb-sized while fitting the card: 200px (was 176px).
+  const box = isDesktop ? 220 : 200;
   const promptSize = Math.round(box * 0.68);
 
   // Run / re-run the stroke animation — but only once the answer is revealed.

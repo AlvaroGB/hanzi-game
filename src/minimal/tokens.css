@@ -652,6 +652,17 @@
   transform: translate(-50%, -50%);
 }
 
+/* Phone/coarse-pointer sizing tweaks — improve one-handed reachability
+ * without changing desktop visuals. Scoped by input precision rather than
+ * width so small tablets benefit too. */
+@media (pointer: coarse) {
+  /* Bottom tab bar: make labels a touch larger while keeping the 50px dock. */
+  .mn-tab { font-size: 12px; gap: 2px; }
+  .mn-tab-icon { font-size: 22px; }
+  /* Generic pills used across Today + Study: raise to ~34px for a comfy thumb. */
+  .mn-pill { height: 34px; font-size: 13px; padding: 0 12px; }
+}
+
 /* Touch hit-slop — same trick as the HelpTip above, generalised for the short
  * caption-height controls (the skill-radar legend rows at 32px, and the small
  * text buttons like "Hide" / "Mark all read" / "Browse all drills" at 26–34px).
@@ -857,6 +868,10 @@
    `.mn-speaking` further down — see "Now playing" line highlight. Geometry is
    reserved right here in `.mn-hanzi-hero` (padding + a transparent box-shadow
    ring at rest) so the glow can't nudge the layout when it turns on. */
+
+/* Phone: keep long words readable mid-drill (4–5 chars). Desktop unchanged. */
+.mn-app:not(.is-desktop) .mn-hanzi-hero-4 { font-size: 76px; }
+.mn-app:not(.is-desktop) .mn-hanzi-hero-5 { font-size: 64px; }
 
 /* Fade up — content arriving. Slightly softer rise (6px) + longer ease so
    screens feel like they settle into place rather than popping. */
