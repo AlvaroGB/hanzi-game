@@ -7,8 +7,8 @@
   ],
   "rewrites": [
     { "source": "/", "destination": "/duomian-landing.html" },
-    { "source": "/app", "destination": "/index.html" },
-    { "source": "/app/(.*)", "destination": "/index.html" },
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/(.*)", "destination": "/app/index.html" },
     { "source": "/api/chat", "destination": "/api/ai?op=chat" },
     { "source": "/api/expand", "destination": "/api/ai?op=expand" },
     { "source": "/api/tts", "destination": "/api/ai?op=tts" },
