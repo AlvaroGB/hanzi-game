@@ -4627,7 +4627,7 @@
   /* Anchor content to the top on short viewports so the header + grid don't
      float mid-screen, which can visually clip the bottom of Skills/Drills. */
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
-    justify-content: flex-start;
+    justify-content: flex-start !important;
   }
   /* Slightly tighter drill tiles to help fit Skills + Drills on ~15\" laptops. */
   .mn-app.is-desktop .mn-drill-tile { min-height: 86px; }
