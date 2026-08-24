@@ -4,7 +4,7 @@ import { seedOnboarded,goTab, expectToday } from './helpers.js';
 test.describe('Meanings & Tales', () => {
   test.beforeEach(async ({ page }) => {
     await seedOnboarded(page);
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await expectToday(page);
   });
 

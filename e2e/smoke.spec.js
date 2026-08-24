@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('guest smoke', () => {
   test('app loads and shows Today / study entry', async ({ page }) => {
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     // Onboarding or Today shell — either is a healthy boot.
     await expect(page.locator('body')).toBeVisible();
     // Brand or core chrome should appear within a few seconds.
