@@ -220,6 +220,19 @@ export async function goTab(page, label) {
     return;
   }
 
+  // New mobile hamburger: opens the same More sheet.
+  const hamburger = page.getByRole('button', { name: 'Menu' }).first();
+  if (await hamburger.isVisible().catch(() => false)) {
+    await hamburger.click();
+    const dialog = page.getByRole('dialog', { name: 'More' });
+    await expect(dialog).toBeVisible({ timeout: 8_000 });
+    // hasText survives lock icons / extra labels inside the row button.
+    const sheetItem = dialog.locator('button').filter({ hasText: name }).first();
+    await expect(sheetItem).toBeVisible({ timeout: 8_000 });
+    await sheetItem.click();
+    return;
+  }
+
   // Last resort: wait for the primary tab and force it on-screen.
   await expect(tab).toBeVisible({ timeout: 10_000 });
   await tab.scrollIntoViewIfNeeded();

@@ -299,6 +299,11 @@
   background-clip: padding-box;
 }
 
+/* Extra clearance for the floating hamburger on phones (not during sessions) */
+.mn-app:not(.is-desktop):not(.is-session) .mn-scroll {
+  padding-bottom: calc(20px + 56px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Typography utilities */
 .mn-display { font-size: 34px; font-weight: 700; letter-spacing: -0.022em; line-height: 1.12; }
 .mn-title-1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; }
@@ -588,6 +593,41 @@
   -webkit-backdrop-filter: saturate(160%) blur(18px);
   border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
   z-index: 10;
+}
+/* Floating hamburger — compact, bottom-left overlay. Not a reserved bar. */
+.mn-hamburger {
+  position: fixed;
+  left: 14px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-text);
+  background: color-mix(in oklab, var(--mn-surface) 96%, transparent);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  box-shadow: var(--mn-shadow-2);
+  z-index: 50;
+}
+.mn-hamburger:active { transform: translateY(1px); }
+.mn-hamburger-badge {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mn-tint);
+  color: white;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 1px color-mix(in oklab, white 30%, transparent);
 }
 /* Gliding active-tab indicator — a slim tinted pill that slides between tabs
  * instead of the active state snapping. Position/width come from inline
@@ -2461,7 +2501,8 @@
 }
 .mn-app.is-touring .mn-scroll,
 .mn-app.is-touring .mn-sidebar,
-.mn-app.is-touring .mn-tabbar {
+.mn-app.is-touring .mn-tabbar,
+.mn-app.is-touring .mn-hamburger {
   pointer-events: none !important;
 }
 

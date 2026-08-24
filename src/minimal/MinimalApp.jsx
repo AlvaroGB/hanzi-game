@@ -2288,54 +2288,18 @@ export default function MinimalApp() {
         />
 
         {!isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
-          <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
-            <span
-              className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}
-              aria-hidden="true"
-              style={{ '--ind-x': `${tabInd.x}px`, '--ind-w': `${tabInd.w}px` }}
-            />
-            {MOBILE_TAB_KEYS.map((key) => {
-              if (key === 'more') {
-                const moreActive = MORE_TAB_KEYS.includes(tab);
-                return (
-                  <button
-                    key="more"
-                    ref={(el) => { tabRefs.current.more = el; }}
-                    role="tab"
-                    aria-selected={moreActive || moreOpen}
-                    aria-label="More"
-                    data-tour="nav-more"
-                    className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
-                    onClick={() => setMoreOpen(true)}
-                  >
-                    <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                      <TabIcon name="more" />
-                      {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
-                    </span>
-                    <span>More</span>
-                  </button>
-                );
-              }
-              const navTab = TAB_BY_KEY[key];
-              return (
-                <button
-                  key={navTab.key}
-                  ref={(el) => { tabRefs.current[navTab.key] = el; }}
-                  role="tab"
-                  aria-selected={tab === navTab.key}
-                  aria-label={t(navTab.label)}
-                  data-tour={`nav-${navTab.key}`}
-                  className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
-                  onClick={() => setTab(navTab.key)}
-                >
-                  <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                    <TabIcon name={navTab.key} />
-                  </span>
-                  <span>{t(navTab.label)}</span>
-                </button>
-              );
-            })}
-          </nav>
+          <button
+            type="button"
+            className="mn-hamburger mn-pressable"
+            aria-label="Menu"
+            data-tour="nav-more"
+            onClick={() => setMoreOpen(true)}
+          >
+            <HamburgerIcon />
+            {talesUnlocked && unseenTales.length > 0 && (
+              <span className="mn-hamburger-badge" aria-hidden="true">{unseenTales.length}</span>
+            )}
+          </button>
         )}
 
         {/* Mobile More sheet — the full menu (every destination, grouped
@@ -2467,6 +2431,17 @@ export default function MinimalApp() {
 // active tint cascades in via `.mn-tab.is-active`. Desktop keeps its hanzi
 // glyphs in the sidebar — there the bilingual mark is on-brand; a bottom tab bar
 // wants real icons.
+function HamburgerIcon() {
+  // 24×24 three-line menu — crisp, currentColor stroke.
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7.5H20" />
+      <path d="M4 12H20" />
+      <path d="M4 16.5H20" />
+    </svg>
+  );
+}
 function TabIcon({ name }) {
   const common = {
     width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none',

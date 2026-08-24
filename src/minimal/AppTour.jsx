@@ -111,7 +111,9 @@ function targetRectFor(step) {
 /** Desktop sidebar or mobile tab bar — kept clear of the blur. */
 function chromeRectFor() {
   if (typeof document === 'undefined') return null;
-  const el = document.querySelector('.mn-sidebar') || document.querySelector('.mn-tabbar');
+  const el = document.querySelector('.mn-sidebar')
+    || document.querySelector('.mn-tabbar')
+    || document.querySelector('.mn-hamburger');
   return rectFromEl(el, { pad: 4 });
 }
 
