@@ -31,8 +31,12 @@
     .st{font-family:var(--cn);font-size:clamp(28px,5.5vw,50px);font-weight:700;line-height:1.15;margin-bottom:20px}
     .sd{font-size:clamp(15px,1.8vw,19px);color:var(--tm);max-width:580px;line-height:1.75}
     .ctr{text-align:center}.ctr .sd{margin:0 auto}
+
+    /* TOP BAR */
     .tb{background:linear-gradient(90deg,#C2410C,var(--urg));padding:11px 24px;text-align:center;font-size:13px;font-weight:700;color:#fff;position:sticky;top:0;z-index:100}
     .tb a{color:#fff;text-decoration:underline;cursor:pointer}
+
+    /* HERO */
     .hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding:100px 24px 72px}
     .hero::before{content:'';position:absolute;width:620px;height:620px;top:50%;left:50%;transform:translate(-50%,-50%);background:conic-gradient(from 30deg,rgba(232,93,93,.07),rgba(74,222,128,.07),rgba(244,114,182,.07),rgba(245,158,11,.07),rgba(167,139,250,.07),rgba(96,165,250,.07),rgba(232,93,93,.07));clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);animation:br 10s ease-in-out infinite}
     @keyframes br{0%,100%{opacity:.3;transform:translate(-50%,-50%) scale(1) rotate(0)}50%{opacity:.85;transform:translate(-50%,-50%) scale(1.12) rotate(5deg)}}
@@ -49,19 +53,27 @@
     .cta:hover{transform:translateY(-3px);box-shadow:0 16px 48px var(--ag)}
     .cta-n{display:block;margin-top:14px;font-size:13px;color:var(--td);font-weight:500}
     .cta-n strong{color:var(--ab)}
+
+    /* STATS */
     .sbar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;border-top:1px solid rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02)}
     .sbar .s{text-align:center;padding:36px 16px;background:var(--bg)}
     .sbar .sn{font-size:clamp(26px,4vw,38px);font-weight:800;font-family:var(--cn);background:linear-gradient(135deg,var(--a),var(--org));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
     .sbar .sl2{font-size:11px;color:var(--td);margin-top:4px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+    /* PROBLEM */
     .prob{text-align:center}
     .pq{font-family:var(--cn);font-size:clamp(20px,3.8vw,38px);font-weight:600;line-height:1.4;max-width:720px;margin:0 auto 32px}
     .hl{color:var(--ab)}
+
+    /* COMPARE */
     .compare{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
     .comp-card{background:var(--bg2);border-radius:14px;padding:24px 20px;border:1px solid rgba(255,255,255,.03)}
     .comp-card.ours{border-color:var(--a);background:rgba(212,168,75,.04)}
     .comp-name{font-weight:700;font-size:14px;margin-bottom:8px}
     .comp-desc{font-size:13px;color:var(--tm);line-height:1.6}
     .comp-verdict{font-size:12px;font-weight:700;margin-top:10px}
+
+    /* JOURNEY */
     .jv{margin-top:56px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-radius:20px;overflow:hidden}
     .jc{background:var(--bg2);padding:32px 18px;text-align:center;position:relative}
     .jc::after{content:'→';position:absolute;right:-6px;top:50%;transform:translateY(-50%);color:var(--td);font-size:18px;z-index:2}
@@ -70,6 +82,8 @@
     .jn{font-weight:700;font-size:15px;margin-bottom:14px}
     .js{text-align:left;font-size:11.5px;color:var(--tm);line-height:2}
     .js strong{color:var(--t);font-weight:600}
+
+    /* 3D CUBE */
     .cube-section .sd{max-width:620px}
     .cube-wrap{margin-top:56px;display:flex;justify-content:center;perspective:900px}
     .cube-container{width:280px;height:280px;position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.22,1,.36,1);cursor:grab}
@@ -90,6 +104,8 @@
     .cube-hint{text-align:center;margin-top:16px;font-size:12px;color:var(--td)}
     .cube-detail{text-align:center;margin-top:40px;max-width:540px;margin-left:auto;margin-right:auto}
     .cube-detail p{font-size:15px;color:var(--tm);line-height:1.75}
+
+    /* YUN */
     .yun-card{margin-top:48px;background:linear-gradient(145deg,#12101A,#0F0F1A);border-radius:28px;padding:clamp(32px,5vw,56px);display:flex;gap:40px;align-items:center;border:1px solid rgba(167,139,250,.12);position:relative;overflow:hidden}
     .yun-card::after{content:'';position:absolute;top:-30%;right:-10%;width:360px;height:360px;background:radial-gradient(circle,rgba(167,139,250,.06),transparent 70%);pointer-events:none}
     .yun-img{flex-shrink:0;width:200px;height:200px;border-radius:24px;overflow:hidden;position:relative;z-index:1}
@@ -106,6 +122,8 @@
     .yun-knows li::before{content:'◆ ';color:var(--pur);font-size:8px}
     .yun-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
     .yun-tag{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.15);padding:5px 12px;border-radius:100px;font-size:11px;color:var(--pur);font-weight:600}
+
+    /* FUNNEL */
     .funnel-s{background:var(--bgS)}
     .fg{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:48px;align-items:start}
     .f-vis{display:flex;flex-direction:column;gap:8px}
@@ -125,6 +143,8 @@
     .f-txt li{padding:8px 0;font-size:13px;color:var(--tm);border-bottom:1px solid rgba(255,255,255,.04)}
     .f-txt li strong{color:var(--t);display:block;font-size:14px;margin-bottom:2px}
     .f-res{margin-top:16px;font-size:14px;color:var(--a);font-weight:600}
+
+    /* DRILLS */
     .dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;margin-top:48px}
     .dc{background:var(--bg2);border-radius:12px;padding:18px 8px;text-align:center;border:1px solid rgba(255,255,255,.03);transition:transform .2s}
     .dc:hover{transform:translateY(-3px)}
@@ -137,17 +157,23 @@
     .belt-r{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:10px}
     .belt{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tm);font-weight:500}
     .bd{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.1)}
+
+    /* PATH */
     .pt{margin-top:48px;position:relative;padding-left:38px}
     .pt::before{content:'';position:absolute;left:14px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--a),var(--pur),transparent)}
     .ps{position:relative;margin-bottom:18px;padding:14px 20px;background:var(--bg2);border-radius:12px;border:1px solid rgba(255,255,255,.03)}
     .ps::before{content:attr(data-s);position:absolute;left:-38px;top:14px;width:26px;height:26px;background:var(--bg);border:2px solid var(--a);border-radius:50%;font-size:11px;font-weight:800;color:var(--a);text-align:center;line-height:22px}
     .ps-t{font-weight:700;font-size:14px}
     .ps-d{font-size:12.5px;color:var(--tm);margin-top:2px}
+
+    /* TALES */
     .tales-card{margin-top:48px;background:var(--bg2);border-radius:20px;padding:48px;display:flex;gap:40px;align-items:center;border:1px solid rgba(255,255,255,.03)}
     .tales-cn{font-family:var(--cn);font-size:clamp(48px,8vw,80px);font-weight:900;color:var(--a);flex-shrink:0;line-height:1}
     .tales-ct{flex:1}
     .tales-ct h3{font-size:20px;font-weight:700;margin-bottom:8px}
     .tales-ct p{color:var(--tm);line-height:1.75}
+
+    /* CREATOR */
     .cr-card{margin-top:48px;background:var(--bg2);border-radius:20px;padding:48px;display:flex;gap:32px;align-items:center;border:1px solid rgba(255,255,255,.04)}
     .cr-img{flex-shrink:0;width:110px;height:110px;border-radius:50%;overflow:hidden;border:3px solid var(--a)}
     .cr-img img{width:100%;height:100%;object-fit:cover}
@@ -157,6 +183,8 @@
     .cr-ct p{color:var(--tm);line-height:1.75;font-size:14px}
     .cr-logos{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
     .cr-logo{font-size:11px;color:var(--td);font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:5px 10px;background:rgba(255,255,255,.03);border-radius:6px}
+
+    /* PRICING */
     .pricing{text-align:center}
     .pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:48px;max-width:720px;margin-left:auto;margin-right:auto}
     .pcard{background:var(--bg2);border-radius:20px;padding:36px 26px;border:1px solid rgba(255,255,255,.05);text-align:left;position:relative}
@@ -176,8 +204,11 @@
     .pnote{margin-top:24px;font-size:13px;color:var(--td);display:flex;align-items:center;justify-content:center;gap:8px}
     .pdot{width:8px;height:8px;border-radius:50%;background:var(--grn);animation:bk 2s infinite}
     @keyframes bk{0%,100%{opacity:1}50%{opacity:.2}}
+
+    /* FINAL */
     .fcta{text-align:center;padding:clamp(88px,16vh,168px) 0}
-    .fcta .st{font-size:clamp(32px,6vw,56px)}    .furg{margin-top:16px;font-size:14px;color:var(--urg);font-weight:700}
+    .fcta .st{font-size:clamp(32px,6vw,56px)}
+    .furg{margin-top:16px;font-size:14px;color:var(--urg);font-weight:700}
     footer{border-top:1px solid rgba(255,255,255,.04);padding:32px 0;text-align:center;font-size:12px;color:var(--td)}
     footer a{color:var(--tm);text-decoration:none}
 
@@ -216,7 +247,7 @@
       <div class="hero-meaning">"many-sided" — because Chinese isn't one skill</div>
       <h1 class="h1">Every angle of Chinese,<br><em>mastered</em>.</h1>
       <p class="hero-sub">The complete system from absolute zero to HSK&nbsp;3. Six skill dimensions. 30+ drill types. And Yun&thinsp;&mdash;&thinsp;an AI partner who speaks back at exactly your level.</p>
-      <div class="cta-w"><a href="/app" class="cta">Start Your 7-Day Free Trial</a><span class="cta-n">Full access &middot; No credit card &middot; <strong>Cancel anytime</strong></span></div>
+      <div class="cta-w"><a href="https://duomian.app" class="cta">Start Your 7-Day Free Trial</a><span class="cta-n">Full access &middot; No credit card &middot; <strong>Cancel anytime</strong></span></div>
     </div>
   </section>
 
@@ -328,26 +359,38 @@
               <linearGradient id="qp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D4B8E8"/><stop offset="100%" stop-color="#B89CD4"/></linearGradient>
             </defs>
             <rect width="200" height="200" rx="24" fill="url(#yg)"/>
+            <!-- Hair back -->
             <ellipse cx="100" cy="72" rx="52" ry="46" fill="url(#hr)"/>
+            <!-- Face -->
             <ellipse cx="100" cy="92" rx="38" ry="42" fill="url(#sk)"/>
+            <!-- Hair bangs -->
             <path d="M58 72 Q70 42 100 38 Q130 42 142 72 Q138 56 120 50 Q100 46 80 50 Q62 56 58 72Z" fill="url(#hr)"/>
+            <!-- Hair sides -->
             <path d="M58 72 Q52 90 54 115 Q56 108 60 95 Q60 82 58 72Z" fill="url(#hr)"/>
             <path d="M142 72 Q148 90 146 115 Q144 108 140 95 Q140 82 142 72Z" fill="url(#hr)"/>
+            <!-- Eyes -->
             <ellipse cx="84" cy="90" rx="5.5" ry="3.5" fill="#2a2020"/>
             <ellipse cx="116" cy="90" rx="5.5" ry="3.5" fill="#2a2020"/>
             <circle cx="82" cy="89" r="1.2" fill="#fff" opacity=".6"/>
             <circle cx="114" cy="89" r="1.2" fill="#fff" opacity=".6"/>
+            <!-- Eyebrows -->
             <path d="M76 82 Q84 79 92 82" stroke="#3a3030" stroke-width="1.5" fill="none" stroke-linecap="round"/>
             <path d="M108 82 Q116 79 124 82" stroke="#3a3030" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <!-- Nose -->
             <path d="M98 97 Q100 100 102 97" stroke="#C9A87C" stroke-width="1" fill="none"/>
+            <!-- Mouth -->
             <path d="M92 107 Q96 111 100 111 Q104 111 108 107" stroke="#C9887A" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <!-- Blush -->
             <ellipse cx="76" cy="100" rx="8" ry="4" fill="#FFB4B4" opacity=".18"/>
             <ellipse cx="124" cy="100" rx="8" ry="4" fill="#FFB4B4" opacity=".18"/>
+            <!-- Qipao collar -->
             <path d="M62 140 Q68 128 80 124 Q90 120 100 122 Q110 120 120 124 Q132 128 138 140 L140 170 Q120 158 100 156 Q80 158 60 170Z" fill="url(#qp)"/>
             <path d="M96 122 L94 142" stroke="rgba(0,0,0,.08)" stroke-width="1"/>
             <path d="M104 122 L106 142" stroke="rgba(0,0,0,.08)" stroke-width="1"/>
+            <!-- Earrings -->
             <circle cx="60" cy="98" r="3" fill="#A78BFA" opacity=".7"/>
             <circle cx="140" cy="98" r="3" fill="#A78BFA" opacity=".7"/>
+            <!-- Hair ornament -->
             <circle cx="132" cy="60" r="5" fill="#A78BFA" opacity=".5"/>
             <circle cx="132" cy="60" r="2.5" fill="#D4B8E8"/>
           </svg>
@@ -374,7 +417,8 @@
           </div>
         </div>
       </div>
-    </div>  </section>
+    </div>
+  </section>
 
   <!-- LEARNING FUNNEL -->
   <section class="funnel-s" id="how-it-works">
@@ -523,7 +567,7 @@
             <li>Yun (Tea House)</li>
             <li>Full HSK 1–3 content</li>
           </ul>
-          <a href="/app" class="pcta p2">Start Free Trial</a>
+          <a href="https://duomian.app" class="pcta p2">Start Free Trial</a>
         </div>
         <div class="pcard feat">
           <div class="pbadge">Founding Rate</div>
@@ -538,7 +582,7 @@
             <li>Cloud sync across devices</li>
             <li>Priority access to HSK 4–6</li>
           </ul>
-          <a href="/app" class="pcta p1">Start 7-Day Free Trial</a>
+          <a href="https://duomian.app" class="pcta p1">Start 7-Day Free Trial</a>
         </div>
       </div>
       <div class="pnote rv"><span class="pdot"></span>Founding-member rate — price increases when HSK 4 launches</div>
@@ -549,7 +593,7 @@
   <section class="fcta">
     <div class="c rv">
       <h2 class="st">Stop learning Chinese in pieces.<br>Master it <em style="font-style:normal;color:var(--ab)">from every angle</em>.</h2>
-      <div class="cta-w" style="margin-top:36px"><a href="/app" class="cta">Start Your Free Trial</a><span class="cta-n">7 days full access · No credit card</span></div>
+      <div class="cta-w" style="margin-top:36px"><a href="https://duomian.app" class="cta">Start Your Free Trial</a><span class="cta-n">7 days full access · No credit card</span></div>
       <p class="furg">Founding-member pricing won't last</p>
     </div>
   </section>
@@ -557,8 +601,11 @@
   <footer><div class="c"><p>&copy; 2026 DuōMiàn&ensp;·&ensp;<a href="https://duomian.app">duomian.app</a>&ensp;·&ensp;<a href="https://alvaroga.com">alvaroga.com</a></p></div></footer>
 
   <script>
+    // Reveal
     const obs=new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('v')})},{threshold:.08});
     document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+
+    // 3D Cube
     let cx=0,cy=0,dragging=false,sx,sy,lx=0,ly=0;
     const cube=document.getElementById('cube');
     function rotateCube(x,y,btn){
