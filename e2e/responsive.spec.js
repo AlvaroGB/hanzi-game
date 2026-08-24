@@ -5,7 +5,7 @@ test.describe('responsive layouts', () => {
   test('mobile 390px: bottom tabs work', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seedOnboarded(page);
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await expectToday(page);
     await goTab(page, 'Meanings');
     await expect(page.getByText(/Meanings|HSK|Word|Library/i).first()).toBeVisible({ timeout: 10_000 });
@@ -16,7 +16,7 @@ test.describe('responsive layouts', () => {
   test('desktop 1280px: Today layout loads', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedOnboarded(page);
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await expectToday(page);
     // Section heads: Skills stays; Practice was renamed to "Today's path".
     await expect(page.locator('.mn-section-head', { hasText: 'Skills' })).toBeVisible();

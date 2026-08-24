@@ -29,7 +29,7 @@ test.describe('paywall dormant + legal', () => {
     await page.addInitScript(() => {
       try { localStorage.removeItem('hanzi_paywall'); } catch {}
     });
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await expectToday(page);
     await openSettings(page);
     await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0);
@@ -49,7 +49,7 @@ test.describe('paywall dormant + legal', () => {
         localStorage.setItem('hanziSamurai_save', save);
       } catch {}
     });
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await expectToday(page);
     await openSettings(page);
     await expect(page.getByText('Free plan').or(page.getByRole('button', { name: 'Upgrade to Pro' })).first()).toBeVisible({ timeout: 8_000 });
@@ -59,7 +59,7 @@ test.describe('paywall dormant + legal', () => {
 
   test('Tea House locked path for incomplete HSK1 (guest)', async ({ page }) => {
     await seedOnboarded(page);
-    await page.goto('/app');
+    await page.goto('/app/index.html');
     await goTab(page, 'Tea House');
     // New guest: locked until HSK1 complete (or open if logic differs)
     const body = await page.locator('body').innerText();

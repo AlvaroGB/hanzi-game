@@ -163,7 +163,7 @@ export async function readPathDone(page) {
 
 /** Complete guest onboarding (Welcome → choose a word → Today). */
 export async function completeOnboarding(page) {
-  await page.goto('/app');
+  await page.goto('/app/index.html');
   await expectHanziBrand(page);
   await expect(page.getByText('你')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
