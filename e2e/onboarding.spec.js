@@ -14,6 +14,10 @@ test.describe('onboarding', () => {
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
     await expect(page.getByText('你')).toBeVisible();
     await expect(page.getByText(/nǐ/i)).toBeVisible();
+    // First tap should play one word — exercise the pronunciation button.
+    const playBtn = page.getByRole('button', { name: /Play pronunciation: 你/i }).first();
+    await expect(playBtn).toBeVisible();
+    await playBtn.click();
     await expect(page.getByText('Six skills')).toHaveCount(0);
   });
 
