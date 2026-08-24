@@ -2289,52 +2289,47 @@ export default function MinimalApp() {
 
         {!isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
-            <span
-              className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}
-              aria-hidden="true"
-              style={{ '--ind-x': `${tabInd.x}px`, '--ind-w': `${tabInd.w}px` }}
-            />
-            {MOBILE_TAB_KEYS.map((key) => {
-              if (key === 'more') {
-                const moreActive = MORE_TAB_KEYS.includes(tab);
+            <div className="mn-tabbar-pill">
+              {MOBILE_TAB_KEYS.map((key) => {
+                if (key === 'more') {
+                  const moreActive = MORE_TAB_KEYS.includes(tab);
+                  return (
+                    <button
+                      key="more"
+                      ref={(el) => { tabRefs.current.more = el; }}
+                      role="tab"
+                      aria-selected={moreActive || moreOpen}
+                      aria-label="More"
+                      data-tour="nav-more"
+                      className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
+                      onClick={() => setMoreOpen(true)}
+                    >
+                      <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                        <TabIcon name="more" />
+                        {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
+                      </span>
+                    </button>
+                  );
+                }
+                const navTab = TAB_BY_KEY[key];
                 return (
                   <button
-                    key="more"
-                    ref={(el) => { tabRefs.current.more = el; }}
+                    key={navTab.key}
+                    ref={(el) => { tabRefs.current[navTab.key] = el; }}
                     role="tab"
-                    aria-selected={moreActive || moreOpen}
-                    aria-label="More"
-                    data-tour="nav-more"
-                    className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
-                    onClick={() => setMoreOpen(true)}
+                    aria-selected={tab === navTab.key}
+                    aria-label={t(navTab.label)}
+                    data-tour={`nav-${navTab.key}`}
+                    className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
+                    onClick={() => setTab(navTab.key)}
                   >
                     <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                      <TabIcon name="more" />
-                      {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
+                      <TabIcon name={navTab.key} />
                     </span>
-                    <span>More</span>
                   </button>
                 );
-              }
-              const navTab = TAB_BY_KEY[key];
-              return (
-                <button
-                  key={navTab.key}
-                  ref={(el) => { tabRefs.current[navTab.key] = el; }}
-                  role="tab"
-                  aria-selected={tab === navTab.key}
-                  aria-label={t(navTab.label)}
-                  data-tour={`nav-${navTab.key}`}
-                  className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
-                  onClick={() => setTab(navTab.key)}
-                >
-                  <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                    <TabIcon name={navTab.key} />
-                  </span>
-                  <span>{t(navTab.label)}</span>
-                </button>
-              );
-            })}
+              })}
+            </div>
           </nav>
         )}
 
