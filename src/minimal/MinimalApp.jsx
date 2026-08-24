@@ -1922,14 +1922,15 @@ export default function MinimalApp() {
     );
   }
 
-  // Hard sign-in gate. Sign-in is mandatory when Firebase is actually wired up —
-  // an unsigned guest must not reach the app. We gate ONLY when
+  // Hard sign-in gate. When Firebase is wired up we normally require sign-in,
+  // but FIRST-RUN onboarding (the first-word welcome) must come before any wall.
+  // We therefore skip this gate while `needsOnboarding` is true and let guests
+  // meet one word first. We gate ONLY when
   // `firebaseConfigured`, so local dev and the test suite (which run without
   // Firebase) keep guest access as a fallback rather than being locked out with
   // no way in. It sits AFTER the redirect "Finishing sign-in…" hold (so a
-  // returning redirect user still lands there first) and BEFORE the onboarding
-  // gate, which guarantees a fresh user signs in first and only then flows into
-  // onboarding — so onboarding always runs already-signed-in.
+  // returning redirect user still lands there first). If onboarding is already
+  // complete, we require sign-in before entering the app shell.
   if (firebaseConfigured && !authResolved) {
     // Neutral hold until auth resolves, so the title screen doesn't flash in
     // front of a user who's actually already signed in.
@@ -1939,7 +1940,7 @@ export default function MinimalApp() {
       </div>
     );
   }
-  if (firebaseConfigured && !user) {
+  if (firebaseConfigured && !user && !needsOnboarding) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
