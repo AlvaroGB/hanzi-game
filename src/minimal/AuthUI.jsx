@@ -69,7 +69,14 @@ export function TermsPrivacyNote({ style }) {
 
 // The inline "Synced" ✓ / "Syncing…" spinner trust signal, shared by the Settings
 // account row and the Onboarding sync step so both read identically.
-export function SyncStatus({ cloudSettled }) {
+export function SyncStatus({ cloudSettled, failed = false }) {
+  if (failed) {
+    return (
+      <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-danger)' }}>
+        Sync failed
+      </span>
+    );
+  }
   if (cloudSettled) {
     return (
       <span aria-live="polite" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--mn-success)' }}>

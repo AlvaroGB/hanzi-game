@@ -492,7 +492,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                     {user.email}
                   </span>
                   <span aria-hidden="true" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>·</span>
-                  <SyncStatus cloudSettled={cloudSettled} />
+                  <SyncStatus cloudSettled={cloudSettled} failed={!!authError} />
                 </div>
               </div>
               <button onClick={onSignOut} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>

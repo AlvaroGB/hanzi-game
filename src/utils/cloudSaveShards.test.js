@@ -3,6 +3,7 @@ import {
   CLOUD_SAVE_SHARDS,
   SHARDED_SAVE_FORMAT,
   hydrateSaveFromCloudShards,
+  sanitizeForFirestore,
   shardIndexForKey,
   splitSaveForCloud,
 } from './cloudSaveShards.js';
@@ -51,5 +52,32 @@ describe('cloud save shards', () => {
     const { shards } = splitSaveForCloud({ srsMap: map });
     const largest = Math.max(...shards.srs.map((shard) => JSON.stringify({ entries: shard }).length));
     expect(largest).toBeLessThan(750_000);
+  });
+});
+
+describe('sanitizeForFirestore', () => {
+  it('drops undefined fields that would fail a first-account batch write', () => {
+    expect(sanitizeForFirestore({
+      lastSeen: 1,
+      ghost: undefined,
+      ease: Number.NaN,
+      nested: { ok: true, skip: undefined },
+    })).toEqual({
+      lastSeen: 1,
+      ease: null,
+      nested: { ok: true },
+    });
+  });
+
+  it('leaves a typical first-session save intact', () => {
+    const save = {
+      version: 12,
+      srsMap: {},
+      stats: { gamesPlayed: 0, timePlayed: 0 },
+      hskLevels: [1],
+      hskFocusLevel: 1,
+      progressEpoch: 0,
+    };
+    expect(sanitizeForFirestore(save)).toEqual(save);
   });
 });

@@ -40,6 +40,7 @@ import {
   shardId,
   splitSaveForCloud,
   computeShardEntryUpdates,
+  sanitizeForFirestore,
 } from './utils/cloudSaveShards.js';
 
 const firebaseConfig = {
@@ -164,6 +165,24 @@ const sameJson = (a, b) => {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
 };
 
+const ensureAuthToken = async (force = false) => {
+  const user = authInstance?.currentUser;
+  if (!user) return null;
+  try {
+    return await user.getIdToken(force);
+  } catch {
+    return null;
+  }
+};
+
+const isRetryableCloudError = (err) => {
+  const code = String(err?.code || '');
+  return code === 'unauthenticated'
+    || code === 'permission-denied'
+    || code === 'unavailable'
+    || code === 'deadline-exceeded';
+};
+
 const readShardGroups = async (saveRef) => {
   const groups = await Promise.all(CLOUD_SAVE_SHARDS.map(async (descriptor) => {
     const snap = await getDocs(collection(saveRef, descriptor.collection));
@@ -178,7 +197,7 @@ const readShardGroups = async (saveRef) => {
 
 const writeShardedSave = async (uid, data) => {
   const saveRef = doc(dbInstance, 'saves', uid);
-  const next = splitSaveForCloud(data);
+  const next = splitSaveForCloud(sanitizeForFirestore(data) || {});
   const cached = cloudSaveCache.get(uid);
   const previous = cached?.sharded ? splitSaveForCloud(cached.save) : null;
   const batch = writeBatch(dbInstance);
@@ -217,21 +236,31 @@ const writeShardedSave = async (uid, data) => {
   cloudSaveCache.set(uid, { save: data, sharded: true });
 };
 
+const writeShardedSaveWithRetry = async (uid, data) => {
+  await ensureAuthToken();
+  try {
+    await writeShardedSave(uid, data);
+  } catch (err) {
+    if (!isRetryableCloudError(err)) throw err;
+    await ensureAuthToken(true);
+    await writeShardedSave(uid, data);
+  }
+};
+
 export const saveToCloud = (uid, data) => {
   if (!dbInstance) return Promise.resolve();
   // Serialise rapid grades per account. Without this, two non-awaited browser
   // writes can complete out of order and let an older shard overwrite a newer
   // one. A failed write does not poison the queue: the richer next save retries.
   const previous = cloudSaveQueues.get(uid) || Promise.resolve();
-  const next = previous.catch(() => {}).then(() => writeShardedSave(uid, data));
+  const next = previous.catch(() => {}).then(() => writeShardedSaveWithRetry(uid, data));
   cloudSaveQueues.set(uid, next);
   return next.finally(() => {
     if (cloudSaveQueues.get(uid) === next) cloudSaveQueues.delete(uid);
   });
 };
 
-export const loadFromCloud = async (uid) => {
-  if (!dbInstance) return null;
+const readCloudSave = async (uid) => {
   const saveRef = doc(dbInstance, 'saves', uid);
   const snap = await getDoc(saveRef);
   if (!snap.exists()) return null;
@@ -241,6 +270,18 @@ export const loadFromCloud = async (uid) => {
     : manifest;
   cloudSaveCache.set(uid, { save: data, sharded: isShardedSaveManifest(manifest) });
   return data;
+};
+
+export const loadFromCloud = async (uid) => {
+  if (!dbInstance) return null;
+  await ensureAuthToken();
+  try {
+    return await readCloudSave(uid);
+  } catch (err) {
+    if (!isRetryableCloudError(err)) throw err;
+    await ensureAuthToken(true);
+    return readCloudSave(uid);
+  }
 };
 
 export const deleteCloudSave = (uid) =>

@@ -867,7 +867,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           {/* Desktop: a more compact radar so the tall left column (Hero + Skills)
               comes down to roughly the right column's height and the screen reads
               as one snug viewport. Mobile keeps the larger, breathable size. */}
-          <SkillRadar srsMap={srsMap} size={isDesktop ? 208 : 252} onSelectSkill={(key) => onStudy(key)} />
+          <SkillRadar srsMap={srsMap} size={isDesktop ? 192 : 252} onSelectSkill={(key) => onStudy(key)} />
         </div>
       </div>
       </div>

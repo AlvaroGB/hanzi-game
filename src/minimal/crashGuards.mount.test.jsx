@@ -111,9 +111,12 @@ describe('crash fences: Library Not yet', () => {
     const Library = (await import('./Library.jsx')).default;
     const { loadSnapshot } = await import('./data.js');
     mount(<Library snapshot={loadSnapshot()} isDesktop onStudyWord={() => {}} />);
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent || ''));
-    expect(chip).toBeTruthy();
-    act(() => { chip.click(); });
+    const status = container.querySelector('select[aria-label="Meaning status"]');
+    expect(status).toBeTruthy();
+    act(() => {
+      status.value = 'undiscovered';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     expect(container.querySelector('[aria-label="Meanings grid"]')).toBeTruthy();
     expect(fatalConsole()).toEqual([]);
   });
@@ -126,8 +129,11 @@ describe('crash fences: Library Not yet', () => {
     expect(id).toBeTruthy();
 
     mount(<Library snapshot={loadSnapshot()} isDesktop onStudyWord={() => {}} />);
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent || ''));
-    act(() => { chip.click(); });
+    const status = container.querySelector('select[aria-label="Meaning status"]');
+    act(() => {
+      status.value = 'undiscovered';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
     const tile = container.querySelector(`[aria-label^="Mark known:"]`);
     expect(tile).toBeTruthy();

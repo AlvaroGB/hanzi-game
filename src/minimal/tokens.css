@@ -330,6 +330,15 @@
   .mn-stat-label { align-items: flex-start; min-height: 2.4em; }
 }
 .mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }
+/* Pinyin under a hanzi tile. A tight line-height (≤1.1) plus overflow:hidden
+   clips descenders (p, q, j, g, y) and stacked tone marks (ǎ). Keep this
+   class on every compact pinyin caption sitting under a glyph. */
+.mn-pinyin {
+  font-family: var(--mn-font-mono);
+  line-height: 1.35;
+  padding-bottom: 0.14em;
+  text-align: center;
+}
 /* color/text-shadow transition: lets the .mn-speaking backlight (further down,
    "Now playing" line highlight) fade in and out instead of popping. Inert
    everywhere else — it only animates when one of those two properties actually
@@ -2806,6 +2815,13 @@
   max-width: 1080px;
   margin: 0 auto;
 }
+/* Today is a two-column dashboard, not a reading column. Give it the extra
+   width a 15" landscape actually has so the gutters between Hero/Path and
+   Skills/Drills can breathe instead of packing into 1080. Inventory panes
+   keep their own 1200 cap above. */
+.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner {
+  max-width: 1240px;
+}
 /* Inventory tabs — landscape but not edge-to-edge sprawl.
    Comfortable reading column (~1200) with height-filling panes. */
 .mn-app.is-desktop .mn-scroll.is-inventory {
@@ -3761,6 +3777,36 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 14%, transparent);
 }
 
+/* Inventory toolbar dropdown — same bones as Grammar, sized for a single
+   chrome row (no caption above). Replaces HSK/status pill walls. */
+.mn-filter-select {
+  display: block;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 7.25rem;
+  max-width: 12.5rem;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border-radius: 10px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--mn-text-3) 50%) calc(100% - 13px) calc(50% - 2px) / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--mn-text-3) 50%, transparent 50%) calc(100% - 9px) calc(50% - 2px) / 5px 5px no-repeat,
+    var(--mn-surface-2);
+  color: var(--mn-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.mn-filter-select:focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--mn-tint) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 14%, transparent);
+}
+
 /* Pedagogical topic sections (Sentence core, Questions…) — not HSK level.
    Each one is now a visible, bordered card (previously just a sticky label
    floating above a flat chip list, which read as "no groups at all" rather
@@ -4395,8 +4441,11 @@
    taller than the content. */
 .mn-app.is-desktop .mn-home-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  column-gap: var(--mn-sp-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* Use the extra landscape width as a gutter, not as fatter cards. 4.8vw
+     on a 15" (~1440) is ~70px — enough that the two centre columns read as
+     separate rails instead of one packed slab. */
+  column-gap: clamp(36px, 4.8vw, 80px);
   row-gap: var(--mn-section-gap);
   /* Start, not stretch: each first-row surface keeps its natural height. The
      shared grid row reserves the path's fuller height without stretching the
@@ -4558,7 +4607,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* `safe` falls back to start when the group is taller than the viewport,
+     so a 15" window never centres Today off-screen and clips Skills/Drills
+     against the bottom chrome. Tall monitors still get a centred group. */
+  justify-content: safe center;
   width: 100%;
 }
 .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger.mn-inv,
@@ -4599,37 +4651,39 @@
 }
 
 /* ── Short-viewport degradation for the Today fixed frame ────────────────────
-   The frame's promise is "Today fits the screen with no page scroll, and the
-   Notifications column ends flush with the Skills card". The left column's
-   natural height (header + hero + radar card) is ~910px, so on shorter
-   windows (13" laptops, non-maximized browsers) the frame used to overflow
-   its hidden scroller and CLIP the bottom of both columns — reading as the
-   notifications list running off the screen. Two graceful steps down:
+   A 15" laptop with bookmarks/toolbar is ~1000–1100px of page height. The
+   previous 929px cutoff never fired there, so Today stayed vertically
+   centred inside a frame shorter than its content and the last drill row
+   collided with the window chrome. Two graceful steps down:
 
-   1) Height < 930px — compress chrome instead of clipping content: tighter
-      card padding and column gaps, and a smaller radar. The radar legend
-      always stays — it names the six skills and hiding it loses information —
-      so if the compressed column still outgrows the window the frame scrolls
-      (overflow-y:auto only engages when content actually overflows).
-      Desktop-scoped: the mobile stack has its own rhythm and its rail
-      already absorbs height correctly on phone-sized screens.
+   1) Height < 1120px — pin the group to the top, keep a 48px floor of air
+      under Skills/Drills, tighten card padding, shrink the radar. If the
+      compressed column still outgrows the window the frame scrolls
+      (overflow-y:auto). Desktop-scoped: the mobile stack has its own rhythm.
 
    2) Height < 700px — no tasteful compression fits a ~500px-tall frame, so
       the frame yields: the page scrolls again (content must never be
       unreachable) and the notifications rail returns to its content-sized,
       capped self so it can't collapse to zero inside the now
       content-driven column. */
-@media (max-height: 929px) {
-  .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 16px; }
-  .mn-app.is-desktop .mn-scroll.is-fixed { padding-top: 20px; padding-bottom: 24px; }
-  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(176px, 20vh); height: auto; }
-  /* Anchor content to the top on short viewports so the header + grid don't
-     float mid-screen, which can visually clip the bottom of Skills/Drills. */
+@media (max-height: 1120px) {
+  /* 15" laptops with bookmarks/toolbar sit around 1000–1100px of page
+     height — the old 929px cutoff never fired, so Today stayed vertically
+     centred and the last drill row kissed the window chrome. */
+  .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 18px; }
+  .mn-app.is-desktop .mn-scroll.is-fixed {
+    padding-top: 24px;
+    /* Keep a real floor of air under Skills/Drills. Never shrink this to
+       "fit" — that's what made the bottom look like a collision. */
+    padding-bottom: 48px;
+  }
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(168px, 20vh); height: auto; }
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
     justify-content: flex-start;
   }
-  /* Slightly tighter drill tiles to help fit Skills + Drills on ~15\" laptops. */
-  .mn-app.is-desktop .mn-drill-tile { min-height: 86px; }
+  .mn-app.is-desktop .mn-drill-tile { min-height: 82px; }
+  .mn-app.is-desktop .mn-path { gap: 6px; }
+  .mn-app.is-desktop .mn-path-title { font-size: 15px; }
 }
 @media (max-height: 699px) {
   .mn-scroll.is-fixed .mn-home-notif-rail {

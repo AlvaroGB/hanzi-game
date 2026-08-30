@@ -14,6 +14,16 @@ afterEach(() => {
   try { localStorage.clear(); } catch { /* */ }
 });
 
+function changeSelect(ariaLabel, value) {
+  const sel = container.querySelector(`select[aria-label="${ariaLabel}"]`);
+  expect(sel).toBeTruthy();
+  act(() => {
+    sel.value = String(value);
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  return sel;
+}
+
 function renderLib(snap) {
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -44,29 +54,22 @@ describe('Library Not yet browse', () => {
     act(() => root.unmount());
   });
 
-  it('defaults HSK filter to the level in progress and shows HSK chips in chrome', () => {
+  it('defaults HSK filter to the level in progress and shows it as a dropdown', () => {
     const root = renderLib();
-    const hskGroup = container.querySelector('[aria-label="HSK level"]');
-    expect(hskGroup).toBeTruthy();
-    const hsk1 = [...hskGroup.querySelectorAll('button')].find((b) => /HSK 1/.test(b.textContent));
-    expect(hsk1).toBeTruthy();
-    expect(hsk1.getAttribute('aria-pressed')).toBe('true');
-    expect(hsk1.getAttribute('aria-label') || '').toMatch(/current/i);
+    const hsk = container.querySelector('select[aria-label="HSK level"]');
+    expect(hsk).toBeTruthy();
+    expect(hsk.value).toBe('1');
+    expect(hsk.options[hsk.selectedIndex].textContent).toMatch(/now/i);
     act(() => root.unmount());
   });
 
   it('Not yet grid lazy-renders a page, not the whole bank', () => {
     const root = renderLib();
     // Scope to All so the bank is large enough to page.
-    const allHsk = [...container.querySelectorAll('[aria-label="HSK level"] button')]
-      .find((b) => /^All/.test(b.textContent.trim()));
-    act(() => { allHsk.click(); });
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent));
-    act(() => { chip.click(); });
+    changeSelect('HSK level', 'all');
+    changeSelect('Meaning status', 'undiscovered');
     // Entering Not yet with All snaps HSK back to target — pick All again while on Not yet.
-    const allAgain = [...container.querySelectorAll('[aria-label="HSK level"] button')]
-      .find((b) => /^All/.test(b.textContent.trim()));
-    act(() => { allAgain.click(); });
+    changeSelect('HSK level', 'all');
     const grid = container.querySelector('[aria-label="Meanings grid"]');
     expect(grid).toBeTruthy();
     const tiles = grid.querySelectorAll('button[role="listitem"]');
@@ -77,22 +80,19 @@ describe('Library Not yet browse', () => {
   });
 
 
-  it('Seen chip uses exposed (warn) accent when selected — not muted grey', () => {
+  it('Seen status is selectable in the status dropdown after marking known', () => {
     const id = Object.keys(VOCAB_BY_ID).find((k) => VOCAB_BY_ID[k].hsk === 1);
     markKnownMeaning(id);
     const root = renderLib(loadSnapshot());
-    const chip = [...container.querySelectorAll('button')].find((b) => /^Seen/.test(b.textContent.trim()));
-    expect(chip).toBeTruthy();
-    act(() => { chip.click(); });
-    // Selected chip should paint with warn/orange inventory accent, not text-3 grey.
-    expect(chip.getAttribute('style') || '').toMatch(/mn-warn|--mn-warn/);
+    const sel = changeSelect('Meaning status', 'new');
+    expect(sel.value).toBe('new');
+    expect(sel.options[sel.selectedIndex].textContent).toMatch(/Seen/);
     act(() => root.unmount());
   });
 
   it('grid tiles show English gloss so same-hanzi senses can be told apart', () => {
     const root = renderLib();
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent));
-    act(() => { chip.click(); });
+    changeSelect('Meaning status', 'undiscovered');
     const tile = container.querySelector('[aria-label="Meanings grid"] button[role="listitem"]');
     expect(tile).toBeTruthy();
     // Hanzi alone is not enough — gloss must be visible in the tile.
@@ -103,8 +103,7 @@ describe('Library Not yet browse', () => {
 
   it('multi-sense tiles show a discreet sense index; single-sense tiles do not', () => {
     const root = renderLib();
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent));
-    act(() => { chip.click(); });
+    changeSelect('Meaning status', 'undiscovered');
     const multiHanzi = [...MULTI_MEANING][0];
     expect(multiHanzi).toBeTruthy();
     const multiIds = HANZI_TO_IDS[multiHanzi] || [];
@@ -140,8 +139,7 @@ describe('Library Not yet browse', () => {
 
   it('Not yet browse uses the desktop detail side pane like other statuses', () => {
     const root = renderLib();
-    const chip = [...container.querySelectorAll('button')].find((b) => /Not yet/.test(b.textContent));
-    act(() => { chip.click(); });
+    changeSelect('Meaning status', 'undiscovered');
     expect(container.querySelector('.mn-lib-detail')).toBeTruthy();
     expect(container.querySelector('.mn-lib-body.mn-lib-split')).toBeTruthy();
     act(() => root.unmount());

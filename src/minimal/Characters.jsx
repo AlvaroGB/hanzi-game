@@ -31,6 +31,7 @@ import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import FilterSelect from './FilterSelect.jsx';
 import { markPathStepDone } from './pathProgress.js';
 import { PATH_CHARACTERS_TODAY } from './todayPath.js';
 
@@ -78,38 +79,6 @@ function pct(n) {
 function normalizeHskKey(value) {
   const key = String(value || 'all');
   return HSK_FILTERS.some((f) => f.key === key) ? key : 'all';
-}
-
-/** Compact native select — keeps filter chrome quiet. */
-function FilterSelect({ ariaLabel, value, onChange, options }) {
-  return (
-    <select
-      aria-label={ariaLabel}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      style={{
-        appearance: 'none',
-        WebkitAppearance: 'none',
-        height: 32,
-        padding: '0 28px 0 12px',
-        borderRadius: 8,
-        border: '0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent)',
-        background: `var(--mn-surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%23888' d='M3 4.5L6 8l3-3.5'/></svg>") no-repeat right 10px center`,
-        color: 'var(--mn-text-2)',
-        fontSize: 13,
-        fontFamily: 'inherit',
-        cursor: 'pointer',
-        maxWidth: '100%',
-        minWidth: 0,
-      }}
-    >
-      {options.map((o) => (
-        <option key={o.value === '' ? '__empty' : o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
 }
 
 function HskFilterChips({ value, onChange, target, showLabel = true }) {
@@ -469,7 +438,7 @@ export default function Characters({
           }}>
             {t('Characters')}
             <HelpTip title={t('Characters')}>
-              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. Use Filters for HSK level, status, parts known, component, and frequency band.
+              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -530,49 +499,52 @@ export default function Characters({
             />
           </div>
           {isDesktop && (
-            <HskFilterChips value={hskKey} onChange={onHsk} target={hskTarget} />
-          )}
-          {isDesktop && FILTERS.map((f) => {
-            const n = f.key === 'all'
-              ? CHAR_TOTAL
-              : f.key === 'unknown' ? counts.unknown
-                : f.key === 'exposed' ? (counts.exposed || 0)
-                  : f.key === 'learning' ? counts.learning
-                    : counts.learned;
-            const active = filter === f.key;
-            const accent = f.key === 'all' ? null : STATUS_ACCENT[f.key];
-            return (
-              <button
-                key={f.key}
-                type="button"
-                className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
-                onClick={() => onFilter(f.key)}
-                style={active && accent ? { borderColor: accent, color: accent } : undefined}
-              >
-                {f.label} ({n})
-              </button>
-            );
-          })}
-          {isDesktop && partsKnownCount > 0 && (
-            <button
-              type="button"
-              className={`mn-pill mn-pressable ${partsKnownActive ? 'is-active' : ''}`}
-              onClick={selectPartsKnown}
-              title={t('Characters whose components are already Learning or Learned')}
-              style={{
-                flexShrink: 0,
-                borderColor: partsKnownActive ? STATUS_ACCENT.hint : undefined,
-                color: partsKnownActive ? STATUS_ACCENT.hint : 'var(--mn-text-2)',
-                background: partsKnownActive
-                  ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)'
-                  : undefined,
-              }}
-            >
-              Parts known ({partsKnownCount})
-            </button>
-          )}
-          {isDesktop && (
             <>
+              <FilterSelect
+                ariaLabel={t('HSK level')}
+                value={hskKey}
+                onChange={onHsk}
+                options={HSK_FILTERS.map((f) => ({
+                  value: f.key,
+                  label: String(hskTarget) === f.key && f.key !== 'all'
+                    ? `${f.label} · ${t('now')}`
+                    : f.label,
+                }))}
+              />
+              <FilterSelect
+                ariaLabel={t('Character status')}
+                value={filter}
+                onChange={onFilter}
+                options={FILTERS.map((f) => {
+                  const n = f.key === 'all'
+                    ? CHAR_TOTAL
+                    : f.key === 'unknown' ? counts.unknown
+                      : f.key === 'exposed' ? (counts.exposed || 0)
+                        : f.key === 'learning' ? counts.learning
+                          : counts.learned;
+                  return { value: f.key, label: `${f.label} (${n})` };
+                })}
+              />
+              {partsKnownCount > 0 && (
+                <button
+                  type="button"
+                  className="mn-pressable"
+                  onClick={selectPartsKnown}
+                  title={t('Characters whose components are already Learning or Learned')}
+                  aria-pressed={partsKnownActive}
+                  style={{
+                    flexShrink: 0, height: 32, padding: '0 10px', borderRadius: 10,
+                    fontSize: 13, fontWeight: 550,
+                    border: '0.5px solid var(--mn-divider)',
+                    background: partsKnownActive
+                      ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)'
+                      : 'var(--mn-surface-2)',
+                    color: partsKnownActive ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+                  }}
+                >
+                  Parts known ({partsKnownCount})
+                </button>
+              )}
               <FilterSelect
                 ariaLabel="Component"
                 value={radicalKey || ''}
@@ -805,9 +777,10 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
           ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-tint) 10%, transparent)'
           : undefined,
         cursor: disabled ? 'default' : 'pointer',
-        padding: '4px 2px 3px',
+        padding: '5px 2px 6px',
         minHeight: 0,
         minWidth: 0,
+        overflow: 'visible',
         transition: 'background 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease',
         WebkitUserSelect: 'none',
         userSelect: 'none',
@@ -821,21 +794,19 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
       }}>
         {item.char}
       </span>
-      {/* Pinyin on the tile so you don't need the sheet just to read it. */}
-      <span style={{
-        fontFamily: 'var(--mn-font-mono)',
-        fontSize: 11,
-        fontWeight: 500,
-        color: isHint ? accent : 'var(--mn-text-2)',
-        lineHeight: 1.05,
-        maxWidth: '100%',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        padding: '0 2px',
-        opacity: dim ? 0.75 : 0.95,
-        flexShrink: 0,
-      }}>
+      {/* Pinyin on the tile so you don't need the sheet just to read it.
+          Never clip: overflow+tight line-height ate descenders (p, q, j, g, y). */}
+      <span
+        className="mn-pinyin"
+        style={{
+          fontSize: 11,
+          fontWeight: 500,
+          color: isHint ? accent : 'var(--mn-text-2)',
+          maxWidth: '100%',
+          opacity: dim ? 0.75 : 0.95,
+          flexShrink: 0,
+        }}
+      >
         {reading || '·'}
       </span>
     </button>
@@ -1665,8 +1636,8 @@ function DetailSheet({
                   {row.glyph}
                 </span>
                 {row.pinyin && (
-                  <span style={{
-                    fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+                  <span className="mn-pinyin" style={{
+                    fontSize: 11, color: 'var(--mn-text-2)',
                   }}>
                     {row.pinyin}
                   </span>
@@ -1712,8 +1683,8 @@ function DetailSheet({
                   fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
                   fontSize: 26, lineHeight: 1, fontWeight: 500,
                 }}>{la.char}</span>
-                <span style={{
-                  fontFamily: 'var(--mn-font-mono)', fontSize: 11, color: 'var(--mn-text-2)',
+                <span className="mn-pinyin" style={{
+                  fontSize: 11, color: 'var(--mn-text-2)',
                 }}>{la.pinyin || '—'}</span>
               </button>
             ))}

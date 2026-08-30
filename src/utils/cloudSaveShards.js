@@ -19,6 +19,34 @@ export const CLOUD_SAVE_SHARDS = Object.freeze([
 
 const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 
+// Firestore rejects `undefined` and non-finite numbers. A first-account push
+// that still has an undefined field (side stores attached after stripUndefined)
+// otherwise fails the whole batch with "invalid-argument" and the UI says
+// "Sync failed". Drop those values; keep the rest.
+export const sanitizeForFirestore = (value) => {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number' && !Number.isFinite(value)) return null;
+  if (typeof value === 'function' || typeof value === 'symbol') return undefined;
+  if (value instanceof Date) {
+    const t = value.getTime();
+    return Number.isFinite(t) ? value : null;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => sanitizeForFirestore(item))
+      .filter((item) => item !== undefined);
+  }
+  if (isRecord(value)) {
+    const out = {};
+    for (const [key, nested] of Object.entries(value)) {
+      const next = sanitizeForFirestore(nested);
+      if (next !== undefined) out[key] = next;
+    }
+    return out;
+  }
+  return value;
+};
+
 export const isShardedSaveManifest = (value) => (
   isRecord(value) && value.storageFormat === SHARDED_SAVE_FORMAT
 );

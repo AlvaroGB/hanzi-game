@@ -37,6 +37,7 @@ import InventoryLegend from './InventoryLegend.jsx';
 import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import FilterSelect from './FilterSelect.jsx';
 
 
 /** Chip / filter accent for a Meanings status key — shared inventory colours. */
@@ -582,19 +583,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   // HSK default is the level in progress; Status default is Any.
   const activeFilterChips = useMemo(() => {
     const chips = [];
-    if (hsk !== hskTarget) {
-      const lab = HSK_FILTERS.find((f) => f.key === hsk)?.label || `HSK ${hsk}`;
-      chips.push({ key: 'hsk', label: lab, clear: () => setHsk(hskTarget) });
-    }
-    if (status !== 'all') {
-      const lab = STATUS_FILTERS.find((f) => f.key === status)?.label || status;
-      chips.push({
-        key: 'status',
-        label: lab,
-        accent: statusFilterAccent(status),
-        clear: () => setStatus('all'),
-      });
-    }
+    // HSK + status live in the toolbar dropdowns — don't repeat them as chips.
     if (type !== 'all') {
       chips.push({ key: 'type', label: titleCase(type), clear: () => setType('all') });
     }
@@ -607,9 +596,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       chips.push({ key: 'sort', label: lab, clear: () => setSort('default') });
     }
     return chips;
-  }, [hsk, hskTarget, status, type, groupBy, sort]);
+  }, [type, groupBy, sort]);
 
-  const filterActiveCount = activeFilterChips.length;
+  const filterActiveCount = (
+    (hsk !== hskTarget ? 1 : 0)
+    + (status !== 'all' ? 1 : 0)
+    + activeFilterChips.length
+  );
 
   const loadMoreGrid = useCallback(() => {
     setGridShown((n) => n + GRID_PAGE);
@@ -646,7 +639,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           }}>
             {t('Meanings')}
             <HelpTip title={t('Meanings')} size={16}>
-              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Use Filters for HSK and status.
+              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
             </HelpTip>
           </div>
           {isDesktop && (
@@ -664,63 +657,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             </>
           )}
         </div>
-
-        {/* Desktop only: HSK band always visible. Mobile → Filters sheet. */}
-        {isDesktop && (
-          <div
-            role="group"
-            aria-label={t('HSK level')}
-            style={{
-              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
-              padding: '0 0 10px',
-            }}
-          >
-            <span className="mn-caption" style={{
-              fontSize: 11, fontWeight: 650, letterSpacing: '0.04em',
-              textTransform: 'uppercase', color: 'var(--mn-text-3)', marginRight: 2,
-            }}>
-              HSK
-            </span>
-            {HSK_FILTERS.map((f) => {
-              const proLocked = typeof f.key === 'number' && isHskLevelLocked(f.key);
-              const on = hsk === f.key;
-              const isTarget = f.key === hskTarget;
-              return (
-                <button
-                  key={String(f.key)}
-                  type="button"
-                  onClick={() => (proLocked ? onProGate?.(f.key) : setHsk(f.key))}
-                  aria-pressed={on}
-                  aria-label={
-                    proLocked ? `${f.label} — unlock with Pro`
-                      : isTarget && f.key !== 'all' ? `${f.label} (current)`
-                        : f.label
-                  }
-                  className="mn-pill mn-pressable"
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                    height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
-                    ...(on ? {
-                      background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
-                      color: 'var(--mn-tint)',
-                      borderColor: 'color-mix(in oklab, var(--mn-tint) 40%, transparent)',
-                    } : proLocked ? { color: 'var(--mn-text-3)' } : {}),
-                  }}
-                >
-                  {t(f.label)}
-                  {isTarget && f.key !== 'all' && (
-                    <span style={{
-                      fontSize: 9, fontWeight: 700, letterSpacing: '0.02em',
-                      textTransform: 'uppercase',
-                      opacity: on ? 0.85 : 0.55,
-                    }}>now</span>
-                  )}
-                  {proLocked && <LockGlyph />}
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         <div
           className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}
@@ -747,47 +683,38 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           </div>
 
           {isDesktop && (
-            <div
-              role="group"
-              aria-label={t('Meaning status')}
-              style={{
-                display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5,
-                flex: '1 1 auto', minWidth: 0,
-              }}
-            >
-              {STATUS_FILTERS.map((f) => {
-                const on = status === f.key;
-                const accent = statusFilterAccent(f.key);
-                const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
-                if (f.key !== 'all' && f.key !== 'undiscovered' && n === 0 && !on) return null;
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setStatus(f.key)}
-                    className="mn-pill mn-pressable"
-                    style={{
-                      fontSize: 12,
-                      height: 30,
-                      padding: '0 9px',
-                      ...(on ? {
-                        background: `color-mix(in oklab, ${accent} 16%, transparent)`,
-                        color: accent,
-                        borderColor: `color-mix(in oklab, ${accent} 35%, transparent)`,
-                      } : {}),
-                    }}
-                  >
-                    {t(f.label)}
-                    <span style={{
-                      fontVariantNumeric: 'tabular-nums',
-                      marginLeft: 3,
-                      opacity: on ? 0.9 : 0.6,
-                      fontSize: 11,
-                    }}>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <FilterSelect
+                ariaLabel={t('HSK level')}
+                value={String(hsk)}
+                onChange={(v) => {
+                  const key = v === 'all' ? 'all' : Number(v);
+                  if (typeof key === 'number' && isHskLevelLocked(key)) onProGate?.(key);
+                  else setHsk(key);
+                }}
+                options={HSK_FILTERS.map((f) => ({
+                  value: String(f.key),
+                  disabled: typeof f.key === 'number' && isHskLevelLocked(f.key),
+                  label: f.key === hskTarget && f.key !== 'all'
+                    ? `${t(f.label)} · ${t('now')}`
+                    : t(f.label),
+                }))}
+              />
+              <FilterSelect
+                ariaLabel={t('Meaning status')}
+                value={status}
+                onChange={setStatus}
+                options={STATUS_FILTERS
+                  .filter((f) => (
+                    f.key === 'all' || f.key === 'undiscovered' || status === f.key
+                    || (statusCounts[f.key] || 0) > 0
+                  ))
+                  .map((f) => {
+                    const n = f.key === 'all' ? statusCounts.all : statusCounts[f.key];
+                    return { value: f.key, label: `${t(f.label)} (${n})` };
+                  })}
+              />
+            </>
           )}
 
           <button
@@ -1010,8 +937,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                   }}
                                 >{w.hanzi}</div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div className="mn-mono" style={{
+                                  <div className="mn-mono mn-pinyin" style={{
                                     fontSize: 14, color: 'var(--mn-text)', fontWeight: 500,
+                                    textAlign: 'left',
                                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                   }}>
                                     {w.pinyin}
@@ -2188,7 +2116,7 @@ function Confusables({ word, compact = false }) {
     >
       <span className="mn-hanzi" style={{ fontSize: compact ? 26 : 32, lineHeight: 1, fontWeight: 400 }}>{hanzi}</span>
       {pinyin && (
-        <span className="mn-mono mn-caption" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{pinyin}</span>
+        <span className="mn-mono mn-caption mn-pinyin" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{pinyin}</span>
       )}
       {english && (
         <span className="mn-caption" style={{
@@ -2944,7 +2872,7 @@ function PersonalConfusions({ word, srsMap, onSelectWord, compact = false }) {
       }}
     >
       <span className="mn-hanzi" style={{ fontSize: compact ? 26 : 32, lineHeight: 1, fontWeight: 400 }}>{w.hanzi}</span>
-      <span className="mn-mono mn-caption" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{w.pinyin}</span>
+      <span className="mn-mono mn-caption mn-pinyin" style={{ color: accent, fontSize: compact ? 11 : 12 }}>{w.pinyin}</span>
       <span className="mn-caption" style={{
         maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         fontSize: compact ? 11 : 12, color: 'var(--mn-text-2)',

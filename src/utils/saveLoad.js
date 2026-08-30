@@ -421,7 +421,7 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     const verdict = guardCloudPush({ saveKey, studied: outgoingStudied, epoch: getSaveEpoch(data) });
     if (verdict.allowed) {
       _cloudSyncState.inFlight += 1;
-      saveToCloud(auth.currentUser.uid, data)
+      saveToCloud(auth.currentUser.uid, stripUndefinedDeep(data))
         .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
         .catch(e => {
           _cloudSyncState.lastPushOk = false;

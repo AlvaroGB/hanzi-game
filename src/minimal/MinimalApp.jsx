@@ -331,6 +331,16 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, isDesktop]);
 
+  // Surface a failed cloud push in the same place as the sign-in merge error,
+  // so Settings isn't the only way to notice "Sync failed".
+  useEffect(() => {
+    const handler = () => {
+      setAuthError((prev) => prev || 'Signed in, but cloud sync failed. Progress stays local.');
+    };
+    window.addEventListener('cloud-save-error', handler);
+    return () => window.removeEventListener('cloud-save-error', handler);
+  }, []);
+
   // Track Google auth state. Lives here (not in Settings) so the cloud merge
   // survives the popup-blocked redirect path, which reloads the page with
   // Settings closed.
@@ -426,7 +436,17 @@ export default function MinimalApp() {
     setCloudLoadInProgress(true);
     (async () => {
       try {
-        let cloud = await loadFromCloud(user.uid);
+        // A brand-new Google account has no cloud save. getDoc of a missing
+        // doc is fine; a token/network/permission throw is not — that used to
+        // abort the whole merge, skip guest adoption, and show "sync failed"
+        // even though there was nothing in the cloud to read. Treat a failed
+        // load as empty and still finish first-sign-in locally.
+        let cloud = null;
+        try {
+          cloud = await loadFromCloud(user.uid);
+        } catch (err) {
+          console.warn('Cloud load failed on sign-in; treating as empty:', err?.code || err);
+        }
         if (cloud && !srsMapHasMeaningEvidence(cloud.srsMap)) {
           cloud = { ...stripEmbeddedSideProgress(cloud), srsMap: {} };
         }
@@ -441,14 +461,18 @@ export default function MinimalApp() {
           clearSave({ key: userSaveKey, deleteCloud: false });
           local = null;
         }
-        // First sign-in adoption: claim the guest slate only if it has real
-        // meaning study. Ghost SRS keys (Characters-map stamps) used to count
-        // as "progress" and skipped the museum strip — 40% Grammar came back.
+        // First sign-in adoption: claim the guest slate if it has real meaning
+        // study OR first-run onboarding (HSK focus/levels). Ghost SRS keys
+        // (Characters-map stamps) used to count as "progress" and skipped the
+        // museum strip — 40% Grammar came back.
         let adoptedGuest = false;
         if (!srsMapHasMeaningEvidence(local?.srsMap)) {
           const guestKey = getGuestSaveKey();
           const guest = loadGame({ key: guestKey });
-          if (srsMapHasMeaningEvidence(guest?.srsMap) && !isForeignSave(guest, user.uid)) {
+          const guestHasKeepable = srsMapHasMeaningEvidence(guest?.srsMap)
+            || (Array.isArray(guest?.hskLevels) && guest.hskLevels.length > 0)
+            || [1, 2, 3].includes(Number(guest?.hskFocusLevel));
+          if (guestHasKeepable && !isForeignSave(guest, user.uid)) {
             local = guest;
             adoptedGuest = true;
             writeLocalSaveData({ ...guest, ownerUid: user.uid }, { key: userSaveKey });
@@ -572,7 +596,7 @@ export default function MinimalApp() {
         } catch { /* */ }
         refresh();
         setCloudSettled(true);
-      } catch {
+      } catch (err) {
         // Localhost / Firestore blips used to skip the orphan wipe entirely.
         try {
           const fallbackKey = getUserSaveKey(user.uid);
@@ -584,6 +608,7 @@ export default function MinimalApp() {
             writeLocalSaveData(stripEmbeddedSideProgress(fallback), { key: fallbackKey });
           }
         } catch { /* */ }
+        console.warn('Signed-in cloud merge failed:', err?.code || err);
         setAuthError('Signed in, but cloud sync failed. Progress stays local.');
         setCloudSettled(true);
       } finally {
