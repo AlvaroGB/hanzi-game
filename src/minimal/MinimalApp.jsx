@@ -1947,14 +1947,15 @@ export default function MinimalApp() {
     );
   }
 
-  // Hard sign-in gate. Sign-in is mandatory when Firebase is actually wired up —
-  // an unsigned guest must not reach the app. We gate ONLY when
+  // Hard sign-in gate. When Firebase is wired up we normally require sign-in,
+  // but FIRST-RUN onboarding (the first-word welcome) must come before any wall.
+  // We therefore skip this gate while `needsOnboarding` is true and let guests
+  // meet one word first. We gate ONLY when
   // `firebaseConfigured`, so local dev and the test suite (which run without
   // Firebase) keep guest access as a fallback rather than being locked out with
   // no way in. It sits AFTER the redirect "Finishing sign-in…" hold (so a
-  // returning redirect user still lands there first) and BEFORE the onboarding
-  // gate, which guarantees a fresh user signs in first and only then flows into
-  // onboarding — so onboarding always runs already-signed-in.
+  // returning redirect user still lands there first). If onboarding is already
+  // complete, we require sign-in before entering the app shell.
   if (firebaseConfigured && !authResolved) {
     // Neutral hold until auth resolves, so the title screen doesn't flash in
     // front of a user who's actually already signed in.
@@ -1964,7 +1965,7 @@ export default function MinimalApp() {
       </div>
     );
   }
-  if (firebaseConfigured && !user) {
+  if (firebaseConfigured && !user && !needsOnboarding) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
@@ -2314,52 +2315,47 @@ export default function MinimalApp() {
 
         {!isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
-            <span
-              className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}
-              aria-hidden="true"
-              style={{ '--ind-x': `${tabInd.x}px`, '--ind-w': `${tabInd.w}px` }}
-            />
-            {MOBILE_TAB_KEYS.map((key) => {
-              if (key === 'more') {
-                const moreActive = MORE_TAB_KEYS.includes(tab);
+            <div className="mn-tabbar-pill">
+              {MOBILE_TAB_KEYS.map((key) => {
+                if (key === 'more') {
+                  const moreActive = MORE_TAB_KEYS.includes(tab);
+                  return (
+                    <button
+                      key="more"
+                      ref={(el) => { tabRefs.current.more = el; }}
+                      role="tab"
+                      aria-selected={moreActive || moreOpen}
+                      aria-label="More"
+                      data-tour="nav-more"
+                      className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
+                      onClick={() => setMoreOpen(true)}
+                    >
+                      <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                        <TabIcon name="more" />
+                        {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
+                      </span>
+                    </button>
+                  );
+                }
+                const navTab = TAB_BY_KEY[key];
                 return (
                   <button
-                    key="more"
-                    ref={(el) => { tabRefs.current.more = el; }}
+                    key={navTab.key}
+                    ref={(el) => { tabRefs.current[navTab.key] = el; }}
                     role="tab"
-                    aria-selected={moreActive || moreOpen}
-                    aria-label="More"
-                    data-tour="nav-more"
-                    className={`mn-tab ${(moreActive || moreOpen) ? 'is-active' : ''}`}
-                    onClick={() => setMoreOpen(true)}
+                    aria-selected={tab === navTab.key}
+                    aria-label={t(navTab.label)}
+                    data-tour={`nav-${navTab.key}`}
+                    className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
+                    onClick={() => setTab(navTab.key)}
                   >
                     <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                      <TabIcon name="more" />
-                      {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
+                      <TabIcon name={navTab.key} />
                     </span>
-                    <span>More</span>
                   </button>
                 );
-              }
-              const navTab = TAB_BY_KEY[key];
-              return (
-                <button
-                  key={navTab.key}
-                  ref={(el) => { tabRefs.current[navTab.key] = el; }}
-                  role="tab"
-                  aria-selected={tab === navTab.key}
-                  aria-label={t(navTab.label)}
-                  data-tour={`nav-${navTab.key}`}
-                  className={`mn-tab ${tab === navTab.key ? 'is-active' : ''}`}
-                  onClick={() => setTab(navTab.key)}
-                >
-                  <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                    <TabIcon name={navTab.key} />
-                  </span>
-                  <span>{t(navTab.label)}</span>
-                </button>
-              );
-            })}
+              })}
+            </div>
           </nav>
         )}
 

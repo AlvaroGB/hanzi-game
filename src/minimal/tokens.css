@@ -586,56 +586,52 @@
  * the bottom, so it never scrolls with content or drifts as the URL bar
  * animates. flex-shrink:0 stops it collapsing when content is tall. */
 .mn-tabbar {
-  position: relative;              /* anchors the gliding indicator */
+  position: relative;              /* anchor for the inner pill */
   flex-shrink: 0;
   display: flex;
-  /* Compact phone dock — reclaim vertical space vs the old 64px bar. */
-  height: calc(50px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: color-mix(in oklab, var(--mn-surface) 96%, transparent);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  justify-content: center;
+  align-items: flex-end;
+  /* Floating pill: reserve its height + clearance above the home indicator. */
+  height: calc(44px + 10px + env(safe-area-inset-bottom, 0px));
+  /* Background becomes transparent; the pill carries its own backdrop. */
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-top: none;
   z-index: 10;
 }
-/* Gliding active-tab indicator — a slim tinted pill that slides between tabs
- * instead of the active state snapping. Position/width come from inline
- * --ind-x / --ind-w set by MinimalApp (measured from the active button's
- * offset). Sits just under the top border of the bar. */
-.mn-tab-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 3px;
-  width: var(--ind-w, 0px);
-  transform: translateX(var(--ind-x, 0px));
-  border-radius: 0 0 3px 3px;
-  background: var(--mn-tint);
-  transition:
-    transform var(--mn-dur-med) var(--mn-ease-spring),
-    width var(--mn-dur-med) var(--mn-ease-spring),
-    opacity var(--mn-dur-fast) ease;
-  pointer-events: none;
-}
-.mn-tab-indicator.is-ready { opacity: 1; }
-/* Before the first measurement, hide it AND suppress the transition so it never
- * visibly slides in from the (0,0) corner on first paint — it just fades in at
- * the already-correct spot once measured. */
-.mn-tab-indicator:not(.is-ready) { opacity: 0; transition: none; }
-.mn-tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+/* Floating pill container */
+.mn-tabbar-pill {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 10px;
+  height: 44px;
+  /* Hug content; never exceed 320px or touch edges closer than 12px. */
+  max-width: min(320px, calc(100% - 24px));
+  padding: 0 8px;
+  margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-surface) 86%, transparent);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--mn-text) 12%, transparent);
+}
+/* Hide the old gliding indicator in the floating style */
+.mn-tab-indicator { display: none; }
+/* Icon-only tabs inside the pill */
+.mn-tabbar-pill .mn-tab {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--mn-text-3);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 0; /* suppress any residual inline text spacing */
   transition: color var(--mn-dur-fast) var(--mn-ease-out);
 }
-.mn-tab.is-active { color: var(--mn-tint); }
+.mn-tabbar-pill .mn-tab.is-active { color: var(--mn-tint); }
 .mn-tab-icon {
   display: inline-flex;
   align-items: center;
@@ -646,7 +642,7 @@
 }
 /* Active tab: a whisper of scale on the glyph so the selection feels physical
    without bouncing the whole bar. */
-.mn-tab.is-active .mn-tab-icon { transform: scale(1.08); }
+.mn-tabbar-pill .mn-tab.is-active .mn-tab-icon { transform: scale(1.08); }
 
 /* HelpTip: the circled-? glyph stays 16–18px, but gets a 44×44 invisible
  * touch target via a centred overlay so it's reliably tappable on a phone.
@@ -4638,6 +4634,11 @@
 .mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
   flex: 0 1 auto;
 }
+
+/* Desktop Today: ensure bottom breathing room so last row isn't flush to chrome. */
+.mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
+  padding-bottom: 16px;
+}
 /* The notifications rail is the flex-growing internal scroller on BOTH layouts.
    flex:1 1 0 lets it fill the column's leftover height on tall screens (reads as
    a full card) and shrink toward zero on short ones (min-height:0 — so the hero
@@ -4679,7 +4680,7 @@
   }
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(168px, 20vh); height: auto; }
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
-    justify-content: flex-start;
+    justify-content: flex-start !important;
   }
   .mn-app.is-desktop .mn-drill-tile { min-height: 82px; }
   .mn-app.is-desktop .mn-path { gap: 6px; }
@@ -6019,12 +6020,22 @@
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-grid {
   flex: 1 1 auto;
   min-height: 0;
-  grid-auto-rows: 1fr;
+  /* Allow rows to expand to fit multi-line drill titles on desktop. */
+  grid-auto-rows: minmax(86px, auto);
   align-items: stretch;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-tile {
   height: 100%;
   min-height: 0;
+}
+
+/* Desktop: let drill titles wrap fully (no clamp/ellipsis) for readability. */
+.mn-app.is-desktop .mn-drill-tile-label {
+  display: block;
+  -webkit-line-clamp: initial;
+  -webkit-box-orient: initial;
+  overflow: visible;
+  white-space: normal;
 }
 .mn-drill-tile {
   display: flex;

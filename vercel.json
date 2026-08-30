@@ -6,6 +6,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/", "destination": "/duomian-landing.html" },
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/(.*)", "destination": "/app/index.html" },
     { "source": "/api/chat", "destination": "/api/ai?op=chat" },
     { "source": "/api/expand", "destination": "/api/ai?op=expand" },
     { "source": "/api/tts", "destination": "/api/ai?op=tts" },
@@ -18,7 +21,6 @@
     { "source": "/api/account/restore-progress", "destination": "/api/account?op=restore-progress" },
     { "source": "/api/account/progress-backups", "destination": "/api/account?op=list-progress-backups" },
     { "source": "/api/account/feedback", "destination": "/api/account?op=feedback" },
-    { "source": "/api/:path*", "destination": "/api/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/:path*", "destination": "/api/:path*" }
   ]
 }

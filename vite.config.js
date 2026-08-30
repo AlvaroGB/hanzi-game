@@ -185,6 +185,9 @@ export default defineConfig({
     tailwindcss(),
     react(),
     VitePWA({
+      // Constrain the PWA to /app so the root (/) static landing is never
+      // intercepted by the service worker. The SPA itself starts at /app.
+      scope: '/app/',
       registerType: 'autoUpdate',
       manifest: {
         name: 'DuōMiàn 多面',
@@ -195,9 +198,9 @@ export default defineConfig({
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone', 'minimal-ui'],
         orientation: 'any',
-        id: '/',
-        start_url: '/',
-        scope: '/',
+        id: '/app',
+        start_url: '/app',
+        scope: '/app/',
         lang: 'en',
         categories: ['education', 'reference'],
         icons: [
@@ -223,6 +226,7 @@ export default defineConfig({
         // (Study, Library, Tea House, …) and media load on demand.
         globPatterns: [
           'index.html',
+          'app/index.html',
           'manifest.webmanifest',
           'registerSW.js',
           'assets/index-*.{js,css}',
@@ -246,7 +250,8 @@ export default defineConfig({
           '**/Admin-*.js',
           '**/_incoming/**',
         ],
-        navigateFallback: '/index.html',
+        // Offline navigation should land inside the app, not the marketing page.
+        navigateFallback: '/app/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
@@ -291,6 +296,44 @@ export default defineConfig({
           fs.rmSync(dir, { recursive: true, force: true });
           console.log('[strip-tales-incoming] removed dist/tales/_incoming');
         } catch { /* absent is fine */ }
+      },
+    },
+    // After build, relocate the SPA shell to /app and place the static landing
+    // at the root so that Vercel filesystem serves it for "/".
+    {
+      name: 'duomian-split-root-and-app',
+      apply: 'build',
+      closeBundle() {
+        const cwd = process.cwd();
+        const distDir = path.join(cwd, 'dist');
+        const spaIndex = path.join(distDir, 'index.html');
+        const appDir = path.join(distDir, 'app');
+        const appIndex = path.join(appDir, 'index.html');
+        const landingSrcPublic = path.join(cwd, 'public', 'duomian-landing.html');
+        const landingSrcDist = path.join(distDir, 'duomian-landing.html');
+        try {
+          if (!fs.existsSync(spaIndex)) {
+            console.warn('[duomian-split-root-and-app] dist/index.html not found; skipping');
+            return;
+          }
+          // Ensure /dist/app exists.
+          fs.mkdirSync(appDir, { recursive: true });
+          // Move/copy the built SPA entry to /dist/app/index.html
+          const spaHtml = fs.readFileSync(spaIndex, 'utf8');
+          fs.writeFileSync(appIndex, spaHtml, 'utf8');
+          console.log('[duomian-split-root-and-app] wrote SPA to dist/app/index.html');
+          // Overwrite /dist/index.html with the exact marketing landing bytes.
+          let landingPath = fs.existsSync(landingSrcPublic) ? landingSrcPublic : landingSrcDist;
+          if (!landingPath) {
+            console.warn('[duomian-split-root-and-app] landing source not found; leaving dist/index.html as-is');
+            return;
+          }
+          const landingHtml = fs.readFileSync(landingPath);
+          fs.writeFileSync(spaIndex, landingHtml);
+          console.log('[duomian-split-root-and-app] copied landing to dist/index.html');
+        } catch (err) {
+          console.error('[duomian-split-root-and-app] error:', err);
+        }
       },
     },
   ],
