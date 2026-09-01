@@ -4819,7 +4819,9 @@
   position: fixed;
   inset: 0;
   z-index: 140;
-  pointer-events: none;
+  /* Catch taps in the spotlight hole. Next/Skip/Back on the card are the only
+     way through — a hole that looks like a button must not click Home. */
+  pointer-events: auto;
 }
 .mn-tour-scrim {
   position: fixed;

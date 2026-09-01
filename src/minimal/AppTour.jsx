@@ -493,8 +493,21 @@ export default function AppTour({ open, onClose, onNavigate }) {
     ? padBox(navRect, 4, 3)
     : null;
 
+  const swallowHole = (e) => {
+    if (e.target.closest?.('.mn-tour-card')) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   const node = (
-    <div className={`mn-tour-layer${swapping ? ' is-swapping' : ''}`} aria-live="polite">
+    <div
+      className={`mn-tour-layer${swapping ? ' is-swapping' : ''}`}
+      aria-live="polite"
+      data-tour-catch="1"
+      style={{ pointerEvents: 'auto' }}
+      onPointerDown={swallowHole}
+      onClick={swallowHole}
+    >
       <TourScrim holes={holes} />
       {contentSpotlight && (
         <div

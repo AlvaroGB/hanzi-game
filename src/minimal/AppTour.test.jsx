@@ -131,6 +131,28 @@ describe('AppTour', () => {
     vi.useRealTimers();
   });
 
+  it('spotlight hole is look-only — Next is the only advance', () => {
+    const onHero = vi.fn();
+    const hero = document.createElement('button');
+    hero.setAttribute('data-tour', 'today-hero');
+    hero.textContent = "Take today's path";
+    hero.addEventListener('click', onHero);
+    container.appendChild(hero);
+
+    act(() => {
+      root.render(<AppTour open onClose={() => {}} onNavigate={() => {}} />);
+    });
+    const layer = container.querySelector('[data-tour-catch]');
+    expect(layer).toBeTruthy();
+    expect(layer.style.pointerEvents).toBe('auto');
+    act(() => {
+      layer.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onHero).not.toHaveBeenCalled();
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
+    hero.remove();
+  });
+
   it('Skip closes the tour', () => {
     const onClose = vi.fn();
     act(() => {
