@@ -9,8 +9,8 @@ import { isHskLevelLocked } from './plan.js';
 import PlacementCheck from './PlacementCheck.jsx';
 import { guestHasFirstStudy } from './firstRun.js';
 
-// Welcome (a real word) · Choose a start. HSK 1 is silent. Sign-in waits until
-// Settings — we don't ask for an account before the learner has anything to lose.
+// Welcome (a real word + six faces) · Choose a start. HSK 1 is silent. Sign-in
+// waits until Settings — we don't ask for an account before the first win.
 const LAST_STEP = 1;
 const DEFAULT_HSK = 1;
 
@@ -19,6 +19,16 @@ const FIRST_WORD = {
   pinyin: 'nǐ',
   english: 'you',
 };
+
+// Landing cube faces (public/duomian-landing.html). Felt, not a syllabus.
+const FACES = [
+  { key: 'recall',     glyph: '意', label: 'Recall',     color: 'var(--mn-skill-recall)' },
+  { key: 'reading',    glyph: '读', label: 'Reading',    color: 'var(--mn-skill-reading)' },
+  { key: 'listening',  glyph: '听', label: 'Listening',  color: 'var(--mn-skill-listening)' },
+  { key: 'production', glyph: '说', label: 'Production', color: 'var(--mn-skill-production)' },
+  { key: 'phonetics',  glyph: '声', label: 'Phonetics',  color: 'var(--mn-skill-phonetics)' },
+  { key: 'writing',    glyph: '写', label: 'Writing',    color: 'var(--mn-skill-writing)' },
+];
 
 const START_PATHS = [
   {
@@ -185,13 +195,13 @@ function WelcomeStep({ t }) {
 
   return (
     <div style={{ textAlign: 'center' }}>
-      <BrandMark animated size={104} style={{ margin: '0 auto 24px' }} />
+      <BrandMark animated size={88} style={{ margin: '0 auto 16px' }} />
       <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>DuōMiàn</div>
-      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 14 }}>多面</div>
-      <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
+      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 10 }}>多面</div>
+      <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.45 }}>
         {t('DuōMiàn means “many-sided”: every Chinese word has sides you learn to see, hear, and use.')}
       </div>
-      <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 28 }}>
+      <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 20 }}>
         <button
           type="button"
           className={`mn-pressable${speaking ? ' mn-speaking' : ''}`}
@@ -223,6 +233,50 @@ function WelcomeStep({ t }) {
             {t('Tap to hear. The marks on the pinyin are the tone.')}
           </div>
         </button>
+      </div>
+      <div
+        className="mn-result-in"
+        style={{ '--mn-stagger': '1020ms', marginTop: 22 }}
+        aria-label={t('Every word has six faces: Recall, Reading, Listening, Production, Phonetics, Writing.')}
+      >
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(6, 1fr)',
+          gap: 6,
+          maxWidth: 320,
+          margin: '0 auto',
+        }}>
+          {FACES.map((face) => (
+            <div key={face.key} style={{ textAlign: 'center', minWidth: 0 }}>
+              <div
+                className="mn-hanzi"
+                style={{
+                  width: 40, height: 40, margin: '0 auto',
+                  borderRadius: 12,
+                  background: `color-mix(in oklab, ${face.color} 18%, transparent)`,
+                  color: face.color,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 18, fontWeight: 500,
+                }}
+              >
+                {face.glyph}
+              </div>
+              <div className="mn-caption" style={{
+                marginTop: 4, fontSize: 10, lineHeight: 1.2,
+                color: 'var(--mn-text-3)',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>
+                {t(face.label)}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mn-caption" style={{
+          marginTop: 12, color: 'var(--mn-text-2)', lineHeight: 1.4,
+          maxWidth: 300, marginLeft: 'auto', marginRight: 'auto',
+        }}>
+          {t('A word isn’t learned until every face is in long-term memory.')}
+        </div>
       </div>
     </div>
   );
