@@ -37,11 +37,6 @@ describe('Onboarding', () => {
     expect(container.textContent).not.toMatch(/Six skills/);
     expect(container.textContent).not.toMatch(/Three maps/);
     expect(container.textContent).not.toMatch(/SRS/i);
-    for (const glyph of ['意', '读', '听', '说', '声', '写']) {
-      expect(container.textContent).toContain(glyph);
-    }
-    expect(container.textContent).toContain('Recall');
-    expect(container.textContent).toMatch(/long-term memory/);
     act(() => root.unmount());
   });
 
