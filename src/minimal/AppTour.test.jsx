@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
-import AppTour, { APP_TOUR_STEPS } from './AppTour.jsx';
+import AppTour, { APP_TOUR_STEPS, rectFromEl } from './AppTour.jsx';
 
 let container;
 let root;
@@ -19,6 +19,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.querySelectorAll('[data-tour]').forEach((el) => el.remove());
   vi.useRealTimers();
 });
 
@@ -63,5 +64,79 @@ describe('AppTour', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onNavigate.mock.calls.every((c) => c[0] === 'home')).toBe(true);
     vi.useRealTimers();
+  });
+
+  function phoneViewport() {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+  }
+
+  function box(top, height, width = 358, left = 16) {
+    return {
+      top, left, width, height,
+      right: left + width, bottom: top + height,
+      x: left, y: top, toJSON() {},
+    };
+  }
+
+  it('keeps a real hole for today-path below the fold on a phone', () => {
+    phoneViewport();
+    const el = document.createElement('div');
+    el.getBoundingClientRect = () => box(960, 220);
+    const rect = rectFromEl(el);
+    expect(rect).toBeTruthy();
+    expect(rect.height).toBeGreaterThan(8);
+  });
+
+  it('advances past an off-screen today-path and scrolls it into view', () => {
+    phoneViewport();
+    vi.useFakeTimers();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const hero = document.createElement('div');
+    hero.setAttribute('data-tour', 'today-hero');
+    hero.getBoundingClientRect = () => box(64, 280);
+    const cta = document.createElement('button');
+    cta.setAttribute('data-tour', 'today-cta');
+    cta.getBoundingClientRect = () => box(280, 48, 310, 40);
+    hero.appendChild(cta);
+    const path = document.createElement('div');
+    path.setAttribute('data-tour', 'today-path');
+    path.getBoundingClientRect = () => box(920, 240);
+    hero.scrollIntoView = scrollIntoView;
+    cta.scrollIntoView = scrollIntoView;
+    path.scrollIntoView = scrollIntoView;
+    document.body.append(hero, path);
+
+    act(() => {
+      root.render(<AppTour open onClose={() => {}} onNavigate={() => {}} />);
+    });
+    expect(container.textContent).toContain('This is today');
+
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(container.textContent).toContain('This is the plan');
+    expect(scrollIntoView).toHaveBeenCalled();
+    const pathRect = rectFromEl(path);
+    expect(pathRect.height).toBeGreaterThan(8);
+    const spots = [...container.querySelectorAll('.mn-tour-spotlight')];
+    expect(spots.some((el) => parseFloat(el.style.height) > 8)).toBe(true);
+
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(container.textContent).toMatch(/You.?re ready\. Go/);
+    hero.remove();
+    path.remove();
+    vi.useRealTimers();
+  });
+
+  it('Skip closes the tour', () => {
+    const onClose = vi.fn();
+    act(() => {
+      root.render(<AppTour open onClose={onClose} onNavigate={() => {}} />);
+    });
+    click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Skip'));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

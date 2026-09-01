@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import Onboarding from './Onboarding.jsx';
-import { loadGame } from '../utils/saveLoad.js';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 
 let container;
 afterEach(() => {
@@ -92,6 +92,30 @@ describe('Onboarding', () => {
     expect(container.textContent).toMatch(/Preparing|does not unlock|What does this mean/);
     expect(onDone).not.toHaveBeenCalled();
     expect(loadGame()?.srsMap || {}).toEqual({});
+    act(() => root.unmount());
+  });
+
+  it('finish never replaceSrsMap on a non-empty srsMap', () => {
+    const seeded = {
+      lastSeen: 42,
+      recall: { repetitions: 3, interval: 1, easeFactor: 2.5, nextReview: 1, lastSeen: 42 },
+    };
+    saveGame({ 'ni-you': seeded }, defaultStats(), [2], { hskFocusLevel: 2 });
+    expect(loadGame().srsMap['ni-you'].recall.repetitions).toBe(3);
+
+    const onDone = vi.fn();
+    const root = renderOnboarding({ onDone });
+    const click = (label) => {
+      const b = [...container.querySelectorAll('button')].find((el) => el.textContent.trim() === label);
+      act(() => { b.click(); });
+    };
+    click('Continue');
+    click('Meet your first word');
+    expect(onDone).toHaveBeenCalledTimes(1);
+    const save = loadGame();
+    expect(save.srsMap['ni-you']).toBeTruthy();
+    expect(save.srsMap['ni-you'].recall.repetitions).toBe(3);
+    expect(save.hskLevels).toEqual([2]);
     act(() => root.unmount());
   });
 });

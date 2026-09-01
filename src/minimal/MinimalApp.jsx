@@ -6,6 +6,7 @@ import Home from './Home.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import TitleScreen from './TitleScreen.jsx';
+import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding as needsOnboardingFromSave } from './firstRun.js';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import AppTour from './AppTour.jsx';
@@ -112,10 +113,7 @@ function computeNeedsOnboarding() {
     const flag = localStorage.getItem(ONBOARDED_KEY);
     onboarded = flag === '1' || flag === 'true';
   } catch {}
-  const save = loadGame();
-  const hasProgress = !!(save && save.srsMap && Object.keys(save.srsMap).length > 0);
-  const hasLevels = !!(save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0);
-  return !onboarded && !hasProgress && !hasLevels;
+  return needsOnboardingFromSave({ onboarded, save: loadGame() });
 }
 
 // Build watermark — git short-hash + build date, both stamped at build time
@@ -1644,13 +1642,22 @@ export default function MinimalApp() {
 
   // After onboarding (and after any post-onboarding Tone Gym hand-off), open the
   // guided tour once the main shell is free so spotlight anchors can paint.
+  // Do not consume the pending flag while TitleScreen / auth hold would unmount AppTour.
   useEffect(() => {
-    if (needsOnboarding) return undefined;
+    const sessionActive = studying || blooming || toneGym || mockExam || notebookCopy;
+    const hasFirstStudy = guestHasFirstStudy(snapshot);
+    if (!appTourShellReady({
+      needsOnboarding,
+      firebaseConfigured,
+      authResolved,
+      finishingSignIn,
+      user,
+      hasFirstStudy,
+      sessionActive,
+    })) return undefined;
     let pending = false;
     try { pending = sessionStorage.getItem(PENDING_APP_TOUR_KEY) === '1'; } catch { /* */ }
     if (!pending) return undefined;
-    // Wait until no full-screen session is covering Home.
-    if (studying || blooming || toneGym || mockExam || notebookCopy) return undefined;
     try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
     prefetchTourScreens();
     const t = setTimeout(() => {
@@ -1658,7 +1665,7 @@ export default function MinimalApp() {
       setTourOpen(true);
     }, 450);
     return () => clearTimeout(t);
-  }, [needsOnboarding, studying, blooming, toneGym, mockExam, notebookCopy]);
+  }, [needsOnboarding, studying, blooming, toneGym, mockExam, notebookCopy, snapshot, user, authResolved, finishingSignIn]);
 
   // ── App-wide keyboard layer ────────────────────────────────────────────────
   // The shell stands down whenever a session (Study/Bloom swaps out the whole
@@ -1948,14 +1955,12 @@ export default function MinimalApp() {
   }
 
   // Hard sign-in gate. When Firebase is wired up we normally require sign-in,
-  // but FIRST-RUN onboarding (the first-word welcome) must come before any wall.
-  // We therefore skip this gate while `needsOnboarding` is true and let guests
-  // meet one word first. We gate ONLY when
-  // `firebaseConfigured`, so local dev and the test suite (which run without
-  // Firebase) keep guest access as a fallback rather than being locked out with
-  // no way in. It sits AFTER the redirect "Finishing sign-in…" hold (so a
-  // returning redirect user still lands there first). If onboarding is already
-  // complete, we require sign-in before entering the app shell.
+  // but FIRST-RUN must come before any wall: welcome word, Home tour, then a
+  // first card. Sign-in stays in Settings until that first study (SRS progress).
+  // We gate ONLY when `firebaseConfigured`, so local dev and the test suite
+  // (which run without Firebase) keep guest access as a fallback rather than
+  // being locked out with no way in. It sits AFTER the redirect "Finishing
+  // sign-in…" hold (so a returning redirect user still lands there first).
   if (firebaseConfigured && !authResolved) {
     // Neutral hold until auth resolves, so the title screen doesn't flash in
     // front of a user who's actually already signed in.
@@ -1965,7 +1970,9 @@ export default function MinimalApp() {
       </div>
     );
   }
-  if (firebaseConfigured && !user && !needsOnboarding) {
+  const hasFirstStudy = guestHasFirstStudy(snapshot);
+  const sessionCoversShell = studying || blooming || toneGym || mockExam || notebookCopy;
+  if (guestSeesTitleScreen({ firebaseConfigured, user, needsOnboarding, hasFirstStudy }) && !sessionCoversShell) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>

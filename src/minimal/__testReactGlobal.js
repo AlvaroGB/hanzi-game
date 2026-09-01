@@ -5,4 +5,5 @@
 // JSX runtime, so this is never bundled into the app.
 import React from 'react';
 globalThis.React = React;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 export default React;

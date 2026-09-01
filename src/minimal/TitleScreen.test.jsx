@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
 import TitleScreen from './TitleScreen.jsx';
+import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding } from './firstRun.js';
 
 let container;
 afterEach(() => {
@@ -46,5 +47,79 @@ describe('TitleScreen (hard sign-in gate)', () => {
     const live = c.querySelector('[aria-live="polite"]');
     expect(live).toBeTruthy();
     expect(live.textContent).toContain('Sign-in failed. Try again.');
+  });
+});
+
+describe('guest first-run vs TitleScreen', () => {
+  const wall = (over = {}) => guestSeesTitleScreen({
+    firebaseConfigured: true,
+    user: null,
+    needsOnboarding: false,
+    hasFirstStudy: false,
+    ...over,
+  });
+
+  it('does not wall an onboarded guest before first study', () => {
+    expect(wall()).toBe(false);
+    expect(guestHasFirstStudy({ srsMap: {} })).toBe(false);
+    expect(guestHasFirstStudy({ hskLevels: [1], srsMap: {} })).toBe(false);
+  });
+
+  it('walls a signed-out guest after they have SRS progress', () => {
+    expect(wall({ hasFirstStudy: true })).toBe(true);
+    expect(guestHasFirstStudy({ srsMap: { 'w:1': { easiness: 2.5 } } })).toBe(true);
+  });
+
+  it('never walls during onboarding or when signed in or without Firebase', () => {
+    expect(wall({ needsOnboarding: true })).toBe(false);
+    expect(wall({ needsOnboarding: true, hasFirstStudy: true })).toBe(false);
+    expect(wall({ user: { uid: 'u1' }, hasFirstStudy: true })).toBe(false);
+    expect(wall({ firebaseConfigured: false, hasFirstStudy: true })).toBe(false);
+  });
+
+  it('does not consume a pending tour while TitleScreen would unmount AppTour', () => {
+    expect(appTourShellReady({
+      needsOnboarding: false,
+      firebaseConfigured: true,
+      authResolved: true,
+      finishingSignIn: false,
+      user: null,
+      hasFirstStudy: true,
+      sessionActive: false,
+    })).toBe(false);
+    expect(appTourShellReady({
+      needsOnboarding: false,
+      firebaseConfigured: true,
+      authResolved: true,
+      finishingSignIn: false,
+      user: null,
+      hasFirstStudy: false,
+      sessionActive: false,
+    })).toBe(true);
+  });
+});
+
+describe('computeNeedsOnboarding', () => {
+  it('returning learner with SRS never sees onboarding', () => {
+    expect(computeNeedsOnboarding({
+      onboarded: false,
+      save: { srsMap: { 'ni-you': { lastSeen: 1 } }, hskLevels: null },
+    })).toBe(false);
+  });
+
+  it('returning learner with hskLevels skips onboarding', () => {
+    expect(computeNeedsOnboarding({
+      onboarded: false,
+      save: { srsMap: {}, hskLevels: [1] },
+    })).toBe(false);
+  });
+
+  it('onboarded flag skips onboarding even with an empty save', () => {
+    expect(computeNeedsOnboarding({ onboarded: true, save: { srsMap: {} } })).toBe(false);
+  });
+
+  it('a true new guest still needs onboarding', () => {
+    expect(computeNeedsOnboarding({ onboarded: false, save: { srsMap: {}, hskLevels: null } })).toBe(true);
+    expect(computeNeedsOnboarding({ onboarded: false, save: null })).toBe(true);
   });
 });

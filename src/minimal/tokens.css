@@ -2458,6 +2458,11 @@
   from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
   to   { opacity: 1; transform: none; filter: none; }
 }
+.mn-app.is-touring {
+  /* Spotlight + card are position:fixed; overflow:hidden + 100dvh clipped them
+     on phone when clip-path holes failed. Visible only while the tour is on. */
+  overflow: visible;
+}
 .mn-app.is-touring .mn-page {
   animation-name: mn-tour-page-in;
   animation-duration: 420ms;
@@ -4818,14 +4823,15 @@
 }
 .mn-tour-scrim {
   position: fixed;
-  background: rgba(0,0,0,0.48);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  /* Fill lives on the SVG rect + mask so holes stay real on iOS. */
 }
 .mn-tour-scrim-full {
   inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
   animation: mn-scrim-in 180ms ease-out both;
-  /* Holes cut via clip-path evenodd so sidebar + targets stay unblurred. */
 }
 .mn-tour-spotlight {
   position: fixed;
