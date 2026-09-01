@@ -1636,10 +1636,6 @@ export default function MinimalApp() {
     setTourOpen(true);
   };
 
-  const markPendingAppTour = () => {
-    try { sessionStorage.setItem(PENDING_APP_TOUR_KEY, '1'); } catch { /* */ }
-  };
-
   // After onboarding (and after any post-onboarding Tone Gym hand-off), open the
   // guided tour once the main shell is free so spotlight anchors can paint.
   // Do not consume the pending flag while TitleScreen / auth hold would unmount AppTour.
@@ -2001,15 +1997,18 @@ export default function MinimalApp() {
           <Onboarding
             onDone={() => {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
-              markPendingAppTour();
+              // Do not auto-open the AppTour after onboarding; start real study immediately.
+              try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
               setNeedsOnboarding(false);
               refresh();
+              goStudy();
             }}
             // Same completion as onDone, then hand off into Tone Gym (the learner
             // opted in on the Where to begin step). Tour waits until they return.
             onDoneToTones={() => {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
-              markPendingAppTour();
+              // No pending tour on first-run; jump straight into Tone Gym.
+              try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
               setNeedsOnboarding(false);
               refresh();
               goToneGym();
