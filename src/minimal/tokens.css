@@ -4911,6 +4911,17 @@
     width 280ms var(--mn-ease-out);
 }
 /* One-shot pop only when the tour first opens. */
+@media (max-width: 719px) {
+  .mn-tour-card {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    top: auto !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: min(240px, calc(100dvh - 24px));
+    overflow: auto;
+  }
+}
 .mn-tour-card.is-enter {
   animation: mn-pop 260ms var(--mn-ease-spring) both;
 }
