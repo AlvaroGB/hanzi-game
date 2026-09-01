@@ -37,6 +37,10 @@ describe('Onboarding', () => {
     expect(container.textContent).not.toMatch(/Six skills/);
     expect(container.textContent).not.toMatch(/Three maps/);
     expect(container.textContent).not.toMatch(/SRS/i);
+    expect(container.textContent).toContain('意');
+    expect(container.textContent).toContain('写');
+    expect(container.textContent).toContain('Recall');
+    expect(container.textContent).toMatch(/long-term memory/);
     act(() => root.unmount());
   });
 
