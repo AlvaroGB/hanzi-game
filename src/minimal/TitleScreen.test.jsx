@@ -107,11 +107,11 @@ describe('computeNeedsOnboarding', () => {
     })).toBe(false);
   });
 
-  it('returning learner with hskLevels skips onboarding', () => {
+  it('hskLevels alone does not skip onboarding', () => {
     expect(computeNeedsOnboarding({
       onboarded: false,
       save: { srsMap: {}, hskLevels: [1] },
-    })).toBe(false);
+    })).toBe(true);
   });
 
   it('onboarded flag skips onboarding even with an empty save', () => {

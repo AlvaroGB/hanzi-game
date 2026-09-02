@@ -7,8 +7,9 @@ export function guestHasFirstStudy(save) {
 
 export function computeNeedsOnboarding({ onboarded = false, save = null } = {}) {
   if (onboarded) return false;
+  // A non-empty SRS map (actual study progress) skips onboarding.
+  // Having default HSK levels alone MUST NOT skip onboarding for a fresh guest.
   if (guestHasFirstStudy(save)) return false;
-  if (save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0) return false;
   return true;
 }
 

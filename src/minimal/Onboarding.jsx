@@ -56,8 +56,13 @@ export default function Onboarding({ onDone }) {
   };
 
   const finish = (placement = null) => {
-    commitStartingFocus(placement);
-    onDone?.();
+    try {
+      commitStartingFocus(placement);
+    } catch {
+      // If saving fails, still proceed into first study.
+    } finally {
+      onDone?.();
+    }
   };
 
   const advance = () => { finish(); };
@@ -74,11 +79,11 @@ export default function Onboarding({ onDone }) {
       background: 'var(--mn-bg)',
       padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
     }}>
-      <div style={isDesktop ? {
-        width: '100%', maxWidth: 480,
+      <div style={{
+        width: '100%', maxWidth: isDesktop ? 480 : '100%',
         display: 'flex', flexDirection: 'column',
-        minHeight: 'min(640px, 92vh)',
-      } : { display: 'contents' }}>
+        minHeight: isDesktop ? 'min(640px, 92vh)' : '100%',
+      }}>
         <div
           style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 28 }}
           role="progressbar"
@@ -94,25 +99,24 @@ export default function Onboarding({ onDone }) {
           ))}
         </div>
 
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0, overflow: 'hidden' }}>
           {step === 0 && <WelcomeStep t={t} />}
         </div>
 
         <div
           key={step === 0 ? 'foot-welcome' : 'foot'}
-          className={step === 0 ? 'mn-result-in' : undefined}
           style={{
             display: 'flex', flexDirection: 'column', gap: 12,
             ...(step === 0 ? {
               '--mn-stagger': '1020ms',
-              position: 'sticky', bottom: 0, zIndex: 1,
+              position: 'sticky', bottom: 0, zIndex: 2,
               // Ensure the CTA is a reachable thumb target and never covered.
-              background: 'var(--mn-bg)', paddingTop: 12,
+              background: 'var(--mn-bg)', paddingTop: 12, flexShrink: 0,
               pointerEvents: 'auto',
             } : null),
           }}
         >
-          <button className="mn-cta" onClick={advance}>
+          <button type="button" className="mn-cta" onClick={advance} style={{ pointerEvents: 'auto' }}>
             {cta}
           </button>
         </div>

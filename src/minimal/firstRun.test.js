@@ -41,11 +41,11 @@ describe('firstRun helpers', () => {
     })).toBe(false);
   });
 
-  it('returning learner with hskLevels or onboarded flag skips onboarding', () => {
+  it('onboarded flag skips onboarding; hskLevels alone does not', () => {
     expect(computeNeedsOnboarding({
       onboarded: false,
       save: { srsMap: {}, hskLevels: [1] },
-    })).toBe(false);
+    })).toBe(true);
     expect(computeNeedsOnboarding({ onboarded: true, save: { srsMap: {} } })).toBe(false);
   });
 
