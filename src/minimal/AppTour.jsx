@@ -27,6 +27,8 @@ export const APP_TOUR_STEPS = [
     kicker: 'Start',
     body: 'Hit the button and meet your first word. Replay this from the compass or Settings → Help anytime.',
     action: "Let's go",
+    // CTA sits inside today-hero — cap the hole so step 3 is not a no-op of step 1.
+    spotlightMaxHeight: 72,
   },
 ];
 
@@ -73,19 +75,28 @@ function boxContains(outer, inner, slack = 2) {
   );
 }
 
-function rectFromEl(el, { maxHeight = Infinity, pad = 0 } = {}) {
+export function rectFromEl(el, { maxHeight = Infinity, pad = 0 } = {}) {
   if (!el || typeof window === 'undefined') return null;
   const r = el.getBoundingClientRect();
   if (!r || r.width <= 0 || r.height <= 0) return null;
   const margin = 8;
-  const viewportBottom = window.innerHeight - margin;
-  const rawTop = r.top;
-  const height = Math.min(
-    r.height,
-    maxHeight,
-    Math.max(0, viewportBottom - Math.max(rawTop, margin)),
-  );
-  const top = clamp(rawTop, margin, Math.max(margin, viewportBottom - height));
+  const viewTop = margin;
+  const viewBottom = window.innerHeight - margin;
+  const rawHeight = Math.min(r.height, maxHeight);
+  const visibleTop = Math.max(r.top, viewTop);
+  const visibleBottom = Math.min(r.top + rawHeight, viewBottom);
+  let top;
+  let height;
+  if (visibleBottom - visibleTop >= 8) {
+    // On-screen: hole is the visible intersection (keeps a real cut-out).
+    top = visibleTop;
+    height = visibleBottom - visibleTop;
+  } else {
+    // Off-screen: never collapse to height 0 — Next must still move the
+    // highlight while scrollIntoView brings the target on-screen.
+    height = Math.min(rawHeight, Math.max(48, Math.min(maxHeight, window.innerHeight * 0.4)));
+    top = clamp(r.top, viewTop, Math.max(viewTop, viewBottom - height));
+  }
   const left = r.left;
   const width = r.width;
   return padBox(
@@ -99,6 +110,15 @@ function rectFromEl(el, { maxHeight = Infinity, pad = 0 } = {}) {
     },
     pad,
   );
+}
+
+function scrollTargetIntoView(step) {
+  if (typeof document === 'undefined') return;
+  const selector = step?.target;
+  if (!selector) return;
+  const el = document.querySelector(selector);
+  if (!el || typeof el.scrollIntoView !== 'function') return;
+  el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
 }
 
 function targetRectFor(step) {
@@ -138,25 +158,50 @@ function TourScrim({ holes }) {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const valid = (holes || []).filter((box) => box && box.width > 0 && box.height > 0);
-
-  // path(evenodd): outer rect minus each hole.
-  let d = `M0,0 H${w} V${h} H0 Z`;
-  for (const box of valid) {
-    const x = Math.max(0, box.left);
-    const y = Math.max(0, box.top);
-    const bw = Math.min(w - x, box.width);
-    const bh = Math.min(h - y, box.height);
-    if (bw <= 0 || bh <= 0) continue;
-    // Rounded-ish hole via simple rect (clip-path path doesn't need perfect radii).
-    d += ` M${x},${y} h${bw} v${bh} h${-bw} Z`;
-  }
+  // SVG mask, not CSS clip-path:path(evenodd) — iOS clips that against
+  // .mn-app { overflow:hidden; height:100dvh } and drops the hole.
+  const maskId = 'mn-tour-hole-mask';
 
   return (
-    <div
+    <svg
       className="mn-tour-scrim mn-tour-scrim-full"
       aria-hidden="true"
-      style={{ clipPath: `path(evenodd, "${d}")` }}
-    />
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect x="0" y="0" width={w} height={h} fill="white" />
+          {valid.map((box, i) => {
+            const x = Math.max(0, box.left);
+            const y = Math.max(0, box.top);
+            const bw = Math.min(w - x, box.width);
+            const bh = Math.min(h - y, box.height);
+            if (bw <= 0 || bh <= 0) return null;
+            return (
+              <rect
+                key={i}
+                x={x}
+                y={y}
+                width={bw}
+                height={bh}
+                rx="16"
+                fill="black"
+              />
+            );
+          })}
+        </mask>
+      </defs>
+      <rect
+        x="0"
+        y="0"
+        width={w}
+        height={h}
+        fill="rgba(0,0,0,0.48)"
+        mask={`url(#${maskId})`}
+      />
+    </svg>
   );
 }
 
@@ -286,6 +331,7 @@ export default function AppTour({ open, onClose, onNavigate }) {
     movingRef.current = false;
     lastCardPosRef.current = null;
     clearTimers();
+    scrollTargetIntoView(APP_TOUR_STEPS[0]);
     const t = setTimeout(() => setCardEnter(false), 320);
     timersRef.current.push(t);
   }, [open]);
@@ -295,6 +341,7 @@ export default function AppTour({ open, onClose, onNavigate }) {
   useEffect(() => {
     if (!open) return undefined;
     onNavigate?.(step.tab || 'home');
+    scrollTargetIntoView(step);
     let raf = 0;
     const update = () => {
       refreshRects();
@@ -323,6 +370,7 @@ export default function AppTour({ open, onClose, onNavigate }) {
     movingRef.current = true;
     // Fade only the copy — the card chrome stays put so it never "pops" again.
     setBodyFading(true);
+    scrollTargetIntoView(nextStep);
     if (tabChanging) {
       setTabSettling(true);
       // Start the shell transition while the body is already dimming.
@@ -445,8 +493,21 @@ export default function AppTour({ open, onClose, onNavigate }) {
     ? padBox(navRect, 4, 3)
     : null;
 
+  const swallowHole = (e) => {
+    if (e.target.closest?.('.mn-tour-card')) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   const node = (
-    <div className={`mn-tour-layer${swapping ? ' is-swapping' : ''}`} aria-live="polite">
+    <div
+      className={`mn-tour-layer${swapping ? ' is-swapping' : ''}`}
+      aria-live="polite"
+      data-tour-catch="1"
+      style={{ pointerEvents: 'auto' }}
+      onPointerDown={swallowHole}
+      onClick={swallowHole}
+    >
       <TourScrim holes={holes} />
       {contentSpotlight && (
         <div
