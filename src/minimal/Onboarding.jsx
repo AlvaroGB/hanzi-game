@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
 import BrandMark from './BrandMark.jsx';
@@ -34,6 +35,7 @@ export default function Onboarding({ onDone }) {
   const { t } = useUiLanguage();
   const [step, setStep] = useState(0);
   const { isDesktop } = useViewport();
+  const isPhone = useIsPhone(); // <720px
 
   // Preload HSK 1 word data — silent; study boot loads the rest as needed.
   useEffect(() => { ensureHskLevels([1]).catch(() => {}); }, []);
@@ -103,24 +105,28 @@ export default function Onboarding({ onDone }) {
           {step === 0 && <WelcomeStep t={t} />}
         </div>
 
-        <div
-          key={step === 0 ? 'foot-welcome' : 'foot'}
-          style={{
-            display: 'flex', flexDirection: 'column', gap: 12,
-            ...(step === 0 ? {
-              '--mn-stagger': '1020ms',
-              position: 'sticky', bottom: 0, zIndex: 2,
-              // Ensure the CTA is a reachable thumb target and never covered.
-              background: 'var(--mn-bg)', paddingTop: 12, flexShrink: 0,
-              pointerEvents: 'auto',
-            } : null),
-          }}
-        >
-          <button type="button" className="mn-cta" onClick={advance} style={{ pointerEvents: 'auto' }}>
-            {cta}
-          </button>
-        </div>
+        {/* Desktop/tablet footer can remain sticky within the flow. On phones we render a fixed bar via portal. */}
+        {!isPhone && (
+          <div
+            key={step === 0 ? 'foot-welcome' : 'foot'}
+            style={{
+              display: 'flex', flexDirection: 'column', gap: 12,
+              ...(step === 0 ? {
+                '--mn-stagger': '1020ms',
+                position: 'sticky', bottom: 0, zIndex: 2,
+                background: 'var(--mn-bg)', paddingTop: 12, flexShrink: 0,
+                pointerEvents: 'auto',
+              } : null),
+            }}
+          >
+            <button type="button" className="mn-cta" onClick={advance} style={{ pointerEvents: 'auto' }}>
+              {cta}
+            </button>
+          </div>
+        )}
       </div>
+      {/* Fixed bottom Continue bar on phone, rendered outside scrolling/sticky trees */}
+      {isPhone && <FixedContinueBar label={cta} onClick={advance} />}
     </div>
   );
 }
@@ -175,52 +181,108 @@ function WelcomeStep({ t }) {
           </div>
         </button>
       </div>
-      <div
-        className="mn-result-in"
-        style={{ '--mn-stagger': '1020ms', marginTop: 22 }}
-        aria-label={t('Every word has six faces: Recall, Reading, Listening, Production, Phonetics, Writing.')}
-      >
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(6, 1fr)',
-          gap: 6,
-          maxWidth: 320,
-          margin: '0 auto',
-        }}>
-          {FACES.map((face) => (
-            <div key={face.key} style={{ textAlign: 'center', minWidth: 0 }}>
-              <div
-                className="mn-hanzi"
-                style={{
-                  width: 40, height: 40, margin: '0 auto',
-                  borderRadius: 12,
-                  background: `color-mix(in oklab, ${face.color} 18%, transparent)`,
-                  color: face.color,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 18, fontWeight: 500,
-                }}
-              >
-                {face.glyph}
-              </div>
-              <div className="mn-caption" style={{
-                marginTop: 4, fontSize: 10, lineHeight: 1.2,
-                color: 'var(--mn-text-3)',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}>
-                {t(face.label)}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mn-caption" style={{
-          marginTop: 12, color: 'var(--mn-text-2)', lineHeight: 1.4,
-          maxWidth: 300, marginLeft: 'auto', marginRight: 'auto',
-        }}>
-          {t('A word isn’t learned until every face is in long-term memory.')}
-        </div>
-      </div>
+      <FacesAndMemory />
     </div>
   );
 }
 
 // No second step — former chips and path choices removed for welcome-only flow.
+
+// Render the six-face grid + memory line only on viewports >= 720px.
+function FacesAndMemory() {
+  const isPhone = useIsPhone();
+  if (isPhone) return null;
+  return (
+    <div
+      className="mn-result-in"
+      style={{ '--mn-stagger': '1020ms', marginTop: 22 }}
+      aria-label={'Every word has six faces: Recall, Reading, Listening, Production, Phonetics, Writing.'}
+    >
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(6, 1fr)',
+        gap: 6,
+        maxWidth: 320,
+        margin: '0 auto',
+      }}>
+        {FACES.map((face) => (
+          <div key={face.key} style={{ textAlign: 'center', minWidth: 0 }}>
+            <div
+              className="mn-hanzi"
+              style={{
+                width: 40, height: 40, margin: '0 auto',
+                borderRadius: 12,
+                background: `color-mix(in oklab, ${face.color} 18%, transparent)`,
+                color: face.color,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 18, fontWeight: 500,
+              }}
+            >
+              {face.glyph}
+            </div>
+            <div className="mn-caption" style={{
+              marginTop: 4, fontSize: 10, lineHeight: 1.2,
+              color: 'var(--mn-text-3)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
+              {face.label}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mn-caption" style={{
+        marginTop: 12, color: 'var(--mn-text-2)', lineHeight: 1.4,
+        maxWidth: 300, marginLeft: 'auto', marginRight: 'auto',
+      }}>
+        A word isn’t learned until every face is in long-term memory.
+      </div>
+    </div>
+  );
+}
+
+// Fixed bottom bar rendered in a portal so no onboarding content can cover it.
+function FixedContinueBar({ label, onClick }) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div
+      style={{
+        position: 'fixed',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 220, // >= 200 per spec; safely above onboarding content
+        background: 'var(--mn-bg)',
+        padding: '12px 24px calc(env(safe-area-inset-bottom, 0px) + 16px)',
+        boxShadow: '0 -6px 22px color-mix(in oklab, var(--mn-text) 8%, transparent)',
+      }}
+      aria-label="Onboarding actions"
+    >
+      <button type="button" className="mn-cta" onClick={onClick}>
+        {label}
+      </button>
+    </div>,
+    document.body
+  );
+}
+
+// Local phone breakpoint hook for 720px — narrower than useViewport's desktop 900px.
+function useIsPhone() {
+  const query = '(max-width: 719px)';
+  const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(query).matches
+    : false // jsdom/SSR default to non-phone so desktop tests still see faces grid
+  );
+  const [isPhone, setIsPhone] = useState(get);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(query);
+    const onChange = (e) => setIsPhone(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
+  return isPhone;
+}
