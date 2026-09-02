@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
 import BrandMark from './BrandMark.jsx';
@@ -240,28 +239,38 @@ function FacesAndMemory() {
   );
 }
 
-// Fixed bottom bar rendered in a portal so no onboarding content can cover it.
+// Fixed bottom Continue bar kept inside the .mn-root tree so tokens apply.
 function FixedContinueBar({ label, onClick }) {
-  if (typeof document === 'undefined') return null;
-  return createPortal(
-    <div
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      // The entire bar is the hit target; tint fill, never disabled.
       style={{
         position: 'fixed',
         left: 0,
         right: 0,
         bottom: 0,
-        zIndex: 220, // >= 200 per spec; safely above onboarding content
-        background: 'var(--mn-bg)',
-        padding: '12px 24px calc(env(safe-area-inset-bottom, 0px) + 16px)',
+        zIndex: 220, // safely above onboarding content
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: 44,
+        padding: '14px 24px calc(env(safe-area-inset-bottom, 0px) + 12px)',
+        background: 'var(--mn-tint)',
+        color: '#ffffff',
+        fontSize: 17,
+        fontWeight: 600,
+        letterSpacing: '-0.01em',
+        border: 'none',
+        borderRadius: 0,
         boxShadow: '0 -6px 22px color-mix(in oklab, var(--mn-text) 8%, transparent)',
+        cursor: 'pointer',
+        WebkitTapHighlightColor: 'transparent',
       }}
-      aria-label="Onboarding actions"
     >
-      <button type="button" className="mn-cta" onClick={onClick}>
-        {label}
-      </button>
-    </div>,
-    document.body
+      {label}
+    </button>
   );
 }
 
