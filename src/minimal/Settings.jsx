@@ -51,6 +51,7 @@ import {
 import { UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 import { setUiLanguage } from '../utils/grammarLocale.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const THEME_OPTIONS = [
   { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
@@ -207,6 +208,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const showMeaningOverrides = showMeaningOverridesUi;
   const [overrideCount, setOverrideCount] = useState(() => countMeaningOverrides());
   const [overrideClearMsg, setOverrideClearMsg] = useState(null);
+  // Hard confirm for manual status mark wipe
+  const [clearMarksPrompt, setClearMarksPrompt] = useState(null); // { openedAt, count } | null
   // Type-to-confirm for the destructive "Clear all progress" action: the user
   // must type the word below before the button does anything. `clearing` gates
   // the async cloud delete (disable + spinner); `clearError` surfaces a failed
@@ -934,23 +937,19 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 type="button"
                 className="mn-pill mn-pressable"
                 onClick={() => {
-                  const { removed } = clearAllMeaningOverrides();
-                  setOverrideCount(countMeaningOverrides());
-                  setOverrideClearMsg(removed
-                    ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
-                    : 'Nothing to clear.');
-                  onChanged?.();
+                  // First tap opens a confirm dialog; do not clear yet.
+                  setClearMarksPrompt({ openedAt: Date.now(), count: overrideCount });
                 }}
                 style={{ background: 'var(--mn-surface-2)', fontWeight: 600 }}
               >
                 Clear all marks ({overrideCount})
               </button>
-              {overrideClearMsg && (
-                <div className="mn-caption" style={{ marginTop: 6, lineHeight: 1.4 }} aria-live="polite">
-                  {overrideClearMsg}
-                </div>
-              )}
             </PrefRow>
+          )}
+          {overrideClearMsg && (
+            <div className="mn-caption" style={{ marginTop: 6, lineHeight: 1.4 }} aria-live="polite">
+              {overrideClearMsg}
+            </div>
           )}
         </PrefGroup>
 
@@ -1274,6 +1273,32 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </div>{/* /.mn-settings-sheet-body */}
 
       </div>
+      {clearMarksPrompt && (
+        <ConfirmDialog
+          title={t('Clear all manual marks?')}
+          tone="danger"
+          body={t('This removes {n} manual status mark{plural}. Study-earned Learned stays.', {
+            n: clearMarksPrompt.count,
+            plural: clearMarksPrompt.count === 1 ? '' : 's',
+          })}
+          confirmLabel={t('Clear marks')}
+          cancelLabel={t('Cancel')}
+          onConfirm={() => {
+            // Fat-finger trap: ignore confirms within the first ~400ms.
+            const openedAt = clearMarksPrompt?.openedAt || 0;
+            if (Date.now() - openedAt < 400) return;
+            const { removed } = clearAllMeaningOverrides();
+            const next = countMeaningOverrides();
+            setOverrideCount(next);
+            setOverrideClearMsg(removed
+              ? `Cleared ${removed} mark${removed === 1 ? '' : 's'}.`
+              : 'Nothing to clear.');
+            setClearMarksPrompt(null);
+            onChanged?.();
+          }}
+          onCancel={() => setClearMarksPrompt(null)}
+        />
+      )}
     </div>
   );
 }
