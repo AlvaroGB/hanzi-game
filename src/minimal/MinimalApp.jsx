@@ -2001,17 +2001,9 @@ export default function MinimalApp() {
               try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
               setNeedsOnboarding(false);
               refresh();
+              // Skip the Smart Mix intro curtain on first-run handoff; go straight to cards.
+              try { markSmartMixCurtainShown(); } catch { /* */ }
               goStudy();
-            }}
-            // Same completion as onDone, then hand off into Tone Gym (the learner
-            // opted in on the Where to begin step). Tour waits until they return.
-            onDoneToTones={() => {
-              try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
-              // No pending tour on first-run; jump straight into Tone Gym.
-              try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
-              setNeedsOnboarding(false);
-              refresh();
-              goToneGym();
             }}
             user={user}
             onSignIn={handleSignIn}
