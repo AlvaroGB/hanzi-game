@@ -142,9 +142,10 @@ const TABS = [
   { key: 'teahouse',   label: 'Tea House',      icon: '茶', glyph: '茶', group: 'experiences' },
 ];
 
-// Mobile bottom bar: keep 5 items. Grammar + Practice + Progress live under More.
-const MOBILE_TAB_KEYS = ['home', 'sounds', 'characters', 'library', 'more'];
-const MORE_TAB_KEYS = ['grammar', 'tales', 'teahouse', 'stats'];
+// Mobile bottom bar: Grammar + Practice + Progress live under More.
+// Sounds moves to More so the main row stays focused.
+const MOBILE_TAB_KEYS = ['home', 'characters', 'library', 'more'];
+const MORE_TAB_KEYS = ['sounds', 'grammar', 'tales', 'teahouse', 'stats'];
 
 const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t.key, i]));
 const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]));
@@ -2503,21 +2504,20 @@ function TabIcon({ name }) {
           <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5" />
         </svg>
       );
-    case 'library': // stacked cards — the vocabulary collection
+    case 'library': // dictionary/book — meanings
       return (
         <svg {...common}>
-          <rect x="8" y="7.5" width="11.5" height="12" rx="2.4" />
-          <path d="M15.5 7.5V6A2 2 0 0 0 13.5 4H6.5A2 2 0 0 0 4.5 6v9.5A2 2 0 0 0 6.5 17.5H8" />
+          {/* Closed book with spine and ribbon */}
+          <rect x="6" y="5" width="12" height="14" rx="2" />
+          <path d="M8 5v14" />
+          <path d="M12 8v5l2-1 2 1V8" />
         </svg>
       );
-    case 'characters': // grid of glyphs — character map
+    case 'characters': // hanzi glyph — reads as “character”
       return (
-        <svg {...common}>
-          <rect x="4" y="4" width="6.5" height="6.5" rx="1.4" />
-          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" />
-          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" />
-          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" />
-        </svg>
+        <span aria-hidden="true" style={{ fontSize: '1em', lineHeight: 1, fontWeight: 700 }}>
+          字
+        </span>
       );
     case 'sounds': // ear / sound waves
       return (
