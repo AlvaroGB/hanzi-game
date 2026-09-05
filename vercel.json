@@ -1,8 +1,19 @@
 {
+  "_note_canonical_host": "Set duomian.app as Primary Domain in Vercel (Domains tab). If the project is redirecting apex → www and this file redirects www → apex, it will create a loop.",
   "crons": [
     {
       "path": "/api/lifecycle/process",
       "schedule": "0 8 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        { "type": "host", "value": "www.duomian.app" }
+      ],
+      "destination": "https://duomian.app/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
