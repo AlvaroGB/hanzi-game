@@ -5,6 +5,16 @@
       "schedule": "0 8 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        { "type": "host", "value": "www.duomian.app" }
+      ],
+      "destination": "https://duomian.app/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": "/duomian-landing.html" },
     { "source": "/app", "destination": "/app/index.html" },
