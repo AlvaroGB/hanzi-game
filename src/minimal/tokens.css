@@ -286,6 +286,11 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--mn-text) 18%, transparent) transparent;
 }
+.mn-app:not(.is-desktop) .mn-scroll {
+  /* Bottom nav pill clearance on phones:
+     44px pill + 10px gap + safe-area inset + ~12px breathing room */
+  padding-bottom: calc(44px + 10px + env(safe-area-inset-bottom, 0px) + 12px);
+}
 .mn-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 .mn-scroll::-webkit-scrollbar-track { background: transparent; }
 .mn-scroll::-webkit-scrollbar-thumb {
