@@ -237,6 +237,9 @@ export default function MinimalApp() {
   // Multi-phase "do this next" run (meanings → ear). Null when not in a daily path.
   const [dailyRun, setDailyRun] = useState(null);
   const dailyRunRef = useRef(null);
+  // First-run carve-out: suppress TitleScreen within this app session after onboarding
+  // or after completing a study sitting. Resets on reload.
+  const [suppressTitleScreen, setSuppressTitleScreen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
@@ -1729,6 +1732,11 @@ export default function MinimalApp() {
     else if (key === 'teacher') setTeacherOpen(true);
     else if (key === 'admin') setTab('admin');
   };
+  // First-run carve-out: once any sitting reaches Results this session,
+  // allow navigation back to Today/Home without TitleScreen for guests.
+  useEffect(() => {
+    if (studySessionComplete) setSuppressTitleScreen(true);
+  }, [studySessionComplete]);
   const handlePaletteWord = (word) => {
     setTab('library');
     setPendingWord(word);
@@ -1968,7 +1976,7 @@ export default function MinimalApp() {
   }
   const hasFirstStudy = guestHasFirstStudy(snapshot);
   const sessionCoversShell = studying || blooming || toneGym || mockExam || notebookCopy;
-  if (guestSeesTitleScreen({ firebaseConfigured, user, needsOnboarding, hasFirstStudy }) && !sessionCoversShell) {
+  if (guestSeesTitleScreen({ firebaseConfigured, user, needsOnboarding, hasFirstStudy, suppressInSession: suppressTitleScreen }) && !sessionCoversShell) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
@@ -1996,6 +2004,8 @@ export default function MinimalApp() {
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
           <Onboarding
             onDone={() => {
+              // Do not wall a first-run guest inside this continuous session.
+              setSuppressTitleScreen(true);
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
               // Do not auto-open the AppTour after onboarding; start real study immediately.
               try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
