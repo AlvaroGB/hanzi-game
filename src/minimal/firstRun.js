@@ -21,8 +21,9 @@ export function guestSeesTitleScreen({
   user,
   needsOnboarding,
   hasFirstStudy,
+  suppressInSession = false,
 } = {}) {
-  return !!(firebaseConfigured && !user && !needsOnboarding && hasFirstStudy);
+  return !!(firebaseConfigured && !user && !needsOnboarding && hasFirstStudy && !suppressInSession);
 }
 
 // AppTour only lives in the main shell. Do not consume hanzi_pending_app_tour

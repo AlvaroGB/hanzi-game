@@ -80,4 +80,12 @@ describe('firstRun helpers', () => {
     expect(guestHasFirstStudy({ srsMap: { 'ni-you': { lastSeen: 1 } } })).toBe(true);
     expect(guestHasFirstStudy({ srsMap: {} })).toBe(false);
   });
+
+  it('first-run carve-out: in-session Today after first card does not wall', () => {
+    expect(wall({ hasFirstStudy: true, suppressInSession: true })).toBe(false);
+  });
+
+  it('returning guest cold-start still walls (no in-session suppress)', () => {
+    expect(wall({ hasFirstStudy: true, suppressInSession: false })).toBe(true);
+  });
 });
