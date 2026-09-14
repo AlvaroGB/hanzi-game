@@ -45,7 +45,8 @@
     .ctr{text-align:center}.ctr .sd{margin:0 auto}
 
     /* TOP BAR */
-    .tb{background:linear-gradient(90deg,#C2410C,var(--urg));padding:11px 24px;text-align:center;font-size:13px;font-weight:700;color:#fff;position:sticky;top:0;z-index:100}
+    /* Founding-member banner — unstick so it never overlaps hero CTA on mobile */
+    .tb{background:linear-gradient(90deg,#C2410C,var(--urg));padding:11px 24px;text-align:center;font-size:13px;font-weight:700;color:#fff;position:static;top:auto;z-index:1}
     .tb a{color:#fff;text-decoration:underline;cursor:pointer}
 
     /* HERO */
@@ -111,7 +112,8 @@
     .cube-face.f-top{transform:rotateX(90deg) translateZ(140px)}
     .cube-face.f-bottom{transform:rotateX(-90deg) translateZ(140px)}
     .cube-nav{display:flex;justify-content:center;gap:10px;margin-top:28px;flex-wrap:wrap}
-    .cube-btn{background:var(--bg2);border:1px solid rgba(255,255,255,.06);color:var(--tm);padding:8px 16px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--ui)}
+    /* Ensure ≥44px tap targets on the skill buttons */
+    .cube-btn{background:var(--bg2);border:1px solid rgba(255,255,255,.06);color:var(--tm);padding:10px 18px;min-height:44px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--ui)}
     .cube-btn:hover,.cube-btn.active{border-color:var(--a);color:var(--a);background:rgba(212,168,75,.06)}
     .cube-hint{text-align:center;margin-top:16px;font-size:12px;color:var(--td)}
     .cube-detail{text-align:center;margin-top:40px;max-width:540px;margin-left:auto;margin-right:auto}

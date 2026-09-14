@@ -2827,9 +2827,13 @@ function BloomTasteCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label={t('Grow')} color="var(--mn-skill-production)"
         note={t('A taste of Sentence Bloom — one word becomes a sentence')} />
-      <div className="mn-hanzi-hero mn-hanzi-hero-2" style={{ fontWeight: 400 }}>
-        {grown ? taste.grown : word.hanzi}
-      </div>
+      {/* Size the hanzi responsively by grapheme count so longer grown phrases
+          never clip on narrow phones (e.g. 390px). */}
+      <HanziHero
+        hanzi={grown ? taste.grown : word.hanzi}
+        onPlay={() => (grown ? speakSentence(taste.grown) : speak(word.hanzi))}
+        speaking={false}
+      />
       {grown && (
         <>
           <div className="mn-mono" style={{ color: 'var(--mn-text-2)' }}>{taste.py}</div>
