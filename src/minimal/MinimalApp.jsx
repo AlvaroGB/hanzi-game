@@ -1910,7 +1910,7 @@ export default function MinimalApp() {
           className={`mn-app is-session ${isDesktop ? 'is-desktop' : ''}`}
           style={{ width: '100%', justifyContent: 'center' }}
         >
-          <Suspense fallback={null}>
+          <Suspense fallback={<LazyScreenFallback />}>
             <SessionResults
               stats={{
                 recall: 10, reading: 1, listening: 0, phonetics: 1,
@@ -1970,7 +1970,18 @@ export default function MinimalApp() {
     // front of a user who's actually already signed in.
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
-        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`} />
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            gap: 14, background: 'var(--mn-bg)',
+          }}>
+            <svg width="26" height="26" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', color: 'var(--mn-tint)' }}>
+              <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
+              <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+        </div>
       </div>
     );
   }
