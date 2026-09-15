@@ -1318,6 +1318,18 @@ export default function MinimalApp() {
       daily: wasDaily,
       pathEarned,
     });
+    // First-run: after the initial Meet sitting ends, show the overview once.
+    const maybeShowPostOnboardOverview = () => {
+      try {
+        const pending = sessionStorage.getItem('hanzi_show_overview_after_first_sitting') === '1';
+        const seen = localStorage.getItem(OVERVIEW_SEEN_KEY) === '1';
+        if (pending && !seen) {
+          sessionStorage.removeItem('hanzi_show_overview_after_first_sitting');
+          setSuppressTitleScreen(true);
+          setShowOverview(true);
+        }
+      } catch { /* */ }
+    };
     // Daily multi-phase: "Back to Today" / Esc leave home — tick the phase if
     // earned, but do NOT auto-launch Tone Gym / the next phase. Path chaining
     // is only for the Results "Continue · …" CTA (continuePathFromStudy).
@@ -1332,6 +1344,7 @@ export default function MinimalApp() {
       setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
+      maybeShowPostOnboardOverview();
       return;
     }
     // Tick Today's path only after this exact session reaches Results. This works
@@ -1347,6 +1360,7 @@ export default function MinimalApp() {
     }
     setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
+    maybeShowPostOnboardOverview();
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
   // the snapshot at mount, so a genuinely fresh round means (a) re-read the save
@@ -2025,8 +2039,10 @@ export default function MinimalApp() {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
               setNeedsOnboarding(false);
               refresh();
-              // Show the brief value overview next; drills begin only after the tool tour.
-              setShowOverview(true);
+              // First-run: jump straight into the Meet session; show the overview AFTER that first sitting ends.
+              try { sessionStorage.setItem('hanzi_show_overview_after_first_sitting', '1'); } catch { /* */ }
+              try { markSmartMixCurtainShown(); } catch { /* */ }
+              goStudy();
             }}
             user={user}
             onSignIn={handleSignIn}
@@ -2043,10 +2059,16 @@ export default function MinimalApp() {
   if (showOverview) {
     const handleOverviewDone = () => {
       try { localStorage.setItem(OVERVIEW_SEEN_KEY, '1'); } catch { /* */ }
-      // Hand off to the main dashboard + guided tour.
-      try { sessionStorage.setItem(PENDING_APP_TOUR_KEY, '1'); } catch { /* */ }
       setShowOverview(false);
-      setTab('home');
+      // Hand off to the main dashboard and open the guided tour immediately.
+      prefetchTourScreens();
+      const t = setTimeout(() => {
+        setTab('home');
+        setTourOpen(true);
+      }, 450);
+      // Best-effort cleanup if a pending flag somehow exists.
+      try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
+      return () => clearTimeout(t);
     };
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
