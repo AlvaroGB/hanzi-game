@@ -245,6 +245,8 @@ export default function MinimalApp() {
   const [suppressTitleScreen, setSuppressTitleScreen] = useState(false);
   // Post-onboarding: short value overview before any first drills.
   const [showOverview, setShowOverview] = useState(false);
+  // Guard to block any accidental study launch in the same tick as onboarding completion.
+  const [justOnboarded, setJustOnboarded] = useState(false);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
@@ -1203,6 +1205,8 @@ export default function MinimalApp() {
   }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
+    // While the one-time Overview is showing, block any accidental study launch.
+    if (showOverview || justOnboarded) return;
     if (opts.refreshOnly) {
       const liveRefresh = refreshIdsInLevels(
         snapshot.srsMap || {},
@@ -1319,17 +1323,6 @@ export default function MinimalApp() {
       pathEarned,
     });
     // First-run: after the initial Meet sitting ends, show the overview once.
-    const maybeShowPostOnboardOverview = () => {
-      try {
-        const pending = sessionStorage.getItem('hanzi_show_overview_after_first_sitting') === '1';
-        const seen = localStorage.getItem(OVERVIEW_SEEN_KEY) === '1';
-        if (pending && !seen) {
-          sessionStorage.removeItem('hanzi_show_overview_after_first_sitting');
-          setSuppressTitleScreen(true);
-          setShowOverview(true);
-        }
-      } catch { /* */ }
-    };
     // Daily multi-phase: "Back to Today" / Esc leave home — tick the phase if
     // earned, but do NOT auto-launch Tone Gym / the next phase. Path chaining
     // is only for the Results "Continue · …" CTA (continuePathFromStudy).
@@ -1344,7 +1337,6 @@ export default function MinimalApp() {
       setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
-      maybeShowPostOnboardOverview();
       return;
     }
     // Tick Today's path only after this exact session reaches Results. This works
@@ -1360,7 +1352,6 @@ export default function MinimalApp() {
     }
     setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
-    maybeShowPostOnboardOverview();
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
   // the snapshot at mount, so a genuinely fresh round means (a) re-read the save
@@ -1772,7 +1763,7 @@ export default function MinimalApp() {
   // extra `.is-lib` so short-viewport page-scroll fallbacks stay off). Other tabs
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
-  if (studying) {
+  if (studying && !showOverview && !justOnboarded) {
     body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
@@ -2039,10 +2030,9 @@ export default function MinimalApp() {
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
               setNeedsOnboarding(false);
               refresh();
-              // First-run: jump straight into the Meet session; show the overview AFTER that first sitting ends.
-              try { sessionStorage.setItem('hanzi_show_overview_after_first_sitting', '1'); } catch { /* */ }
-              try { markSmartMixCurtainShown(); } catch { /* */ }
-              goStudy();
+              // Show the brief value overview next; drills begin only after the tool tour.
+              setJustOnboarded(true);
+              setShowOverview(true);
             }}
             user={user}
             onSignIn={handleSignIn}
@@ -2062,13 +2052,13 @@ export default function MinimalApp() {
       setShowOverview(false);
       // Hand off to the main dashboard and open the guided tour immediately.
       prefetchTourScreens();
-      const t = setTimeout(() => {
+      setTimeout(() => {
         setTab('home');
         setTourOpen(true);
+        setJustOnboarded(false);
       }, 450);
       // Best-effort cleanup if a pending flag somehow exists.
       try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
-      return () => clearTimeout(t);
     };
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
