@@ -21,17 +21,42 @@ test.describe('onboarding', () => {
     await expect(page.getByText('Six skills')).toHaveCount(0);
   });
 
-  test('guest Continue lands on the Meet card', async ({ page }) => {
+  test('guest Continue shows Overview first (no auto study)', async ({ page }) => {
     await page.goto('/app/index.html');
     await expect(page.getByText('DuōMiàn').first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('你')).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
-    // Should land on the first Meet card (audio-first, then reveal character),
-    // not the Today screen and not the Google sign-in gate.
-    const showCharacter = page.getByRole('button', { name: /Show the character/i }).first();
-    await expect(showCharacter).toBeVisible({ timeout: 12_000 });
+    // Overview appears (skippable), NOT a study session and not the TitleScreen.
+    await expect(page.getByRole('button', { name: 'Next' })).toBeVisible({ timeout: 12_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Sign in with Google/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Show the character/i })).toHaveCount(0);
+  });
+
+  test('after Overview Skip/Done → Home + App Tour (no auto study)', async ({ page }) => {
+    await freshGuest(page);
+    await page.goto('/app/index.html');
+    // Welcome → Continue → Overview
+    await expect(page.getByText('DuōMiàn').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('你')).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    // Overview shows before any further study
+    await expect(page.getByRole('button', { name: 'Next' })).toBeVisible({ timeout: 10_000 });
+    // Skip/Done hands off to the dashboard + App Tour
+    const skip = page.getByRole('button', { name: 'Skip' }).first();
+    if (await skip.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await skip.click();
+    } else {
+      await page.getByRole('button', { name: 'Done' }).click();
+    }
+    // App Tour opens over Home (first step title)
+    await expect(page.getByText('This is today').first()).toBeVisible({ timeout: 10_000 });
+    // Close the tour and confirm Home is visible
+    const closeTour = page.getByRole('button', { name: /^(Skip|Finish)$/ }).first();
+    await closeTour.click();
+    await expectToday(page);
+    // No session auto-started
+    await expect(page.getByRole('button', { name: /Show the character/i })).toHaveCount(0);
   });
 
   test('returning guest with onboarded flag skips intro', async ({ page }) => {

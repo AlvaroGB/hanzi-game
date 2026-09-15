@@ -5,6 +5,7 @@ import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankPro
 import Home from './Home.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
+import OverviewIntro from './OverviewIntro.jsx';
 import TitleScreen from './TitleScreen.jsx';
 import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding as needsOnboardingFromSave } from './firstRun.js';
 import CommandPalette from './CommandPalette.jsx';
@@ -94,6 +95,8 @@ import { useUiLanguage } from './useUiLanguage.js';
 const ONBOARDED_KEY = 'hanzi_onboarded';
 // Set when onboarding completes so the first Home paint can open the guided tour.
 const PENDING_APP_TOUR_KEY = 'hanzi_pending_app_tour';
+// One-time value overview (≤3 skippable screens) shown after onboarding, before drills.
+const OVERVIEW_SEEN_KEY = 'hanzi_overview_seen';
 
 // A one-shot toast message stashed across a reload. Sign-out and the post-sign-in
 // cloud-merge both reload the page to reset derived state; a message written here
@@ -240,6 +243,10 @@ export default function MinimalApp() {
   // First-run carve-out: suppress TitleScreen within this app session after onboarding
   // or after completing a study sitting. Resets on reload.
   const [suppressTitleScreen, setSuppressTitleScreen] = useState(false);
+  // Post-onboarding: short value overview before any first drills.
+  const [showOverview, setShowOverview] = useState(false);
+  // Guard to block any accidental study launch in the same tick as onboarding completion.
+  const [justOnboarded, setJustOnboarded] = useState(false);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
@@ -1198,6 +1205,8 @@ export default function MinimalApp() {
   }, [isDesktop, needsOnboarding]);
 
   const goStudy = (skill = null, opts = {}) => {
+    // While the one-time Overview is showing, block any accidental study launch.
+    if (showOverview || justOnboarded) return;
     if (opts.refreshOnly) {
       const liveRefresh = refreshIdsInLevels(
         snapshot.srsMap || {},
@@ -1313,6 +1322,7 @@ export default function MinimalApp() {
       daily: wasDaily,
       pathEarned,
     });
+    // First-run: after the initial Meet sitting ends, show the overview once.
     // Daily multi-phase: "Back to Today" / Esc leave home — tick the phase if
     // earned, but do NOT auto-launch Tone Gym / the next phase. Path chaining
     // is only for the Results "Continue · …" CTA (continuePathFromStudy).
@@ -1753,7 +1763,7 @@ export default function MinimalApp() {
   // extra `.is-lib` so short-viewport page-scroll fallbacks stay off). Other tabs
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
-  if (studying) {
+  if (studying && !showOverview && !justOnboarded) {
     body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
@@ -2018,13 +2028,11 @@ export default function MinimalApp() {
               // Do not wall a first-run guest inside this continuous session.
               setSuppressTitleScreen(true);
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
-              // Do not auto-open the AppTour after onboarding; start real study immediately.
-              try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
               setNeedsOnboarding(false);
               refresh();
-              // Skip the Smart Mix intro curtain on first-run handoff; go straight to cards.
-              try { markSmartMixCurtainShown(); } catch { /* */ }
-              goStudy();
+              // Show the brief value overview next; drills begin only after the tool tour.
+              setJustOnboarded(true);
+              setShowOverview(true);
             }}
             user={user}
             onSignIn={handleSignIn}
@@ -2032,6 +2040,30 @@ export default function MinimalApp() {
             authError={authError}
             cloudSettled={cloudSettled}
           />
+        </div>
+      </div>
+    );
+  }
+
+  // After onboarding, before any drills: one-time short overview (skippable).
+  if (showOverview) {
+    const handleOverviewDone = () => {
+      try { localStorage.setItem(OVERVIEW_SEEN_KEY, '1'); } catch { /* */ }
+      setShowOverview(false);
+      // Hand off to the main dashboard and open the guided tour immediately.
+      prefetchTourScreens();
+      setTimeout(() => {
+        setTab('home');
+        setTourOpen(true);
+        setJustOnboarded(false);
+      }, 450);
+      // Best-effort cleanup if a pending flag somehow exists.
+      try { sessionStorage.removeItem(PENDING_APP_TOUR_KEY); } catch { /* */ }
+    };
+    return (
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
+        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
+          <OverviewIntro onDone={handleOverviewDone} onSkip={handleOverviewDone} />
         </div>
       </div>
     );
