@@ -3529,6 +3529,66 @@
   min-width: 0;
   padding: 0 !important;
 }
+
+/* Knowledge 4-lens switcher — inventory chrome, not a fifth nav tab. */
+.mn-knowledge-lenses-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mn-app.is-desktop .mn-knowledge-lenses-row {
+  flex: 1 1 320px;
+  max-width: 480px;
+}
+.mn-knowledge-lenses {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+}
+.mn-knowledge-lens {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mn-text-2);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.mn-knowledge-lens.is-active {
+  background: var(--mn-surface);
+  color: var(--mn-text);
+  box-shadow: 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 14%, transparent);
+}
+.mn-knowledge-lenses-trailing {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.mn-inv-chrome.mn-knowledge-chrome {
+  padding: 0;
+}
+.mn-app:not(.is-desktop) .mn-inv-chrome.mn-knowledge-chrome {
+  padding: 10px 16px 0;
+}
+.mn-app.is-desktop .mn-knowledge-lens {
+  height: 34px;
+  font-size: 13px;
+}
 /* Mobile inventory: stack rail under main; kill leftover bottom pad above tabbar */
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory {
   padding-bottom: 0;

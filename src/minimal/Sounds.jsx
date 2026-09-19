@@ -13,6 +13,7 @@ import { masterySummary, takeSuggestions, TONE_GYM_UNITS, unitProgress, consumeS
 import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import KnowledgeLenses from './KnowledgeLenses.jsx';
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -28,7 +29,7 @@ function reinforceLabel(key) {
   return key;
 }
 
-export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
+export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSelectLens = null }) {
   const { t } = useUiLanguage();
   // Fresh read on each visit (Tone Gym updates ledger while overlay is open).
   const summary = useMemo(() => masterySummary(), [overlayOpen]);
@@ -181,6 +182,21 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
         height: isDesktop ? '100%' : undefined,
       }}
     >
+      {onSelectLens && (
+        <div className="mn-inv-chrome mn-knowledge-chrome">
+          <KnowledgeLenses
+            active="sounds"
+            onSelect={onSelectLens}
+            trailing={(
+              <HelpTip title={t('Sounds')}>
+                Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
+                Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
+                for audio preview of every base — colours there update from Tone gym answers, not browsing.
+              </HelpTip>
+            )}
+          />
+        </div>
+      )}
       <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
         <div className="mn-inv-main mn-sounds-main">
           <div className="mn-sounds-map-stage">
@@ -189,17 +205,19 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false }) {
             <div className="mn-sounds-map-col" data-tour="sounds-map">
               <header className="mn-sounds-head">
                 <div className="mn-sounds-title-row">
-                  <div className="mn-display" style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 8,
-                    fontSize: isDesktop ? 28 : 22, lineHeight: 1.15,
-                  }}>
-                    {t('Sounds')}
-                    <HelpTip title={t('Sounds')}>
-                      Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
-                      Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
-                      for audio preview of every base — colours there update from Tone gym answers, not browsing.
-                    </HelpTip>
-                  </div>
+                  {!onSelectLens && (
+                    <div className="mn-display" style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 8,
+                      fontSize: isDesktop ? 28 : 22, lineHeight: 1.15,
+                    }}>
+                      {t('Sounds')}
+                      <HelpTip title={t('Sounds')}>
+                        Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
+                        Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
+                        for audio preview of every base — colours there update from Tone gym answers, not browsing.
+                      </HelpTip>
+                    </div>
+                  )}
                   {!isDesktop && (
                     <div style={{ display: 'flex', gap: 6, marginLeft: 'auto', alignItems: 'center' }}>
                       <button

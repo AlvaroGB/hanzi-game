@@ -63,6 +63,30 @@ test.describe('Today + navigation', () => {
     await expectToday(page);
   });
 
+  test('Knowledge chrome switches Meanings, Characters, Sounds, Grammar', async ({ page }) => {
+    const knowledge = page.getByRole('tab', { name: 'Knowledge' });
+    if (await knowledge.isVisible().catch(() => false)) {
+      await knowledge.click();
+    } else {
+      await goTab(page, 'Meanings');
+    }
+    const lenses = page.getByTestId('knowledge-lenses');
+    await expect(lenses).toBeVisible({ timeout: 10_000 });
+    await expect(lenses.getByRole('tab', { name: 'Meanings' })).toHaveAttribute('aria-selected', 'true');
+
+    await lenses.getByRole('tab', { name: 'Characters' }).click();
+    await expect(page.getByTestId('char-grid')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Characters' }))
+      .toHaveAttribute('aria-selected', 'true');
+
+    await page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Sounds' }).click();
+    await expect(page.getByText(/All possible syllables|Tone gym|Your ear/i).first())
+      .toBeVisible({ timeout: 10_000 });
+
+    await page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Grammar' }).click();
+    await expect(page.locator('#mn-grammar-hsk-filter')).toBeVisible({ timeout: 10_000 });
+  });
+
   test('Tea House is reachable (may be locked for new guests)', async ({ page }) => {
     await goTab(page, 'Tea House');
     // Locked state or chat UI — either is healthy

@@ -11,6 +11,7 @@ import {
 } from '../constants/grammarGroups.js';
 import { getItemsStudied } from './data.js';
 import HelpTip from './HelpTip.jsx';
+import KnowledgeLenses from './KnowledgeLenses.jsx';
 import { speakSentence } from './audio.js';
 import {
   getUiLanguage,
@@ -21,7 +22,7 @@ import {
 import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './grammarTruth.js';
 import { allowedHskLevels } from './plan.js';
 
-export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar }) {
+export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar, onSelectLens = null }) {
   const studied = useMemo(
     () => getItemsStudied(snapshot?.srsMap || {}),
     [snapshot?.srsMap],
@@ -157,17 +158,31 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
           display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px',
           marginBottom: 8,
         }}>
-          <div className="mn-display" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            fontSize: isDesktop ? 28 : undefined,
-          }}>
-            {lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}
-            <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
-              {lang === 'spanish'
-                ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
-                : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
-            </HelpTip>
-          </div>
+          {onSelectLens ? (
+            <KnowledgeLenses
+              active="grammar"
+              onSelect={onSelectLens}
+              trailing={(
+                <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
+                  {lang === 'spanish'
+                    ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
+                    : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
+                </HelpTip>
+              )}
+            />
+          ) : (
+            <div className="mn-display" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              fontSize: isDesktop ? 28 : undefined,
+            }}>
+              {lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}
+              <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
+                {lang === 'spanish'
+                  ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
+                  : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
+              </HelpTip>
+            </div>
+          )}
           <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
             {labels.openCount(unlockedCount, planRuleCount, studied)}
             {duePatterns > 0 ? (

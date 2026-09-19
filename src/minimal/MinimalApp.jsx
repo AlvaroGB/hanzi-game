@@ -137,7 +137,7 @@ const BUILD_DATE = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : '';
 // short set + “More” for experiences/progress.
 //
 //   Today + Progress — daily coach and habit stats
-//   Knowledge        — Sounds · Characters · Meanings · Grammar rules
+//   Knowledge        — Meanings · Characters · Sounds · Grammar (chrome lenses)
 //   Practice         — Tales · Tea House (experiences)
 // Expressions stay inside Meanings (type "phrase"); Grammar rules are
 // progressive HSK patterns (word order, 是/很, 把/被, …) — a true 4th inventory.
@@ -1848,6 +1848,7 @@ export default function MinimalApp() {
       // overlay sits on top of it (command palette, Settings, paywall, teacher,
       // celebration, shortcuts) — otherwise arrows move the hidden list behind it.
       overlayOpen={anyModalOpen}
+      onSelectLens={setTab}
     />;
   } else if (tab === 'characters') {
     // Path step ticks when the learner actually reviews glyph status (see
@@ -1864,6 +1865,7 @@ export default function MinimalApp() {
       focusIntent={pendingCharFocus}
       onConsumeFocus={() => setPendingCharFocus(null)}
       overlayOpen={anyModalOpen}
+      onSelectLens={setTab}
     />;
   } else if (tab === 'sounds') {
     // Same fixed landscape inventory shell as Meanings / Characters.
@@ -1873,6 +1875,7 @@ export default function MinimalApp() {
       isDesktop={isDesktop}
       onToneGym={goToneGym}
       overlayOpen={anyModalOpen}
+      onSelectLens={setTab}
     />;
   } else if (tab === 'grammar') {
     scrollFixed = true;
@@ -1881,6 +1884,7 @@ export default function MinimalApp() {
       isDesktop={isDesktop}
       onStudy={() => goStudy()}
       onPracticeGrammar={() => goStudy(null, { focusDrill: 'grammar' })}
+      onSelectLens={setTab}
     />;
   } else if (tab === 'tales') {
     body = talesUnlocked

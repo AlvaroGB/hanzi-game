@@ -189,3 +189,38 @@ describe('Sounds mobile chrome', () => {
     expect(c.querySelector('[data-testid="sounds-ear-btn"]')).toBeTruthy();
   });
 });
+
+describe('Knowledge 4-lens switcher on inventory chrome', () => {
+  it('sits in Library chrome without bringing HSK/status pills back', () => {
+    const onSelectLens = vi.fn();
+    const c = mount(<Library snapshot={emptySnap} isDesktop={false} onSelectLens={onSelectLens} />);
+    const chrome = c.querySelector('.mn-lib-chrome');
+    const lenses = chrome.querySelector('[data-testid="knowledge-lenses"]');
+    expect(lenses).toBeTruthy();
+    expect(lenses.textContent).toMatch(/Meanings/);
+    expect(lenses.textContent).toMatch(/Characters/);
+    expect(lenses.textContent).toMatch(/Sounds/);
+    expect(lenses.textContent).toMatch(/Grammar/);
+    expect(chrome.textContent).not.toMatch(/Not yet/);
+    expect(chrome.textContent).not.toMatch(/Mastered/);
+    expect(chrome.querySelector('[aria-label="HSK level"]')).toBeNull();
+    act(() => { c.querySelector('[data-testid="knowledge-lens-sounds"]').click(); });
+    expect(onSelectLens).toHaveBeenCalledWith('sounds');
+  });
+
+  it('sits in Characters chrome without a filter wall', () => {
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} onSelectLens={vi.fn()} />);
+    const chrome = c.querySelector('.mn-inv-chrome');
+    expect(chrome.querySelector('[data-testid="knowledge-lenses"]')).toBeTruthy();
+    expect(chrome.querySelector('select')).toBeNull();
+    expect(chrome.textContent).not.toMatch(/Not known/);
+  });
+
+  it('adds a slim Sounds chrome for lenses only, keeping the map column', () => {
+    const c = mount(<Sounds isDesktop={false} onToneGym={vi.fn()} onSelectLens={vi.fn()} />);
+    expect(c.querySelector('.mn-inv-chrome [data-testid="knowledge-lenses"]')).toBeTruthy();
+    expect(c.querySelector('.mn-sounds-map-col')).toBeTruthy();
+    expect(c.querySelector('[data-testid="sounds-ear-btn"]')).toBeTruthy();
+  });
+});
+

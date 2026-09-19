@@ -38,6 +38,7 @@ import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import FilterSelect from './FilterSelect.jsx';
+import KnowledgeLenses from './KnowledgeLenses.jsx';
 
 
 /** Chip / filter accent for a Meanings status key — shared inventory colours. */
@@ -231,7 +232,7 @@ function masteryFor(card) {
 }
 
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false, onSelectLens = null }) {
   const { t } = useUiLanguage();
   const hskTarget = useMemo(
     () => currentHskTarget(snapshot?.srsMap, snapshot?.hskFocusLevel),
@@ -633,15 +634,27 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             padding: '10px 16px 0',
           }}
         >
-          <div className="mn-display" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-            fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
-          }}>
-            {t('Meanings')}
-            <HelpTip title={t('Meanings')} size={16}>
-              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
-            </HelpTip>
-          </div>
+          {onSelectLens ? (
+            <KnowledgeLenses
+              active="library"
+              onSelect={onSelectLens}
+              trailing={(
+                <HelpTip title={t('Meanings')} size={16}>
+                  Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
+                </HelpTip>
+              )}
+            />
+          ) : (
+            <div className="mn-display" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
+              fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
+            }}>
+              {t('Meanings')}
+              <HelpTip title={t('Meanings')} size={16}>
+                Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
+              </HelpTip>
+            </div>
+          )}
           {isDesktop && (
             <>
               <div className="mn-inv-legend" style={{ padding: 0 }}>

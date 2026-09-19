@@ -32,6 +32,7 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import FilterSelect from './FilterSelect.jsx';
+import KnowledgeLenses from './KnowledgeLenses.jsx';
 import { markPathStepDone } from './pathProgress.js';
 import { PATH_CHARACTERS_TODAY } from './todayPath.js';
 
@@ -161,6 +162,7 @@ export default function Characters({
   overlayOpen = false,
   focusIntent = null, // 'place' | 'exposed' | a single glyph | null — from Today path
   onConsumeFocus,
+  onSelectLens = null,
 }) {
   const { t } = useUiLanguage();
   const srsMap = snapshot?.srsMap || {};
@@ -432,15 +434,27 @@ export default function Characters({
         <div className="mn-inv-title-row" style={isDesktop ? undefined : {
           display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8,
         }}>
-          <div className="mn-display" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
-          }}>
-            {t('Characters')}
-            <HelpTip title={t('Characters')}>
-              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
-            </HelpTip>
-          </div>
+          {onSelectLens ? (
+            <KnowledgeLenses
+              active="characters"
+              onSelect={onSelectLens}
+              trailing={(
+                <HelpTip title={t('Characters')}>
+                  Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
+                </HelpTip>
+              )}
+            />
+          ) : (
+            <div className="mn-display" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
+            }}>
+              {t('Characters')}
+              <HelpTip title={t('Characters')}>
+                Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
+              </HelpTip>
+            </div>
+          )}
           {isDesktop && (
             <div className="mn-inv-legend" style={{ padding: 0 }}>
               <InventoryLegend domain="characters" style={{ padding: 0 }} />
