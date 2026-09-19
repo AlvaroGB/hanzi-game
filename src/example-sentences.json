@@ -2899,8 +2899,8 @@
     {
       "zh": "这首歌很好听。",
       "py": "Zhè shǒu gē hěn hǎotīng.",
-      "en": "This song sounds great.",
-      "spanish": "Esta canción suena genial."
+      "en": "This song is pleasant to hear.",
+      "spanish": "Esta canción es agradable de escuchar."
     },
     {
       "zh": "她的名字很好听。",
@@ -37550,9 +37550,9 @@
     {
       "zh": "请把这个句子改一下。",
       "py": "Qǐng bǎ zhège jùzi gǎi yīxià.",
-      "en": "Please revise this sentence a bit.",
+      "en": "Please correct this sentence a bit.",
       "usage": "vt",
-      "spanish": "Por favor revisa un poco esta oración."
+      "spanish": "Por favor corrige un poco esta oración."
     },
     {
       "zh": "错了就改。",
@@ -49888,11 +49888,11 @@
       "spanish": "Por favor, todos retrocedan un poco."
     },
     {
-      "zh": "我想退这件衣服。",
-      "py": "Wǒ xiǎng tuì zhè jiàn yīfu.",
-      "en": "I want to return this clothing.",
-      "usage": "vt",
-      "spanish": "Quiero devolver esta ropa."
+      "zh": "请再退一步。",
+      "py": "Qǐng zài tuì yí bù.",
+      "en": "Please step back one more step.",
+      "usage": "vi",
+      "spanish": "Por favor, da un paso atrás más."
     },
     {
       "zh": "请往后退。",
@@ -49904,7 +49904,7 @@
     {
       "zh": "大水慢慢退了。",
       "py": "Dà shuǐ mànmàn tuì le.",
-      "en": "The floodwater slowly receded.",
+      "en": "The floodwater slowly went back.",
       "usage": "vi",
       "spanish": "El agua de la inundación retrocedió."
     },
@@ -49913,6 +49913,38 @@
       "py": "Tā tuì le yí bù, ràng lǎorén xiān shàng chē.",
       "en": "He stepped back and let the elderly man board first.",
       "spanish": "Retrocedió un paso y dejó subir primero al anciano."
+    }
+  ],
+  "退_return": [
+    {
+      "zh": "我想退这件衣服。",
+      "py": "Wǒ xiǎng tuì zhè jiàn yīfu.",
+      "en": "I want to return this clothing.",
+      "spanish": "Quiero devolver esta ropa."
+    },
+    {
+      "zh": "这双鞋太小，我想退。",
+      "py": "Zhè shuāng xié tài xiǎo, wǒ xiǎng tuì.",
+      "en": "These shoes are too small; I want to return them.",
+      "spanish": "Estos zapatos son demasiado pequeños; quiero devolverlos."
+    },
+    {
+      "zh": "这件衣服不能退。",
+      "py": "Zhè jiàn yīfu bù néng tuì.",
+      "en": "This piece of clothing cannot be returned.",
+      "spanish": "Esta prenda no se puede devolver."
+    },
+    {
+      "zh": "超市可以退吗？",
+      "py": "Chāoshì kěyǐ tuì ma?",
+      "en": "Can I return this at the supermarket?",
+      "spanish": "¿Puedo devolver esto en el supermercado?"
+    },
+    {
+      "zh": "票买错了，我想退。",
+      "py": "Piào mǎi cuò le, wǒ xiǎng tuì.",
+      "en": "I bought the wrong ticket; I want to return it.",
+      "spanish": "Compré el billete equivocado; quiero devolverlo."
     }
   ],
   "老板": [
@@ -54949,16 +54981,16 @@
   ],
   "拍": [
     {
-      "zh": "他高兴地拍了拍手。",
-      "py": "Tā gāoxìng de pāi le pāi shǒu.",
-      "en": "He happily clapped his hands.",
-      "spanish": "Aplaudió alegremente."
+      "zh": "他高兴地拍了拍我的手。",
+      "py": "Tā gāoxìng de pāi le pāi wǒ de shǒu.",
+      "en": "He happily patted my hand.",
+      "spanish": "Me dio unas palmaditas en la mano, contento."
     },
     {
-      "zh": "他拍了一张很美的照片。",
-      "py": "Tā pāi le yī zhāng hěn měi de zhàopiàn.",
-      "en": "He took a very beautiful photo.",
-      "spanish": "Tomó una foto muy hermosa."
+      "zh": "别拍桌子。",
+      "py": "Bié pāi zhuōzi.",
+      "en": "Don't pat the table.",
+      "spanish": "No des palmaditas en la mesa."
     },
     {
       "zh": "妈妈一边拍着孩子，一边唱歌。",
@@ -80149,7 +80181,7 @@
     {
       "zh": "这位女士，请进。",
       "py": "Zhè wèi nǚ shì， qǐng jìn。",
-      "en": "Ms., please come in.",
+      "en": "This lady, please come in.",
       "spanish": "Señora, por favor entre."
     },
     {
@@ -81247,7 +81279,7 @@
     {
       "zh": "对很多人来说，阅读仍然是了解世界的重要途径。",
       "py": "Duì hěn duō rén lái shuō， yuè dú réng rán shì liǎo jiě shì jiè de zhòng yào tú jìng。",
-      "en": "For many people, reading is still an important channel for understanding the world.",
+      "en": "For many people, reading is still an important way of understanding the world.",
       "spanish": "Para muchas personas, la lectura sigue siendo un canal importante para comprender el mundo."
     }
   ],

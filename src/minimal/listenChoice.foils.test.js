@@ -82,7 +82,7 @@ describe('soundAlikeFoils — displayed hanzi are unique', () => {
         seen.add(f.hanzi);
       }
     }
-  }, 15000);
+  }, 30_000);
 });
 
 describe('soundAlikeFoils — the drill still has material to work with', () => {

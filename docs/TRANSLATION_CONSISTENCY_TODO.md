@@ -2,6 +2,8 @@
 
 From scripts/translation-consistency.mjs. Gloss never appears (any inflection) in example translations → review. Many are false positives (synonyms/inflections); fix only genuine mismatches, one gloss each, split when meanings are *obviously* distinct.
 
+Live audit is much smaller than the headings below (many were already aligned). Re-run the script before treating a heading as still open.
+
 
 ## 下面 (adverb) — "following"  (id: 下面_next)
 - Next, please look at the second picture.

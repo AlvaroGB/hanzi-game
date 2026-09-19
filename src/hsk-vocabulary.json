@@ -16564,13 +16564,13 @@
     "hanzi": "改",
     "pinyin": "gǎi",
     "hsk": 2,
-    "english": "to correct; to revise",
+    "english": "to correct",
     "type": "verb",
     "topics": [
       "change"
     ],
     "transitivity": "vt/vi",
-    "spanish": "corregir; revisar"
+    "spanish": "corregir"
   },
   {
     "id": "接下来",
@@ -18890,7 +18890,7 @@
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
-    "spanish": "aguantar"
+    "spanish": "recibir"
   },
   {
     "id": "受_suffer",
@@ -19849,7 +19849,7 @@
       "change"
     ],
     "transitivity": "vt",
-    "spanish": "reparar"
+    "spanish": "construir"
   },
   {
     "id": "眼前_before_eyes",
@@ -22101,11 +22101,22 @@
     "hanzi": "退",
     "pinyin": "tuì",
     "hsk": 3,
-    "english": "to retreat",
+    "english": "to step back",
     "type": "verb",
     "topics": [],
     "transitivity": "vt/vi",
-    "spanish": "retirarse"
+    "spanish": "retroceder"
+  },
+  {
+    "id": "退_return",
+    "hanzi": "退",
+    "pinyin": "tuì",
+    "hsk": 3,
+    "english": "to return (goods)",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt",
+    "spanish": "devolver"
   },
   {
     "id": "老板",
@@ -24373,7 +24384,7 @@
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
-    "spanish": "romper"
+    "spanish": "tomar (una foto)"
   },
   {
     "id": "厂",
@@ -24548,7 +24559,7 @@
       "change"
     ],
     "transitivity": "vi",
-    "spanish": "evolucionar"
+    "spanish": "cambiar"
   },
   {
     "id": "变化_change_n",
@@ -30502,10 +30513,10 @@
     "hanzi": "嗯",
     "pinyin": "ń",
     "hsk": 0,
-    "english": "yeah",
+    "english": "mm-hmm",
     "type": "particle",
     "topics": [],
-    "spanish": "sí"
+    "spanish": "ajá"
   },
   {
     "id": "噢",
@@ -31126,7 +31137,7 @@
     "hanzi": "女士",
     "pinyin": "nǚshì",
     "hsk": 0,
-    "english": "madam",
+    "english": "lady",
     "type": "noun",
     "topics": [
       "people",
@@ -31993,7 +32004,7 @@
     "hanzi": "途径",
     "pinyin": "tújìng",
     "hsk": 0,
-    "english": "approach",
+    "english": "way",
     "type": "noun",
     "topics": [],
     "spanish": "vía"
