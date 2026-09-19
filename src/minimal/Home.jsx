@@ -12,7 +12,6 @@ import {
 } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
-import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
 import DrillTile from './DrillTile.jsx';
 import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt } from './drills.js';
@@ -36,8 +35,6 @@ import { getTodayPathSteps } from './todayPath.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import {
   hskCampaignFromBreakdown,
-  stackedBarPercents,
-  weightedProgressRatio,
   campaignGoalCopy,
   campaignScoreCopy,
   todayEffortCopy,
@@ -69,40 +66,6 @@ const LEARNING_SAYINGS = [
   { zh: '过则勿惮改', en: 'When wrong, do not fear to change' },
   { zh: '不怨天，不尤人', en: 'Blame neither heaven nor others' },
 ];
-
-/** One domain row: label + stacked bar + Learned / total for this HSK level. */
-function DomainFunnelRow({
-  label,
-  accent,
-  funnel,
-  showBar,
-  onClick,
-  ready = true,
-}) {
-  const pct = stackedBarPercents(funnel || {});
-  const weighted = weightedProgressRatio(funnel || {});
-  return (
-    <button
-      type="button"
-      className="mn-domain-funnel mn-pressable"
-      onClick={() => onClick?.()}
-      disabled={!onClick}
-      style={{ '--mn-domain-accent': accent }}
-    >
-      <span className="mn-domain-funnel-label">{label}</span>
-      <span className="mn-domain-funnel-track" aria-hidden="true">
-        <span className="mn-domain-funnel-layer is-met" style={{ width: showBar ? `${pct.metPct}%` : '0%' }} />
-        <span className="mn-domain-funnel-layer is-working" style={{ width: showBar ? `${pct.workingPct}%` : '0%' }} />
-        <span className="mn-domain-funnel-layer is-learned" style={{ width: showBar ? `${pct.learnedPct}%` : '0%' }} />
-      </span>
-      <span className="mn-domain-funnel-n">
-        {ready
-          ? <><strong>{weighted.pct}</strong>%</>
-          : '—'}
-      </span>
-    </button>
-  );
-}
 
 // Build watermark — git short-hash + build date, both stamped at build time
 // (see vite.config.js `define`). Falls back to 'dev' on `vite dev`, where the
@@ -695,7 +658,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                     ? t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned.', {
                       pct: Math.round(HSK_BEAT_RATIO * 100),
                     })
-                    : t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. The four faces below are this same HSK level.', {
+                    : t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. Meanings, characters, sounds, and grammar live under Progress.', {
                       pct: Math.round(HSK_BEAT_RATIO * 100),
                     })}
                 </HelpTip>
@@ -754,50 +717,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 )}
               </div>
             </div>
-            {!campaignFresh && (
-            <>
-            <div className="mn-campaign-faces-label">
-              {t('HSK {n} · four faces', { n: hsk.level })}
-              <HelpTip title={t('HSK {n} · four faces', { n: hsk.level })}>
-                {t('The same HSK level split four ways: meanings you know, characters you can read, sounds you’ve trained, and grammar patterns. Tap a row to open that map.')}
-              </HelpTip>
-            </div>
-            <div className="mn-domain-funnels" aria-label={t('Meanings, characters, sounds, and grammar')}>
-              <DomainFunnelRow
-                label={t('Meanings')}
-                accent="var(--mn-skill-recall)"
-                funnel={domainFunnels.meanings}
-                showBar={showBar}
-                ready={progressReady}
-                onClick={onOpenLibrary}
-              />
-              <DomainFunnelRow
-                label={t('Characters')}
-                accent="var(--mn-skill-writing)"
-                funnel={domainFunnels.characters}
-                showBar={showBar}
-                ready={progressReady}
-                onClick={onOpenCharacters}
-              />
-              <DomainFunnelRow
-                label={t('Sounds')}
-                accent="var(--mn-skill-phonetics)"
-                funnel={domainFunnels.sounds}
-                showBar={showBar}
-                ready={progressReady}
-                onClick={onOpenSounds}
-              />
-              <DomainFunnelRow
-                label={t('Grammar')}
-                accent="var(--mn-skill-reading)"
-                funnel={domainFunnels.grammar}
-                showBar={showBar}
-                ready={progressReady}
-                onClick={onOpenGrammar}
-              />
-            </div>
-            </>
-            )}
           </div>
 
           <div
@@ -848,28 +767,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         </div>
       </div>
 
-      {/* Skills — colourful radar of the six skills' strength. Sits below the hero
-          in the LEFT rail on desktop: the two tall "identity / status" surfaces
-          (where you stand today, where you stand overall) anchor one column,
-          leaving the growable Notifications log free to fill the other. On mobile
-          it follows the hero directly, above Practice + the log. */}
-      <div className="mn-section mn-home-skills-section" data-tour="skills-radar" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
-        {/* flex, not inline-flex: an inline box sits in a line box, and the
-            half-leading above it pushed this heading ~4px lower than the
-            block-level heading in the opposite grid column. */}
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          {t('Skills')}
-          <HelpTip title={t('The six skills')}>
-            {t('Knowing a word means six different things — reading it, hearing it, saying it, writing it, recalling its meaning, and nailing its tones. We track each separately so you find your blind spots instead of drilling what you already know. Tap any spoke to train that skill.')}
-          </HelpTip>
-        </div>
-        <div className="mn-card" style={{ padding: 'var(--mn-card-pad)' }}>
-          {/* Desktop: a more compact radar so the tall left column (Hero + Skills)
-              comes down to roughly the right column's height and the screen reads
-              as one snug viewport. Mobile keeps the larger, breathable size. */}
-          <SkillRadar srsMap={srsMap} size={isDesktop ? 192 : 252} onSelectSkill={(key) => onStudy(key)} />
-        </div>
-      </div>
       </div>
 
       <div className="mn-home-col">

@@ -112,7 +112,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
   });
 
-  it('reveals four faces once a meaning is Learned', () => {
+  it('keeps four faces and the skill radar off Today once a meaning is Learned', () => {
     const id = Object.keys(VOCAB_BY_ID).find((k) => VOCAB_BY_ID[k].hsk === 1);
     const now = Date.now();
     const track = { repetitions: 8, lastSeen: now, interval: 21, easeFactor: 2.5, nextReview: now + 1e9 };
@@ -134,10 +134,11 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
         },
       },
     });
-    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(4);
-    expect(c.textContent).toMatch(/HSK 1 · four faces/);
-    expect(c.textContent).toMatch(/Meanings/);
-    expect(c.textContent).toMatch(/Characters/);
+    expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
+    expect(c.textContent).not.toMatch(/HSK 1 · four faces/);
+    expect(c.querySelector('.mn-home-skills-section')).toBeNull();
+    expect(c.querySelector('[data-tour="today-cta"]')).toBeTruthy();
+    expect(c.querySelector('[data-tour="today-path"]')).toBeTruthy();
   });
 
   it('keeps a compact 12-tile drill shelf with locked teasers', () => {
