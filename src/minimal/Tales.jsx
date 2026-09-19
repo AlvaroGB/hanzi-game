@@ -204,6 +204,9 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
 
   const newCount = shown.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
   const unlockedTotal = stories.reduce((n, s) => n + (unlockState[s.id]?.unlocked ? 1 : 0), 0);
+  const filtersActive = hsk !== 'all' || size !== 'all' || topic !== 'all';
+  const gridEmpty = shown.length === 0 && sealedShown.length === 0;
+  const resetFilters = () => { setHsk('all'); setSize('all'); setTopic('all'); };
 
   // Keyboard navigation over the unlocked tale grid (desktop). ↑↓ / j k / Home /
   // End highlight a card; Enter opens it (openStory routes Pro-locked tales to
@@ -322,7 +325,9 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         <div className="mn-section-head">
           {shown.length > 0
             ? `${shown.length} ${shown.length === 1 ? 'tale' : 'tales'} unlocked`
-            : 'No tales yet'}
+            : filtersActive
+              ? t('No tales in this filter')
+              : t('No tales unlocked yet')}
         </div>
         <div ref={gridRef} style={{
           display: 'grid',
@@ -430,9 +435,30 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             />
           ))}
         </div>
-        {shown.length === 0 && sealedShown.length === 0 && (
-          <div className="mn-caption" style={{ fontSize: 13, marginTop: 16, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-            {t('No tales match these filters.')}
+        {gridEmpty && (
+          <div
+            data-testid="tales-empty"
+            style={{ padding: '28px 16px 8px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
+          >
+            <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
+              {filtersActive ? t('Nothing in this slice') : t('Your first tale is almost here')}
+            </div>
+            <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+              {filtersActive
+                ? t('These filters hide every tale right now. Widen them to see stories you can read — and the ones still sealed.')
+                : t('Short stories written from words you are learning. Keep studying and the first one opens.')}
+            </p>
+            {filtersActive && (
+              <button
+                type="button"
+                className="mn-cta"
+                data-testid="tales-show-all"
+                onClick={resetFilters}
+                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+              >
+                {t('Show all tales')}
+              </button>
+            )}
           </div>
         )}
         {lockedHidden > 0 && (
