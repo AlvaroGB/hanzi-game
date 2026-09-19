@@ -2877,8 +2877,8 @@
       "spanish": "Mi hermano menor comenzó la escuela primaria este año."
     },
     {
-      "zh": "我弟弟很喜欢踢球。",
-      "py": "Wǒ dìdi hěn xǐhuan tī qiú.",
+      "zh": "我弟弟很喜欢打球。",
+      "py": "Wǒ dìdi hěn xǐhuan dǎ qiú.",
       "en": "My younger brother loves playing ball.",
       "spanish": "A mi hermano menor le encanta jugar a la pelota."
     },
@@ -5848,10 +5848,10 @@
       "spanish": "Dame la pelota."
     },
     {
-      "zh": "他喜欢踢足球。",
-      "py": "Tā xǐhuan tī zúqiú.",
-      "en": "He likes playing soccer.",
-      "spanish": "Le gusta jugar al fútbol."
+      "zh": "你的球在哪儿？",
+      "py": "Nǐ de qiú zài nǎr?",
+      "en": "Where is your ball?",
+      "spanish": "¿Dónde está tu pelota?"
     },
     {
       "zh": "球在桌子下边。",
@@ -8906,10 +8906,10 @@
       "spanish": "Señor, ¿puedo preguntarle su apellido?"
     },
     {
-      "zh": "王先生是我的老师。",
-      "py": "Wáng xiānsheng shì wǒ de lǎoshī.",
-      "en": "Mr. Wang is my teacher.",
-      "spanish": "El Sr. Wang es mi maestro."
+      "zh": "那个先生是我的老师。",
+      "py": "Nàge xiānsheng shì wǒ de lǎoshī.",
+      "en": "That gentleman is my teacher.",
+      "spanish": "Ese señor es mi maestro."
     },
     {
       "zh": "先生，您的茶。",
@@ -12919,10 +12919,10 @@
       "spanish": "La hora está mal: el tren es a las nueve."
     },
     {
-      "zh": "这个名字不对，他不叫小王。",
-      "py": "Zhège míngzi bùduì, tā bù jiào Xiǎo Wáng.",
-      "en": "This name is wrong; he isn't called Xiao Wang.",
-      "spanish": "Este nombre está mal; él no se llama Xiao Wang."
+      "zh": "这个名字不对，他不叫小明。",
+      "py": "Zhège míngzi bùduì, tā bù jiào Xiǎo Míng.",
+      "en": "This name is wrong; he isn't called Xiao Ming.",
+      "spanish": "Este nombre está mal; él no se llama Xiao Ming."
     }
   ],
   "中学": [

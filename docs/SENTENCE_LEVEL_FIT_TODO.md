@@ -58,6 +58,7 @@ Full ranked offender list: `/tmp/sentence_offenders.json` (1,644 sentences).
 | after batch 17 (38 HSK1/2 rewrites, fixed 乖 bug) | 308 / 5556 = 5.5% |
 | after batch 18 (40 mixed-level rewrites) | 268 / 5556 = 4.8% (fixable 51) |
 | after batch 19 (51 mixed-level rewrites) | 217 / 5556 = 3.9% (**fixable 0**) |
+| after batch 20 (4 HSK1: 踢球/踢足球/王先生/小王) | HSK1 extra-scope (excl. glue + headword) = **0**; gate in `example-sentences.hsk1-oos.test.js` |
 
 ## ✅ OOS OBJECTIVE COMPLETE (batch 19)
 Genuinely-fixable in-scope out-of-scope sentences = **0**. From 898 baseline → 217
