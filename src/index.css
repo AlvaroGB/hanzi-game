@@ -24,7 +24,7 @@
 html {
   width: 100%;
   height: 100%;
-  background-color: #000;
+  background-color: #08080A;
   overscroll-behavior: none;
 }
 
@@ -48,8 +48,8 @@ body {
   min-height: 100dvh;
   height: 100dvh;
   overflow: hidden;
-  /* Black fallback — eliminates dark-grey (#242424) bleed-through gaps on mobile */
-  background-color: #000;
+  /* Match landing canvas so /app never flashes a black void */
+  background-color: #08080A;
   /* Prevent text selection & long-press context menus on mobile */
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -61,7 +61,7 @@ body {
   width: 100%;
   min-height: 100%;
   height: 100%;
-  background-color: #000;
+  background-color: #08080A;
 }
 
 html.pwa-standalone,

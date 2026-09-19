@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
 import ErrorBoundary from './ErrorBoundary'
+import BootScreen from './BootScreen.jsx'
+import MinimalApp from './minimal/MinimalApp.jsx'
 
-const MinimalApp = lazy(() => import('./minimal/MinimalApp.jsx'))
 const HanziSamurai = lazy(() => import('./HanziSamurai'))
 const Landing = lazy(() => import('./landing/Landing.jsx'))
 
@@ -19,11 +20,14 @@ function isAppPath() {
   return p === '/app' || p.startsWith('/app/')
 }
 
+// `/` is the static landing (public/duomian-landing.html) in Vite and in the
+// production build. Landing.jsx is only a fallback if the SPA is loaded off /app.
+
 export default function App() {
   const legacy = useLegacyUI()
   return (
     <ErrorBoundary>
-      <Suspense fallback={null}>
+      <Suspense fallback={<BootScreen />}>
         {legacy ? <HanziSamurai /> : (isAppPath() ? <MinimalApp /> : <Landing />)}
       </Suspense>
     </ErrorBoundary>

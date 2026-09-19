@@ -9,8 +9,8 @@ initSentry();
 const bootstrapStandaloneLaunch = () => {
   if (typeof window === 'undefined') return;
 
-  document.documentElement.style.backgroundColor = '#000';
-  document.body.style.backgroundColor = '#000';
+  document.documentElement.style.backgroundColor = '#08080A';
+  document.body.style.backgroundColor = '#08080A';
 
   if (!isStandaloneShell()) return;
 

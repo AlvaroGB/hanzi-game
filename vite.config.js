@@ -181,6 +181,28 @@ export default defineConfig({
     },
   },
   plugins: [
+    {
+      // Production serves public/duomian-landing.html at /. Vite would otherwise
+      // boot the SPA (and React Landing.jsx) at /, which is the font-morph path.
+      name: 'duomian-dev-landing',
+      configureServer(server) {
+        const landing = (req, res, next) => {
+          let pathname = '/';
+          try { pathname = new URL(req.url || '/', 'http://127.0.0.1').pathname; }
+          catch { pathname = (req.url || '/').split('?')[0]; }
+          if (pathname !== '/' && pathname !== '/index.html') return next();
+          const file = path.join(process.cwd(), 'public', 'duomian-landing.html');
+          if (!fs.existsSync(file)) return next();
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          fs.createReadStream(file).pipe(res);
+        };
+        // Unshift after internals install so we win over the SPA index.html.
+        return () => {
+          server.middlewares.stack.unshift({ route: '', handle: landing });
+        };
+      },
+    },
     teaHouseDevApi(),
     tailwindcss(),
     react(),
@@ -193,8 +215,8 @@ export default defineConfig({
         name: 'DuōMiàn 多面',
         short_name: 'DuōMiàn',
         description: 'Study Chinese from every angle with spaced repetition, native audio, and six-skill drills covering HSK 1–3',
-        theme_color: '#0f0a06',
-        background_color: '#0f0a06',
+        theme_color: '#08080A',
+        background_color: '#08080A',
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone', 'minimal-ui'],
         orientation: 'any',

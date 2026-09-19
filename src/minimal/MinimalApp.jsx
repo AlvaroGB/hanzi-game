@@ -6,6 +6,7 @@ import Home from './Home.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import OverviewIntro from './OverviewIntro.jsx';
+import BootScreen from '../BootScreen.jsx';
 import TitleScreen from './TitleScreen.jsx';
 import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding as needsOnboardingFromSave } from './firstRun.js';
 import CommandPalette from './CommandPalette.jsx';
@@ -1976,24 +1977,8 @@ export default function MinimalApp() {
   // being locked out with no way in. It sits AFTER the redirect "Finishing
   // sign-in…" hold (so a returning redirect user still lands there first).
   if (firebaseConfigured && !authResolved) {
-    // Neutral hold until auth resolves, so the title screen doesn't flash in
-    // front of a user who's actually already signed in.
-    return (
-      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
-        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
-          <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            gap: 14, background: 'var(--mn-bg)',
-          }}>
-            <svg width="26" height="26" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite', color: 'var(--mn-tint)' }}>
-              <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
-              <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
-        </div>
-      </div>
-    );
+    // Branded hold until auth resolves — never a black void.
+    return <BootScreen />;
   }
   const hasFirstStudy = guestHasFirstStudy(snapshot);
   const sessionCoversShell = studying || blooming || toneGym || mockExam || notebookCopy;
@@ -2009,14 +1994,7 @@ export default function MinimalApp() {
 
   const onboardingGateReady = authResolved && (user ? cloudSettled : true);
   if (needsOnboarding && !onboardingGateReady) {
-    // Brief hold while we settle identity/cloud — a blank canvas, no flash of the
-    // intro and no premature default-level write. Resolves in a tick for the
-    // signed-out path; a short cloud round-trip for a signed-in returning user.
-    return (
-      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
-        <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`} />
-      </div>
-    );
+    return <BootScreen />;
   }
 
   if (needsOnboarding) {
@@ -2028,11 +2006,16 @@ export default function MinimalApp() {
               // Do not wall a first-run guest inside this continuous session.
               setSuppressTitleScreen(true);
               try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+              try { localStorage.setItem(OVERVIEW_SEEN_KEY, '1'); } catch {}
               setNeedsOnboarding(false);
               refresh();
-              // Show the brief value overview next; drills begin only after the tool tour.
+              // Welcome already covers the pitch — skip the extra overview
+              // screens and land on Today with the short app tour.
               setJustOnboarded(true);
-              setShowOverview(true);
+              prefetchTourScreens();
+              setTab('home');
+              setTourOpen(true);
+              setJustOnboarded(false);
             }}
             user={user}
             onSignIn={handleSignIn}

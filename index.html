@@ -48,7 +48,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Noto+Serif+SC:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+SC:wght@500;600;700&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Noto+Serif+SC:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Cormorant+SC:wght@600&family=Zhi+Mang+Xing&display=optional" rel="stylesheet" />
     <title>DuōMiàn 多面 - Learn Chinese from All Angles</title>
     <script>
       // ── Prevent FOUC: apply dark class + background before React renders ──
@@ -60,14 +60,19 @@
             document.documentElement.classList.add('dark');
           }
           // Set background immediately to prevent white flash
-          document.documentElement.style.backgroundColor = '#0f0a06';
-          document.body.style.backgroundColor = '#0f0a06';
+          document.documentElement.style.backgroundColor = '#08080A';
+          document.body.style.backgroundColor = '#08080A';
         } catch (_) {}
       })();
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="duomian-boot" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08080A;color:#D4A84B;font-family:system-ui,'Songti SC','STSong','SimSun',serif">
+        <div style="font-size:48px;font-weight:700;letter-spacing:.12em;line-height:1">多面</div>
+        <div style="margin-top:10px;font-size:12px;letter-spacing:.28em;color:#908880;font-family:system-ui,sans-serif">DUŌMIÀN</div>
+      </div>
+    </div>
     <noscript>
       <main style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.5; color: #1a1a1a;">
         <h1>DuōMiàn 多面</h1>

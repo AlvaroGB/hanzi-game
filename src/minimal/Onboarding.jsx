@@ -8,10 +8,8 @@ import { ensureHskLevels } from '../constants/vocabData.js';
 // Removed: level/placement chooser for first-run — welcome-only onboarding
 import { guestHasFirstStudy } from './firstRun.js';
 
-// Welcome (a real word + six faces) · Choose a start. HSK 1 is silent. Sign-in
-// waits until Settings — we don't ask for an account before the first win.
-// First-run is welcome-only: Continue finishes onboarding immediately.
-const LAST_STEP = 0;
+// Welcome (a real word + six faces). Sign-in waits until Settings — we don't
+// ask for an account before the first win. Continue finishes onboarding.
 const DEFAULT_HSK = 1;
 
 const FIRST_WORD = {
@@ -32,7 +30,6 @@ const FACES = [
 
 export default function Onboarding({ onDone }) {
   const { t } = useUiLanguage();
-  const [step, setStep] = useState(0);
   const { isDesktop } = useViewport();
   const isPhone = useIsPhone(); // <720px
 
@@ -68,7 +65,6 @@ export default function Onboarding({ onDone }) {
 
   const advance = () => { finish(); };
 
-  const stepCount = LAST_STEP + 1;
   const cta = t('Continue');
 
   return (
@@ -78,44 +74,27 @@ export default function Onboarding({ onDone }) {
       alignItems: isDesktop ? 'center' : 'stretch',
       justifyContent: isDesktop ? 'center' : 'stretch',
       background: 'var(--mn-bg)',
-      padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
+      padding: isPhone
+        ? 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 88px)'
+        : 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
     }}>
       <div style={{
         width: '100%', maxWidth: isDesktop ? 480 : '100%',
         display: 'flex', flexDirection: 'column',
         minHeight: isDesktop ? 'min(640px, 92vh)' : '100%',
       }}>
-        <div
-          style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 28 }}
-          role="progressbar"
-          aria-valuemin={1} aria-valuemax={stepCount} aria-valuenow={step + 1}
-          aria-label={`Step ${step + 1} of ${stepCount}`}
-        >
-          {Array.from({ length: stepCount }, (_, i) => (
-            <div key={i} style={{
-              width: i === step ? 24 : 8, height: 8, borderRadius: 999,
-              background: i === step ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
-              transition: 'all 280ms cubic-bezier(.2,.7,.2,1)',
-            }} />
-          ))}
-        </div>
-
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0, overflow: 'hidden' }}>
-          {step === 0 && <WelcomeStep t={t} />}
+          <WelcomeStep t={t} />
         </div>
 
-        {/* Desktop/tablet footer can remain sticky within the flow. On phones we render a fixed bar via portal. */}
         {!isPhone && (
           <div
-            key={step === 0 ? 'foot-welcome' : 'foot'}
             style={{
               display: 'flex', flexDirection: 'column', gap: 12,
-              ...(step === 0 ? {
-                '--mn-stagger': '1020ms',
-                position: 'sticky', bottom: 0, zIndex: 2,
-                background: 'var(--mn-bg)', paddingTop: 12, flexShrink: 0,
-                pointerEvents: 'auto',
-              } : null),
+              '--mn-stagger': '160ms',
+              position: 'sticky', bottom: 0, zIndex: 2,
+              background: 'var(--mn-bg)', paddingTop: 12, flexShrink: 0,
+              pointerEvents: 'auto',
             }}
           >
             <button type="button" className="mn-cta" onClick={advance} style={{ pointerEvents: 'auto' }}>
@@ -142,12 +121,12 @@ function WelcomeStep({ t }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <BrandMark animated size={88} style={{ margin: '0 auto 16px' }} />
-      <div className="mn-result-in mn-display" style={{ '--mn-stagger': '620ms', marginBottom: 4, letterSpacing: '-0.02em' }}>DuōMiàn</div>
-      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '700ms', color: 'var(--mn-text-3)', marginBottom: 10 }}>多面</div>
-      <div className="mn-result-in mn-body" style={{ '--mn-stagger': '780ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.45 }}>
+      <div className="mn-result-in mn-display" style={{ '--mn-stagger': '0ms', marginBottom: 4, letterSpacing: '-0.02em' }}>DuōMiàn</div>
+      <div className="mn-result-in mn-callout" style={{ '--mn-stagger': '40ms', color: 'var(--mn-text-3)', marginBottom: 10 }}>多面</div>
+      <div className="mn-result-in mn-body" style={{ '--mn-stagger': '80ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.45 }}>
         {t('DuōMiàn means “many-sided”: every Chinese word has sides you learn to see, hear, and use.')}
       </div>
-      <div className="mn-result-in" style={{ '--mn-stagger': '900ms', marginTop: 20 }}>
+      <div className="mn-result-in" style={{ '--mn-stagger': '120ms', marginTop: 20 }}>
         <button
           type="button"
           className={`mn-pressable${speaking ? ' mn-speaking' : ''}`}
@@ -187,20 +166,18 @@ function WelcomeStep({ t }) {
 
 // No second step — former chips and path choices removed for welcome-only flow.
 
-// Render the six-face grid + memory line only on viewports >= 720px.
 function FacesAndMemory() {
   const isPhone = useIsPhone();
-  if (isPhone) return null;
   return (
     <div
       className="mn-result-in"
-      style={{ '--mn-stagger': '1020ms', marginTop: 22 }}
+      style={{ '--mn-stagger': '180ms', marginTop: 22 }}
       aria-label={'Every word has six faces: Recall, Reading, Listening, Production, Phonetics, Writing.'}
     >
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(6, 1fr)',
-        gap: 6,
+        gridTemplateColumns: isPhone ? 'repeat(3, 1fr)' : 'repeat(6, 1fr)',
+        gap: isPhone ? 10 : 6,
         maxWidth: 320,
         margin: '0 auto',
       }}>

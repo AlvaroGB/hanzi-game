@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300..900&family=Noto+Serif+SC:wght@400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=optional');
 
 :root {
   --bg: #08080A;
@@ -24,8 +24,8 @@
 }
 
 #landing .hanzi {
-  font-family: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
-  font-weight: 800;
+  font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 #landing .mark {
@@ -304,9 +304,8 @@
 .sep { color: #4b4b53; margin: 0 8px; }
 .links { display: flex; align-items: center; gap: 4px; }
 
-/* Reveal on view (.rv) */
-.rv { opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .5s ease; }
-.rv.rv-in { opacity: 1; transform: translateY(0); }
+/* Reveal on view (.rv) — stay visible; no hide-then-fade (avoids blank first paint). */
+.rv { opacity: 1; transform: none; }
 
 /* Responsive */
 @media (max-width: 980px) {
