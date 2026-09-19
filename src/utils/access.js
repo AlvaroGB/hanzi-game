@@ -57,15 +57,15 @@ export const DISPLAY_PRICES = {
     note: 'Radar free practice locked',
   },
   pro_individual_monthly: {
-    amount: '$9.99',
+    amount: '$12.99',
     cadence: '/month',
     note: 'Unlimited smart training',
   },
   pro_individual_yearly: {
-    amount: '$79.99',
+    amount: '$99',
     cadence: '/year',
-    equivalent: '$6.67/mo billed yearly',
-    savings: 'Save 33%',
+    equivalent: '$8.25/mo billed yearly',
+    savings: 'Save 36%',
   },
   pro_teacher_monthly: {
     amount: '€24.99',

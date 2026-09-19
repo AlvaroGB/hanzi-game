@@ -86,10 +86,10 @@ export const FREE_HSK_LEVELS = [1];
 // real charge (and local-currency presentment) is set by the Stripe price the
 // checkout resolves by lookup key. Keep in sync with the Stripe products.
 export const PRO_PRICES = {
-  monthly: { id: 'monthly', label: 'Monthly', amount: '$9.99', cadence: '/mo' },
+  monthly: { id: 'monthly', label: 'Monthly', amount: '$12.99', cadence: '/mo' },
   annual: {
-    id: 'annual', label: 'Annual', amount: '$79.99', cadence: '/yr',
-    sub: '$6.67/mo · save 33%', badge: 'Best value',
+    id: 'annual', label: 'Annual', amount: '$99', cadence: '/yr',
+    sub: '$8.25/mo · save 36%', badge: 'Best value',
   },
 };
 

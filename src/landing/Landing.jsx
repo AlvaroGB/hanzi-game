@@ -201,7 +201,7 @@ function Yun() {
 
 function Pricing() {
   return (
-    <Section id="pricing" eyebrow="Pricing" title="Try free · founding Pro for $9.99">
+    <Section id="pricing" eyebrow="Pricing" title="Try free · founding Pro for $12.99">
       <div className="pricing">
         <div className="price-card">
           <h3>Free trial</h3>
@@ -215,7 +215,7 @@ function Pricing() {
         </div>
         <div className="price-card pro">
           <h3>Founding Pro</h3>
-          <div className="price">$9.99</div>
+          <div className="price">$12.99</div>
           <ul className="bullets">
             <li>Full Tales library</li>
             <li>Expanded drills</li>
