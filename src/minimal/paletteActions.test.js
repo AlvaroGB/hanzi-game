@@ -73,6 +73,18 @@ describe('planPaletteAction', () => {
     // Tone Gym is a full-screen standalone flow (like Bloom); the Sound Map just
     // switches the Library tab, so it is deliberately NOT a session-enter action.
     expect(SESSION_ENTER_ACTIONS.has('tones')).toBe(true);
+    expect(SESSION_ENTER_ACTIONS.has('notebook')).toBe(true);
     expect(SESSION_ENTER_ACTIONS.has('sounds')).toBe(false);
+  });
+
+  it('exits Tone Gym / Notebook / Mock Exam before starting another session', () => {
+    expect(planPaletteAction('study', { toneGym: true }))
+      .toEqual({ exit: 'tones', enter: 'study' });
+    expect(planPaletteAction('bloom', { notebookCopy: true }))
+      .toEqual({ exit: 'notebook', enter: 'bloom' });
+    expect(planPaletteAction('study', { mockExam: true }))
+      .toEqual({ exit: 'exam', enter: 'study' });
+    expect(planPaletteAction('library', { toneGym: true }))
+      .toEqual({ exit: 'tones', enter: 'library' });
   });
 });

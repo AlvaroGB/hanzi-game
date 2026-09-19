@@ -1248,6 +1248,8 @@ export default function MinimalApp() {
     setToneGym(false);
     setNotebookCopy(false);
     setNotebookFocusStatuses(null);
+    setBlooming(false);
+    setMockExam(false);
     beginSessionRankWatch();
     setFocusSkill(skill);
     setFocusDrill(drillId);
@@ -1387,6 +1389,8 @@ export default function MinimalApp() {
     if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
     setToneGym(false);
     setNotebookCopy(false);
+    setStudying(false);
+    setMockExam(false);
     beginSessionRankWatch();
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
@@ -1734,9 +1738,14 @@ export default function MinimalApp() {
     // itself under a stale `sessionStartWordsRef`). `beginSessionRankWatch` in
     // goStudy/goBloom then re-baselines cleanly on the fresh session. The planner
     // (paletteActions.js) decides the teardown; it's pure so it's unit-tested.
-    const { exit } = planPaletteAction(key, { studying, blooming });
+    const { exit } = planPaletteAction(key, {
+      studying, blooming, toneGym, mockExam, notebookCopy,
+    });
     if (exit === 'study') exitStudy();
     else if (exit === 'bloom') exitBloom();
+    else if (exit === 'tones') exitToneGym();
+    else if (exit === 'notebook') exitNotebookCopy();
+    else if (exit === 'exam') exitMockExam();
 
     if (key === 'study') startDailySession();
     else if (key === 'weak') { clearDailyRun(); goStudy(null, { weakOnly: true }); }
