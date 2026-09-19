@@ -131,7 +131,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
         <button
           type="button"
           className="mn-cta"
-          style={{ marginTop: 12, width: '100%', height: 40, fontSize: 14 }}
+          style={{ marginTop: 12, width: '100%', height: 44, minHeight: 44, fontSize: 14 }}
           disabled={overlayOpen}
           onClick={() => onToneGym?.()}
         >
@@ -226,7 +226,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                         data-testid="sounds-ear-btn"
                         onClick={() => setEarOpen(true)}
                         style={{
-                          height: 32, padding: '0 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
+                          height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 600,
                           background: 'var(--mn-surface-2)', border: '0.5px solid var(--mn-divider)',
                           color: 'var(--mn-text)',
                           fontVariantNumeric: 'tabular-nums',
@@ -237,7 +237,8 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                       <button
                         type="button"
                         className="mn-cta"
-                        style={{ height: 32, fontSize: 13, padding: '0 12px' }}
+                        data-testid="sounds-gym-btn"
+                        style={{ height: 44, minHeight: 44, fontSize: 14, padding: '0 14px' }}
                         disabled={overlayOpen}
                         onClick={() => onToneGym?.()}
                       >
