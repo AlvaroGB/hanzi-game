@@ -16,6 +16,7 @@ export { HSK_TOTALS };
 import { detectProducedWords } from '../utils/teaHouseContext.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { creditCharsFromVocabId } from './charLedger.js';
+import { recordErrorPair } from '../systems/ErrorPatternEngine.js';
 import {
   readMeaningOverrides,
   isProgressMastered,
@@ -237,6 +238,10 @@ export function rateWord(vocabId, skill, ratingKey, options = {}) {
   }
   const stats = save.stats || defaultStats();
   saveGame(srsMap, stats, save.hskLevels);
+  // Wrong MC foil → ErrorPatternEngine (sideProgress.errorPairs / guest localStorage).
+  if (options.confusedWithId && quality < 3) {
+    try { recordErrorPair(vocabId, options.confusedWithId); } catch { /* */ }
+  }
   // Daily progress + heatmap: a graded card counts as study effort, even when
   // the SRS grade is a miss. Mastery still comes from quality; the daily rank is
   // the "cards finished today" meter the Home UI promises.

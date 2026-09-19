@@ -1,57 +1,119 @@
-// src/systems/ErrorPatternEngine.js
-// Tracks persistent error pairs across sessions.
-// When a user confuses word A with word B (charDisc wrong answer),
-// this is recorded. These pairs are then boosted in the charDisc drill pool.
+// Persistent confused-pair memory for Smart Mix (look-alikes / which-word / match-twins).
+// Guest: localStorage. Signed-in: same key rides `sideProgress.errorPairs` (see
+// progressSideStores.js). PAIR_MIN_COUNT misses before a pair is "learned".
 
-import { getSkillCard } from '../utils/srs.js';
+export const ERROR_PAIRS_KEY = 'hanzi_samurai_error_pairs';
+export const PAIR_MIN_COUNT = 2;
 
-const ERROR_PAIRS_KEY = 'hanzi_samurai_error_pairs';
-const PAIR_MIN_COUNT = 2; // minimum confusion events before it's a "learned" pair
+let memoryPairs = null;
 
-// ── Load / save ────────────────────────────────────────────────────────
-export const loadErrorPairs = () => {
+function emptyMap() {
+  return {};
+}
+
+function readPairs() {
+  if (memoryPairs) return { ...memoryPairs };
   try {
     const raw = localStorage.getItem(ERROR_PAIRS_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch { return {}; }
-};
+    if (!raw) {
+      memoryPairs = emptyMap();
+      return {};
+    }
+    const parsed = JSON.parse(raw);
+    const clean = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : emptyMap();
+    const out = {};
+    for (const [k, v] of Object.entries(clean)) {
+      const n = Number(v);
+      if (k && Number.isFinite(n) && n > 0) out[k] = n;
+    }
+    memoryPairs = { ...out };
+    return { ...out };
+  } catch {
+    return emptyMap();
+  }
+}
+
+function writePairs(map) {
+  memoryPairs = { ...map };
+  try {
+    localStorage.setItem(ERROR_PAIRS_KEY, JSON.stringify(memoryPairs));
+  } catch { /* quota / private mode — memory still holds it */ }
+}
+
+/** Canonical "idA|idB" key, sorted so A↔B is one pair. */
+export function pairKey(wordIdA, wordIdB) {
+  return [String(wordIdA), String(wordIdB)].sort().join('|');
+}
+
+export const loadErrorPairs = () => readPairs();
 
 export const saveErrorPairs = (map) => {
-  try {
-    localStorage.setItem(ERROR_PAIRS_KEY, JSON.stringify(map));
-  } catch {}
+  const clean = {};
+  if (map && typeof map === 'object') {
+    for (const [k, v] of Object.entries(map)) {
+      const n = Number(v);
+      if (k && Number.isFinite(n) && n > 0) clean[k] = n;
+    }
+  }
+  writePairs(clean);
 };
 
-// ── Record a confusion event ───────────────────────────────────────────
 export const recordErrorPair = (wordIdA, wordIdB) => {
   if (!wordIdA || !wordIdB || wordIdA === wordIdB) return;
-  const map = loadErrorPairs();
-  // Canonical key (sorted to avoid duplicates)
-  const key = [wordIdA, wordIdB].sort().join('|');
+  const map = readPairs();
+  const key = pairKey(wordIdA, wordIdB);
   map[key] = (map[key] || 0) + 1;
-  saveErrorPairs(map);
+  writePairs(map);
 };
 
-// ── Get pairs with enough evidence to be "learned" ───────────────────
-export const getLearnedPairs = () => {
-  const map = loadErrorPairs();
-  return Object.entries(map)
+/**
+ * Learned pairs from ErrorPatternEngine, optionally unioned with srsMap.confusedWith
+ * for pairs that predate dual-write. Engine counts win when both exist (no double-count).
+ */
+export const collectLearnedPairs = (srsMap = null) => {
+  const counts = readPairs();
+  if (srsMap && typeof srsMap === 'object') {
+    const fromSrs = {};
+    for (const [id, entry] of Object.entries(srsMap)) {
+      if (!entry?.confusedWith || typeof entry.confusedWith !== 'object') continue;
+      for (const [otherId, n] of Object.entries(entry.confusedWith)) {
+        const c = Number(n) || 0;
+        if (!otherId || otherId === id || c <= 0) continue;
+        const key = pairKey(id, otherId);
+        fromSrs[key] = (fromSrs[key] || 0) + c;
+      }
+    }
+    for (const [key, n] of Object.entries(fromSrs)) {
+      if (counts[key] == null) counts[key] = n;
+    }
+  }
+  return Object.entries(counts)
     .filter(([, count]) => count >= PAIR_MIN_COUNT)
     .map(([key, count]) => {
-      const [a, b] = key.split('|');
-      return { wordIdA: a, wordIdB: b, count };
-    });
+      const [wordIdA, wordIdB] = key.split('|');
+      return { wordIdA, wordIdB, count };
+    })
+    .sort((a, b) => b.count - a.count || a.wordIdA.localeCompare(b.wordIdA));
 };
 
-// ── Check if a word has a learned confusable pair ─────────────────────
+export const getLearnedPairs = () => collectLearnedPairs(null);
+
 export const hasLearnedPair = (wordId) => {
   const pairs = getLearnedPairs();
-  return pairs.some(p => p.wordIdA === wordId || p.wordIdB === wordId);
+  return pairs.some((p) => p.wordIdA === wordId || p.wordIdB === wordId);
 };
 
-// ── Get all error-pair word IDs for a set of studied words ────────────
-// Returns a Set of word IDs that appear in learned error pairs.
-// Used to boost charDisc candidates.
+/** Partner ids for `wordId`, highest evidence first. */
+export const nemesisPartnerIds = (wordId, srsMap = null) => {
+  if (!wordId) return [];
+  const out = [];
+  for (const p of collectLearnedPairs(srsMap)) {
+    if (p.wordIdA === wordId) out.push(p.wordIdB);
+    else if (p.wordIdB === wordId) out.push(p.wordIdA);
+  }
+  return out;
+};
+
 export const getErrorPairWordIds = (studiedWordIds) => {
   const pairs = getLearnedPairs();
   const idSet = new Set(studiedWordIds);
@@ -63,16 +125,23 @@ export const getErrorPairWordIds = (studiedWordIds) => {
   return result;
 };
 
-// ── Boost score for charDisc candidates with learned error pairs ────────
-// Call this when building the charDisc pool in buildBonusBatch.
-// Returns an adjusted score (higher = more urgent).
 export const errorPairBoost = (wordId, baseScore) => {
   const pairs = getLearnedPairs();
-  const hasPair = pairs.some(p => p.wordIdA === wordId || p.wordIdB === wordId);
+  const hasPair = pairs.some((p) => p.wordIdA === wordId || p.wordIdB === wordId);
   return hasPair ? baseScore + 5 : baseScore;
 };
 
-// ── Clear error pair data (for testing / user reset) ───────────────────
 export const clearErrorPairs = () => {
-  try { localStorage.removeItem(ERROR_PAIRS_KEY); } catch {}
+  memoryPairs = emptyMap();
+  try { localStorage.removeItem(ERROR_PAIRS_KEY); } catch { /* */ }
 };
+
+/** Drop the in-memory mirror so the next read reloads localStorage (cloud hydrate). */
+export function invalidateErrorPairsCache() {
+  memoryPairs = null;
+}
+
+export function _resetErrorPairsForTests() {
+  memoryPairs = null;
+  try { localStorage.removeItem(ERROR_PAIRS_KEY); } catch { /* */ }
+}

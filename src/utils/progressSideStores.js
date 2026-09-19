@@ -227,6 +227,9 @@ export function hydrateSideProgress(bag, { replace = false } = {}) {
   try {
     import('../minimal/modeMix.js').then((m) => m.invalidateModeMixCache?.()).catch(() => {});
   } catch { /* */ }
+  try {
+    import('../systems/ErrorPatternEngine.js').then((m) => m.invalidateErrorPairsCache?.()).catch(() => {});
+  } catch { /* */ }
 }
 
 function isPlainObject(v) {

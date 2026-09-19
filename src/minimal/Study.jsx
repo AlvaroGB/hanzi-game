@@ -17,6 +17,7 @@ import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, d
 import { pickCharFrontierWords } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
 import { pickModeForSkill, recordModeServed, markStudyDay } from './modeMix.js';
+import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised, hasPractisedDrill } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
@@ -81,6 +82,8 @@ const LISTEN_SENTENCE_DRILL = DRILLS.find(d => d.mode === 'listen-sentence');
 // folds into listening reps once earned — pick the heard word from sound-alike
 // foils. Gated, and only for words that have ≥2 confusable foils to offer.
 const LISTEN_CHOICE_DRILL = DRILLS.find(d => d.mode === 'listen-choice');
+const CHAR_DISC_DRILL = DRILLS.find(d => d.mode === 'char-disc');
+const LOOKALIKE_MATCH_DRILL = DRILLS.find(d => d.mode === 'lookalike-match');
 // The dictation variant Smart Mix folds into listening reps once earned — hear
 // the word (no text) and spell it out from character tiles. Gated to multi-
 // character words (a single char would just be "pick the character").
@@ -856,7 +859,13 @@ export function soundAlikeFoils(word) {
       scored.push({ word: v, d });
     }
   }
-  scored.sort((a, b) => a.d - b.d);
+  const nemesis = new Set(nemesisPartnerIds(word.id));
+  scored.sort((a, b) => {
+    const na = nemesis.has(a.word.id) ? 1 : 0;
+    const nb = nemesis.has(b.word.id) ? 1 : 0;
+    if (nb !== na) return nb - na;
+    return a.d - b.d;
+  });
   return scored.map(s => s.word);
 }
 
@@ -1034,7 +1043,10 @@ export function confusableFoilFor(word) {
   const entry = info.find(e => e.char === word.hanzi && e.confusables.length);
   if (!entry) return null;
   const withPy = entry.confusables.filter(c => c.pinyin);
-  return (withPy.length ? withPy : entry.confusables)[0]; // { char, pinyin, english, id }
+  const pool = withPy.length ? withPy : entry.confusables;
+  const nemesis = new Set(nemesisPartnerIds(word.id));
+  const preferred = pool.find(c => c.id && nemesis.has(c.id));
+  return preferred || pool[0]; // { char, pinyin, english, id }
 }
 
 // ── Match twins (lookalike-match) ────────────────────────────────────────────
@@ -1120,7 +1132,11 @@ export function lookAlikeMatchSet(word, variant = null, opts = {}) {
   }
   const knownOpts = { srsMap, statusMap, studiedIds };
 
+  const nemesis = new Set(nemesisPartnerIds(word.id, srsMap));
   const foils = [...entry.confusables].sort((a, b) => {
+    const na = a.id && nemesis.has(a.id) ? 1 : 0;
+    const nb = b.id && nemesis.has(b.id) ? 1 : 0;
+    if (nb !== na) return nb - na;
     const ka = lookAlikeFoilKnown(a, knownOpts) ? 1 : 0;
     const kb = lookAlikeFoilKnown(b, knownOpts) ? 1 : 0;
     if (kb !== ka) return kb - ka;
@@ -1174,6 +1190,7 @@ function loggedConfusedIdsFor(word) {
   // Forward: this word's own confusedWith map.
   const own = srsMap[word.id]?.confusedWith;
   if (own) for (const [otherId, n] of Object.entries(own)) bump(otherId, n);
+  for (const id of nemesisPartnerIds(word.id, srsMap)) bump(id, 2);
   // Reverse: any other word that logged confusion *with* this word.
   for (const [id, entry] of Object.entries(srsMap)) {
     if (id === word.id) continue;
@@ -1643,6 +1660,117 @@ function weightedShuffle(items, weightFn) {
     .map((x) => ({ x, key: -Math.log(Math.random() + 1e-9) / Math.max(1e-6, weightFn(x)) }))
     .sort((a, b) => a.key - b.key)
     .map((o) => o.x);
+}
+
+const NEMESIS_MODES = ['listen-choice', 'char-disc', 'lookalike-match'];
+const NEMESIS_STEAL_SKILLS = new Set(['writing', 'production', 'phonetics']);
+
+function skillTrackDue(srsMap, wordId, skill, now) {
+  const sk = srsMap?.[wordId]?.[skill];
+  return !!(sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now);
+}
+
+/** Discrimination mode that can actually show `partnerId` as the foil. */
+function nemesisModeForPair(word, partnerId, itemsStudied, studiedSet) {
+  if (!word || !partnerId) return null;
+  if (LISTEN_CHOICE_DRILL && isDrillUnlocked(LISTEN_CHOICE_DRILL, itemsStudied)
+      && canRenderStudyMode(word, 'listen-choice', studiedSet)
+      && soundAlikeFoils(word).some((f) => f.id === partnerId)) {
+    return 'listen-choice';
+  }
+  if (CHAR_DISC_DRILL && isDrillUnlocked(CHAR_DISC_DRILL, itemsStudied)
+      && canRenderStudyMode(word, 'char-disc', studiedSet)) {
+    const foil = confusableFoilFor(word);
+    if (foil?.id === partnerId) return 'char-disc';
+    const info = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
+    if (info.some((e) => e.confusables.some((c) => c.id === partnerId && c.pinyin))) {
+      return 'char-disc';
+    }
+  }
+  if (LOOKALIKE_MATCH_DRILL && isDrillUnlocked(LOOKALIKE_MATCH_DRILL, itemsStudied)
+      && canRenderStudyMode(word, 'lookalike-match', studiedSet)) {
+    const set = lookAlikeMatchSet(word, null, { studiedIds: studiedSet });
+    if (set?.chars.some((c) => c.id === partnerId)) return 'lookalike-match';
+  }
+  return null;
+}
+
+/**
+ * One confused-pair card per Smart Mix sitting. Reskins an in-pool member when
+ * a due reading/listening track (or no competing due steal) can carry it;
+ * otherwise swaps a non-overdue slot.
+ */
+export function injectNemesisCard(cards, {
+  srsMap = {},
+  itemsStudied = 0,
+  now = Date.now(),
+  studiedSet = null,
+} = {}) {
+  if (!Array.isArray(cards) || cards.length === 0) return cards;
+  const pairs = collectLearnedPairs(srsMap);
+  if (!pairs.length) return cards;
+  const next = cards.slice();
+  const byId = new Map(next.map((c, i) => [c.word.id, i]));
+
+  const pick = (wordId, partnerId) => {
+    const word = VOCAB_BY_ID[wordId];
+    if (!word) return null;
+    const mode = nemesisModeForPair(word, partnerId, itemsStudied, studiedSet);
+    if (!mode) return null;
+    for (const steal of NEMESIS_STEAL_SKILLS) {
+      if (skillTrackDue(srsMap, wordId, steal, now)) return null;
+    }
+    const listeningDue = skillTrackDue(srsMap, wordId, 'listening', now);
+    const readingDue = skillTrackDue(srsMap, wordId, 'reading', now);
+    if (mode === 'listen-choice' && listeningDue) return { word, mode };
+    if ((mode === 'char-disc' || mode === 'lookalike-match') && readingDue) return { word, mode };
+    const recallDue = skillTrackDue(srsMap, wordId, 'recall', now);
+    if (recallDue && !listeningDue && !readingDue) return null;
+    return { word, mode };
+  };
+
+  for (const pair of pairs) {
+    for (const [a, b] of [[pair.wordIdA, pair.wordIdB], [pair.wordIdB, pair.wordIdA]]) {
+      const chosen = pick(a, b);
+      if (!chosen) continue;
+      const idx = byId.get(a);
+      if (idx == null) continue;
+      const currentSkill = modeToSkill(next[idx].mode);
+      if (skillTrackDue(srsMap, a, currentSkill, now)
+          && currentSkill !== modeToSkill(chosen.mode)
+          && NEMESIS_STEAL_SKILLS.has(currentSkill)) {
+        continue;
+      }
+      next[idx] = { word: chosen.word, mode: chosen.mode };
+      return next;
+    }
+  }
+
+  for (const pair of pairs) {
+    for (const [a, b] of [[pair.wordIdA, pair.wordIdB], [pair.wordIdB, pair.wordIdA]]) {
+      if (byId.has(a)) continue;
+      const chosen = pick(a, b);
+      if (!chosen) continue;
+      const replaceAt = next.findIndex((c) => {
+        if (NEMESIS_MODES.includes(c.mode) || c.mode === 'bloom-taste') return false;
+        const card = srsMap[c.word.id];
+        if (!card) return true;
+        let minNext = Infinity;
+        for (const s of SKILLS) {
+          const sk = card[s.key];
+          if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview < minNext) {
+            minNext = sk.nextReview;
+          }
+        }
+        if (!Number.isFinite(minNext)) return true;
+        return (now - minNext) <= OVERDUE_MARGIN_MS;
+      });
+      if (replaceAt < 0) continue;
+      next[replaceAt] = { word: chosen.word, mode: chosen.mode };
+      return next;
+    }
+  }
+  return next;
 }
 
 export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false, options = {}) {
@@ -2267,7 +2395,10 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     return { word: w, mode };
   });
   // Nulls are register duplicates a focused session had no alternative mode for.
-  const cards = assigned.filter(Boolean);
+  let cards = assigned.filter(Boolean);
+  if (!focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
+    cards = injectNemesisCard(cards, { srsMap, itemsStudied, now, studiedSet });
+  }
   // Newcomer default Study: one Sentence Bloom cameo so the first sitting is
   // not only flip-cards. Not a path homework drill; not graded.
   if (isNewcomer && !fillNewcomerSession && !postPathExtra && !focusModes && !weakOnly && !refreshOnly) {

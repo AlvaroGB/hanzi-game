@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   computeSkillMastery, dueCount, dueBySkill, dueTomorrowCount, weakIds, forgottenIds, drillSkillPrefs,
   isStudied, everStudied, isWordForgotten, isWordSeen, isCharMapOnlyDiscovery, scrubCharMapOnlyDiscoveries,
@@ -356,6 +356,7 @@ describe('creditChatProduction', () => {
 // records nothing. This is the minimal-UI equivalent of classic's charDisc path.
 import { rateWord } from './data.js';
 import { getConfusablesForWord, charEnglish } from '../constants/confusables.js';
+import { getLearnedPairs, _resetErrorPairsForTests } from '../systems/ErrorPatternEngine.js';
 
 describe('confusable foil glosses (non-HSK look-alikes)', () => {
   it('resolves english for foils that are not single-char HSK vocab', () => {
@@ -391,6 +392,7 @@ describe('rateWord — Look-alikes confusion (confusedWith)', () => {
       removeItem: (k) => store.delete(k),
       clear: () => store.clear(),
     };
+    _resetErrorPairsForTests();
   });
 
   // Resolve a real (word, foil) pair the SAME way LookAlikesCard/confusableFoilFor
@@ -426,6 +428,11 @@ describe('rateWord — Look-alikes confusion (confusedWith)', () => {
     // A second wrong pick on the same pair increments the same counter.
     rateWord(pair.wordId, 'reading', 'again', { confusedWithId: pair.foilId });
     expect(loadGame().srsMap[pair.wordId].confusedWith[pair.foilId]).toBe(2);
+    const learned = getLearnedPairs();
+    expect(learned.some((p) => (
+      (p.wordIdA === pair.wordId && p.wordIdB === pair.foilId)
+      || (p.wordIdB === pair.wordId && p.wordIdA === pair.foilId)
+    ) && p.count >= 2)).toBe(true);
   });
 
   it('a correct answer records no confusion (no options threaded)', () => {

@@ -196,4 +196,16 @@ describe('progressSideStores', () => {
     expect(belts.recall).toBe(40);
     expect(belts.tone).toBe(5);
   });
+
+  it('unions errorPairs by max count and hydrates the guest key', () => {
+    const m = mergeSideProgress(
+      { errorPairs: { '买|卖': 2 } },
+      { errorPairs: { '买|卖': 5, '人|入': 2 } },
+    );
+    expect(m.errorPairs['买|卖']).toBe(5);
+    expect(m.errorPairs['人|入']).toBe(2);
+
+    hydrateSideProgress({ errorPairs: { '大|太': 3 } });
+    expect(JSON.parse(localStorage.getItem('hanzi_samurai_error_pairs'))['大|太']).toBe(3);
+  });
 });
