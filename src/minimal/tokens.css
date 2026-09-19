@@ -4627,9 +4627,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* `safe` falls back to start when the group is taller than the viewport,
-     so a 15" window never centres Today off-screen and clips Skills/Drills
-     against the bottom chrome. Tall monitors still get a centred group. */
+  /* Centre header + grid as one group. `safe` falls back to start when the
+     stack is taller than the viewport. The 820px query also pins to start. */
+  justify-content: center;
   justify-content: safe center;
   width: 100%;
 }
@@ -4676,39 +4676,31 @@
 }
 
 /* ── Short-viewport degradation for the Today fixed frame ────────────────────
-   A 15" laptop with bookmarks/toolbar is ~1000–1100px of page height. The
-   previous 929px cutoff never fired there, so Today stayed vertically
-   centred inside a frame shorter than its content and the last drill row
-   collided with the window chrome. Two graceful steps down:
+   Today is now a short pair (hero + path) plus the drill shelf. Tall monitors
+   centre that group (see `.mn-stagger` `safe center` above). Pinning to the
+   top used to kick in at 1120px because Skills + drills made the column taller
+   than a 15" laptop chrome — that left a huge empty band under the shorter
+   dashboard. Keep padding/gap tightening at 1120px; only pin to the top when
+   the remaining stack would actually overflow.
 
-   1) Height < 1120px — pin the group to the top, keep a 48px floor of air
-      under Skills/Drills, tighten card padding, shrink the radar. If the
-      compressed column still outgrows the window the frame scrolls
-      (overflow-y:auto). Desktop-scoped: the mobile stack has its own rhythm.
-
-   2) Height < 700px — no tasteful compression fits a ~500px-tall frame, so
-      the frame yields: the page scrolls again (content must never be
-      unreachable) and the notifications rail returns to its content-sized,
-      capped self so it can't collapse to zero inside the now
-      content-driven column. */
+   1) Height < 1120px — tighter cards. Still centred if it fits.
+   2) Height < 820px — pin to the top so the drill shelf is not clipped.
+   3) Height < 700px — yield to page scroll. */
 @media (max-height: 1120px) {
-  /* 15" laptops with bookmarks/toolbar sit around 1000–1100px of page
-     height — the old 929px cutoff never fired, so Today stayed vertically
-     centred and the last drill row kissed the window chrome. */
   .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 18px; }
   .mn-app.is-desktop .mn-scroll.is-fixed {
     padding-top: 24px;
-    /* Keep a real floor of air under Skills/Drills. Never shrink this to
-       "fit" — that's what made the bottom look like a collision. */
     padding-bottom: 48px;
   }
   .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(168px, 20vh); height: auto; }
-  .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
-    justify-content: flex-start !important;
-  }
   .mn-app.is-desktop .mn-drill-tile { min-height: 82px; }
   .mn-app.is-desktop .mn-path { gap: 6px; }
   .mn-app.is-desktop .mn-path-title { font-size: 15px; }
+}
+@media (max-height: 820px) {
+  .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
+    justify-content: flex-start;
+  }
 }
 @media (max-height: 699px) {
   .mn-scroll.is-fixed .mn-home-notif-rail {
