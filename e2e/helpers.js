@@ -305,7 +305,11 @@ export async function dismissDrillIntroCurtain(page) {
   const appeared = await curtain.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true).catch(() => false);
   if (appeared) {
     await curtain.click({ force: true }).catch(() => {});
-    await page.keyboard.press('Space').catch(() => {});
+    // Space only if the click missed — otherwise it leaks into the first card
+    // and auto-reveals (Show answer / ratings) before the layout assertion.
+    if (await curtain.isVisible().catch(() => false)) {
+      await page.keyboard.press('Space').catch(() => {});
+    }
     await page.waitForTimeout(650);
     return true;
   }
@@ -313,7 +317,9 @@ export async function dismissDrillIntroCurtain(page) {
   const dialogAppeared = await curtainDialog.waitFor({ state: 'visible', timeout: 500 }).then(() => true).catch(() => false);
   if (dialogAppeared) {
     await curtainDialog.click({ force: true }).catch(() => {});
-    await page.keyboard.press('Space').catch(() => {});
+    if (await curtainDialog.isVisible().catch(() => false)) {
+      await page.keyboard.press('Space').catch(() => {});
+    }
     await page.waitForTimeout(650);
     return true;
   }
@@ -355,10 +361,48 @@ export async function openAllDrills(page) {
   }
   const drills = page.getByRole('button', { name: /All drills/i }).first();
   if (!(await drills.isVisible().catch(() => false))) {
+    await drills.scrollIntoViewIfNeeded().catch(() => {});
+  }
+  if (!(await drills.isVisible().catch(() => false))) {
     test.skip(true, 'All drills entry not visible on this layout');
   }
   await drills.click();
   await expect(page.getByRole('dialog', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
+}
+
+/**
+ * Launch one named study drill from All drills (mobile accordion or desktop rail).
+ * Dismisses the intro curtain so the first card is interactive.
+ */
+export async function launchFocusedDrill(page, { skill, label }) {
+  const skipTour = page.getByRole('button', { name: /^(Skip|Finish)$/ });
+  if (await skipTour.isVisible({ timeout: 800 }).catch(() => false)) {
+    await skipTour.click();
+  }
+
+  await openAllDrills(page);
+  const dialog = page.getByRole('dialog', { name: 'Choose a drill' });
+
+  const skillToggle = dialog.locator('button[aria-expanded]').filter({ hasText: skill }).first();
+  if (await skillToggle.count()) {
+    await skillToggle.scrollIntoViewIfNeeded();
+    if ((await skillToggle.getAttribute('aria-expanded')) !== 'true') {
+      await skillToggle.click();
+    }
+  } else {
+    const rail = dialog.locator('.mn-drill-picker-rail-item').filter({ hasText: skill }).first();
+    await expect(rail).toBeVisible({ timeout: 8_000 });
+    await rail.click();
+  }
+
+  const tile = dialog.locator('button.mn-drill-tile').filter({ hasText: label }).first();
+  await expect(tile).toBeVisible({ timeout: 8_000 });
+  await expect(tile).toBeEnabled();
+  await tile.click();
+
+  await dismissDrillIntroCurtain(page);
+  await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
+  await waitCardInteractive(page);
 }
 
 /** Grade button (new human labels + legacy SRS names for safety). */
