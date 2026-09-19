@@ -243,7 +243,9 @@ export default defineConfig({
         clientsClaim: true,
         // Shell + code only. Audio and tale art load on demand (runtimeCaching).
         // Previously globbed all PNGs and precached ~75MB including tales/_incoming WIP.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // index-*.js is the SPA shell (~4.7 MB). 4 MiB used to fail CI/Vercel
+        // with "assets exceeding the limit" on every origin/dev push.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Install shell only: entry + Today chrome + icons/legal. Route chunks
         // (Study, Library, Tea House, …) and media load on demand.
         globPatterns: [
