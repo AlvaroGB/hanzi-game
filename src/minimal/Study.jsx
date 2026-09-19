@@ -1631,9 +1631,9 @@ export const EXTRA_SMART_MIX_MAX = 100;
 // allowed; reading only when readingSample finds a line of known tokens (starters
 // or studied). Phonetics is allowed too but only once the learner has a small footing
 // (itemsStudied ≥ PHONETICS_MIN_STUDIED, enforced in the gate below) and is held to a
-// hard per-session cap — see the phonetics blend (Layer 2). Still NO writing / production
-// / recall-produce / sentence or discrimination promotions until past the max.
-const NEWCOMER_MODES = new Set(['recall', 'reading', 'listening', 'phonetics']);
+// hard per-session cap — see the phonetics blend (Layer 2). Production (Say it)
+// is in the week-1 mix so the first sittings are not only recognition MC.
+const NEWCOMER_MODES = new Set(['recall', 'reading', 'listening', 'phonetics', 'production']);
 
 // Weighted shuffle (Efraimidis–Spirakis): higher weight → likelier to sort earlier.
 // key = -ln(U)/w, ascending. Pure per call except for Math.random (the whole point —
@@ -2124,6 +2124,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   const claimRegister = (w) => { const k = registerKey(w); if (k) registerItemsUsed.add(k); };
   // Smart Mix mode budget: guest-star / cooldown / session diversity (modeMix.js).
   const sessionModesUsed = [];
+  const sessionModeCounts = {};
   if (!focusModes) markStudyDay(now);
 
   const assigned = filteredForFocus.map((w) => {
@@ -2185,6 +2186,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       mode = pickModeForSkill(skill, candidates.length ? candidates : [skill], {
         itemsStudied,
         sessionModes: sessionModesUsed,
+        sessionModeCounts,
         prevMode: prev,
         now,
       });
@@ -2257,6 +2259,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Tone match — otherwise a session could serve a tone-marks card AND still
     // inject its full quota of tone-pair cards on top.
     if (modeToSkill(mode) === 'phonetics') phoneticsCount++;
+    sessionModeCounts[mode] = (sessionModeCounts[mode] || 0) + 1;
     if (!sessionModesUsed.includes(mode)) sessionModesUsed.push(mode);
     recordModeServed(mode, now);
     // prev tracks skill family for back-to-back avoidance across variant modes.

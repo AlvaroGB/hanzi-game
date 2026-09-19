@@ -195,15 +195,14 @@ describe('daily pillars', () => {
     }
   });
 
-  it('still withholds say-it and next-characters near the end of the newcomer band', () => {
+  it('surfaces say-it once week-1 focusAt is met', () => {
     const steps = buildTodayPathSteps({
       snapshot: { srsMap: {}, itemsStudied: 7, studiedEverCount: 7, hsk: [1] },
       daySeed: 20260805,
     });
     const titles = steps.map((s) => s.title);
-    expect(titles).not.toContain('Say it out loud');
+    expect(titles).toContain('Say it out loud');
     expect(titles).not.toContain('Next characters');
-    expect(titles).not.toContain('Read in context');
   });
 
   it('does not pad a mature path with Bloom or Read in context when they are not ready', () => {

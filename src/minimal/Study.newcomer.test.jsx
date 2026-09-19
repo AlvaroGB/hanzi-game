@@ -11,8 +11,8 @@
 //   3. Gentle mode gate — the default mix assigns recall / reading / listening, plus a
 //      LIGHT phonetics blend (Layer 2): ≤1 tone-pair card per session, and only once the
 //      learner has a footing (itemsStudied ≥ 5) AND a tone-pairable studied word exists —
-//      none below the footing or without a tone pair. Still never writing / production /
-//      recall-produce / sentence or discrimination promotions.
+//      none below the footing or without a tone pair. Production (Say it) is allowed
+//      in week 1; still never writing / recall-produce / sentence or discrimination promotions.
 //
 // ALL THREE apply ONLY to the default path: focus-skill, focus-drill, weak, refresh
 // and single-word sessions bypass the gate entirely. At itemsStudied ≥ 15 the path
@@ -138,15 +138,15 @@ describe('pickPool newcomer — new-word ramp (lever 2)', () => {
 describe('pickPool newcomer — gentle mode gate (lever 3)', () => {
   const phoneticsCount = (pool) => pool.filter((c) => c.mode === 'phonetics').length;
 
-  it('never assigns writing/production, and allows ≤1 phonetics once itemsStudied ≥ 5', () => {
+  it('never assigns writing, and allows ≤1 phonetics once itemsStudied ≥ 5', () => {
     // 8 tone-pairable studied words, each carrying an OVERDUE recall AND phonetics track.
-    // Legacy Smart Mix would surface writing/production too; the gate blocks those, while
-    // the phonetics blend (now allowed) is held to a single card per session by the cap.
+    // Writing stays gated; Say-it (production) is in the week-1 mix. Phonetics is held
+    // to a single card per session by the cap.
     const pairable = hsk1.filter((w) => makeMultiTonePair(w.pinyin)).slice(0, 8);
     const srsMap = {};
     for (const w of pairable) srsMap[w.id] = studiedCard({ recall: true, phonetics: true });
 
-    const allowed = new Set(['recall', 'reading', 'listening', 'phonetics']);
+    const allowed = new Set(['recall', 'reading', 'listening', 'phonetics', 'production']);
     let sawPhonetics = false;
     for (let t = 0; t < 80; t++) {
       const pool = pickPool([1], srsMap, 12);

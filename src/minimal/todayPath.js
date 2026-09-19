@@ -449,9 +449,8 @@ function buildNewcomerPathSteps({
     },
   ];
 
-  // Only assign homework they can actually do. Say-it (focusAt 8) and Next
-  // characters (unlockAt 12) used to sit on the day-0 path and felt like
-  // content before starting — same complaint as the empty museum faces.
+  // Only assign homework they can actually do. Say-it / Read in context wait
+  // for focusAt (week-1, not day-0). Next characters wait for unlockAt 12.
   const listening = getDrill('listening');
   if (listening && isDrillFocusUnlocked(listening, n)) {
     steps.push({

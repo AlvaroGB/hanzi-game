@@ -98,9 +98,9 @@ describe('drillState', () => {
     expect(isDrillFocusUnlocked(getDrill('say-it'), 0)).toBe(false);
     expect(isDrillFocusUnlocked(getDrill('writing'), 0)).toBe(false);
     expect(isDrillFocusUnlocked(getDrill('sentence-bloom'), 0)).toBe(false);
-    expect(isDrillFocusUnlocked(getDrill('read-context'), 12)).toBe(true);
-    expect(isDrillFocusUnlocked(getDrill('sentence-bloom'), 20)).toBe(true);
-    expect(drillFocusAt(getDrill('read-context'))).toBe(12);
+    expect(isDrillFocusUnlocked(getDrill('read-context'), 4)).toBe(true);
+    expect(isDrillFocusUnlocked(getDrill('sentence-bloom'), 10)).toBe(true);
+    expect(drillFocusAt(getDrill('read-context'))).toBe(4);
     expect(drillFocusAt(getDrill('recall'))).toBe(0);
   });
 
@@ -279,7 +279,7 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
   it('locks Read in context in the picker until focusAt even though unlockAt is 0', () => {
     expect(drillState(getDrill('read-context'), 0)).toBe('unlocked');
     expect(drillPickerState(getDrill('read-context'), 0, new Set())).toBe('locked');
-    expect(drillPickerState(getDrill('read-context'), 12, new Set())).toBe('unlocked');
+    expect(drillPickerState(getDrill('read-context'), 4, new Set())).toBe('unlocked');
   });
 
   it('look-alikes / match twins stay locked until a confusable single is studied', () => {

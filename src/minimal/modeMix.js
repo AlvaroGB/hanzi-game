@@ -11,6 +11,8 @@ export const GUEST_STAR_HITS = 8;
 export const COOLDOWN_STUDY_DAYS = 2;
 /** Soft cap on distinct modes in one Smart Mix session (entertainment budget). */
 export const MAX_MODES_PER_SESSION = 5;
+/** Soft cap on repeats of one mode in a sitting — stops 12 identical MC cards. */
+export const MAX_SAME_MODE_PER_SESSION = 4;
 
 // Modes that are "specialty" — low weight even when unlocked (picker is primary).
 const SPECIALTY_MODES = new Set([
@@ -144,8 +146,11 @@ export function isOnCooldown(mode, now = Date.now()) {
  * @param {number} opts.skillModeCount — how many unlocked modes this skill has
  * @param {number} [opts.now]
  */
-export function modeWeight(mode, { sessionModes = [], skillModeCount = 1, now = Date.now() } = {}) {
+export function modeWeight(mode, { sessionModes = [], sessionModeCounts = {}, skillModeCount = 1, now = Date.now() } = {}) {
   if (!mode) return 0;
+  const sameCount = sessionModeCounts[mode]
+    ?? sessionModes.filter((m) => m === mode).length;
+  if (sameCount >= MAX_SAME_MODE_PER_SESSION) return 0.05;
   // Soft session diversity: prefer modes not yet in this session once we have variety.
   if (sessionModes.includes(mode) && sessionModes.length >= 2) {
     return 0.35;
@@ -222,6 +227,7 @@ export function pickModeForSkill(skillKey, renderableModes, ctx = {}) {
   const {
     itemsStudied = 0,
     sessionModes = [],
+    sessionModeCounts = {},
     prevMode = null,
     now = Date.now(),
     rng = Math.random,
@@ -238,7 +244,7 @@ export function pickModeForSkill(skillKey, renderableModes, ctx = {}) {
   const skillModeCount = palette.length;
   const picked = pickWeighted(
     candidates,
-    (m) => modeWeight(m, { sessionModes, skillModeCount, now }),
+    (m) => modeWeight(m, { sessionModes, sessionModeCounts, skillModeCount, now }),
     rng,
   );
   return picked || candidates[0] || 'recall';

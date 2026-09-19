@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   modeWeight, pickWeighted, isGuestStar, isOnCooldown, recordModeServed,
   pickModeForSkill, _resetModeMixForTests, MAX_MODES_PER_SESSION,
+  MAX_SAME_MODE_PER_SESSION,
   GUEST_STAR_HITS, markStudyDay, readModeMixMeta, writeModeMixMeta,
 } from './modeMix.js';
 
@@ -27,6 +28,13 @@ describe('modeWeight', () => {
     expect(isGuestStar('dictation')).toBe(false);
     const mature = modeWeight('dictation', { sessionModes: [], skillModeCount: 3 });
     expect(guest).toBeGreaterThan(mature);
+  });
+
+  it('suppresses a mode after MAX_SAME_MODE_PER_SESSION repeats', () => {
+    const counts = { recall: 4 };
+    const wRepeat = modeWeight('recall', { sessionModes: ['recall'], sessionModeCounts: counts, skillModeCount: 3 });
+    const wOther = modeWeight('listening', { sessionModes: ['recall'], sessionModeCounts: counts, skillModeCount: 3 });
+    expect(wRepeat).toBeLessThan(wOther);
   });
 
   it('suppresses modes beyond the session cap when introducing a new one', () => {

@@ -50,7 +50,7 @@ export const DRILLS = [
   // the named drill until a sentence is a fair ask. The mix still refuses a
   // line whose other tokens are unknown (see readingSample / pickZeroLevelSentence).
   { id: 'read-context', label: 'Read in context', blurb: 'Work out the word inside a sentence',
-    skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, focusAt: 12, glyph: '读' },
+    skills: ['reading'], launch: 'study', mode: 'reading', status: 'live', unlockAt: 0, focusAt: 4, glyph: '读' },
   { id: 'listening', label: 'Word listening', blurb: 'Hear a word, then pick what it means',
     skills: ['listening'], launch: 'study', mode: 'listening', status: 'live', unlockAt: 0, glyph: '听' },
   { id: 'tone-match', label: 'Tone match', blurb: 'Hear it, pick the right tones',
@@ -58,11 +58,11 @@ export const DRILLS = [
   { id: 'writing', label: 'Stroke order', blurb: 'Trace the character stroke by stroke',
     skills: ['writing'], launch: 'study', mode: 'writing', status: 'live', unlockAt: 0, focusAt: 5, glyph: '写' },
   { id: 'say-it', label: 'Say it out loud', blurb: 'See the English, say the Chinese',
-    skills: ['production'], launch: 'study', mode: 'production', status: 'live', unlockAt: 0, focusAt: 8, glyph: '说' },
+    skills: ['production'], launch: 'study', mode: 'production', status: 'live', unlockAt: 0, focusAt: 4, glyph: '说' },
   // Flagship standalone. unlockAt 0 keeps production's mix baseline; focusAt
   // waits until the learner has a small word bank to grow from.
   { id: 'sentence-bloom', label: 'Sentence Bloom', blurb: 'Grow one word into a full sentence',
-    skills: ['production', 'reading', 'recall'], launch: 'bloom', mode: null, status: 'live', unlockAt: 0, focusAt: 20, glyph: '长' },
+    skills: ['production', 'reading', 'recall'], launch: 'bloom', mode: null, status: 'live', unlockAt: 0, focusAt: 10, glyph: '长' },
   // Standalone ear-training — unanchored from vocabulary (pure tones + minimal
   // pairs), so it's available from the very first day. Launches its own flow.
   { id: 'tone-gym', label: 'Tone gym', blurb: 'Train your ear: tones and tricky sound pairs',
@@ -97,7 +97,7 @@ export const DRILLS = [
   { id: 'pick-character', label: 'Pick the character', blurb: 'Choose the right hanzi for a meaning',
     skills: ['writing', 'recall'], launch: 'study', mode: 'char-pick', status: 'live', unlockAt: 35, glyph: '选' },
   { id: 'listen-sentence', label: 'Sentence listening', blurb: 'Hear a full sentence, then check you understood',
-    skills: ['listening'], launch: 'study', mode: 'listen-sentence', status: 'live', unlockAt: 40, glyph: '句' },
+    skills: ['listening'], launch: 'study', mode: 'listen-sentence', status: 'live', unlockAt: 18, glyph: '句' },
   { id: 'opposites', label: 'Opposites', blurb: 'Pick the word that means the reverse',
     skills: ['reading'], launch: 'study', mode: 'antonym', status: 'live', unlockAt: 55, glyph: '反' },
   // Beyond unlockAt, number-time needs studied digit words (`requiresReady`).
