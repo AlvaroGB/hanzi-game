@@ -960,8 +960,10 @@
 /* Card + footer unit (Study stage). Outer wrapper only; paper shell is .mn-card-lg inside. */
 .mn-card-swap-unit {
   width: 100%;
-  /* Clip horizontal travel so slides never widen the page. */
-  overflow: clip;
+  /* Clip horizontal travel so slides never widen the page. Keep Y visible so
+     hero hanzi + pinyin + the footer are not shaved on a short phone. */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 /* Enter half — slide in from the right. Duration MUST match CARD_ENTER_MS. */
@@ -2100,8 +2102,9 @@
   justify-content: center;
   min-height: 0;
   padding: clamp(12px, 2.5vh, 36px) 20px clamp(12px, 2vh, 28px);
-  /* Clip slide travel of the CardSwap unit. */
-  overflow: clip;
+  /* Clip horizontal slide travel; keep Y open so hero hanzi is not shaved. */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 /* Mobile: optically centre the card + CTA unit in leftover stage height. */
 .mn-app:not(.is-desktop) .mn-stage-card {
