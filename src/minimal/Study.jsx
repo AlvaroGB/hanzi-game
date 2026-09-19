@@ -2828,6 +2828,24 @@ function introPrefersReducedMotion() {
   catch { return false; }
 }
 
+/** Instruction line under the teach-card heading. New-word path says “word”
+ *  (first sitting leads with 谢谢); char-focus keeps “character”. */
+export function introCardNote({ prior, charFocus, showForm, revealed, word, t = (s) => s }) {
+  if (prior) {
+    return `You know ${word.hanzi} as “${prior.english}” — here's a new meaning of it`;
+  }
+  if (charFocus) {
+    return t('High-frequency character — meet form, sound, and meaning');
+  }
+  if (!showForm) {
+    return t('Listen first. Then meet the word.');
+  }
+  if (revealed) {
+    return t('Sound, form, meaning — three faces of the same word');
+  }
+  return t('This is the word. Next: what it means.');
+}
+
 function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedIds = null, formShown = false }) {
   const { t } = useUiLanguage();
   const sample = wordExampleSentence(word, studiedIds);
@@ -2877,15 +2895,7 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.hanzi]);
-  const note = prior
-    ? `You know ${word.hanzi} as “${prior.english}” — here's a new meaning of it`
-    : charFocus
-      ? t('High-frequency character — meet form, sound, and meaning')
-      : !showForm
-        ? t('Listen first. Then meet the character.')
-        : revealed
-          ? t('Sound, form, meaning — three faces of the same word')
-          : t('This is the character. Next: what it means.');
+  const note = introCardNote({ prior, charFocus, showForm, revealed, word, t });
   const beatClass = beat === 'leave' ? 'mn-beat-leave'
     : beat === 'hold' ? 'mn-beat-hold'
     : beat === 'enter' ? 'mn-beat-enter'
