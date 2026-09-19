@@ -79,6 +79,42 @@ export const writeProgressMark = (saveKey, { studied, epoch }) => {
 
 // The pure decision. Returns null when the push is fine, or a reason object
 // describing the collapse (used for the block + the telemetry payload).
+/** Studied-like srsMap entries (card or nested-skill lastSeen>0). Keep in sync with saveLoad.countStudiedMeanings. */
+export const countStudiedSrsEntries = (srsMap = {}) => {
+  if (!srsMap || typeof srsMap !== 'object') return 0;
+  let n = 0;
+  for (const entry of Object.values(srsMap)) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (Number(entry.lastSeen) > 0) { n += 1; continue; }
+    const nested = Object.values(entry).some(
+      (sk) => sk && typeof sk === 'object' && Number(sk.lastSeen) > 0,
+    );
+    if (nested) n += 1;
+  }
+  return n;
+};
+
+/**
+ * Last-line check for writeShardedSave: saveGame stamps studiedHighWater on the
+ * blob. An empty/collapsed srsMap against that mark is a wipe even if the
+ * device's localStorage high-water mark is gone. Matches firestore.rules
+ * notAProgressWipe in spirit (empty vs rich, epoch bump is the escape hatch).
+ */
+export const outgoingCloudSaveLooksLikeWipe = (data) => {
+  if (!data || typeof data !== 'object') return null;
+  return evaluateProgressShrink({
+    studied: countStudiedSrsEntries(data.srsMap),
+    epoch: Math.max(0, Number(data.progressEpoch) || 0),
+    mark: {
+      studied: Math.max(0, Number(data.studiedHighWater) || 0),
+      epoch: Math.max(0, Number(data.studiedHighWaterEpoch) || 0),
+    },
+  });
+};
+
+/** False → writeShardedSave must not run (empty/collapsed srsMap). */
+export const mayWriteShardedSave = (data) => !outgoingCloudSaveLooksLikeWipe(data);
+
 export const evaluateProgressShrink = ({ studied, epoch, mark } = {}) => {
   const hwm = Math.max(0, num(mark?.studied));
   if (hwm <= 0) return null;                                  // fresh account

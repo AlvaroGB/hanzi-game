@@ -8,12 +8,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   SHRINK_MIN_HWM,
+  countStudiedSrsEntries,
   evaluateProgressShrink,
   guardCloudPush,
   hwmStorageKey,
   isAutomatedDestructiveBlocked,
   isLocalHostname,
+  mayWriteShardedSave,
   nextProgressMark,
+  outgoingCloudSaveLooksLikeWipe,
   readProgressMark,
   writeProgressMark,
 } from './progressGuard.js';
@@ -123,6 +126,48 @@ describe('guardCloudPush', () => {
       removeItem: () => {},
     };
     expect(guardCloudPush({ saveKey: 'k', studied: 0, epoch: 0 }).allowed).toBe(true);
+  });
+});
+
+describe('outgoingCloudSaveLooksLikeWipe / mayWriteShardedSave', () => {
+  const richMark = { studiedHighWater: 800, studiedHighWaterEpoch: 0, progressEpoch: 0 };
+
+  it('blocks an empty srsMap against a rich high-water mark (never writeShardedSave)', () => {
+    const wipe = outgoingCloudSaveLooksLikeWipe({ srsMap: {}, ...richMark });
+    expect(wipe).toMatchObject({ reason: 'zero', hwm: 800 });
+    expect(mayWriteShardedSave({ srsMap: {}, ...richMark })).toBe(false);
+  });
+
+  it('blocks a collapsed (non-empty) srsMap below 20% of the mark', () => {
+    const srsMap = Object.fromEntries(
+      Array.from({ length: 5 }, (_, i) => [`w${i}`, { lastSeen: i + 1 }]),
+    );
+    expect(countStudiedSrsEntries(srsMap)).toBe(5);
+    expect(outgoingCloudSaveLooksLikeWipe({ srsMap, studiedHighWater: 200, studiedHighWaterEpoch: 0, progressEpoch: 0 }))
+      .toMatchObject({ reason: 'shrink', studied: 5, hwm: 200 });
+    expect(mayWriteShardedSave({ srsMap, studiedHighWater: 200, progressEpoch: 0, studiedHighWaterEpoch: 0 })).toBe(false);
+  });
+
+  it('allows the post-clear empty write when epoch advanced (matches notAProgressWipe)', () => {
+    expect(mayWriteShardedSave({
+      srsMap: {},
+      studiedHighWater: 800,
+      studiedHighWaterEpoch: 2,
+      progressEpoch: 3,
+    })).toBe(true);
+  });
+
+  it('allows a fresh account (no high-water mark)', () => {
+    expect(mayWriteShardedSave({ srsMap: {}, progressEpoch: 0 })).toBe(true);
+    expect(mayWriteShardedSave({ srsMap: { ni: { lastSeen: 1 } }, studiedHighWater: 1, progressEpoch: 0 })).toBe(true);
+  });
+
+  it('counts nested skill lastSeen the same way saveLoad does', () => {
+    expect(countStudiedSrsEntries({
+      a: { lastSeen: 0, recall: { lastSeen: 9 } },
+      b: { lastSeen: 0 },
+      c: { lastSeen: 2 },
+    })).toBe(2);
   });
 });
 

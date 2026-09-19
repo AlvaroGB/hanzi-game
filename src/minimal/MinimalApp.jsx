@@ -104,6 +104,14 @@ const OVERVIEW_SEEN_KEY = 'hanzi_overview_seen';
 // survives that reload and is shown once on the next boot (see flushPendingToast).
 const TOAST_PENDING_KEY = 'hanzi_toast_pending';
 
+export const CLOUD_SAVE_ERROR_TOAST = 'Cloud sync failed. Progress stays on this device.';
+
+export function bindCloudSaveErrorToast(show) {
+  const handler = () => { try { show?.(CLOUD_SAVE_ERROR_TOAST); } catch { /* */ } };
+  window.addEventListener('cloud-save-error', handler);
+  return () => window.removeEventListener('cloud-save-error', handler);
+}
+
 // Decide whether to show the first-run intro, reading the CURRENTLY-active save
 // scope (setActiveSaveScope must have run for the right identity first). Treat an
 // explicit onboarded flag OR any pre-existing progress/levels as already-
@@ -347,15 +355,10 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, isDesktop]);
 
-  // Surface a failed cloud push in the same place as the sign-in merge error,
-  // so Settings isn't the only way to notice "Sync failed".
-  useEffect(() => {
-    const handler = () => {
-      setAuthError((prev) => prev || 'Signed in, but cloud sync failed. Progress stays local.');
-    };
-    window.addEventListener('cloud-save-error', handler);
-    return () => window.removeEventListener('cloud-save-error', handler);
-  }, []);
+  // Failed cloud push: a non-blocking toast (roadmap A9). Do not pin this on
+  // authError — that banner lives on TitleScreen/Settings and feels like a
+  // sign-in failure. Progress is already on disk.
+  useEffect(() => bindCloudSaveErrorToast(setToast), []);
 
   // Track Google auth state. Lives here (not in Settings) so the cloud merge
   // survives the popup-blocked redirect path, which reloads the page with

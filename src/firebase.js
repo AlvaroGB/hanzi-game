@@ -32,7 +32,7 @@ import {
 import { isStandaloneShell } from './utils/screenFade.js';
 // Static import is safe: progressGuard only reaches back into this module via a
 // lazy dynamic import (for logEvent), so there is no import cycle at load time.
-import { assertDestructiveAllowed } from './utils/progressGuard.js';
+import { assertDestructiveAllowed, mayWriteShardedSave } from './utils/progressGuard.js';
 import {
   CLOUD_SAVE_SHARDS,
   hydrateSaveFromCloudShards,
@@ -195,7 +195,13 @@ const readShardGroups = async (saveRef) => {
   return Object.fromEntries(groups);
 };
 
-const writeShardedSave = async (uid, data) => {
+export const writeShardedSave = async (uid, data) => {
+  // Last line of defence: empty/collapsed srsMap must never hit Firestore,
+  // even if a caller bypassed saveGame's guardCloudPush.
+  if (!mayWriteShardedSave(data)) {
+    console.warn('Cloud write blocked: empty/collapsed srsMap.');
+    return;
+  }
   const saveRef = doc(dbInstance, 'saves', uid);
   const next = splitSaveForCloud(sanitizeForFirestore(data) || {});
   const cached = cloudSaveCache.get(uid);
@@ -248,6 +254,10 @@ const writeShardedSaveWithRetry = async (uid, data) => {
 };
 
 export const saveToCloud = (uid, data) => {
+  if (!mayWriteShardedSave(data)) {
+    console.warn('Cloud write blocked: empty/collapsed srsMap.');
+    return Promise.resolve();
+  }
   if (!dbInstance) return Promise.resolve();
   // Serialise rapid grades per account. Without this, two non-awaited browser
   // writes can complete out of order and let an older shard overwrite a newer
