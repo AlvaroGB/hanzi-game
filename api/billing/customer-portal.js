@@ -1,12 +1,17 @@
 /* eslint-env node */
 import { requireUser } from '../_lib/auth.js';
 import { getBaseUrl, sendJson, assertMethod } from '../_lib/http.js';
-import { getStripe } from '../_lib/stripe.js';
+import { getStripe, stripeConfigError } from '../_lib/stripe.js';
 
 export default async function handler(req, res) {
   if (!assertMethod(req, res, 'POST')) return;
 
   try {
+    const missingSecret = stripeConfigError();
+    if (missingSecret) {
+      return sendJson(res, 503, { error: missingSecret });
+    }
+
     const { userProfile } = await requireUser(req);
     if (!userProfile?.billingCustomerId) {
       return sendJson(res, 400, { error: 'No Stripe customer found for this account' });

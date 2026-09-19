@@ -1,5 +1,5 @@
 /* eslint-env node */
-import { getStripe } from '../_lib/stripe.js';
+import { getStripe, stripeConfigError } from '../_lib/stripe.js';
 import { readRawBody, sendJson } from '../_lib/http.js';
 import { adminDb } from '../_lib/firebaseAdmin.js';
 import {
@@ -45,14 +45,18 @@ function mapStripeStatus(status) {
 }
 
 export default async function handler(req, res) {
-  const stripe = getStripe();
-  const signature = req.headers['stripe-signature'];
+  const missingSecret = stripeConfigError();
+  if (missingSecret) {
+    return sendJson(res, 503, { error: missingSecret });
+  }
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) {
-    return sendJson(res, 500, { error: 'Missing STRIPE_WEBHOOK_SECRET' });
+    return sendJson(res, 503, { error: 'Missing STRIPE_WEBHOOK_SECRET' });
   }
 
   try {
+    const stripe = getStripe();
+    const signature = req.headers['stripe-signature'];
     const rawBody = await readRawBody(req);
     const event = stripe.webhooks.constructEvent(rawBody, signature, secret);
 

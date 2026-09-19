@@ -2,7 +2,7 @@
 import { requireUser } from '../_lib/auth.js';
 import { ensureUserProfileServer } from '../_lib/access.js';
 import { getBaseUrl, sendJson, assertMethod, readJson } from '../_lib/http.js';
-import { getStripe } from '../_lib/stripe.js';
+import { getStripe, stripeConfigError } from '../_lib/stripe.js';
 import { adminDb } from '../_lib/firebaseAdmin.js';
 import { ACCESS_PLANS, getCheckoutLookupKey } from '../../src/utils/access.js';
 
@@ -10,6 +10,11 @@ export default async function handler(req, res) {
   if (!assertMethod(req, res, 'POST')) return;
 
   try {
+    const missingSecret = stripeConfigError();
+    if (missingSecret) {
+      return sendJson(res, 503, { error: missingSecret });
+    }
+
     const { userRecord, userProfile } = await requireUser(req);
     const body = await readJson(req);
     const plan = body.plan || ACCESS_PLANS.PRO_INDIVIDUAL;
