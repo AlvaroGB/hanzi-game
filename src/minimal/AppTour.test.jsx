@@ -59,6 +59,9 @@ describe('AppTour', () => {
     click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Next'));
     act(() => { vi.advanceTimersByTime(600); });
     expect(container.textContent).toMatch(/You.?re ready\. Go/);
+    expect(container.textContent).toMatch(/Take today.?s path/);
+    expect(container.textContent).not.toMatch(/compass/i);
+    expect(container.textContent).not.toMatch(/meet your first word/i);
 
     click([...container.querySelectorAll('button')].find((b) => b.textContent === "Let's go"));
     expect(onClose).toHaveBeenCalledTimes(1);
