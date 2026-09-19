@@ -131,6 +131,11 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     [studied, allowedHsk],
   );
 
+  const resetGrammarFilters = () => {
+    setHskFilter('all');
+    setGroupFilter('all');
+  };
+
   const selected = useMemo(() => {
     if (selectedId) {
       const hit = rows.find((r) => r.id === selectedId);
@@ -240,8 +245,27 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
       <div className="mn-inv-body mn-grammar-body">
         <div className="mn-grammar-list">
           {rows.length === 0 ? (
-            <div className="mn-callout" style={{ color: 'var(--mn-text-3)', padding: isDesktop ? 8 : '12px 20px' }}>
-              {lang === 'spanish' ? 'No hay reglas en este filtro.' : 'No rules in this filter.'}
+            <div
+              data-testid="grammar-empty"
+              style={{ padding: '28px 16px 8px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
+            >
+              <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
+                {lang === 'spanish' ? 'Nada en este recorte' : 'Nothing in this slice'}
+              </div>
+              <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+                {lang === 'spanish'
+                  ? 'Estos filtros ocultan todas las reglas ahora mismo. Amplía Nivel y Tema para ver el mapa.'
+                  : 'These filters hide every rule right now. Widen Level and Topic to see the map again.'}
+              </p>
+              <button
+                type="button"
+                className="mn-cta"
+                data-testid="grammar-show-all"
+                onClick={resetGrammarFilters}
+                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+              >
+                {lang === 'spanish' ? 'Mostrar todas las reglas' : 'Show all rules'}
+              </button>
             </div>
           ) : (
             <div className="mn-grammar-list-inner">

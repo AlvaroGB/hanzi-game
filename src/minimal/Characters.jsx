@@ -365,6 +365,11 @@ export default function Characters({
     setRangeKey('all');
   };
 
+  const showAllCharacters = () => {
+    resetCharFilters();
+    setQuery('');
+  };
+
   // Left-click / tap → detail. Right-click / long-press → review cycle.
   const handleClick = (item, e) => {
     e?.preventDefault?.();
@@ -705,10 +710,25 @@ export default function Characters({
           </div>
 
           {visible.length === 0 && (
-            <div className="mn-card" style={{ padding: 20, textAlign: 'center', marginTop: 8 }}>
-              <div className="mn-callout" style={{ color: 'var(--mn-text-2)' }}>
-                No characters in this filter. Try “All HSK,” “All frequency bands,” or another status.
+            <div
+              data-testid="char-empty"
+              style={{ padding: '28px 16px 8px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
+            >
+              <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
+                {t('Nothing in this slice')}
               </div>
+              <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+                {t('These filters hide every character right now. Widen them to see the grid again.')}
+              </p>
+              <button
+                type="button"
+                className="mn-cta"
+                data-testid="char-show-all"
+                onClick={showAllCharacters}
+                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+              >
+                {t('Show all characters')}
+              </button>
             </div>
           )}
         </div>
