@@ -5031,14 +5031,16 @@
 }
 /* Match pill + CTA heights so Back / Skip sit on the same midline as Let's go. */
 .mn-tour-actions .mn-pill {
-  height: 34px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   font-size: 13px;
   box-sizing: border-box;
 }
 .mn-tour-cta.mn-cta {
   width: auto;
-  height: 34px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 14px;
   font-size: 14px;
   flex: 0 0 auto;

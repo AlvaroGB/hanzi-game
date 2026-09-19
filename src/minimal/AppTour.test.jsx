@@ -1,6 +1,8 @@
 /* @vitest-environment jsdom */
 import './__testReactGlobal.js';
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
@@ -163,5 +165,13 @@ describe('AppTour', () => {
     });
     click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Skip'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Next / Skip / Back at a 44px tap target', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    const actions = css.slice(css.indexOf('.mn-tour-actions {'), css.indexOf('.mn-notebook-grade-grid'));
+    expect(actions).toMatch(/\.mn-tour-actions \.mn-pill \{[^}]*min-height:\s*44px/);
+    expect(actions).toMatch(/\.mn-tour-cta\.mn-cta \{[^}]*min-height:\s*44px/);
+    expect(actions).not.toMatch(/height:\s*34px/);
   });
 });
