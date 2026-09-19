@@ -107,6 +107,7 @@ describe('SessionResults', () => {
     };
     const c = render({ pathContinue, onContinuePath });
     expect(c.textContent).toMatch(/Today's path/);
+    expect(c.textContent).toMatch(/next: Tone gym/);
     expect(c.textContent).toMatch(/Continue · Tone gym/);
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
     expect(c.textContent).toMatch(/Study again/);

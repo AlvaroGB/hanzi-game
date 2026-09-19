@@ -14,6 +14,7 @@ import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { playUiSfx } from './uiSfx.js';
 
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -155,6 +156,7 @@ export default function SessionResults({
     if (reportedComplete.current) return;
     reportedComplete.current = true;
     onComplete?.();
+    playUiSfx('finale');
   }, [onComplete]);
   const total = stats.recall + stats.reading + stats.listening
     + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
@@ -343,6 +345,7 @@ export default function SessionResults({
             <>
               <div className="mn-caption mn-results-path-eyebrow">
                 {pathContinue.eyebrow || "Today's path"}
+                {pathContinue.title ? ` · next: ${pathContinue.title}` : ''}
               </div>
               <button
                 type="button"

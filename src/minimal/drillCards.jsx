@@ -8,6 +8,7 @@
 // at render/call time only (never at module-evaluation time), and all imported
 // Study symbols are hoisted function declarations.
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { playGradeSfx } from './uiSfx.js';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
@@ -63,6 +64,7 @@ export function useAdvanceOnKey(active, advance) {
 // run always-on. Purely presentational — never affects grading or advance.
 export function hapticTap() {
   try {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(12);
     }
@@ -139,6 +141,7 @@ export function useGradedAdvance(onDone, options) {
     pickedIdRef.current = id;
     resultRef.current = !!correct;
     hapticTap();
+    playGradeSfx(!!correct);
   };
   // On a wrong pick, if the option carries a real vocab word, pass its id as
   // confusedWithId so rateWord can grow the learner's confusion map (feeds
