@@ -850,24 +850,93 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               </div>
 
               {filtered.length === 0 ? (
-                <div className="mn-list">
-                  <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-                    {q
-                      ? `No meanings match “${q}”`
+                <div
+                  className="mn-list"
+                  data-testid="lib-empty"
+                  style={{ padding: '28px 16px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
+                >
+                  {(() => {
+                    const empty = q
+                      ? {
+                        title: t('Nothing for that search'),
+                        body: t('Try another spelling, or clear the box to see the shelf again.'),
+                        cta: t('Clear search'),
+                        onClick: () => setQ(''),
+                        testid: 'lib-empty-clear-search',
+                      }
                       : status === 'undiscovered'
-                        ? 'Nothing left unmarked in this filter — try another HSK level or clear search'
-                        : status === 'confused'
-                        ? 'No mix-ups yet — words you confuse in drills will collect here'
-                        : status === 'refresh'
-                          ? 'Nothing to refresh — nice work'
-                          : status === 'learned'
-                            ? 'No learned meanings yet — mark ones you know, or keep studying'
-                            : status === 'learning'
-                              ? 'Nothing in progress right now'
-                              : status === 'new'
-                                ? 'Nothing waiting — every meaning you’ve met is already in rotation'
-                                : 'No studied words yet — open Not yet to mark ones you already know, or study a round'}
-                  </div>
+                        ? {
+                          title: t('Nothing left unmarked'),
+                          body: t('Try another HSK level, or clear filters to see the whole shelf.'),
+                          cta: t('Clear filters'),
+                          onClick: () => { resetFilters(); setQ(''); },
+                          testid: 'lib-empty-reset',
+                        }
+                      : status === 'confused'
+                        ? {
+                          title: t('No mix-ups yet'),
+                          body: t('Words you confuse in drills collect here. Keep studying.'),
+                          cta: t('Show all meanings'),
+                          onClick: () => setStatus('all'),
+                          testid: 'lib-empty-all',
+                        }
+                      : status === 'refresh'
+                        ? {
+                          title: t('Nothing to refresh'),
+                          body: t('Nice work — every studied meaning is in good shape.'),
+                          cta: t('Show all meanings'),
+                          onClick: () => setStatus('all'),
+                          testid: 'lib-empty-all',
+                        }
+                      : status === 'learned'
+                        ? {
+                          title: t('No learned meanings yet'),
+                          body: t('Mark ones you know, or keep studying. Not yet is the browse list.'),
+                          cta: t('Browse Not yet'),
+                          onClick: () => setStatus('undiscovered'),
+                          testid: 'lib-empty-notyet',
+                        }
+                      : status === 'learning'
+                        ? {
+                          title: t('Nothing in progress'),
+                          body: t('Words you are actively learning will land here.'),
+                          cta: t('Show all meanings'),
+                          onClick: () => setStatus('all'),
+                          testid: 'lib-empty-all',
+                        }
+                      : status === 'new'
+                        ? {
+                          title: t('Nothing waiting'),
+                          body: t('Every meaning you have met is already in rotation.'),
+                          cta: t('Show all meanings'),
+                          onClick: () => setStatus('all'),
+                          testid: 'lib-empty-all',
+                        }
+                        : {
+                          title: t('Your shelf is waiting'),
+                          body: t('Study a round, or mark words you already know in Not yet.'),
+                          cta: t('Browse Not yet'),
+                          onClick: () => setStatus('undiscovered'),
+                          testid: 'lib-empty-notyet',
+                        };
+                    return (
+                      <>
+                        <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>{empty.title}</div>
+                        <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+                          {empty.body}
+                        </p>
+                        <button
+                          type="button"
+                          className="mn-cta"
+                          data-testid={empty.testid}
+                          onClick={empty.onClick}
+                          style={{ height: 40, minWidth: 160, fontSize: 14 }}
+                        >
+                          {empty.cta}
+                        </button>
+                      </>
+                    );
+                  })()}
                 </div>
               ) : density === 'grid' ? (
                 <MeaningGrid

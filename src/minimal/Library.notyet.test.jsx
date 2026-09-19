@@ -54,6 +54,19 @@ describe('Library Not yet browse', () => {
     act(() => root.unmount());
   });
 
+  it('empty studied shelf offers Browse Not yet instead of a dead caption', () => {
+    const root = renderLib({ srsMap: {}, stats: {}, hskLevels: [1] });
+    const empty = container.querySelector('[data-testid="lib-empty"]');
+    expect(empty).toBeTruthy();
+    expect(empty.textContent).toMatch(/Your shelf is waiting|Browse Not yet/);
+    const cta = container.querySelector('[data-testid="lib-empty-notyet"]');
+    expect(cta).toBeTruthy();
+    act(() => { cta.click(); });
+    expect(container.querySelector('[data-testid="lib-empty"]')).toBeNull();
+    expect(container.querySelector('.mn-meaning-grid, [data-testid="meaning-grid"], .mn-lib-list')).toBeTruthy();
+    act(() => root.unmount());
+  });
+
   it('defaults HSK filter to the level in progress and shows it as a dropdown', () => {
     const root = renderLib();
     const hsk = container.querySelector('select[aria-label="HSK level"]');
