@@ -2802,6 +2802,11 @@
 }
 .mn-sidebar-item.is-active .mn-sidebar-item-icon { transform: scale(1.06); }
 .mn-sidebar-foot { margin-top: auto; }
+.mn-sidebar-account {
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
 
 /* Gliding active-item pill for the desktop sidebar — the tinted background that
  * used to live on .is-active, lifted onto a single element that slides vertically

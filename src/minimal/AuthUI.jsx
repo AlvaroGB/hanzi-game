@@ -69,6 +69,87 @@ export function TermsPrivacyNote({ style }) {
 
 // The inline "Synced" ✓ / "Syncing…" spinner trust signal, shared by the Settings
 // account row and the Onboarding sync step so both read identically.
+/** Compact Google account control for the desktop sidebar foot / More sheet. */
+export function SidebarAccount({
+  user,
+  signingIn = false,
+  authResolved = true,
+  authError,
+  onSignIn,
+  onSignOut,
+  t = (s) => s,
+}) {
+  if (!authResolved) {
+    return (
+      <div className="mn-sidebar-account mn-caption" style={{ padding: '8px 12px', color: 'var(--mn-text-3)' }}>
+        {t('Checking sign-in…')}
+      </div>
+    );
+  }
+  if (user) {
+    const label = user.displayName || user.email || t('Signed in');
+    const initial = String(label).trim()[0]?.toUpperCase() || '?';
+    return (
+      <div className="mn-sidebar-account">
+        <div className="mn-sidebar-item" style={{ cursor: 'default', minHeight: 44 }} aria-label={label}>
+          <span className="mn-sidebar-item-icon" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}>
+            {user.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt=""
+                referrerPolicy="no-referrer"
+                style={{ width: 22, height: 22, borderRadius: 999 }}
+              />
+            ) : (
+              <span style={{
+                width: 22, height: 22, borderRadius: 999,
+                background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                color: 'var(--mn-tint)', fontSize: 11, fontWeight: 650,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}>{initial}</span>
+            )}
+          </span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+        </div>
+        <button
+          type="button"
+          className="mn-sidebar-item"
+          onClick={onSignOut}
+          aria-label={t('Sign out')}
+          style={{ minHeight: 44 }}
+        >
+          <span className="mn-sidebar-item-icon" aria-hidden="true">⎋</span>
+          <span>{t('Sign out')}</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mn-sidebar-account">
+      <button
+        type="button"
+        className="mn-sidebar-item"
+        onClick={onSignIn}
+        disabled={signingIn}
+        aria-busy={signingIn}
+        aria-label={t('Sign in with Google')}
+        data-testid="sidebar-google-signin"
+        style={{ minHeight: 44 }}
+      >
+        <span className="mn-sidebar-item-icon" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}>
+          {signingIn ? <Spinner /> : <GoogleMark />}
+        </span>
+        <span>{signingIn ? t('Signing in…') : t('Sign in with Google')}</span>
+      </button>
+      {authError ? (
+        <div className="mn-caption" style={{ padding: '4px 12px 0', color: 'var(--mn-danger)' }}>{authError}</div>
+      ) : (
+        <TermsPrivacyNote style={{ padding: '4px 12px 0', textAlign: 'left', fontSize: 11 }} />
+      )}
+    </div>
+  );
+}
+
 export function SyncStatus({ cloudSettled, failed = false }) {
   if (failed) {
     return (

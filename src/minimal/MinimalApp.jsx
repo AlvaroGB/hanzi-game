@@ -89,6 +89,7 @@ import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseCon
 import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 import { markPathStepDone, getPathDone } from './pathProgress.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { SidebarAccount } from './AuthUI.jsx';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -2198,6 +2199,17 @@ export default function MinimalApp() {
                 <span className="mn-sidebar-item-icon">⚙</span>
                 <span>{t('Settings')}</span>
               </button>
+              {firebaseConfigured && (
+                <SidebarAccount
+                  user={user}
+                  signingIn={signingIn}
+                  authResolved={authResolved}
+                  authError={authError}
+                  onSignIn={handleSignIn}
+                  onSignOut={handleSignOut}
+                  t={t}
+                />
+              )}
             </div>
           </aside>
         )}
@@ -2571,6 +2583,19 @@ export default function MinimalApp() {
                   </button>
                 </div>
               </div>
+              {firebaseConfigured && (
+                <div style={{ marginTop: 8, marginBottom: 8 }}>
+                  <SidebarAccount
+                    user={user}
+                    signingIn={signingIn}
+                    authResolved={authResolved}
+                    authError={authError}
+                    onSignIn={handleSignIn}
+                    onSignOut={handleSignOut}
+                    t={t}
+                  />
+                </div>
+              )}
               </div>
             </div>
           </div>

@@ -39,7 +39,7 @@ import { markClassLevelOverride, getClassLevel } from './classCap.js';
 import { ensureHskLevels } from '../constants/vocabData.js';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
-import { SignInButton, TermsPrivacyNote, SyncStatus } from './AuthUI.jsx';
+import { SyncStatus } from './AuthUI.jsx';
 import { DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import {
@@ -506,13 +506,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <CloudSyncLine />
             </>
           ) : (
-            <>
-              <SignInButton onClick={onSignIn} signingIn={signingIn} />
-              <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
-                {t('You need to sign in with Google.')}
-              </div>
-              <TermsPrivacyNote style={{ marginTop: 8 }} />
-            </>
+            <div className="mn-caption" style={{ textAlign: 'center', padding: '6px 0' }}>
+              {t('Sign in with Google from the side menu to save progress across devices.')}
+            </div>
           )}
           <div aria-live="polite">
             {authError && (
