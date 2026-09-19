@@ -24,6 +24,58 @@ const REPLY_TIMEOUT_MS = 45000;
 const REPLY_MAX_ATTEMPTS = 3;
 const RETRY_BACKOFF_MS = 800;
 
+/** Map a raw chat failure to sellable copy — never dump `API 500` at the learner. */
+export function friendlyTeaHouseError(raw) {
+  const s = String(raw || '');
+  if (/Pro feature|paywall|sign in and start/i.test(s)) {
+    return {
+      title: 'This chat needs Pro',
+      body: 'Upgrade to keep talking with Yun — your line is saved.',
+      action: 'upgrade',
+    };
+  }
+  if (/API key|not configured|isn't available in this build/i.test(s)) {
+    return {
+      title: "Yun isn't available just now",
+      body: "This build can't reach the chat service. Try again later.",
+      action: 'retry',
+    };
+  }
+  if (/too long/i.test(s)) {
+    return {
+      title: 'Yun took a little too long',
+      body: "Your line is saved. Send it again when you're ready.",
+      action: 'retry',
+    };
+  }
+  if (/busy|429/i.test(s)) {
+    return {
+      title: 'Yun is catching her breath',
+      body: 'Wait a moment, then try that line again.',
+      action: 'retry',
+    };
+  }
+  if (/empty reply|unreadable/i.test(s)) {
+    return {
+      title: "Yun's reply didn't come through",
+      body: 'Your line is saved. Try sending it again.',
+      action: 'retry',
+    };
+  }
+  if (/^API \d+|Could not reach|Failed to fetch|NetworkError/i.test(s)) {
+    return {
+      title: "Couldn't reach Yun",
+      body: 'Check your connection, then try again.',
+      action: 'retry',
+    };
+  }
+  return {
+    title: "Yun couldn't reply just now",
+    body: 'Your line is saved. Try sending it again.',
+    action: 'retry',
+  };
+}
+
 // One network attempt for Yun's reply. Returns the parsed payload, or throws with
 // err.retryable set when the failure is the transient kind worth re-trying (our
 // timeout abort, a network drop, rate-limit, or a 5xx). 4xx (except 429) won't improve.
@@ -1014,26 +1066,50 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             </div>
           </div>
         )}
-        {error && (
-          <div style={{
-            padding: 12, borderRadius: 10,
-            background: 'color-mix(in oklab, var(--mn-danger) 12%, transparent)',
-            color: 'var(--mn-danger)', fontSize: 13, textAlign: 'center',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-          }}>
-            <span>{error}.</span>
-            {messages[messages.length - 1]?.role === 'user' && (
-              <button
-                onClick={retry}
-                className="mn-pill"
-                style={{
-                  background: 'var(--mn-danger)', color: '#fff',
-                  fontWeight: 600, padding: '2px 14px', height: 26,
-                }}
-              >↻ Try again</button>
-            )}
-          </div>
-        )}
+        {error && (() => {
+          const view = friendlyTeaHouseError(error);
+          const canRetry = messages[messages.length - 1]?.role === 'user';
+          const upgrade = view.action === 'upgrade' && typeof onUpgrade === 'function';
+          return (
+            <div
+              data-testid="teahouse-error"
+              style={{
+                padding: '14px 16px', borderRadius: 12,
+                background: 'color-mix(in oklab, var(--mn-danger) 10%, var(--mn-surface-2))',
+                color: 'var(--mn-text)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 650 }}>{view.title}</div>
+              <div className="mn-caption" style={{ lineHeight: 1.45, color: 'var(--mn-text-2)' }}>
+                {view.body}
+              </div>
+              {upgrade ? (
+                <button
+                  type="button"
+                  className="mn-cta"
+                  data-testid="teahouse-upgrade"
+                  onClick={onUpgrade}
+                  style={{ height: 40, fontSize: 14, minWidth: 160 }}
+                >
+                  Upgrade to Pro
+                </button>
+              ) : canRetry ? (
+                <button
+                  type="button"
+                  className="mn-cta"
+                  data-testid="teahouse-retry"
+                  onClick={retry}
+                  disabled={loading}
+                  style={{ height: 40, fontSize: 14, minWidth: 160 }}
+                >
+                  Try again
+                </button>
+              ) : null}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Suggested replies — tappable things the learner could say back, so they're
