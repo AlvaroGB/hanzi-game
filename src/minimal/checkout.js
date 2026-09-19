@@ -27,11 +27,26 @@ async function postJson(url, body) {
   const ct = resp.headers.get('content-type') || '';
   if (!ct.includes('application/json')) {
     // Dev SPA fallback (no such API route) returns HTML — treat as "not set up".
-    throw new Error('Checkout isn’t available in this build yet.');
+    const err = new Error('Checkout isn’t available in this build yet.');
+    err.status = 503;
+    throw err;
   }
   const data = await resp.json();
-  if (!resp.ok || data.error) throw new Error(data.error || `Request failed (${resp.status})`);
+  if (!resp.ok || data.error) {
+    const err = new Error(data.error || `Request failed (${resp.status})`);
+    err.status = resp.status;
+    throw err;
+  }
   return data;
+}
+
+export const CHECKOUT_UNAVAILABLE_COPY = "Card checkout isn't available yet.";
+
+/** True when Stripe Checkout cannot run (no live keys / 503 / local SPA). */
+export function isCheckoutUnavailable(err) {
+  if (err?.status === 503) return true;
+  const msg = String(err?.message || err || '');
+  return /STRIPE_SECRET_KEY|isn't available|isn’t available/i.test(msg);
 }
 
 // Create a Checkout session and redirect. `interval` is 'monthly' | 'annual'

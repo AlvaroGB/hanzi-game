@@ -53,7 +53,7 @@ import { isAdmin } from './admin.js';
 import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled, allowedHskLevels } from './plan.js';
 import { ensureFullVocab, isHskLevelLoaded } from '../constants/vocabData.js';
-import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
+import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount, isCheckoutUnavailable, CHECKOUT_UNAVAILABLE_COPY } from './checkout.js';
 import {
   loadGame, saveGame, mergeSaves, mergeSavesRespectingEpoch, srsSignature, isForeignSave,
   setActiveSaveScope, getUserSaveKey, getGuestSaveKey,
@@ -1513,7 +1513,11 @@ export default function MinimalApp() {
     try {
       await startCheckout(interval); // redirects to Stripe on success
     } catch (e) {
-      setUpgradeError(e?.message || 'Could not start checkout. Please try again.');
+      setUpgradeError(
+        isCheckoutUnavailable(e)
+          ? CHECKOUT_UNAVAILABLE_COPY
+          : (e?.message || 'Could not start checkout. Please try again.'),
+      );
     } finally {
       setUpgrading(false);
     }

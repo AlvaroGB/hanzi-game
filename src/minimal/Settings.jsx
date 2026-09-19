@@ -579,15 +579,13 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                       </button>
                       <div className="mn-caption" style={{ textAlign: 'center', marginTop: 8, lineHeight: 1.45 }}>
                         {trialLastDay
-                          ? 'Your trial ends today. Keep Pro with a monthly membership on Ko-fi — no break in access.'
-                          : 'Upgrade before your trial ends to keep Pro — a monthly membership on Ko-fi.'}
+                          ? 'Your trial ends today. Keep Pro with Stripe — no break in access.'
+                          : 'Upgrade before your trial ends to keep Pro with Stripe.'}
                       </div>
                     </>
                   ) : (
                     <>
-                      {/* Soft-launch billing is Ko-fi + manual grant (or company gift).
-                          Stripe portal only helps once a real Stripe subscription exists;
-                          gift/Ko-fi users get support contact instead. */}
+                      {/* Stripe portal for card subs; Ko-fi/company gifts use email. */}
                       {typeof onManageSubscription === 'function' && (
                         <button
                           onClick={onManageSubscription}

@@ -55,6 +55,27 @@ test.describe('paywall dormant + legal', () => {
     await expect(page.getByText('Free plan').or(page.getByRole('button', { name: 'Upgrade to Pro' })).first()).toBeVisible({ timeout: 8_000 });
   });
 
+  test('paywall on: upgrade sheet is Stripe, not Ko-fi', async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.clear();
+        localStorage.setItem('hanzi_onboarded', '1');
+        localStorage.setItem('hanzi_paywall', '1');
+        const save = JSON.stringify({
+          version: 7, srsMap: {}, stats: {}, hskLevels: [1], timestamp: Date.now(),
+        });
+        localStorage.setItem('hanziSamurai_save_guest', save);
+        localStorage.setItem('hanziSamurai_save', save);
+      } catch {}
+    });
+    await page.goto('/app/index.html');
+    await expectToday(page);
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Upgrade to Pro' }).click();
+    await expect(page.getByText(/Stripe/i).first()).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByRole('link', { name: /Ko-fi/i })).toHaveCount(0);
+  });
+
 
 
   test('Tea House locked path for incomplete HSK1 (guest)', async ({ page }) => {

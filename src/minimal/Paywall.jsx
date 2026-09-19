@@ -1,18 +1,14 @@
 import { useViewport } from './useViewport.js';
 import { KOFI_URL, PRO_PRICES, TRIAL_DAYS } from './plan.js';
+import { CHECKOUT_UNAVAILABLE_COPY } from './checkout.js';
 
 // Pro upgrade surface. Shown when a not-Pro user opens a Pro feature (pass
 // `feature`) or as an upgrade sheet from Settings (no `feature`).
 //
-// Soft-launch billing (no autónomo/Stripe required yet):
 //   • Guest → "Start your 7-day free trial" = sign in. A new account lands in
 //     the trial automatically (no card).
-//   • Signed-in but not Pro (trial spent) → monthly membership on Ko-fi.
-//     Access is unlocked by email via the admin console within ~24h; the live
-//     entitlement listener flips the UI when the gift grant lands.
-//
-// Stripe Checkout remains wired in MinimalApp (`onSubscribe`) for a later hard
-// launch; this UI intentionally does not call it until payment legal setup is ready.
+//   • Signed-in but not Pro (trial spent) → Stripe Checkout. Ko-fi is only
+//     offered if checkout 503s (no live keys / this build has no billing API).
 
 const PRO_PERKS = [
   { glyph: '茶', title: 'Tea House', body: 'Unlimited chat with Yun — your patient Chinese friend.' },
@@ -21,13 +17,19 @@ const PRO_PERKS = [
   { glyph: '∞', title: 'Everything, always', body: 'New features as they land. One simple subscription.' },
 ];
 
+function checkoutFallback(error) {
+  const msg = String(error || '');
+  return msg === CHECKOUT_UNAVAILABLE_COPY
+    || /STRIPE_SECRET_KEY|isn't available|isn’t available/i.test(msg);
+}
+
 export default function Paywall({
-  feature, onClose, onStartTrial, busy = false, user, error,
-  // Reserved for Stripe hard launch (MinimalApp still passes handleSubscribe).
-  onSubscribe: _onSubscribe,
+  feature, onClose, onStartTrial, onSubscribe, busy = false, user, error,
 }) {
   const { isDesktop } = useViewport();
   const monthly = PRO_PRICES.monthly;
+  const annual = PRO_PRICES.annual;
+  const showKofi = checkoutFallback(error);
 
   const heading = feature === 'teahouse' ? 'Tea House is a Pro feature'
     : feature === 'bloom' ? 'Sentence Bloom is a Pro feature'
@@ -112,22 +114,53 @@ export default function Paywall({
 
         {user ? (
           <>
-            <a
+            <button
               className="mn-cta"
-              href={KOFI_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ textDecoration: 'none' }}
+              onClick={() => onSubscribe?.('monthly')}
+              disabled={busy}
+              aria-busy={busy}
+              data-testid="paywall-stripe-monthly"
+              style={{ opacity: busy ? 0.6 : 1 }}
             >
-              Join the monthly membership on Ko-fi
-            </a>
-            <div className="mn-callout" style={{ marginTop: 12, padding: '12px 14px' }}>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>How it works</div>
-              <div className="mn-caption" style={{ lineHeight: 1.5 }}>
-                Subscribe on Ko-fi{user?.email ? <> using <strong>{user.email}</strong></> : ' with the email you signed in with'},
-                and I’ll unlock your Pro access within 24 hours.
-              </div>
+              {busy ? 'Starting…' : `Continue with Stripe · ${monthly.amount}/mo`}
+            </button>
+            <button
+              type="button"
+              className="mn-pressable"
+              onClick={() => onSubscribe?.('annual')}
+              disabled={busy}
+              data-testid="paywall-stripe-annual"
+              style={{
+                display: 'block', width: '100%', marginTop: 8, height: 40,
+                borderRadius: 12, fontSize: 14, fontWeight: 650,
+                background: 'var(--mn-surface-2)', color: 'var(--mn-text)',
+                border: '0.5px solid var(--mn-divider)',
+                opacity: busy ? 0.6 : 1,
+              }}
+            >
+              {annual.amount}/year · save 36%
+            </button>
+            <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
+              Pay with card. Pro unlocks as soon as Stripe confirms.
             </div>
+            {showKofi && (
+              <div className="mn-callout" style={{ marginTop: 12, padding: '12px 14px' }} data-testid="paywall-kofi-fallback">
+                <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Card checkout isn’t live yet</div>
+                <div className="mn-caption" style={{ lineHeight: 1.5, marginBottom: 10 }}>
+                  You can join on Ko-fi{user?.email ? <> using <strong>{user.email}</strong></> : ' with the email you signed in with'}
+                  {' '}as a fallback. I’ll unlock Pro within 24 hours.
+                </div>
+                <a
+                  className="mn-cta"
+                  href={KOFI_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Join on Ko-fi instead
+                </a>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -141,7 +174,7 @@ export default function Paywall({
               {busy ? 'Starting…' : `Start your ${TRIAL_DAYS}-day free trial`}
             </button>
             <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
-              No card needed. After the trial, keep Pro with a monthly membership on Ko-fi.
+              No card needed. After the trial, keep Pro with Stripe ({monthly.amount}/mo).
             </div>
           </>
         )}

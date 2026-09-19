@@ -570,7 +570,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
       {/* Trial status / trial-ended nudge — a quiet strip above the grid, shown
           only while the paywall is live. Opens the upgrade Paywall (which carries
-          the Ko-fi path + how-it-works); we never link Ko-fi from here directly. */}
+          Stripe Checkout; Ko-fi only if checkout 503s). */}
       <TrialBanner isDesktop={isDesktop} onUpgrade={onUpgrade} />
 
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
@@ -1093,7 +1093,7 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
 //   • active trial, ≤2 days   → warn tone + an explicit "Keep Pro" button.
 //   • trial ended (not Pro)   → quiet, dismissable "keep everything" nudge.
 // Every path opens the upgrade Paywall (setPaywallFor('pro') upstream) rather
-// than linking Ko-fi directly — the Paywall sheet explains the manual grant flow.
+// than linking a payment provider directly — the Paywall sheet owns checkout.
 const TRIAL_ENDED_DISMISS_KEY = 'hanzi_trial_ended_dismissed';
 
 function TrialBanner({ isDesktop, onUpgrade }) {
