@@ -144,9 +144,11 @@ const TABS = [
   { key: 'teahouse',   label: 'Tea House',      icon: '茶', glyph: '茶', group: 'experiences' },
 ];
 
-// Mobile bottom bar: keep 5 items. Grammar + Practice + Progress live under More.
-const MOBILE_TAB_KEYS = ['home', 'characters', 'library', 'more'];
-const MORE_TAB_KEYS = ['grammar', 'tales', 'teahouse', 'stats', 'sounds'];
+// Mobile bottom bar: four slots. Knowledge/Practice remember the last lens.
+const MOBILE_TAB_KEYS = ['home', 'knowledge', 'practice', 'more'];
+const KNOWLEDGE_TAB_KEYS = ['library', 'characters', 'sounds', 'grammar'];
+const PRACTICE_TAB_KEYS = ['tales', 'teahouse'];
+const MORE_TAB_KEYS = ['stats'];
 
 const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t.key, i]));
 const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]));
@@ -171,6 +173,8 @@ export default function MinimalApp() {
   // translated at the render site rather than in the data.
   const { t } = useUiLanguage();
   const [tab, setTabRaw] = useState('home');
+  const [lastKnowledgeTab, setLastKnowledgeTab] = useState('library');
+  const [lastPracticeTab, setLastPracticeTab] = useState('tales');
   // Direction of the last tab move, for the directional page transition:
   // 'right' when navigating to a later tab, 'left' for an earlier one, ''
   // for the initial mount / non-tab navigation (plain fade-up). Dumb local
@@ -308,7 +312,10 @@ export default function MinimalApp() {
 
   const measureIndicators = () => {
     // On mobile, Practice/Progress tabs live under More — highlight that slot.
-    const mobileKey = MORE_TAB_KEYS.includes(tab) ? 'more' : tab;
+    const mobileKey = MORE_TAB_KEYS.includes(tab) ? 'more'
+      : KNOWLEDGE_TAB_KEYS.includes(tab) ? 'knowledge'
+      : PRACTICE_TAB_KEYS.includes(tab) ? 'practice'
+      : tab;
     const tb = tabRefs.current[mobileKey];
     if (tb) {
       // Underline pill sized to the icon-ish center of the tab, not its full width.
@@ -1131,6 +1138,8 @@ export default function MinimalApp() {
       markTalesSeen();
       setUnseenTales([]);
     }
+    if (KNOWLEDGE_TAB_KEYS.includes(t)) setLastKnowledgeTab(t);
+    if (PRACTICE_TAB_KEYS.includes(t)) setLastPracticeTab(t);
     // Directional page transition: enter from the side of the tab order we're
     // moving away from. Only meaningful when both tabs are known nav tabs and
     // it's an actual change; otherwise fall back to the plain fade-up.
@@ -2366,6 +2375,44 @@ export default function MinimalApp() {
                     >
                       <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                         <TabIcon name="more" />
+                      </span>
+                    </button>
+                  );
+                }
+                if (key === 'knowledge') {
+                  const knowledgeActive = KNOWLEDGE_TAB_KEYS.includes(tab);
+                  return (
+                    <button
+                      key="knowledge"
+                      ref={(el) => { tabRefs.current.knowledge = el; }}
+                      role="tab"
+                      aria-selected={knowledgeActive}
+                      aria-label={t('Knowledge')}
+                      data-tour="nav-knowledge"
+                      className={`mn-tab ${knowledgeActive ? 'is-active' : ''}`}
+                      onClick={() => setTab(lastKnowledgeTab)}
+                    >
+                      <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                        <TabIcon name="knowledge" />
+                      </span>
+                    </button>
+                  );
+                }
+                if (key === 'practice') {
+                  const practiceActive = PRACTICE_TAB_KEYS.includes(tab);
+                  return (
+                    <button
+                      key="practice"
+                      ref={(el) => { tabRefs.current.practice = el; }}
+                      role="tab"
+                      aria-selected={practiceActive}
+                      aria-label={t('Practice')}
+                      data-tour="nav-practice"
+                      className={`mn-tab ${practiceActive ? 'is-active' : ''}`}
+                      onClick={() => setTab(lastPracticeTab)}
+                    >
+                      <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                        <TabIcon name="practice" />
                         {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
                       </span>
                     </button>
@@ -2535,6 +2582,21 @@ function TabIcon({ name }) {
         <svg {...common}>
           <circle cx="12" cy="12" r="3.6" />
           <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5" />
+        </svg>
+      );
+    case 'knowledge': // stacked maps — meanings / characters / sounds / grammar
+      return (
+        <svg {...common}>
+          <rect x="5" y="5.5" width="14" height="4" rx="1.2" />
+          <rect x="5" y="10" width="14" height="4" rx="1.2" />
+          <rect x="5" y="14.5" width="14" height="4" rx="1.2" />
+        </svg>
+      );
+    case 'practice': // open book — tales and tea house
+      return (
+        <svg {...common}>
+          <path d="M12 6.6C10.3 5.4 8 4.7 5.6 4.7c-.9 0-1.8.1-2.6.3v12.6c.8-.2 1.7-.3 2.6-.3 2.4 0 4.7.7 6.4 1.9 1.7-1.2 4-1.9 6.4-1.9.9 0 1.8.1 2.6.3V5c-.8-.2-1.7-.3-2.6-.3-2.4 0-4.7.7-6.4 1.9z" />
+          <path d="M12 6.6v11.3" />
         </svg>
       );
     case 'library': // closed book with spine + ribbon — Meanings

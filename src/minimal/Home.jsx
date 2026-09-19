@@ -775,7 +775,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           growable element (the log) lets that column stretch to match the taller
           Hero + Skills column on the left. On mobile it follows Skills, above the
           log. Per-skill drills live on the radar (tap a spoke) and in the "All
-          drills" picker, and Library is a top-level tab, so none are duplicated. */}
+          drills" picker, and Meanings lives under Knowledge, so none are duplicated. */}
       <div
         className="mn-section mn-home-path-section"
         data-tour="today-path"

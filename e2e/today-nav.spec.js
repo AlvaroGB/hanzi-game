@@ -38,11 +38,23 @@ test.describe('Today + navigation', () => {
   });
 
   test('bottom/side tabs: Meanings, Tales, Progress', async ({ page }) => {
-    await goTab(page, 'Meanings');
-    await expect(page.getByText(/Meanings|Words|HSK|Library/i).first()).toBeVisible({ timeout: 10_000 });
+    const knowledge = page.getByRole('tab', { name: 'Knowledge' });
+    if (await knowledge.isVisible().catch(() => false)) {
+      await knowledge.click();
+      await expect(page.getByText(/Meanings|Words|HSK|Library/i).first()).toBeVisible({ timeout: 10_000 });
+    } else {
+      await goTab(page, 'Meanings');
+      await expect(page.getByText(/Meanings|Words|HSK|Library/i).first()).toBeVisible({ timeout: 10_000 });
+    }
 
-    await goTab(page, 'Tales');
-    await expect(page.getByText(/Tales|story|Read|locked|HSK/i).first()).toBeVisible({ timeout: 10_000 });
+    const practice = page.getByRole('tab', { name: 'Practice' });
+    if (await practice.isVisible().catch(() => false)) {
+      await practice.click();
+      await expect(page.getByText(/Tales|story|Read|locked|HSK/i).first()).toBeVisible({ timeout: 10_000 });
+    } else {
+      await goTab(page, 'Tales');
+      await expect(page.getByText(/Tales|story|Read|locked|HSK/i).first()).toBeVisible({ timeout: 10_000 });
+    }
 
     await goTab(page, 'Progress');
     await expect(page.getByText(/Progress|Studied|Streak|Skills/i).first()).toBeVisible({ timeout: 10_000 });

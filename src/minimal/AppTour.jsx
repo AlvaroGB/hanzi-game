@@ -38,7 +38,7 @@ const CONTENT_FADE_MS = 150;
 /** Extra settle after a tab hop so the page enter + lazy paint can land. */
 const TAB_SETTLE_MS = 300;
 // Tabs that live under mobile "More" when their own nav button is missing.
-const MORE_TABS = new Set(['grammar', 'tales', 'teahouse', 'stats']);
+const MORE_TABS = new Set(['stats', 'grammar', 'sounds', 'characters']);
 
 function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
