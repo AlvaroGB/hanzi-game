@@ -845,6 +845,8 @@ const UI_STRINGS = {
     'Notifications': 'Notificaciones',
     'Mark all read': 'Marcar todo como leído',
     'No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.': 'Aún no hay notificaciones. Sigue estudiando: aquí aparecerán los nuevos ejercicios, los relatos y los hitos de tu racha.',
+    'All quiet for now': 'Todo en calma por ahora',
+    'New drills, tales, and streak milestones will land here. Take today’s path while the log is empty.': 'Aquí aparecerán los nuevos ejercicios, los relatos y los hitos de tu racha. Sigue la ruta de hoy mientras el registro está vacío.',
     'Everything unlocked': 'Todo desbloqueado',
     'Upgrade': 'Mejorar',
     'Your free trial has ended': 'Tu prueba gratuita ha terminado',

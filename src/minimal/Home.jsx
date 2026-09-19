@@ -962,6 +962,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           onMarkAllRead={onMarkAllRead}
           onOpen={(note) => { setNotifOpen(false); openNotif(note); }}
           onClose={() => { setNotifOpen(false); setNotifIndex(-1); }}
+          onStudy={() => { setNotifOpen(false); setNotifIndex(-1); onStudy?.(); }}
         />
       )}
     </div>
@@ -973,7 +974,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 // `.mn-root` rather than <body>: the design tokens are scoped to .mn-root, and
 // .mn-root carries no transform, so a position:fixed child anchors to the
 // viewport instead of to an animated page wrapper.
-function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex = -1, onMarkAllRead, onOpen, onClose }) {
+function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex = -1, onMarkAllRead, onOpen, onClose, onStudy }) {
   const { t } = useUiLanguage();
   const groups = groupNotifications(notifications);
   // Flat position of each row, matching useListNav's index space — it's what the
@@ -1072,11 +1073,28 @@ function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex
             ))}
           </div>
         ) : (
-          <div style={{ padding: '28px 0 12px', textAlign: 'center' }}>
+          <div
+            data-testid="today-notif-empty"
+            style={{ padding: '28px 16px 16px', textAlign: 'center' }}
+          >
             <div className="mn-hanzi-kai" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
-            <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>
-              {t('No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.')}
+            <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
+              {t('All quiet for now')}
             </div>
+            <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto 16px', lineHeight: 1.45 }}>
+              {t('New drills, tales, and streak milestones will land here. Take today’s path while the log is empty.')}
+            </div>
+            {typeof onStudy === 'function' && (
+              <button
+                type="button"
+                className="mn-cta"
+                data-testid="today-notif-study"
+                onClick={onStudy}
+                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+              >
+                {t("Take today's path")}
+              </button>
+            )}
           </div>
         )}
         </div>

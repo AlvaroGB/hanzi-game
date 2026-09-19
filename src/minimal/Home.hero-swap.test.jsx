@@ -77,6 +77,24 @@ function render(props) {
   return container;
 }
 
+describe('Today notifications empty', () => {
+  it('offers Take today’s path instead of a dead caption', () => {
+    const onStudy = vi.fn();
+    const c = render({ onStudy, notifications: [] });
+    const bell = c.querySelector('button[aria-label="Notifications"]');
+    expect(bell).toBeTruthy();
+    act(() => { bell.click(); });
+    const empty = document.querySelector('[data-testid="today-notif-empty"]');
+    expect(empty).toBeTruthy();
+    expect(empty.textContent).toMatch(/All quiet for now/);
+    const cta = document.querySelector('[data-testid="today-notif-study"]');
+    expect(cta).toBeTruthy();
+    act(() => { cta.click(); });
+    expect(onStudy).toHaveBeenCalled();
+    expect(document.querySelector('[data-testid="today-notif-empty"]')).toBeNull();
+  });
+});
+
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
   it('shows rank flag, HSK target, and today effort — no empty museum faces', () => {
     const c = render();
