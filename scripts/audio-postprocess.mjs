@@ -5,7 +5,7 @@ export const SPEECH_POSTPROCESS_DEFAULTS = {
   sampleRate: 44100,
   bitrate: '128k',
   startPadDuration: 0.016,
-  endPadDuration: 0.06,
+  endPadDuration: 0.12,
   fadeInDuration: 0.004,
   fadeOutDuration: 0.008,
   highpassHz: 70,
@@ -148,13 +148,21 @@ export function buildSpeechPostprocessFilter({
   denoiseResidualFloor = SPEECH_POSTPROCESS_DEFAULTS.denoiseResidualFloor,
   denoiseAdaptivity = SPEECH_POSTPROCESS_DEFAULTS.denoiseAdaptivity,
   denoiseGainSmooth = SPEECH_POSTPROCESS_DEFAULTS.denoiseGainSmooth,
+  startPadDuration = SPEECH_POSTPROCESS_DEFAULTS.startPadDuration,
+  endPadDuration = SPEECH_POSTPROCESS_DEFAULTS.endPadDuration,
+  fadeInDuration = SPEECH_POSTPROCESS_DEFAULTS.fadeInDuration,
+  fadeOutDuration = SPEECH_POSTPROCESS_DEFAULTS.fadeOutDuration,
 }) {
+  const fadeOutStart = Math.max(0, Number(inputDurationSec) - fadeOutDuration);
   return [
-    // Keep the original timing intact for denoise-only repair passes.
-    `atrim=duration=${inputDurationSec.toFixed(3)}`,
+    `atrim=duration=${Number(inputDurationSec).toFixed(3)}`,
     'asetpts=PTS-STARTPTS',
     `afftdn=nr=${denoiseReduction}:nf=${denoiseFloor}:rf=${denoiseResidualFloor}:tn=1:tr=1:ad=${denoiseAdaptivity}:gs=${denoiseGainSmooth}`,
-  ].join(',');
+    fadeInDuration > 0 ? `afade=t=in:st=0:d=${fadeInDuration}` : null,
+    fadeOutDuration > 0 ? `afade=t=out:st=${fadeOutStart.toFixed(3)}:d=${fadeOutDuration}` : null,
+    startPadDuration > 0 ? `adelay=${Math.round(startPadDuration * 1000)}:all=1` : null,
+    endPadDuration > 0 ? `apad=pad_dur=${endPadDuration}` : null,
+  ].filter(Boolean).join(',');
 }
 
 export function postprocessSpeechFile(absPath, options = {}) {
