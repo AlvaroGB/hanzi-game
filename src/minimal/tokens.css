@@ -863,6 +863,13 @@
 .mn-hanzi-hero-3 { font-size: 88px; }
 .mn-hanzi-hero-4 { font-size: 68px; }
 .mn-hanzi-hero-5 { font-size: 56px; }
+@media (max-width: 719px) {
+  .mn-hanzi-hero-1 { font-size: 104px; }
+  .mn-hanzi-hero-2 { font-size: 88px; }
+  .mn-hanzi-hero-3 { font-size: 72px; }
+  .mn-hanzi-hero-4 { font-size: 56px; }
+  .mn-hanzi-hero-5 { font-size: 48px; }
+}
 /* The speaking treatment itself (backlit glyph glow) lives with the rest of
    `.mn-speaking` further down — see "Now playing" line highlight. Geometry is
    reserved right here in `.mn-hanzi-hero` (padding + a transparent box-shadow
@@ -1798,7 +1805,11 @@
 
    `.mn-opt` establishes the positioning context so the correct tile's check
    badge (a ::after, no per-drill JSX) can sit in the corner. */
-.mn-opt { position: relative; }
+.mn-opt {
+  position: relative;
+  min-height: 44px;
+  box-sizing: border-box;
+}
 
 /* Post-answer teaching tip (collocation / register / micro-coach / sandhi).
    Roomier than a caption: slightly larger type, more line-height and padding,
