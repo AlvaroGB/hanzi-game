@@ -23,7 +23,7 @@ Notebook, and future `launch:…` screens — not only Study cards.
 - **Shared (must match):** option-button look, `optFeedbackClass` + `data-n` keyboard
   indices on MC options, feedback beat, `<DrillHeading>`, `<DrillIntroCurtain>`,
   desktop `<KbdBar>` / `<Kbd>` / `usePressedKeyFlash`, Continue / advance keys,
-  session crest patterns, skill tint language, caption/typography classes.
+  `<SessionCrest>`, skill tint language, caption/typography classes.
 - **Drill-specific (may differ):** what the prompt is (audio vs hanzi vs English),
   how options are built (syllable ids vs vocab words), adaptive difficulty, ledgers,
   whether it runs in Study or its own route.
@@ -331,6 +331,7 @@ one-off caption or baking key digits into button labels is a regression.
 | Element | Where | Rule |
 |---|---|---|
 | `<DrillIntroCurtain>` | Focused drill start | Shiny onboard screen (title = drill label, sub = blurb, glyph, skill tint). **Confirm** dismiss (Tap/Space) — not optional for picker / Today / standalone launches. Smart Mix skips it. |
+| `<SessionCrest>` | Session top | Close · ink ticks · "n of total". Mandatory shared chrome — do not hand-roll a chevron + bar + `3 / 12`. |
 | `<DrillHeading label note color />` | Card top | Every drill opens with this. |
 | `<KbdBar>` + `<Kbd active>` | Desktop, under actions | Only way to show shortcuts. Import from `src/minimal/keyboard/`. |
 | `usePressedKeyFlash()` | Desktop key handler | Flash the matching chip on keydown (~140 ms). |
@@ -478,6 +479,7 @@ or establish a new visual convention, update this file in the same change.** Con
 - `src/minimal/ToneGym.jsx` — standalone phonetics drill; same MC option chrome as Study.
 - `src/minimal/drills.js` — the `DRILLS` registry and unlock-state helpers.
 - `src/minimal/modeMix.js` — Smart Mix weights (incl. `L1_PRODUCE_MODES`).
+- `src/minimal/SessionCrest.jsx` — shared session toolbar (close, ticks, count).
 - `src/minimal/DrillHeading.jsx` — the mandatory card-opening heading.
 - `src/minimal/keyboard/Kbd.jsx` — keycap chip (`active` press flash).
 - `src/minimal/keyboard/KbdBar.jsx` — desktop shortcut strip (`.mn-kbd-bar`).

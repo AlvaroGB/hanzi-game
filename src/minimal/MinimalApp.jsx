@@ -241,6 +241,7 @@ export default function MinimalApp() {
   const [weakOnly, setWeakOnly] = useState(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
+  const [studyWordHanzi, setStudyWordHanzi] = useState(null);
   const [studyPathKeyOverride, setStudyPathKeyOverride] = useState(null);
   const [extraSmartMix, setExtraSmartMix] = useState(false);
   const [startEndless, setStartEndless] = useState(false);
@@ -1221,6 +1222,9 @@ export default function MinimalApp() {
   const goStudy = (skill = null, opts = {}) => {
     // While the one-time Overview is showing, block any accidental study launch.
     if (showOverview || justOnboarded) return;
+    // Drop the launcher's focus ring so it can't flash as a full-width tint
+    // bar on the first session frame (Take today's path is a 100% .mn-cta).
+    try { document.activeElement?.blur?.(); } catch { /* */ }
     if (opts.refreshOnly) {
       const liveRefresh = refreshIdsInLevels(
         snapshot.srsMap || {},
@@ -1257,6 +1261,7 @@ export default function MinimalApp() {
     setWeakOnly(!!opts.weakOnly);
     setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
+    setStudyWordHanzi(opts.wordHanzi || opts.hanzi || null);
     setStudyPathKeyOverride(opts.pathKey || null);
     setExtraSmartMix(!!opts.extraSmartMix);
     setStartEndless(!!opts.endless);
@@ -1350,7 +1355,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1366,7 +1371,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1604,7 +1609,7 @@ export default function MinimalApp() {
         continuePath: true,
         continueTitle: target.title || null,
       });
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyPathKeyOverride(null);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null);
       // Advance only when earned; launch the phase frozen on the button (not a
       // freshly recomputed checklist row).
       if (!pathEarned || !dailyRunRef.current) {
@@ -1791,7 +1796,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying && !showOverview && !justOnboarded) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -1844,7 +1849,7 @@ export default function MinimalApp() {
       isDesktop={isDesktop}
       preselect={pendingWord}
       onConsumePreselect={() => setPendingWord(null)}
-      onStudyWord={(w) => goStudy(null, { wordId: w.id })}
+      onStudyWord={(w) => goStudy(null, { wordId: w.id, wordHanzi: w.hanzi })}
       onStudyGrammarWord={(w) => goStudy(null, { wordId: w.id, focusDrill: 'grammar' })}
       onBloomWord={(w) => goBloom(w)}
       // HSK 2/3 are Pro. When a free user reaches for that (locked) content, open
@@ -1864,7 +1869,7 @@ export default function MinimalApp() {
     body = <Characters
       snapshot={snapshot}
       isDesktop={isDesktop}
-      onStudyWord={(w) => goStudy(null, { wordId: w.id })}
+      onStudyWord={(w) => goStudy(null, { wordId: w.id, wordHanzi: w.hanzi })}
       onDiscoverChars={() => goStudy(null, { focusDrill: 'char-discover' })}
       onNotebookCopy={goNotebookCopy}
       onReviewLearning={() => goStudy(null, { reviewLearning: true })}

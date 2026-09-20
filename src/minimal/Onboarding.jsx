@@ -83,7 +83,7 @@ export default function Onboarding({ onDone }) {
         display: 'flex', flexDirection: 'column',
         minHeight: isDesktop ? 'min(640px, 92vh)' : '100%',
       }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0, overflow: 'hidden' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0, overflow: 'auto' }}>
           <WelcomeStep t={t} />
         </div>
 
@@ -126,20 +126,33 @@ function WelcomeStep({ t }) {
       <div className="mn-result-in mn-body" style={{ '--mn-stagger': '80ms', color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.45 }}>
         {t('DuōMiàn means “many-sided”: every Chinese word has sides you learn to see, hear, and use.')}
       </div>
-      <div className="mn-result-in" style={{ '--mn-stagger': '120ms', marginTop: 20 }}>
+      <div
+        className="mn-result-in"
+        style={{
+          '--mn-stagger': '120ms',
+          marginTop: 20,
+          display: 'flex',
+          justifyContent: 'center',
+        }}
+      >
         <button
           type="button"
           className={`mn-pressable${speaking ? ' mn-speaking' : ''}`}
           onClick={play}
           aria-label={`${t('Play pronunciation')}: ${FIRST_WORD.hanzi}`}
           style={{
-            width: '100%', maxWidth: 280, margin: '0 auto',
-            padding: '18px 16px 16px',
+            display: 'block',
+            width: '100%',
+            maxWidth: 280,
+            margin: '0 auto',
+            boxSizing: 'border-box',
+            padding: '20px 18px 16px',
             borderRadius: 18,
             border: '0.5px solid color-mix(in oklab, var(--mn-tint) 28%, transparent)',
             background: 'color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface))',
             cursor: 'pointer',
             color: 'inherit',
+            textAlign: 'center',
           }}
         >
           <div
@@ -148,13 +161,13 @@ function WelcomeStep({ t }) {
           >
             {FIRST_WORD.hanzi}
           </div>
-          <div style={{ marginTop: 8, fontSize: 18, fontWeight: 650, letterSpacing: '0.02em' }}>
-            {FIRST_WORD.pinyin}
+          <div style={{ marginTop: 12, fontSize: 16, fontWeight: 600, letterSpacing: '0.01em' }}>
+            {t('Reads “{pinyin}”', { pinyin: FIRST_WORD.pinyin })}
           </div>
-          <div className="mn-caption" style={{ marginTop: 2, fontSize: 14 }}>
-            {FIRST_WORD.english}
+          <div style={{ marginTop: 4, fontSize: 16, fontWeight: 600 }}>
+            {t('Means “{english}”', { english: FIRST_WORD.english })}
           </div>
-          <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-text-3)' }}>
+          <div className="mn-caption" style={{ marginTop: 12, color: 'var(--mn-text-3)' }}>
             {t('Tap to hear. The marks on the pinyin are the tone.')}
           </div>
         </button>
@@ -167,18 +180,18 @@ function WelcomeStep({ t }) {
 // No second step — former chips and path choices removed for welcome-only flow.
 
 function FacesAndMemory() {
-  const isPhone = useIsPhone();
+  const { t } = useUiLanguage();
   return (
     <div
       className="mn-result-in"
-      style={{ '--mn-stagger': '180ms', marginTop: 22 }}
+      style={{ '--mn-stagger': '180ms', marginTop: 24 }}
       aria-label={'Every word has six faces: Recall, Reading, Listening, Production, Phonetics, Writing.'}
     >
       <div style={{
         display: 'grid',
-        gridTemplateColumns: isPhone ? 'repeat(3, 1fr)' : 'repeat(6, 1fr)',
-        gap: isPhone ? 10 : 6,
-        maxWidth: 320,
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+        gap: '14px 12px',
+        maxWidth: 360,
         margin: '0 auto',
       }}>
         {FACES.map((face) => (
@@ -186,29 +199,29 @@ function FacesAndMemory() {
             <div
               className="mn-hanzi"
               style={{
-                width: 40, height: 40, margin: '0 auto',
-                borderRadius: 12,
+                width: 56, height: 56, margin: '0 auto',
+                borderRadius: 16,
                 background: `color-mix(in oklab, ${face.color} 18%, transparent)`,
                 color: face.color,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 18, fontWeight: 500,
+                fontSize: 24, fontWeight: 500,
               }}
             >
               {face.glyph}
             </div>
-            <div className="mn-caption" style={{
-              marginTop: 4, fontSize: 10, lineHeight: 1.2,
-              color: 'var(--mn-text-3)',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            <div style={{
+              marginTop: 6, fontSize: 12, fontWeight: 600, lineHeight: 1.25,
+              color: 'var(--mn-text-2)',
             }}>
-              {face.label}
+              {t(face.label)}
             </div>
           </div>
         ))}
       </div>
       <div className="mn-caption" style={{
-        marginTop: 12, color: 'var(--mn-text-2)', lineHeight: 1.4,
-        maxWidth: 300, marginLeft: 'auto', marginRight: 'auto',
+        marginTop: 14, color: 'var(--mn-text-2)', lineHeight: 1.4,
+        maxWidth: 360, marginLeft: 'auto', marginRight: 'auto',
+        paddingBottom: 4,
       }}>
         A word isn’t learned until every face is in long-term memory.
       </div>

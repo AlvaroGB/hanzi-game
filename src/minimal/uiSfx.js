@@ -17,6 +17,7 @@ const FINALE_VOLUME = 0.28;
 let ctx = null;
 
 const DECORATIVE = new Set(['card_leave', 'card_enter', 'curtain', 'finale']);
+// session_done is feedback (like grade_good), not decoration.
 
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -42,30 +43,48 @@ function noiseBuffer(ac, seconds) {
   return buf;
 }
 
-/** Soft band-pass whoosh (paper / air). */
-function synthWhoosh(ac, { dir = 1, gain = VOLUME * 0.85 } = {}) {
-  const dur = 0.22;
+/** Soft leaky-integrator noise — closer to air than white hiss. */
+function windBuffer(ac, seconds) {
+  const len = Math.max(1, Math.floor(ac.sampleRate * seconds));
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  let b0 = 0;
+  for (let i = 0; i < len; i++) {
+    const white = (Math.random() * 2 - 1);
+    b0 = 0.96 * b0 + 0.04 * white;
+    data[i] = b0 * 3.4;
+  }
+  return buf;
+}
+
+/** Light breeze for a card change — quiet air, slow attack, no paper slap. */
+function synthWind(ac, { gain = VOLUME * 0.2 } = {}) {
+  const dur = 0.46;
+  const t = ac.currentTime;
   const src = ac.createBufferSource();
-  src.buffer = noiseBuffer(ac, dur);
-  const filter = ac.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.Q.value = 0.7;
-  filter.frequency.setValueAtTime(dir > 0 ? 900 : 1400, ac.currentTime);
-  filter.frequency.exponentialRampToValueAtTime(dir > 0 ? 400 : 700, ac.currentTime + dur);
+  src.buffer = windBuffer(ac, dur);
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 520;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(2200, t);
+  lp.frequency.exponentialRampToValueAtTime(900, t + dur);
   const g = ac.createGain();
-  g.gain.setValueAtTime(0.001, ac.currentTime);
-  g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-  src.connect(filter);
-  filter.connect(g);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(hp);
+  hp.connect(lp);
+  lp.connect(g);
   g.connect(ac.destination);
-  src.start();
-  src.stop(ac.currentTime + dur + 0.02);
+  src.start(t);
+  src.stop(t + dur + 0.02);
 }
 
 /** Soft unfold — short filtered noise + gentle high sine. */
 function synthReveal(ac) {
-  synthWhoosh(ac, { dir: 1, gain: VOLUME * 0.55 });
+  synthWind(ac, { gain: VOLUME * 0.16 });
   const t = ac.currentTime;
   const osc = ac.createOscillator();
   osc.type = 'sine';
@@ -150,9 +169,29 @@ function synthCurtain(ac) {
   });
 }
 
+/** Session complete — warm pentatonic lift, not a miss / game-over. */
+function synthSessionDone(ac) {
+  const t = ac.currentTime;
+  const notes = [392.00, 523.25, 659.25, 783.99]; // G4 C5 E5 G5
+  notes.forEach((freq, i) => {
+    const osc = ac.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const g = ac.createGain();
+    const start = t + i * 0.08;
+    g.gain.setValueAtTime(0.001, start);
+    g.gain.exponentialRampToValueAtTime(VOLUME * 0.4, start + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, start + 0.62);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(start);
+    osc.stop(start + 0.66);
+  });
+}
+
 /**
  * Final trial flash — ominous low drone + descending minor tones.
- * Dark, brief, no combat crunch.
+ * Dark, brief, no combat crunch. Not used for session complete.
  */
 function synthFinale(ac) {
   const t = ac.currentTime;
@@ -208,12 +247,13 @@ function synthFinale(ac) {
 
 function synth(name, ac) {
   switch (name) {
-    case 'card_leave': synthWhoosh(ac, { dir: -1 }); break;
-    case 'card_enter': synthWhoosh(ac, { dir: 1, gain: VOLUME * 0.7 }); break;
+    case 'card_leave': break;
+    case 'card_enter': synthWind(ac); break;
     case 'reveal': synthReveal(ac); break;
     case 'grade_good': synthGradeGood(ac); break;
     case 'grade_miss': synthGradeMiss(ac); break;
     case 'curtain': synthCurtain(ac); break;
+    case 'session_done': synthSessionDone(ac); break;
     case 'finale': synthFinale(ac); break;
     default: break;
   }
@@ -221,7 +261,7 @@ function synth(name, ac) {
 
 /**
  * Play a named study UI sound. Safe to call from any interaction handler.
- * @param {'card_leave'|'card_enter'|'reveal'|'grade_good'|'grade_miss'|'curtain'|'finale'} name
+ * @param {'card_leave'|'card_enter'|'reveal'|'grade_good'|'grade_miss'|'curtain'|'session_done'|'finale'} name
  */
 export function playUiSfx(name) {
   try {

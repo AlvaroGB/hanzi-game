@@ -39,7 +39,10 @@ afterEach(() => {
 
 const render = (onDone) => act(() => root.render(<LookAlikeMatchCard word={WORD} onDone={onDone} />));
 const click = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-const buttonsWith = (text) => [...container.querySelectorAll('button')].filter(b => b.textContent.trim() === text);
+const buttonsWith = (text) => [...container.querySelectorAll('button')].filter((b) => {
+  const t = b.textContent.replace(/\s+/g, ' ').trim();
+  return t === text || t.endsWith(` ${text}`) || t.endsWith(text);
+});
 
 // The card picks its variant at random and shuffles both rows, so read the
 // rendered grid back rather than assuming an order.
@@ -57,8 +60,16 @@ function readGrid() {
   const set = lookAlikeMatchSet(WORD, variant);
   const labelFor = Object.fromEntries(set.chars.map(c => [c.char, c.label]));
   // The rack is every label button that isn't one of the slots.
-  const rackButton = (label) => buttonsWith(label).find(b => !b.hasAttribute('aria-label'));
+  const rackButton = (label) => [...container.querySelectorAll('button[data-n]')].find(
+    (b) => b.textContent.includes(label),
+  );
   return { columns, labelFor, rackButton };
+}
+
+function press(key) {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  });
 }
 
 describe('LookAlikeMatchCard', () => {
@@ -102,6 +113,27 @@ describe('LookAlikeMatchCard', () => {
     expect(correct).toBe(false);
     // 卖 is real single-char vocab, so the miss carries its id through to rateWord.
     if (other.char === '卖') expect(opts.confusedWithId).toBeTruthy();
+  });
+
+  it('number keys pick a rack label then a character slot', () => {
+    const onDone = vi.fn();
+    render(onDone);
+    const { columns, labelFor, rackButton } = readGrid();
+    const col = columns[0];
+    const label = labelFor[col.char];
+    const rackIdx = [...container.querySelectorAll('button[data-n]')].findIndex(
+      (b) => b.textContent.includes(label),
+    );
+    expect(rackIdx).toBeGreaterThanOrEqual(0);
+
+    press(String(rackIdx + 1));
+    // Second press is a slot index. If the label was also key 1, another 1
+    // would deselect — place on a different column instead.
+    const slotKey = rackIdx === 0 ? '2' : '1';
+    const slotCol = rackIdx === 0 ? columns[1] : columns[0];
+    press(slotKey);
+    expect(slotCol.slot.textContent).toContain(label);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('a filled slot pops its label back to the rack while the grid is unsolved', () => {

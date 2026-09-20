@@ -367,7 +367,7 @@ export default function SentenceDiscovery({
           aria-hidden={phase === 'outro'}
         >
           <div className="mn-discover-curtain-wash" aria-hidden="true" />
-          <div className="mn-discover-curtain-scan" aria-hidden="true" />
+
 
           <div className="mn-discover-curtain-burst" aria-hidden="true">
             <span className="mn-burst-ring" />

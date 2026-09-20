@@ -55,6 +55,7 @@ import { markToneWarmupDone } from './toneWarmup.js';
 import { markPathStepDone } from './pathProgress.js';
 import { recordBeltWin } from './belts.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import SessionCrest from './SessionCrest.jsx';
 import { incrementDailyWordCount } from '../utils/streak.js';
 
 // Friendly names for the curriculum units (for the round-complete debrief).
@@ -673,31 +674,16 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-phonetics)' }}>
-      {/* Session crest — shared Study chrome (back orb + ink ribbon). */}
-      <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
-        <div className="mn-session-crest-row">
-          <div className="mn-session-crest-slot is-start">
-            <button
-              type="button"
-              onClick={() => onExit?.({ completed: finished })}
-              aria-label={t('Exit Tone gym')}
-              className="mn-session-back"
-            >
-              <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
-                   style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
-                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-          <span className="mn-pill mn-mono mn-session-crest-count">
-            <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
-              {finished && !endlessMode ? roundLen : trialNum}
-            </span>
-            {endlessMode
-              ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
-              : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{roundLen}</span>}
-          </span>
-          <div className="mn-session-crest-slot is-end" style={{ gap: 10 }}>
+      <SessionCrest
+        onExit={() => onExit?.({ completed: finished })}
+        exitLabel={t('Exit Tone gym')}
+        current={finished && !endlessMode ? roundLen : trialNum}
+        total={roundLen}
+        endless={endlessMode}
+        progress={finished && !endlessMode ? 1 : progressPct / 100}
+        isDesktop={isDesktop}
+        end={(
+          <>
             <button onClick={() => setSoundMapOpen(true)} className="mn-pressable"
               aria-label={t('Open your Sound Map')}
               style={{
@@ -709,19 +695,13 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
               <span>{t('Sound map')}</span>
             </button>
             {score.total > 0 && (
-              <span className="mn-mono mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
+              <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12 }}>
                 {accuracy}%
               </span>
             )}
-          </div>
-        </div>
-        <div className="mn-session-crest-ink">
-          <div
-            className="mn-session-crest-ink-fill mn-ink-fill"
-            style={{ width: `${finished ? 100 : progressPct}%` }}
-          />
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       {finished ? (
         <div className="mn-stage-card">

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { pickCharFrontierWords, singleCharWordFor } from './charFrontier.js';
+import { pickCharFrontierWords, resolveLaunchWord, singleCharWordFor } from './charFrontier.js';
 import { CHAR_LEDGER_KEY } from './charLedger.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { ensureHskLevels, VOCAB_BY_ID } from '../constants/vocabData.js';
 
 beforeEach(() => {
   const store = new Map();
@@ -65,5 +65,24 @@ describe('singleCharWordFor', () => {
   it('resolves 我 when HSK 1 is allowed', () => {
     const w = singleCharWordFor('我', [1, 2, 3]);
     expect(w?.hanzi).toBe('我');
+  });
+});
+
+describe('resolveLaunchWord', () => {
+  it('returns the named id when it is in the bank', () => {
+    const w = resolveLaunchWord('我', '我');
+    expect(w?.hanzi).toBe('我');
+    expect(w?.id).toBeTruthy();
+  });
+
+  it('falls back to the glyph when the id is missing', () => {
+    const w = resolveLaunchWord('not-a-real-id', '我');
+    expect(w?.hanzi).toBe('我');
+  });
+
+  it('resolves an HSK 2 Study-next id once that pack is loaded', async () => {
+    await ensureHskLevels([1, 2, 3]);
+    const w = resolveLaunchWord('心', '心');
+    expect(w?.hanzi).toBe('心');
   });
 });

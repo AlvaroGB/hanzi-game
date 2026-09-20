@@ -32,7 +32,8 @@ describe('Onboarding', () => {
     const root = renderOnboarding();
     expect(container.textContent).toContain('DuōMiàn');
     expect(container.textContent).toContain('你');
-    expect(container.textContent).toMatch(/nǐ/i);
+    expect(container.textContent).toMatch(/Reads .nǐ/i);
+    expect(container.textContent).toMatch(/Means .you/i);
     expect(container.textContent).not.toMatch(/Six skills/);
     expect(container.textContent).not.toMatch(/Three maps/);
     expect(container.textContent).not.toMatch(/SRS/i);
@@ -40,7 +41,13 @@ describe('Onboarding', () => {
       expect(container.textContent).toContain(glyph);
     }
     expect(container.textContent).toContain('Recall');
+    expect(container.textContent).toContain('Production');
+    expect(container.textContent).toContain('Phonetics');
     expect(container.textContent).toMatch(/long-term memory/);
+    const play = container.querySelector('button[aria-label="Play pronunciation: 你"]');
+    expect(play).toBeTruthy();
+    expect(getComputedStyle(play).display).toBe('block');
+    expect(play.style.maxWidth).toBe('280px');
     act(() => root.unmount());
   });
 

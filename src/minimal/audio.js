@@ -32,8 +32,44 @@ function pickChineseVoice() {
 }
 
 let currentAudio = null;
+let currentPlayKey = null;
 const fadingAudios = new Set();
 const AUDIO_FADE_MS = 200;
+
+function recordingKey(kind, id, rate = 1) {
+  return `${kind}:${Number(rate) || 1}:${id}`;
+}
+
+function isRecordingActive(key) {
+  if (!key || currentPlayKey !== key) return false;
+  if (currentAudio) {
+    if (fadingAudios.has(currentAudio)) return false;
+    if (currentAudio.paused || currentAudio.ended) return false;
+    return true;
+  }
+  // Claimed this key and still in-flight (manifest / TTS fetch, or Web Speech).
+  return true;
+}
+
+async function waitForCurrentIfSame(key) {
+  if (!isRecordingActive(key) || !currentAudio) return;
+  const audio = currentAudio;
+  await new Promise((res) => {
+    audio.addEventListener('ended', res, { once: true });
+    audio.addEventListener('pause', res, { once: true });
+    audio.addEventListener('error', res, { once: true });
+  });
+}
+
+function bindPlaybackLifetime(audio, gen, key) {
+  const release = () => {
+    if (playGeneration !== gen) return;
+    if (currentPlayKey === key) currentPlayKey = null;
+    if (currentAudio === audio) currentAudio = null;
+  };
+  audio.addEventListener('ended', release, { once: true });
+  audio.addEventListener('error', release, { once: true });
+}
 
 function fadeOutAudio(audio) {
   if (!audio) return;
@@ -97,8 +133,14 @@ function stopCurrentAudio() {
 // (no await) right before play(), so a competing claim either runs first (this
 // path's gen check fails and it returns) or runs after (it sees currentAudio and
 // pauses it) — never leaving two live audios.
-function claimPlayback() {
+//
+// Same recording (same kind + text + rate) while it is still sounding — or still
+// fetching — is a no-op: return null and leave the in-flight clip alone. A
+// different recording still interrupts.
+function claimPlayback(key) {
+  if (isRecordingActive(key)) return null;
   stopCurrentAudio();
+  currentPlayKey = key;
   return ++playGeneration;
 }
 
@@ -107,8 +149,12 @@ export const SLOW_RATE = 0.75;
 
 export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   if (!hanzi) return;
-  // Claim exclusive playback (stops any in-progress audio, takes a generation id).
-  const gen = claimPlayback();
+  const key = recordingKey('word', hanzi, rate);
+  const gen = claimPlayback(key);
+  if (gen == null) {
+    if (wait) await waitForCurrentIfSame(key);
+    return;
+  }
 
   // Try prerecorded audio first
   try {
@@ -122,6 +168,7 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
       // Assign synchronously — no await between the gen check and here — so stop
       // stays exclusive (see claimPlayback).
       currentAudio = audio;
+      bindPlaybackLifetime(audio, gen, key);
       await audio.play();
       if (gen !== playGeneration) { fadeOutAudio(audio); return; }
       if (wait) await new Promise(res => {
@@ -135,15 +182,27 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
 
   // Fallback: Web Speech API
   if (gen !== playGeneration) return; // superseded before starting the fallback voice
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  if (typeof window === 'undefined' || !window.speechSynthesis) {
+    if (currentPlayKey === key) currentPlayKey = null;
+    return;
+  }
   const u = new SpeechSynthesisUtterance(hanzi);
   u.lang = 'zh-CN';
   u.rate = rate;
   const voice = pickChineseVoice();
   if (voice) u.voice = voice;
+  const release = () => {
+    if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
+  };
   if (wait) {
-    await new Promise(res => { u.onend = res; u.onerror = res; window.speechSynthesis.speak(u); });
+    await new Promise((res) => {
+      u.onend = () => { release(); res(); };
+      u.onerror = () => { release(); res(); };
+      window.speechSynthesis.speak(u);
+    });
   } else {
+    u.onend = release;
+    u.onerror = release;
     window.speechSynthesis.speak(u);
   }
 }
@@ -180,16 +239,25 @@ export async function hasSyllable(id) {
 // as speak().
 export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
   if (!id) return false;
-  const gen = claimPlayback();
+  const key = recordingKey('syllable', id, rate);
+  const gen = claimPlayback(key);
+  if (gen == null) {
+    if (wait) await waitForCurrentIfSame(key);
+    return true;
+  }
   try {
     const manifest = await getSyllableManifest();
     if (gen !== playGeneration) return false;
     const file = manifest?.syllables?.[id];
-    if (!file) return false;
+    if (!file) {
+      if (currentPlayKey === key) currentPlayKey = null;
+      return false;
+    }
     const src = file.startsWith('/') ? file : `/audio/${file}`;
     const audio = new Audio(src);
     audio.playbackRate = rate;
     currentAudio = audio;
+    bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
     if (wait) await new Promise(res => {
@@ -199,6 +267,7 @@ export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
     });
     return true;
   } catch {
+    if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
     return false;
   }
 }
@@ -234,16 +303,25 @@ export async function hasPhoneticsFoil(pinyin) {
 // true if it found and started a recording, false otherwise.
 export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}) {
   if (!pinyin) return false;
-  const gen = claimPlayback();
+  const key = recordingKey('foil', pinyin, rate);
+  const gen = claimPlayback(key);
+  if (gen == null) {
+    if (wait) await waitForCurrentIfSame(key);
+    return true;
+  }
   try {
     const manifest = await getPhoneticsManifest();
     if (gen !== playGeneration) return false;
     const file = manifest?.foils?.[pinyin];
-    if (!file) return false;
+    if (!file) {
+      if (currentPlayKey === key) currentPlayKey = null;
+      return false;
+    }
     const src = file.startsWith('/') ? file : `/audio/${file}`;
     const audio = new Audio(src);
     audio.playbackRate = rate;
     currentAudio = audio;
+    bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
     if (wait) await new Promise(res => {
@@ -253,6 +331,7 @@ export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}
     });
     return true;
   } catch {
+    if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
     return false;
   }
 }
@@ -270,15 +349,18 @@ const ttsCache = new Map(); // `${voice}::${text}` -> object URL
 // promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
 export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false } = {}) {
   if (!text) return;
-  // Claim exclusive playback so lines don't overlap. The /api/tts fetch below is
-  // slow, making the supersede window large — the gen guard is what closes it.
-  const gen = claimPlayback();
+  const key = recordingKey('yun', `${voice || 'eve'}::${text}`, rate);
+  const gen = claimPlayback(key);
+  if (gen == null) {
+    if (wait) await waitForCurrentIfSame(key);
+    return;
+  }
 
   try {
     // Cache by exact text + voice + speed: slow-mode audio is synthesised at the
     // requested speed server-side, so it can't share a cache entry with normal.
-    const key = `${voice || 'eve'}::${rate}::${text}`;
-    let url = ttsCache.get(key);
+    const cacheKey = `${voice || 'eve'}::${rate}::${text}`;
+    let url = ttsCache.get(cacheKey);
     if (!url) {
       const resp = await fetch('/api/tts', {
         method: 'POST',
@@ -289,13 +371,14 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
       const blob = await resp.blob();
       if (!blob.size) throw new Error('empty audio');
       url = URL.createObjectURL(blob);
-      ttsCache.set(key, url);
+      ttsCache.set(cacheKey, url);
     }
     if (gen !== playGeneration) return; // superseded during the TTS fetch
     const audio = new Audio(url);
     // Assign synchronously — no await between the gen check and here — so stop
     // stays exclusive (see claimPlayback).
     currentAudio = audio;
+    bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return; }
     if (wait) {
@@ -315,6 +398,7 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
     // weeks (users heard the Web Speech voice with no error anywhere).
     console.warn(`Grok TTS failed (${err?.message || err}) — falling back to Web Speech`);
     if (fallback) await speak(text, { rate, wait });
+    else if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
   }
 }
 
@@ -366,7 +450,7 @@ export async function speakTale(text, { rate = 1, voice, wait = false, fallback 
         // Manifest stores paths relative to /audio (e.g. "tales/<hash>.mp3").
         const src = file.startsWith('/') ? file : `/audio/${file}`;
         // Reuse the shared playback path so stop/overlap/wait all behave the same.
-        return await playFile(src, { wait });
+        return await playFile(src, { wait, key: recordingKey('tale', `${voice || ''}::${text}`, 1) });
       }
     } catch { /* fall through to synthesis */ }
   }
@@ -375,13 +459,18 @@ export async function speakTale(text, { rate = 1, voice, wait = false, fallback 
 
 // Play a static audio file with the same stop/overlap/await semantics as the
 // rest of this module.
-async function playFile(src, { wait = false } = {}) {
-  // Claim exclusive playback (stops any in-progress audio, takes a generation id).
-  const gen = claimPlayback();
+async function playFile(src, { wait = false, key = null } = {}) {
+  const playKey = key || recordingKey('file', src, 1);
+  const gen = claimPlayback(playKey);
+  if (gen == null) {
+    if (wait) await waitForCurrentIfSame(playKey);
+    return;
+  }
   const audio = new Audio(src);
   // Assign synchronously — no await between the claim and here — so stop stays
   // exclusive (see claimPlayback).
   currentAudio = audio;
+  bindPlaybackLifetime(audio, gen, playKey);
   await audio.play();
   if (gen !== playGeneration) { fadeOutAudio(audio); return; }
   if (wait) await new Promise(res => {
@@ -419,6 +508,7 @@ export function stopConversation() {
 // that's about to play() sees a newer generation and bails, so leaving the Tea
 // House mid-fetch never suddenly starts Yun's line.
 export function stopSpeaking() {
+  currentPlayKey = null;
   stopCurrentAudio();
   playGeneration++;
 }

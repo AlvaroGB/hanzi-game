@@ -146,7 +146,7 @@ export default function SessionResults({
     if (reportedComplete.current) return;
     reportedComplete.current = true;
     onComplete?.();
-    playUiSfx('finale');
+    playUiSfx('session_done');
   }, [onComplete]);
   const total = stats.recall + stats.reading + stats.listening
     + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);

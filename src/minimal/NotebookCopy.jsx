@@ -23,6 +23,7 @@ import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import SessionCrest from './SessionCrest.jsx';
 import { incrementDailyWordCount } from '../utils/streak.js';
 import { notebookDailyCardCount } from './notebookDailyCount.js';
 
@@ -702,51 +703,18 @@ export default function NotebookCopy({ snapshot, onExit, isDesktop, focusStatuse
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': 'var(--mn-skill-writing)' }}>
-      {/* Same session crest as Study / Tone Gym so top spacing matches all drills. */}
-      <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
-        <div className="mn-session-crest-row">
-          <div className="mn-session-crest-slot is-start">
-            <button
-              type="button"
-              onClick={() => onExit?.({ completed: phase === 'done' })}
-              aria-label="Exit Handwriting"
-              className="mn-session-back"
-            >
-              <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
-                   style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
-                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-          {phase === 'run' ? (
-            <span className="mn-pill mn-mono mn-session-crest-count">
-              <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>
-                {Math.min(history.length + 1, Math.max(1, total))}
-              </span>
-              {endlessMode
-                ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
-                : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>}
-            </span>
-          ) : (
-            <span className="mn-pill mn-mono mn-session-crest-count" style={{ opacity: 0.55 }}>
-              <span style={{ color: 'var(--mn-text-3)' }}>—</span>
-            </span>
-          )}
-          <div className="mn-session-crest-slot is-end">
-            {phase === 'run' && (
-              <PaceSelector pace={pace} onChange={setPaceAndRemember} compact={!isDesktop} />
-            )}
-          </div>
-        </div>
-        {phase === 'run' && (
-          <div className="mn-session-crest-ink">
-            <div
-              className="mn-session-crest-ink-fill mn-ink-fill"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-        )}
-      </div>
+      <SessionCrest
+        onExit={() => onExit?.({ completed: phase === 'done' })}
+        exitLabel="Exit Handwriting"
+        current={phase === 'run' ? Math.min(history.length + 1, Math.max(1, total)) : 0}
+        total={phase === 'run' ? total : 0}
+        endless={phase === 'run' && endlessMode}
+        progress={phase === 'run' ? progressPct / 100 : null}
+        isDesktop={isDesktop}
+        end={phase === 'run'
+          ? <PaceSelector pace={pace} onChange={setPaceAndRemember} compact={!isDesktop} />
+          : null}
+      />
 
       {!isDesktop && showHistory && phase === 'run' && (
         <HistoryRail history={history} isDesktop={false} />

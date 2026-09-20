@@ -1719,13 +1719,20 @@ export function LookAlikeMatchCard({ word, onDone }) {
 
   tileKeys.current = {
     active: !solved,
-    tileCount: rack.length,
+    tileCount: Math.max(rack.length, tabs.length),
+    // Same two-step as tap: first number picks a rack label, second picks a
+    // character slot. Pressing the selected label again deselects it.
     place: (n) => {
-      if (usedRack.has(n)) return;
-      const slot = activeSlot != null && assigned[activeSlot] == null
-        ? activeSlot
-        : tabs.findIndex((_, s) => assigned[s] == null);
-      if (slot >= 0) place(n, slot);
+      if (selLabel == null) {
+        if (n >= rack.length || usedRack.has(n)) return;
+        tapLabel(n);
+        return;
+      }
+      if (n === selLabel) {
+        tapLabel(n);
+        return;
+      }
+      if (n < tabs.length) tapSlot(n);
     },
     popLast: () => { if (order.length) pop(order[order.length - 1]); },
   };
@@ -1746,19 +1753,19 @@ export function LookAlikeMatchCard({ word, onDone }) {
 
   const tint = 'var(--mn-skill-reading)';
   const labelClass = variant === 'pinyin' ? 'mn-mono' : 'mn-body';
-  // Desktop: fill the widened panel — glyphs were stuck at 26px in 108px caps.
   const n = Math.max(2, tabs.length);
-  const colMax = isDesktop ? Math.min(168, Math.floor(640 / n)) : Math.min(104, Math.floor(360 / n));
-  const glyphPx = isDesktop ? Math.min(72, Math.round(colMax * 0.52)) : Math.min(44, Math.round(colMax * 0.48));
-  const slotMinH = isDesktop ? 52 : 38;
-  const slotLabelPx = isDesktop ? 16 : 14;
-  const rackLabelPx = isDesktop ? 17 : 15;
-  const colGap = isDesktop ? 14 : 10;
+  const colMax = isDesktop ? Math.min(88, Math.floor(400 / n)) : Math.min(72, Math.floor(300 / n));
+  const glyphBox = isDesktop ? 52 : 44;
+  const glyphPx = isDesktop ? 28 : 24;
+  const slotMinH = isDesktop ? 34 : 32;
+  const slotLabelPx = isDesktop ? 13 : 12;
+  const rackLabelPx = isDesktop ? 14 : 13;
+  const colGap = isDesktop ? 10 : 8;
 
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center',
-      gap: isDesktop ? 22 : 16, width: '100%',
+      gap: isDesktop ? 14 : 12, width: '100%',
     }}>
       <DrillHeading label={t('Match twins')} color={tint}
         note={variant === 'pinyin'
@@ -1768,7 +1775,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
       {/* Character tabs, each over its label slot. */}
       <div style={{
         display: 'flex', gap: colGap, justifyContent: 'center',
-        width: '100%', maxWidth: isDesktop ? 680 : 420,
+        width: '100%', maxWidth: isDesktop ? 420 : 320,
       }}>
         {tabs.map((c, s) => {
           const rackIdx = assigned[s];
@@ -1795,17 +1802,24 @@ export function LookAlikeMatchCard({ word, onDone }) {
               <button
                 type="button"
                 onClick={() => (solved ? speak(c.char) : tapSlot(s))}
+                aria-label={`Character ${s + 1}, ${c.char}`}
                 style={{
-                  aspectRatio: '1', width: '100%', boxSizing: 'border-box',
+                  width: glyphBox, height: glyphBox, margin: '0 auto',
+                  boxSizing: 'border-box',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  borderRadius: isDesktop ? 16 : 'var(--mn-r-md, 12px)',
+                  borderRadius: 12,
                   background: dragOver
                     ? `color-mix(in oklab, ${tint} 10%, var(--mn-surface-2))`
                     : 'var(--mn-surface-2)',
                   border: `0.5px solid color-mix(in oklab, ${tint} ${dragOver ? 55 : 28}%, transparent)`,
                   color: 'var(--mn-text)', cursor: 'pointer', minWidth: 0,
+                  position: 'relative',
                 }}
               >
+                <span className="mn-mono" style={{
+                  position: 'absolute', top: 3, left: 5, fontSize: 10, fontWeight: 650,
+                  color: selLabel != null ? tint : 'var(--mn-text-3)', lineHeight: 1,
+                }}>{s + 1}</span>
                 <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1 }}>{c.char}</span>
               </button>
 
@@ -1817,8 +1831,8 @@ export function LookAlikeMatchCard({ word, onDone }) {
                 aria-label={`Label slot for ${c.char}`}
                 style={{
                   width: '100%', minHeight: slotMinH, boxSizing: 'border-box',
-                  padding: isDesktop ? '10px 6px' : '6px 4px',
-                  borderRadius: 10,
+                  padding: isDesktop ? '6px 4px' : '5px 3px',
+                  borderRadius: 8,
                   border: `${filled || activeSlot === s || dragOver ? 2 : 1}px ${filled ? 'solid' : 'dashed'} color-mix(in oklab, ${border} ${filled || activeSlot === s || dragOver ? 70 : 34}%, transparent)`,
                   background: slotRight ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
                     : slotWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
@@ -1850,8 +1864,8 @@ export function LookAlikeMatchCard({ word, onDone }) {
 
       {/* Label rack */}
       <div style={{
-        display: 'flex', flexWrap: 'wrap', gap: isDesktop ? 10 : 8,
-        justifyContent: 'center', width: '100%', maxWidth: isDesktop ? 680 : 420,
+        display: 'flex', flexWrap: 'wrap', gap: isDesktop ? 8 : 6,
+        justifyContent: 'center', width: '100%', maxWidth: isDesktop ? 420 : 320,
       }}>
         {rack.map((r, i) => {
           const spent = usedRack.has(i);
@@ -1861,6 +1875,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
             <button
               type="button"
               key={r.label + i}
+              data-n={i + 1}
               onClick={() => onLabelClick(i)}
               onPointerDown={(e) => onLabelPointerDown(e, i)}
               onPointerMove={onLabelPointerMove}
@@ -1868,7 +1883,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
               onPointerCancel={onLabelPointerUp}
               disabled={spent || solved}
               style={{
-                padding: isDesktop ? '12px 18px' : '10px 14px', borderRadius: 12,
+                padding: isDesktop ? '7px 12px' : '6px 10px', borderRadius: 10,
                 background: chosen || lifting
                   ? `color-mix(in oklab, ${tint} 14%, var(--mn-surface-2))`
                   : 'var(--mn-surface-2)',
@@ -1883,7 +1898,13 @@ export function LookAlikeMatchCard({ word, onDone }) {
                   : 'opacity 160ms ease, border-color 160ms ease, background 160ms ease',
               }}
             >
-              <span className={labelClass} style={{ fontSize: rackLabelPx }}>{r.label}</span>
+              <span className={labelClass} style={{ fontSize: rackLabelPx }}>
+                <span className="mn-mono" style={{
+                  fontSize: 11, fontWeight: 650, marginRight: 6,
+                  color: chosen ? tint : 'var(--mn-text-3)',
+                }}>{i + 1}</span>
+                {r.label}
+              </span>
             </button>
           );
         })}

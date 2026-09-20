@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 
 import { pickPool } from './Study.jsx';
 import vocabAll from '../hsk-vocabulary.json';
+import { ensureHskLevels } from '../constants/vocabData.js';
 
 const hsk1 = vocabAll.filter((v) => v.hsk === 1);
 
@@ -71,6 +72,25 @@ describe('pickPool — introduced-but-ungraded words are re-served (orphan-word 
     expect(pool.some((c) => c.word.id === dueId)).toBe(true);
     const fresh = pool.filter((c) => !srsMap[c.word.id]);
     expect(fresh.every((c) => c.word.hsk === 2 || c.mode === 'bloom-taste')).toBe(true);
+  });
+
+  it('serves an explicit Characters tap even when that meaning is outside the HSK focus', () => {
+    const target = hsk1.find((v) => [...v.hanzi].length === 1);
+    expect(target).toBeTruthy();
+    const pool = pickPool([2], {}, 12, null, false, target.id, null, false, {
+      wordHanzi: target.hanzi,
+    });
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.every((c) => c.word.id === target.id)).toBe(true);
+    expect(pool.some((c) => c.mode === 'recall')).toBe(true);
+  });
+
+  it('opens a Study-next HSK 2 glyph while the learner is still on HSK 1', async () => {
+    await ensureHskLevels([1, 2, 3]);
+    const pool = pickPool([1], {}, 12, null, false, '心', null, false, { wordHanzi: '心' });
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.every((c) => c.word.hanzi === '心' || c.word.hanzi.includes('心'))).toBe(true);
+    expect(pool.some((c) => c.mode === 'recall')).toBe(true);
   });
 
   it('caps focus-drill starter top-up at the newcomer fresh cap', () => {

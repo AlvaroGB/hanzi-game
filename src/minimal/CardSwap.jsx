@@ -71,7 +71,6 @@ export default function CardSwap({
     }
 
     setPhase('leave');
-    playUiSfx('card_leave');
     clearAll();
     leaveTimer.current = setTimeout(() => {
       setPhase('hold');

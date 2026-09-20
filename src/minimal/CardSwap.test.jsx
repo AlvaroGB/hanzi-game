@@ -62,14 +62,14 @@ describe('CardSwap', () => {
     });
   }
 
-  it('runs leave → hold → enter and plays whoosh SFX', () => {
+  it('runs leave → hold → enter and plays a light wind on enter', () => {
     renderAt(0, 0);
     expect(container.querySelector('[data-card-phase="idle"]')).toBeTruthy();
 
     renderAt(1, 0);
     expect(container.querySelector('[data-card-phase="leave"]')).toBeTruthy();
     expect(container.querySelector('.mn-card-leave')).toBeTruthy();
-    expect(playUiSfx).toHaveBeenCalledWith('card_leave');
+    expect(playUiSfx).not.toHaveBeenCalled();
 
     act(() => { vi.advanceTimersByTime(CARD_LEAVE_MS); });
     expect(phaseLog).toContain('hold');
@@ -77,7 +77,7 @@ describe('CardSwap', () => {
     expect(displayKey).toBe(1);
     renderAt(1, 1);
 
-    expect(playUiSfx.mock.calls.map((c) => c[0])).toEqual(['card_leave', 'card_enter']);
+    expect(playUiSfx.mock.calls.map((c) => c[0])).toEqual(['card_enter']);
     expect(phaseLog).toContain('enter');
 
     act(() => { vi.advanceTimersByTime(CARD_ENTER_MS); });

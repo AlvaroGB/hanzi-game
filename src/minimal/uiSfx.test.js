@@ -84,13 +84,13 @@ describe('uiSfx', () => {
     expect(startBuf).not.toHaveBeenCalled();
   });
 
-  it('skips decorative whoosh under reduced motion', () => {
+  it('skips decorative wind under reduced motion', () => {
     vi.stubGlobal('matchMedia', (q) => ({
       matches: String(q).includes('prefers-reduced-motion'),
       addEventListener() {},
       removeEventListener() {},
     }));
-    playUiSfx('card_leave');
+    playUiSfx('card_enter');
     expect(startBuf).not.toHaveBeenCalled();
   });
 
@@ -107,6 +107,12 @@ describe('uiSfx', () => {
   it('playGradeSfx maps miss', () => {
     playGradeSfx(false);
     expect(startOsc).toHaveBeenCalled();
+  });
+
+  it('plays a warm session-complete lift, not the finale sting', () => {
+    playUiSfx('session_done');
+    expect(startOsc).toHaveBeenCalled();
+    expect(startBuf).not.toHaveBeenCalled();
   });
 
   it('plays ominous finale sting', () => {

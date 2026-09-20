@@ -35,6 +35,7 @@ import { creditMockExamEvidence } from './examTruth.js';
 import { incrementDailyWordCount } from '../utils/streak.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
+import SessionCrest from './SessionCrest.jsx';
 
 // English labels for the engine's Chinese section keys/labels.
 const SECTION_EN = { listening: 'Listening', reading: 'Reading', writing: 'Writing' };
@@ -502,28 +503,23 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
 
   return (
     <div className="mn-enter mn-stage" style={{ '--mn-stage-tint': color }}>
-      {/* Session band: back + (during a section) timer + progress */}
-      <div style={{ flex: '0 0 auto', padding: isDesktop ? '16px 20px 0' : '10px 16px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', maxWidth: 720, margin: '0 auto', width: '100%' }}>
-          <button onClick={abandon} aria-label="Exit mock exam"
-            style={{ fontSize: 26, lineHeight: 1, color: 'var(--mn-text-3)', padding: '4px 10px 8px 0', background: 'transparent' }}>‹</button>
-          <div style={{ flex: 1 }} />
-          {phase === 'exam' && section && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <span className="mn-mono mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>
-                {itemIndex + 1}/{section.items.length}
-              </span>
-              <span className="mn-mono" style={{
-                fontSize: 13, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
-                color: remaining <= WARN_SECONDS ? 'var(--mn-danger)' : 'var(--mn-text-2)',
-                background: remaining <= WARN_SECONDS
-                  ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
-                  : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
-              }}>{fmtClock(remaining)}</span>
-            </div>
-          )}
-        </div>
-      </div>
+      <SessionCrest
+        onExit={abandon}
+        exitLabel="Exit mock exam"
+        current={phase === 'exam' && section ? itemIndex + 1 : 0}
+        total={phase === 'exam' && section ? section.items.length : 0}
+        isDesktop={isDesktop}
+        end={phase === 'exam' && section ? (
+          <span style={{
+            fontSize: 13, fontWeight: 600, padding: '6px 12px', borderRadius: 999,
+            fontVariantNumeric: 'tabular-nums',
+            color: remaining <= WARN_SECONDS ? 'var(--mn-danger)' : 'var(--mn-text-2)',
+            background: remaining <= WARN_SECONDS
+              ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
+              : 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
+          }}>{fmtClock(remaining)}</span>
+        ) : null}
+      />
 
       {phase === 'intro' && (
         <IntroScreen

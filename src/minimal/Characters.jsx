@@ -19,6 +19,7 @@ import {
   detailComponentsOf,
 } from './charLedger.js';
 import { computeFullCoverage, studyNextSuggestions } from './charCoverage.js';
+import { resolveLaunchWord } from './charFrontier.js';
 import {
   CHAR_COMPONENTS,
   charPassesLenses,
@@ -1264,7 +1265,10 @@ function StudyNextCard({
               type="button"
               className="mn-row-tap mn-pressable"
               onClick={() => {
-                if (s.singleIds?.[0] && onStudyWord) {
+                const w = resolveLaunchWord(s.singleIds?.[0], s.char);
+                if (w && onStudyWord) {
+                  onStudyWord({ id: w.id, hanzi: w.hanzi });
+                } else if (s.singleIds?.[0] && onStudyWord) {
                   onStudyWord({ id: s.singleIds[0], hanzi: s.char });
                 } else {
                   onOpenDetail?.(s.char);
@@ -1637,7 +1641,10 @@ function DetailSheet({
           type="button"
           className="mn-cta"
           style={{ width: '100%', height: 46, fontSize: 15, marginBottom: 18 }}
-          onClick={() => onStudyWord({ id: item.singleIds[0], hanzi: item.char })}
+          onClick={() => {
+            const w = resolveLaunchWord(item.singleIds?.[0], item.char);
+            onStudyWord({ id: w?.id || item.singleIds[0], hanzi: w?.hanzi || item.char });
+          }}
         >
           {t('Study this meaning')}
         </button>

@@ -35,13 +35,28 @@ class FakeAudio {
     this.playbackRate = 1;
     this.volume = 1;
     this.paused = false;
-    this.play = vi.fn(() => { this.paused = false; return Promise.resolve(); });
+    this.ended = false;
+    this.play = vi.fn(() => { this.paused = false; this.ended = false; return Promise.resolve(); });
     this.pause = vi.fn(() => { this.paused = true; });
     this._listeners = new Map();
     audios.push(this);
   }
-  addEventListener(type, handler) { this._listeners.set(type, handler); }
-  removeEventListener(type) { this._listeners.delete(type); }
+  addEventListener(type, handler) {
+    const list = this._listeners.get(type) || [];
+    list.push(handler);
+    this._listeners.set(type, list);
+  }
+  removeEventListener(type, handler) {
+    const list = (this._listeners.get(type) || []).filter((h) => h !== handler);
+    this._listeners.set(type, list);
+  }
+  fire(type) {
+    if (type === 'ended') {
+      this.ended = true;
+      this.paused = true;
+    }
+    for (const h of this._listeners.get(type) || []) h();
+  }
 }
 
 class FakeUtterance {
@@ -140,6 +155,72 @@ describe('minimal audio.js playback exclusivity', () => {
     ttsDeferreds[0]();
     await flush();
 
+    expect(playingNow()).toHaveLength(1);
+  });
+
+  it('does not retrigger the same recording while it is still playing', async () => {
+    const { speak } = await import('./audio.js');
+
+    await speak('你');
+    await flush();
+    const first = audios[audios.length - 1];
+    expect(first.play).toHaveBeenCalledTimes(1);
+    const started = audios.length;
+
+    await speak('你');
+    await flush();
+
+    expect(audios).toHaveLength(started);
+    expect(first.play).toHaveBeenCalledTimes(1);
+    expect(first.pause).not.toHaveBeenCalled();
+    expect(playingNow()).toHaveLength(1);
+  });
+
+  it('allows the same recording again only after it has finished', async () => {
+    const { speak } = await import('./audio.js');
+
+    await speak('你');
+    await flush();
+    const first = audios[audios.length - 1];
+    first.fire('ended');
+
+    await speak('你');
+    await flush();
+
+    expect(audios.length).toBeGreaterThan(1);
+    expect(audios[audios.length - 1].play).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats Slow as a different recording and interrupts the normal clip', async () => {
+    const { speak, SLOW_RATE } = await import('./audio.js');
+
+    await speak('你');
+    await flush();
+    const first = audios[audios.length - 1];
+
+    await speak('你', { rate: SLOW_RATE });
+    await drainFade();
+    await flush();
+
+    expect(first.pause).toHaveBeenCalled();
+    expect(audios.length).toBeGreaterThan(1);
+    expect(playingNow()).toHaveLength(1);
+  });
+
+  it('does not start a second TTS fetch for the same line while the first is in flight', async () => {
+    const { speakYun } = await import('./audio.js');
+
+    speakYun('Same line', { fallback: false });
+    await flush();
+    expect(ttsDeferreds).toHaveLength(1);
+
+    speakYun('Same line', { fallback: false });
+    await flush();
+    expect(ttsDeferreds).toHaveLength(1);
+
+    ttsDeferreds[0]();
+    await flush();
+    expect(everPlayed()).toHaveLength(1);
     expect(playingNow()).toHaveLength(1);
   });
 

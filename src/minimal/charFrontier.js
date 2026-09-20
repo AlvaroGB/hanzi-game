@@ -2,8 +2,8 @@
 // Frequency-ordered HSK characters that still need map training (unknown/exposed)
 // and have a single-character meaning entry we can study as a word.
 
-import { CHAR_LIST } from '../constants/charFrequency.js';
-import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { CHAR_LIST, CHAR_BY_GLYPH } from '../constants/charFrequency.js';
+import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { charStatus } from './charLedger.js';
 
 function cardHasStudyEvidence(card) {
@@ -44,6 +44,36 @@ export function singleCharWordFor(glyph, allowedHsk = [1, 2, 3]) {
     if (!best || w.hsk < best.hsk) best = w;
   }
   return best;
+}
+
+/**
+ * Resolve a Characters / Library launch into a live vocab entry.
+ * Study-next rows pass CHAR_LIST.singleIds[0], which may be HSK 2/3 or an
+ * id that is not in the boot HSK-1 bank. Never return null when any loaded
+ * meaning for that glyph exists.
+ */
+export function resolveLaunchWord(wordId, hanzi = null) {
+  if (wordId && VOCAB_BY_ID[wordId]) return VOCAB_BY_ID[wordId];
+  const glyph = hanzi
+    || (wordId && CHAR_LIST.find((c) => c.singleIds?.includes(wordId))?.char)
+    || null;
+  if (!glyph) return null;
+  const single = singleCharWordFor(glyph, [1, 2, 3]);
+  if (single) return single;
+  const meta = CHAR_BY_GLYPH[glyph];
+  for (const id of meta?.singleIds || []) {
+    if (VOCAB_BY_ID[id]) return VOCAB_BY_ID[id];
+  }
+  const exact = HANZI_TO_IDS[glyph] || [];
+  for (const id of exact) {
+    if (VOCAB_BY_ID[id]) return VOCAB_BY_ID[id];
+  }
+  let fallback = null;
+  for (const w of Object.values(VOCAB_BY_ID)) {
+    if (!w?.hanzi || !w.hanzi.includes(glyph)) continue;
+    if (!fallback || w.hanzi.length < fallback.hanzi.length) fallback = w;
+  }
+  return fallback;
 }
 
 /**

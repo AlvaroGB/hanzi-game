@@ -21,6 +21,7 @@ import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
 import { CheckCircle2, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 import { useUiLanguage } from './useUiLanguage.js';
+import SessionCrest from './SessionCrest.jsx';
 
 // ── Sentence Bloom ───────────────────────────────────────────────────────────
 // A speaking-practice drill: start from a seed word the learner is studying and
@@ -958,58 +959,39 @@ function BloomCrest({
   setShowEn,
 }) {
   const { t } = useUiLanguage();
-  const pct = total > 0 ? (Math.min(Math.max(progress, current), total) / total) * 100 : 0;
+  const live = Math.min(Math.max(progress, current), total);
   return (
-    <div className="mn-session-crest" style={isDesktop ? { zIndex: 2 } : undefined}>
-      <div className="mn-session-crest-row" style={{ boxSizing: 'border-box' }}>
-        <div className="mn-session-crest-slot is-start">
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label="Exit Sentence Bloom"
-            className="mn-session-back"
-          >
-            <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
-                 style={{ transform: 'scaleX(-1)', marginRight: 1 }}>
-              <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
+    <SessionCrest
+      onExit={onExit}
+      exitLabel="Exit Sentence Bloom"
+      current={live || 0}
+      total={total}
+      isDesktop={isDesktop}
+      startExtra={isDesktop ? (
+        <span className="mn-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--mn-text-3)' }}>
+          Sentence Bloom
+          <HelpTip title="Sentence Bloom">
+            Start from one word you're learning and watch a sentence grow around it, one clause at a time — built almost entirely from words you already know. Saying each stage aloud trains you to produce Chinese, not just recognise it.
+          </HelpTip>
+        </span>
+      ) : null}
+      end={seed ? (
+        <>
           {isDesktop && (
-            <span className="mn-caption" style={{ marginLeft: 10, display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--mn-text-3)' }}>
-              Sentence Bloom
-              <HelpTip title="Sentence Bloom">
-                Start from one word you're learning and watch a sentence grow around it, one clause at a time — built almost entirely from words you already know. Saying each stage aloud trains you to produce Chinese, not just recognise it.
-              </HelpTip>
+            <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>
+              <span className="mn-hanzi" style={{ color: 'var(--mn-tint)' }}>{seed.hanzi}</span>
             </span>
           )}
-        </div>
-        <span className="mn-pill mn-mono mn-session-crest-count">
-          <span style={{ color: 'var(--mn-text)', fontWeight: 600 }}>{current || 0}</span>
-          <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{total}</span>
-        </span>
-        <div className="mn-session-crest-slot is-end" style={{ gap: 6 }}>
-          {seed && (
-            <>
-              {isDesktop && (
-                <span className="mn-caption" style={{ color: 'var(--mn-text-3)', marginRight: 4 }}>
-                  <span className="mn-hanzi" style={{ color: 'var(--mn-tint)' }}>{seed.hanzi}</span>
-                </span>
-              )}
-              <button className="mn-pill" onClick={() => setShowPinyin(p => !p)}
-                style={showPinyin ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-                {t('Pinyin')}
-              </button>
-              <button className="mn-pill" onClick={() => setShowEn(p => !p)}
-                style={showEn ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
-                {t('English')}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-      <div className="mn-session-crest-ink">
-        <div className="mn-session-crest-ink-fill mn-ink-fill" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
+          <button className="mn-pill" onClick={() => setShowPinyin(p => !p)}
+            style={showPinyin ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
+            {t('Pinyin')}
+          </button>
+          <button className="mn-pill" onClick={() => setShowEn(p => !p)}
+            style={showEn ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' } : {}}>
+            {t('English')}
+          </button>
+        </>
+      ) : null}
+    />
   );
 }
