@@ -105,7 +105,7 @@ import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from '../constants/confusables.js';
 import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { loadGame } from '../utils/saveLoad.js';
-import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip } from '../constants/wordGrammarResolve.js';
+import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip, annotateGrammarTip } from '../constants/wordGrammarResolve.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -3759,7 +3759,10 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
   // The first worked example is replayable after reveal. Hook before the early
   // return to keep hook order stable.
   const ex0 = examples[0];
-  const tipChunks = useMemo(() => splitTeachingTip(g?.tip), [g?.tip]);
+  const tipChunks = useMemo(
+    () => splitTeachingTip(g?.tip).map((chunk) => annotateGrammarTip(chunk, g?.examples)),
+    [g?.tip, g?.examples],
+  );
   const audio = useCardAudio({
     sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
     slow: ex0?.zh ? () => speakSentence(ex0.zh, { rate: SLOW_RATE, wait: true }) : null,
@@ -3783,6 +3786,17 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
       }}>
         {prompt.question || g.function}
       </div>
+      {prompt.example?.zh && (
+        <div style={{ textAlign: 'center', marginTop: -4 }}>
+          <div className="mn-hanzi" style={{ fontSize: isDesktop ? 28 : 24, lineHeight: 1.2 }}>{prompt.example.zh}</div>
+          {prompt.example.py ? (
+            <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{prompt.example.py}</div>
+          ) : null}
+          {prompt.example.en ? (
+            <div className="mn-gloss" style={{ marginTop: 2 }}>{prompt.example.en}</div>
+          ) : null}
+        </div>
+      )}
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, width: '100%' }}>
           <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center', lineHeight: 1.3 }}>

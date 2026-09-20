@@ -12,7 +12,7 @@ const PREPOSITION_GRAMMAR = {
   '后': {
     hsk: 1,
     function: 'After… (后)',
-    pattern: 'Event / time + 后',
+    pattern: 'after a time or event',
     tip: '后 is the little “after” word that comes after the landmark, which is exactly where English speakers want to put it least. English opens with “after dinner”; Chinese finishes the landmark first: 吃饭后. It can be an event, a class, a counted stretch of time, or a named moment: 下课后, 三天后. 以后 is the broader “later / from then on” cousin; 后 feels tighter, more attached to the concrete thing you just named.',
     examples: [
       { zh: '吃饭后去散步。', py: 'Chīfàn hòu qù sànbù.', en: 'Take a walk after eating.' },
@@ -116,7 +116,7 @@ const PREPOSITION_GRAMMAR = {
   '以前': {
     hsk: 2,
     function: 'Before then (以前)',
-    pattern: 'Time / event + 以前',
+    pattern: 'before a time or event',
     tip: '以前 points to the time before a landmark, and the landmark comes first: 三年以前, 来中国以前. English often opens with “before…” and then says the event; Chinese finishes naming the event or time, then tags it with 以前. Alone, 以前 means “before / in the past.” With a full event, it gives you a clean frame before the main action: 来中国以前，我没学过中文.',
     examples: [
       { zh: '三年以前我住在北京。', py: 'Sān nián yǐqián wǒ zhù zài Běijīng.', en: 'Three years ago I lived in Beijing.' },
@@ -138,7 +138,7 @@ const PREPOSITION_GRAMMAR = {
   '以后': {
     hsk: 2,
     function: 'After that (以后)',
-    pattern: 'Time / event + 以后',
+    pattern: 'after a time or event',
     tip: '以后 is the broad “after that / later” marker. Like 以前, it follows the landmark: 吃饭以后, 毕业以后. English likes “after dinner” at the front; Chinese names the event first and then says 以后. Used alone, 以后 means the future from now: 以后再说. Compared with 后, it feels a little wider and more conversational, less like a precise counted endpoint.',
     examples: [
       { zh: '吃饭以后去散步。', py: 'Chīfàn yǐhòu qù sànbù.', en: 'Take a walk after eating.' },

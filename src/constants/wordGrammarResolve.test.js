@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveWordGrammar, hasWordGrammar, normalizeGrammarRule, splitTeachingTip } from '../constants/wordGrammarResolve.js';
+import { resolveWordGrammar, hasWordGrammar, normalizeGrammarRule, splitTeachingTip, annotateGrammarTip } from '../constants/wordGrammarResolve.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import PARTICLE_GRAMMAR from './particleGrammar.js';
 import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
@@ -117,6 +117,25 @@ describe('resolveWordGrammar', () => {
   it('gates unknown hanzi', () => {
     expect(hasWordGrammar('xyz')).toBe(false);
     expect(resolveWordGrammar('xyz')).toBeNull();
+  });
+
+  it('uses a short example in the 以后 prompt instead of Time / event', () => {
+    const g = resolveWordGrammar('以后');
+    expect(g.drillPrompt.question).toMatch(/以后/);
+    expect(g.drillPrompt.question).not.toMatch(/Time\s*\/\s*event/i);
+    expect(g.drillPrompt.answer).toMatch(/time or event/i);
+    expect(g.drillPrompt.example?.zh).toMatch(/以后/);
+    expect(g.pattern).not.toMatch(/Time\s*\/\s*event/i);
+  });
+});
+
+describe('annotateGrammarTip', () => {
+  it('adds pinyin and English after bare example phrases', () => {
+    const g = resolveWordGrammar('以后');
+    const out = annotateGrammarTip(g.tip, g.examples);
+    expect(out).toMatch(/吃饭以后 \(/);
+    expect(out).toMatch(/chīfàn|Chīfàn/i);
+    expect(out).not.toMatch(/Time\s*\/\s*event/i);
   });
 });
 
