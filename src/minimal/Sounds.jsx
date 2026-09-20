@@ -148,6 +148,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                 key={s.key}
                 type="button"
                 className="mn-row-tap mn-pressable"
+                data-testid="sounds-reinforce-row"
                 disabled={overlayOpen}
                 onClick={() => {
                   try { consumeSuggestion(s.key); } catch { /* */ }
@@ -155,7 +156,8 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                 }}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '8px 10px', borderRadius: 10, textAlign: 'left', width: '100%',
+                  padding: '10px 12px', borderRadius: 10, textAlign: 'left', width: '100%',
+                  minHeight: 44, height: 44, boxSizing: 'border-box',
                   border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
                   background: 'var(--mn-surface-2)', cursor: 'pointer',
                 }}

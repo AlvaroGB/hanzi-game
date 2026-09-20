@@ -262,10 +262,13 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             key={f.key}
             onClick={() => setHsk(f.key)}
             className="mn-pill mn-pressable"
-            style={hsk === f.key ? {
-              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-              color: 'var(--mn-tint)',
-            } : {}}
+            style={{
+              ...(isDesktop ? {} : { height: 44, minHeight: 44, boxSizing: 'border-box' }),
+              ...(hsk === f.key ? {
+                background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                color: 'var(--mn-tint)',
+              } : {}),
+            }}
           >
             {f.label}
           </button>

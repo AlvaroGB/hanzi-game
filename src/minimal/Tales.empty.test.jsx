@@ -37,6 +37,14 @@ function mount() {
 }
 
 describe('Tales empty filters', () => {
+  it('keeps HSK pills at a 44px tap target on phone', () => {
+    const c = mount();
+    const hsk1 = [...c.querySelectorAll('button')].find((b) => b.textContent === 'HSK 1');
+    expect(hsk1).toBeTruthy();
+    expect(hsk1.style.height).toBe('44px');
+    expect(hsk1.style.minHeight).toBe('44px');
+  });
+
   it('offers Show all tales instead of a dead-end caption', () => {
     const c = mount();
     const hsk1 = [...c.querySelectorAll('button')].find((b) => b.textContent === 'HSK 1');

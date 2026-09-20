@@ -114,7 +114,8 @@ function HskFilterChips({ value, onChange, target, showLabel = true }) {
             className="mn-pill mn-pressable"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 5,
-              height: 30, padding: '0 11px', fontSize: 12, fontWeight: 600,
+              height: 44, minHeight: 44, padding: '0 12px', fontSize: 13, fontWeight: 600,
+              boxSizing: 'border-box',
               ...(on ? {
                 background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
                 color: 'var(--mn-tint)',
@@ -929,7 +930,10 @@ function CharactersFiltersSheet({
                 type="button"
                 className={`mn-pill mn-pressable ${active ? 'is-active' : ''}`}
                 onClick={() => onFilter(f.key)}
-                style={active && accent ? { borderColor: accent, color: accent } : undefined}
+                style={{
+                  height: 44, minHeight: 44, boxSizing: 'border-box',
+                  ...(active && accent ? { borderColor: accent, color: accent } : {}),
+                }}
               >
                 {f.label} ({n})
               </button>
@@ -952,7 +956,8 @@ function CharactersFiltersSheet({
               aria-pressed={groupKey === READY_FROM_PARTS_GROUP}
               style={{
                 width: '100%',
-                minHeight: 34,
+                minHeight: 44,
+                height: 44,
                 padding: '0 12px',
                 borderRadius: 999,
                 display: 'flex',
@@ -1619,7 +1624,10 @@ function DetailSheet({
           type="button"
           className="mn-pill mn-pressable"
           onClick={onCycle}
-          style={{ background: panelBg2, flex: '1 1 auto', justifyContent: 'center' }}
+          style={{
+            background: panelBg2, flex: '1 1 auto', justifyContent: 'center',
+            height: 44, minHeight: 44, boxSizing: 'border-box',
+          }}
         >
           {statusActionLabel}
         </button>

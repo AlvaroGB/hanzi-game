@@ -75,6 +75,16 @@ describe('Library mobile chrome', () => {
     expect(density.style.height).toBe('44px');
     expect(density.style.minHeight).toBe('44px');
   });
+
+  it('keeps HSK pills at 44px in the Filters sheet', () => {
+    mount(<Library snapshot={emptySnap} isDesktop={false} />);
+    clickButtonMatching(/^Filters/);
+    const hsk1 = [...document.querySelectorAll('button')]
+      .find((el) => (el.textContent || '').includes('HSK 1'));
+    expect(hsk1).toBeTruthy();
+    expect(hsk1.style.height).toBe('44px');
+    expect(hsk1.style.minHeight).toBe('44px');
+  });
 });
 
 describe('Characters mobile chrome', () => {
@@ -94,6 +104,23 @@ describe('Characters mobile chrome', () => {
     const filters = c.querySelector('[data-testid="char-filters-btn"]');
     expect(filters.style.height).toBe('44px');
     expect(filters.style.minHeight).toBe('44px');
+  });
+
+  it('keeps HSK pills at 44px in the Filters sheet', () => {
+    mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    clickButtonMatching(/^Filters/);
+    const hsk1 = [...document.querySelectorAll('button')]
+      .find((el) => (el.getAttribute('aria-label') || '').startsWith('HSK 1'));
+    expect(hsk1).toBeTruthy();
+    expect(hsk1.style.height).toBe('44px');
+    expect(hsk1.style.minHeight).toBe('44px');
+  });
+
+  it('keeps sheet close at a 44px tap target', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    expect(css).toMatch(/\.mn-sheet-close \{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.mn-sheet-close \{[^}]*width:\s*44px/);
+    expect(css).toMatch(/\.mn-sheet-close \{[^}]*height:\s*44px/);
   });
 
   it('treats Parts known as an exclusive lens', () => {

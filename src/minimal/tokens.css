@@ -3665,8 +3665,10 @@
 }
 .mn-sheet-close {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -3677,6 +3679,16 @@
   line-height: 1;
   border: none;
   cursor: pointer;
+  box-sizing: border-box;
+}
+/* Phone: tappable HSK/status chips in Filters sheets (and any other sheet
+   pill) must be a 44px target — .mn-pill's 26px chrome is desktop density. */
+@media (max-width: 899px) {
+  .mn-sheet .mn-pill.mn-pressable {
+    min-height: 44px;
+    height: 44px;
+    box-sizing: border-box;
+  }
 }
 
 /* ── Sounds: one centered column (title + map + syllables) ───────────────────

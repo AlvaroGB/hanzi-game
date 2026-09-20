@@ -1340,6 +1340,7 @@ function LibraryFiltersSheet({
                 className="mn-pill mn-pressable"
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
+                  height: 44, minHeight: 44, boxSizing: 'border-box',
                   ...(on ? {
                     background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
                     color: 'var(--mn-tint)',

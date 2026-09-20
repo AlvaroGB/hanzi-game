@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
 import Sounds from './Sounds.jsx';
+import { recordSuggestion } from './phoneticsLedger.js';
 
 let container;
 beforeEach(() => { try { localStorage.clear(); } catch { /* no storage */ } });
@@ -54,5 +55,17 @@ describe('Sounds layout', () => {
     const gym = c.querySelector('[data-testid="sounds-gym-btn"]');
     expect(ear.style.height).toBe('44px');
     expect(gym.style.height).toBe('44px');
+  });
+
+  it('keeps Reinforce rows at a 44px tap target', () => {
+    recordSuggestion('tone:3', 'w1');
+    const c = render({ isDesktop: false });
+    const ear = c.querySelector('[data-testid="sounds-ear-btn"]');
+    expect(ear).toBeTruthy();
+    act(() => { ear.click(); });
+    const row = document.querySelector('[data-testid="sounds-reinforce-row"]');
+    expect(row).toBeTruthy();
+    expect(row.style.minHeight).toBe('44px');
+    expect(row.style.height).toBe('44px');
   });
 });
