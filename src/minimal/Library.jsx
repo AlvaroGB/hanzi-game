@@ -23,7 +23,7 @@ import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from '../constants/separableVerbs.js';
-import { resolveWordGrammar, hasWordGrammar } from '../constants/wordGrammarResolve.js';
+import { resolveWordGrammar, hasWordGrammar, annotateGrammarTip } from '../constants/wordGrammarResolve.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import { speak, speakSentence } from './audio.js';
@@ -2519,7 +2519,7 @@ function GrammarPocket({ word, compact = false }) {
           <div className="mn-body" style={{
             color: 'var(--mn-text-2)', fontSize: compact ? 13 : undefined, lineHeight: 1.45, marginBottom: 8,
           }}>
-            {pg.tip}
+            {annotateGrammarTip(pg.tip, pg.examples)}
           </div>
         )}
         {visible.length > 0 && (
