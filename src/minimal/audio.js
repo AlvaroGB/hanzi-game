@@ -32,6 +32,42 @@ function pickChineseVoice() {
 }
 
 let currentAudio = null;
+const fadingAudios = new Set();
+const AUDIO_FADE_MS = 200;
+
+function fadeOutAudio(audio) {
+  if (!audio) return;
+  if (fadingAudios.has(audio)) return;
+  fadingAudios.add(audio);
+  const startVol = typeof audio.volume === 'number' ? audio.volume : 1;
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    fadingAudios.delete(audio);
+    try { audio.pause(); } catch { /* already stopped */ }
+    try { audio.volume = startVol; } catch { /* not an HTMLAudioElement */ }
+  };
+  if (startVol <= 0.02 || typeof requestAnimationFrame !== 'function') {
+    finish();
+    return;
+  }
+  const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const watchdog = setTimeout(finish, AUDIO_FADE_MS + 40);
+  const tick = (now) => {
+    if (!fadingAudios.has(audio)) return;
+    const t = Math.min(1, (now - t0) / AUDIO_FADE_MS);
+    // Ease-out so the last bit of the word disappears instead of clipping.
+    const gain = (1 - t) * (1 - t);
+    try { audio.volume = startVol * gain; } catch { /* */ }
+    if (t < 1) requestAnimationFrame(tick);
+    else {
+      clearTimeout(watchdog);
+      finish();
+    }
+  };
+  requestAnimationFrame(tick);
+}
 
 // Playback-exclusivity guard. Every playback path is async (manifest fetch,
 // /api/tts fetch, audio.play()), so two rapid clicks can each stop a still-null
@@ -45,7 +81,11 @@ let playGeneration = 0;
 // The shared teardown: pause the current recording and cancel any Web Speech
 // utterance. Factored out of the ~4 call sites that used to inline it.
 function stopCurrentAudio() {
-  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
+  if (currentAudio) {
+    const outgoing = currentAudio;
+    currentAudio = null;
+    fadeOutAudio(outgoing);
+  }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
   }
@@ -83,7 +123,7 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
       // stays exclusive (see claimPlayback).
       currentAudio = audio;
       await audio.play();
-      if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
+      if (gen !== playGeneration) { fadeOutAudio(audio); return; }
       if (wait) await new Promise(res => {
         audio.addEventListener('ended', res, { once: true });
         audio.addEventListener('pause', res, { once: true });
@@ -151,7 +191,7 @@ export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
     audio.playbackRate = rate;
     currentAudio = audio;
     await audio.play();
-    if (gen !== playGeneration) { try { audio.pause(); } catch {} return false; }
+    if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
     if (wait) await new Promise(res => {
       audio.addEventListener('ended', res, { once: true });
       audio.addEventListener('pause', res, { once: true });
@@ -205,7 +245,7 @@ export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}
     audio.playbackRate = rate;
     currentAudio = audio;
     await audio.play();
-    if (gen !== playGeneration) { try { audio.pause(); } catch {} return false; }
+    if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
     if (wait) await new Promise(res => {
       audio.addEventListener('ended', res, { once: true });
       audio.addEventListener('pause', res, { once: true });
@@ -257,7 +297,7 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
     // stays exclusive (see claimPlayback).
     currentAudio = audio;
     await audio.play();
-    if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
+    if (gen !== playGeneration) { fadeOutAudio(audio); return; }
     if (wait) {
       // Resolve on natural end OR on pause (stopSpeaking pauses, which never
       // fires 'ended') so the sequencer can't hang on a cancelled line.
@@ -343,7 +383,7 @@ async function playFile(src, { wait = false } = {}) {
   // exclusive (see claimPlayback).
   currentAudio = audio;
   await audio.play();
-  if (gen !== playGeneration) { try { audio.pause(); } catch {} return; }
+  if (gen !== playGeneration) { fadeOutAudio(audio); return; }
   if (wait) await new Promise(res => {
     audio.addEventListener('ended', res, { once: true });
     audio.addEventListener('pause', res, { once: true });

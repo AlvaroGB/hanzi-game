@@ -20,11 +20,20 @@ const flush = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
+const drainFade = async () => {
+  const raf = globalThis.requestAnimationFrame;
+  if (typeof raf !== 'function') return;
+  for (let i = 0; i < 16; i++) {
+    await new Promise((resolve) => raf(resolve));
+  }
+};
+
 let audios;
 class FakeAudio {
   constructor(src) {
     this.src = src;
     this.playbackRate = 1;
+    this.volume = 1;
     this.paused = false;
     this.play = vi.fn(() => { this.paused = false; return Promise.resolve(); });
     this.pause = vi.fn(() => { this.paused = true; });
@@ -123,14 +132,15 @@ describe('minimal audio.js playback exclusivity', () => {
 
     // A different recording type (sentence via TTS) supersedes the word.
     speakSentence('好', { fallback: false });
-    // claimPlayback pauses the current audio synchronously, before any await.
-    expect(first.pause).toHaveBeenCalledTimes(1);
+    // Outgoing clip fades instead of clipping; pause runs when the fade ends.
+    await drainFade();
+    expect(first.pause).toHaveBeenCalled();
+    expect(first.paused).toBe(true);
     await flush();
     ttsDeferreds[0]();
     await flush();
 
     expect(playingNow()).toHaveLength(1);
-    expect(first.paused).toBe(true);
   });
 
   it('stopSpeaking invalidates an in-flight recording so it never starts', async () => {
