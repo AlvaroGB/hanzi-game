@@ -2124,10 +2124,9 @@
       color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) var(--mn-stage-wash, 5%), transparent) 0%,
       transparent 62%
     );
-  /* Soft hue crossfade when the skill changes between cards. The global
-     reduced-motion reset collapses this to ~instant — a background swap has
-     no mid-state to strand on, so that's safe. */
-  transition: background 480ms ease, opacity 280ms ease;
+  /* Hue follows the entering card (CARD_ENTER_MS), not a longer smear that
+     lags behind the body. */
+  transition: background 400ms ease, opacity 280ms ease;
 }
 /* Deck handoff: brief wash brighten while the card is leaving / holding. */
 .mn-stage[data-card-phase="leave"]::before,

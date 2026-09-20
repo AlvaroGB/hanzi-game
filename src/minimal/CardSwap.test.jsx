@@ -75,8 +75,7 @@ describe('CardSwap', () => {
     expect(phaseLog).toContain('hold');
     act(() => { vi.advanceTimersByTime(CARD_HOLD_MS); });
     expect(displayKey).toBe(1);
-    act(() => { vi.advanceTimersByTime(16); });
-    act(() => { vi.advanceTimersByTime(16); });
+    renderAt(1, 1);
 
     expect(playUiSfx.mock.calls.map((c) => c[0])).toEqual(['card_leave', 'card_enter']);
     expect(phaseLog).toContain('enter');

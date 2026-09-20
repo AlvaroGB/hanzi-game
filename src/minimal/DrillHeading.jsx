@@ -31,7 +31,7 @@ export default function DrillHeading({ label, color, note }) {
   useLayoutEffect(() => {
     if (!inStudy) return undefined;
     setHead({ label, color, note });
-    return () => setHead(null);
+    return undefined;
   }, [inStudy, label, color, note, setHead]);
   if (inStudy) return null;
   return <DrillHeadChrome label={label} color={color} note={note} />;

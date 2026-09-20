@@ -2484,14 +2484,14 @@ const RATINGS = [
 ];
 
 export const MODE_LABEL = {
-  recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)' },
-  'recall-produce': { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)' },
-  listening:  { eyebrow: 'Word listening',  tint: 'var(--mn-skill-listening)' },
-  'listen-sentence': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
-  'listen-choice': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
-  dictation:  { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
-  reading:    { eyebrow: 'Reading',    tint: 'var(--mn-skill-reading)' },
-  'speed-reading': { eyebrow: 'Speed read', tint: 'var(--mn-skill-reading)' },
+  recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)', note: 'What does this word mean?' },
+  'recall-produce': { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)', note: 'Say the Chinese for this meaning' },
+  listening:  { eyebrow: 'Word listening',  tint: 'var(--mn-skill-listening)', note: 'Hear the word, then pick the meaning' },
+  'listen-sentence': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)', note: 'Hear the sentence, then pick the meaning' },
+  'listen-choice': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)', note: 'Which word did you hear?' },
+  dictation:  { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)', note: 'Write what you hear' },
+  reading:    { eyebrow: 'Reading',    tint: 'var(--mn-skill-reading)', note: 'Read the sentence, then check' },
+  'speed-reading': { eyebrow: 'Speed reading', tint: 'var(--mn-skill-reading)', note: 'Read the sentence aloud before time runs out' },
   antonym:    { eyebrow: 'Opposite',   tint: 'var(--mn-skill-reading)' },
   synonym:    { eyebrow: 'Same meaning', tint: 'var(--mn-skill-reading)' },
   phonetics:  { eyebrow: 'Phonetics',  tint: 'var(--mn-skill-phonetics)' },
@@ -2512,8 +2512,8 @@ export const MODE_LABEL = {
   'assemble-word': { eyebrow: 'Assemble', tint: 'var(--mn-skill-production)' },
   'radical-spot': { eyebrow: 'Spot the radical', tint: 'var(--mn-skill-writing)' },
   'component-build': { eyebrow: 'Build the word', tint: 'var(--mn-skill-writing)' },
-  grammar:    { eyebrow: 'Grammar',    tint: 'var(--mn-skill-reading)' },
-  'grammar-apply': { eyebrow: 'Apply it', tint: 'var(--mn-skill-reading)' },
+  grammar:    { eyebrow: 'Grammar',    tint: 'var(--mn-skill-reading)', note: 'Answer the bounded rule question, then reveal' },
+  'grammar-apply': { eyebrow: 'Apply it', tint: 'var(--mn-skill-reading)', note: 'Pick the word that fits' },
   'number-time': { eyebrow: 'Numbers',  tint: 'var(--mn-skill-listening)' },
   'sentence-builder': { eyebrow: 'Build sentence', tint: 'var(--mn-skill-reading)' },
   'sentence-shadow': { eyebrow: 'Shadow', tint: 'var(--mn-skill-production)' },
@@ -5640,9 +5640,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             >
               <div className="mn-drill-head-slot" aria-live="polite">
                 <DrillHeadChrome
-                  label={drillHead?.label}
-                  color={drillHead?.color}
-                  note={drillHead?.note}
+                  label={drillHead?.label || (isTeachFlow
+                    ? (mode === 'char-discover' ? t('New character') : t('New word'))
+                    : t(modeInfo.eyebrow))}
+                  color={drillHead?.color || modeInfo.tint}
+                  note={drillHead?.note || modeInfo.note}
                 />
               </div>
               <StudyDrillHeadProvider setHead={setDrillHead}>

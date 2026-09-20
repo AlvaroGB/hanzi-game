@@ -10,23 +10,24 @@ function prefersReducedMotion() {
 }
 
 /**
- * Slide outgoing children left + fade, breathe, then slide in the committed card
- * from the right. Parent keeps painting `displayKey` content through leave; on
- * commit, parent advances displayKey to swapKey so enter animates the new body.
+ * Leave the outgoing card, breathe, then enter the new one.
+ * Parent keeps painting `displayKey` through leave; we commit `displayKey` to
+ * `swapKey` in the SAME turn as the enter phase so crest, heading, and body
+ * swap together (no one-frame of the previous card at full opacity).
+ * Inner node is keyed by displayKey so the enter animation always starts from
+ * `from`, not a recycled node that already sat at rest.
  */
 export default function CardSwap({
   swapKey, displayKey, onCommitDisplay, onPhaseChange,
   className = '', style, children,
 }) {
   const reduced = prefersReducedMotion();
-  const [phase, setPhaseState] = useState('idle'); // 'idle' | 'leave' | 'hold' | 'enter'
+  const [phase, setPhaseState] = useState('idle');
   const phaseRef = useRef(phase);
   const latestKeyRef = useRef(swapKey);
   const leaveTimer = useRef(null);
   const holdTimer = useRef(null);
   const enterTimer = useRef(null);
-  const raf1 = useRef(0);
-  const raf2 = useRef(0);
   const onCommitRef = useRef(onCommitDisplay);
   const onPhaseRef = useRef(onPhaseChange);
   onCommitRef.current = onCommitDisplay;
@@ -43,19 +44,25 @@ export default function CardSwap({
     clearTimeout(leaveTimer.current);
     clearTimeout(holdTimer.current);
     clearTimeout(enterTimer.current);
-    if (raf1.current) cancelAnimationFrame(raf1.current);
-    if (raf2.current) cancelAnimationFrame(raf2.current);
-    raf1.current = 0;
-    raf2.current = 0;
   };
 
   useLayoutEffect(() => {
-    if (swapKey === displayKey) return undefined;
-
     if (reduced) {
-      clearAll();
-      onCommitRef.current?.(swapKey);
-      setPhase('idle');
+      if (swapKey !== displayKey) {
+        clearAll();
+        onCommitRef.current?.(swapKey);
+        setPhase('idle');
+      }
+      return undefined;
+    }
+
+    // Parent caught up after hold — mount the new body with the enter animation.
+    if (swapKey === displayKey) {
+      if (phaseRef.current === 'hold') {
+        setPhase('enter');
+        playUiSfx('card_enter');
+        enterTimer.current = setTimeout(() => setPhase('idle'), CARD_ENTER_MS);
+      }
       return undefined;
     }
 
@@ -70,13 +77,6 @@ export default function CardSwap({
       setPhase('hold');
       holdTimer.current = setTimeout(() => {
         onCommitRef.current?.(latestKeyRef.current);
-        raf1.current = requestAnimationFrame(() => {
-          raf2.current = requestAnimationFrame(() => {
-            setPhase('enter');
-            playUiSfx('card_enter');
-            enterTimer.current = setTimeout(() => setPhase('idle'), CARD_ENTER_MS);
-          });
-        });
       }, CARD_HOLD_MS);
     }, CARD_LEAVE_MS);
     return undefined;
@@ -85,20 +85,26 @@ export default function CardSwap({
 
   useEffect(() => () => clearAll(), []);
 
-  const hide = phase === 'hold';
-  const anim = phase === 'leave' ? 'mn-card-leave' : phase === 'enter' ? 'mn-card-swap' : '';
-  const inert = phase === 'leave' || phase === 'hold';
+  const leaving = phase === 'leave';
+  const holding = phase === 'hold';
+  const entering = phase === 'enter';
+  const anim = leaving ? 'mn-card-leave' : entering ? 'mn-card-swap' : '';
+  const inert = leaving || holding;
 
   return (
     <div
-      className={hide ? className : `${className} ${anim}`.trim()}
-      style={hide
-        ? { ...style, pointerEvents: 'none', opacity: 0, visibility: 'hidden' }
-        : inert ? { ...style, pointerEvents: 'none' } : style}
+      className={className}
+      style={inert ? { ...style, pointerEvents: 'none' } : style}
       data-card-phase={phase}
-      aria-hidden={hide ? true : undefined}
+      aria-hidden={holding ? true : undefined}
     >
-      {hide ? null : children}
+      <div
+        key={displayKey}
+        className={anim}
+        style={holding ? { opacity: 0, visibility: 'hidden' } : undefined}
+      >
+        {children}
+      </div>
     </div>
   );
 }
