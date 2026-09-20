@@ -678,7 +678,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             padding: '8px 16px 0',
           }}
         >
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0 }}>
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0, height: 44, minHeight: 44 }}>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
               <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
               <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -738,8 +738,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             aria-label={density === 'grid' ? 'Switch to list view' : 'Switch to compact grid'}
             title={density === 'grid' ? 'List view' : 'Compact grid'}
             style={{
-              flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
-              fontSize: 12, fontWeight: 600,
+              flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
+              fontSize: 13, fontWeight: 600,
               background: density === 'grid'
                 ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
                 : 'var(--mn-surface-2)',
@@ -758,9 +758,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             aria-haspopup="dialog"
             data-testid="lib-filters-btn"
             style={{
-              flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
+              flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
               display: 'inline-flex', alignItems: 'center', gap: 5,
-              fontSize: 12, fontWeight: 600,
+              fontSize: 13, fontWeight: 600,
               background: filterActiveCount > 0
                 ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
                 : 'var(--mn-surface-2)',

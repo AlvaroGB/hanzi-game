@@ -56,6 +56,18 @@ describe('Library mobile chrome', () => {
     const hskGroup = chrome.querySelector('[aria-label="HSK level"]');
     expect(hskGroup).toBeNull();
   });
+
+  it('keeps Filters and Grid at 44px tap targets', () => {
+    const c = mount(<Library snapshot={emptySnap} isDesktop={false} />);
+    const filters = c.querySelector('[data-testid="lib-filters-btn"]');
+    const density = [...c.querySelectorAll('button')]
+      .find((el) => /^(Grid|List)$/.test((el.textContent || '').trim()));
+    expect(filters.style.height).toBe('44px');
+    expect(filters.style.minHeight).toBe('44px');
+    expect(density).toBeTruthy();
+    expect(density.style.height).toBe('44px');
+    expect(density.style.minHeight).toBe('44px');
+  });
 });
 
 describe('Characters mobile chrome', () => {
@@ -68,6 +80,13 @@ describe('Characters mobile chrome', () => {
     expect(chrome.textContent).not.toMatch(/Not known/);
     expect(chrome.textContent).not.toMatch(/Learning \(/);
     expect(c.querySelector('[data-testid="char-grid"]')).toBeTruthy();
+  });
+
+  it('keeps Filters at a 44px tap target', () => {
+    const c = mount(<Characters snapshot={emptySnap} isDesktop={false} />);
+    const filters = c.querySelector('[data-testid="char-filters-btn"]');
+    expect(filters.style.height).toBe('44px');
+    expect(filters.style.minHeight).toBe('44px');
   });
 
   it('treats Parts known as an exclusive lens', () => {

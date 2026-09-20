@@ -507,7 +507,7 @@ export default function Characters({
             display: 'flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center',
           }}
         >
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0 }}>
+          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0, height: 44, minHeight: 44 }}>
             <input
               type="search"
               value={query}
@@ -603,9 +603,9 @@ export default function Characters({
                   aria-pressed={partsKnownActive}
                   title={t('Characters whose components are already Learning or Learned')}
                   style={{
-                    flexShrink: 0, height: 30, padding: '0 9px', borderRadius: 999,
+                    flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
                     display: 'inline-flex', alignItems: 'center', gap: 5,
-                    fontSize: 12, fontWeight: 650,
+                    fontSize: 13, fontWeight: 650,
                     background: partsKnownActive
                       ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
                       : 'var(--mn-surface-2)',
@@ -624,9 +624,9 @@ export default function Characters({
                 aria-haspopup="dialog"
                 data-testid="char-filters-btn"
                 style={{
-                  flexShrink: 0, height: 30, padding: '0 10px', borderRadius: 999,
+                  flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
                   display: 'inline-flex', alignItems: 'center', gap: 5,
-                  fontSize: 12, fontWeight: 600,
+                  fontSize: 13, fontWeight: 600,
                   background: filterActiveCount > 0
                     ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
                     : 'var(--mn-surface-2)',
