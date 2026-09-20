@@ -455,7 +455,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   return (
     <div className="mn-stagger">
       {/* Header */}
-      <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div style={{ padding: isDesktop ? '4px 0 16px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
               Don't set font:inherit — that wiped .mn-display (34px) and left a tiny

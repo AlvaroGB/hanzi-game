@@ -2866,7 +2866,7 @@
    Skills/Drills can breathe instead of packing into 1080. Inventory panes
    keep their own 1200 cap above. */
 .mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner {
-  max-width: 1240px;
+  max-width: 1000px;
 }
 /* Inventory tabs — landscape but not edge-to-edge sprawl.
    Comfortable reading column (~1200) with height-filling panes. */
@@ -4560,14 +4560,8 @@
 .mn-app.is-desktop .mn-home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  /* Use the extra landscape width as a gutter, not as fatter cards. 4.8vw
-     on a 15" (~1440) is ~70px — enough that the two centre columns read as
-     separate rails instead of one packed slab. */
-  column-gap: clamp(36px, 4.8vw, 80px);
+  column-gap: clamp(20px, 2.4vw, 36px);
   row-gap: var(--mn-section-gap);
-  /* Start, not stretch: each first-row surface keeps its natural height. The
-     shared grid row reserves the path's fuller height without stretching the
-     compact hero to match it. */
   align-items: start;
 }
 /* The two .mn-home-col wrappers dissolve on desktop (display:contents) so their
@@ -4599,7 +4593,8 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 18px;
 }
 /* The path keeps its NATURAL height (never stretched — stretching would spread
    five list rows apart), but it centres in the shared row rather than pinning
@@ -4720,15 +4715,18 @@
    it. Centring the whole column keeps that gap fixed at its natural size and
    moves the group up/down together. */
 /* Today only — inventory tabs (.mn-inv / .mn-lib) fill edge-to-edge, not centred. */
-.mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  /* Centre header + grid as one group. `safe` falls back to start when the
-     stack is taller than the viewport. The 820px query also pins to start. */
+.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) {
   justify-content: center;
   justify-content: safe center;
+}
+.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner,
+.mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   width: 100%;
 }
 .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger.mn-inv,
@@ -4796,7 +4794,7 @@
   .mn-app.is-desktop .mn-path-title { font-size: 15px; }
 }
 @media (max-height: 820px) {
-  .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
+  .mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) {
     justify-content: flex-start;
   }
 }
@@ -6142,17 +6140,17 @@
    inflating the row). The grid then fills that height with three equal rows
    so every tile is the same size and the two columns end flush. */
 .mn-app.is-desktop .mn-home-drills-section {
-  align-self: stretch;
+  grid-column: 1 / -1;
+  align-self: start;
   display: flex;
   flex-direction: column;
-  height: 0;
-  min-height: 100%;
+  height: auto;
+  min-height: 0;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-grid {
-  flex: 1 1 auto;
-  min-height: 0;
-  /* Allow rows to expand to fit multi-line drill titles on desktop. */
-  grid-auto-rows: minmax(86px, auto);
+  flex: none;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(72px, auto);
   align-items: stretch;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-tile {
