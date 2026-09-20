@@ -5108,8 +5108,10 @@
     right: 16px !important;
     width: auto !important;
     top: auto !important;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-    max-height: min(240px, calc(100dvh - 24px));
+    /* 56px labeled pill + 10px gap + 12px air — Skip / Next must not sit
+       under the tab bar (position:fixed otherwise overlaps it). */
+    bottom: calc(56px + 10px + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: min(280px, calc(100dvh - 56px - 10px - 36px - env(safe-area-inset-bottom, 0px)));
     overflow: auto;
   }
 }

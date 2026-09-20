@@ -174,4 +174,11 @@ describe('AppTour', () => {
     expect(actions).toMatch(/\.mn-tour-cta\.mn-cta \{[^}]*min-height:\s*44px/);
     expect(actions).not.toMatch(/height:\s*34px/);
   });
+
+  it('parks the phone tour card above the 56px tab pill', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    const block = css.slice(css.indexOf('.mn-tour-card {'), css.indexOf('.mn-tour-card.is-enter'));
+    expect(block).toMatch(/bottom:\s*calc\(56px \+ 10px \+ 12px \+ env\(safe-area-inset-bottom/);
+    expect(block).not.toMatch(/bottom:\s*calc\(12px \+ env\(safe-area-inset-bottom/);
+  });
 });
