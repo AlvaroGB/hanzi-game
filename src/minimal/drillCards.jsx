@@ -2706,12 +2706,17 @@ export function SentenceBuilderCard({ word, studiedIds, onDone }) {
   const placeIn = (rackIdx, pos) => {
     if (solved || rackIdx == null || pos == null) return;
     if (used.has(rackIdx) || slots[pos] != null) return;
-    speak(rack[rackIdx].tile); // single-tile audio — helpful, non-leaking
     const next = slots.slice();
     next[pos] = rackIdx;
     setSlots(next);
-    if (next.every((x) => x != null)) {
+    const complete = next.every((x) => x != null);
+    // Single tiles while assembling; the full line only after the last tap so
+    // order isn't leaked, and the last word isn't the only thing you hear.
+    if (complete) {
       setGraded(gradeSentenceBuilder(next.map((i) => rack[i].tile), correctTiles, alternates));
+      speakSentence(sample.zh);
+    } else {
+      speak(rack[rackIdx].tile);
     }
   };
   const placeNext = (rackIdx) => {

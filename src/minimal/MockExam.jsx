@@ -28,7 +28,7 @@ import {
   EXAM_BLUEPRINTS, generateExam, scoreExam, verdict,
 } from './mockExam.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { speak } from './audio.js';
+import { speak, speakSentence } from './audio.js';
 import { isHskLevelLocked } from './plan.js';
 import { saveMockExamResult } from '../utils/saveLoad.js';
 import { creditMockExamEvidence } from './examTruth.js';
@@ -289,10 +289,15 @@ function ExamBuilderItem({ item, color, onDone, onPick }) {
 
   const tapTile = (idx) => {
     if (lockedRef.current || used.has(idx) || placed.length >= target.length) return;
-    speak(item.tiles[idx]); // a single-word aid — doesn't leak the order
     const next = [...placed, idx];
     setPlaced(next);
-    if (next.length === target.length) finish(next.map(i => item.tiles[i]));
+    if (next.length === target.length) {
+      finish(next.map(i => item.tiles[i]));
+      const zh = `${target.join('')}${item.prompt?.trailing || ''}`;
+      speakSentence(zh);
+    } else {
+      speak(item.tiles[idx]);
+    }
   };
   const popPlaced = (pos) => { if (!lockedRef.current) setPlaced(placed.filter((_, i) => i !== pos)); };
 

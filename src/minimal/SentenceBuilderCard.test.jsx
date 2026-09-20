@@ -23,7 +23,7 @@ vi.mock('./Study.jsx', async (importOriginal) => {
 });
 
 const { SentenceBuilderCard } = await import('./drillCards.jsx');
-const { speakSentence } = await import('./audio.js');
+const { speak, speakSentence } = await import('./audio.js');
 
 const SAMPLE = {
   tiles: ['我', '喜欢', '你'],
@@ -35,6 +35,7 @@ let container;
 let root;
 
 beforeEach(() => {
+  vi.clearAllMocks();
   sentenceBuilderSample.mockReturnValue({ ...SAMPLE });
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -83,6 +84,8 @@ describe('SentenceBuilderCard', () => {
       act(() => btn.click());
     }
     expect(container.textContent).toMatch(/Correct order/);
+    expect(speakSentence).toHaveBeenCalledWith(SAMPLE.sample.zh);
+    expect(speak).toHaveBeenCalled();
     act(() => {
       [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Continue')?.click();
     });
