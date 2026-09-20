@@ -20,7 +20,7 @@ import { getReleasedIds, getReadTaleIds, getTaleReadAt, topicMeta } from '../uti
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v12_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v13_';
 
 /** Newcomer template while the learner has fewer than this many studied meanings. */
 export const NEWCOMER_PATH_UNTIL = 8;
@@ -29,6 +29,7 @@ export const NEWCOMER_PATH_UNTIL = 8;
 export const PATH_CHARACTERS_TODAY = 'characters-today';
 export const PATH_SOUNDS_TODAY = 'sounds-today';
 export const PATH_TALES_TODAY = 'tales-today';
+export const PATH_VOCAB_MORE = 'vocab-more';
 
 /** A tale is still worth the path if it is at or one band below the focus. */
 export function taleFitsLearnerLevel(story, focusLevel) {
@@ -524,8 +525,8 @@ function buildNewcomerPathSteps({
  *
  * Newcomers (itemsStudied < 8): Study + Tone Gym plus only focus-unlocked
  * homework, padded to 5. No sentence / produce / character work before it's fair.
- * Later: Smart Mix → refresh? → grammar? → Characters today → Sounds today → craft,
- * padded to 5 with focus-unlocked, content-ready featured drills.
+ * Later: Smart Mix → refresh? → Word practice → one daily extra (grammar /
+ * characters / sounds / tales), padded to 5 with vocab drills.
  *
  * @param {{ snapshot: object, daySeed?: number }} input
  */
@@ -591,14 +592,25 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     });
   }
 
-  // Grammar patterns due in GrammarSrs (particle/prep + linked HSK topics).
+  // Second vocab sitting so Tales / Sounds / Characters don't crowd out meanings.
+  steps.push({
+    key: PATH_VOCAB_MORE,
+    glyph: '词',
+    color: 'var(--mn-skill-recall)',
+    title: 'Word practice',
+    blurb: 'Another round of meanings — new and review',
+    launch: { kind: 'study', opts: {} },
+  });
+
+  // One daily extra among grammar / characters / sounds / tales — not all four.
+  const extras = [];
   let grammarDue = 0;
   try {
     grammarDue = countDueGrammarPatterns(itemsStudied, allowedHskLevels(snapshot?.hsk));
   } catch { /* */ }
   const grammarDrill = getDrill('grammar');
   if (grammarDue > 0 && grammarDrill && isDrillUnlocked(grammarDrill, itemsStudied)) {
-    steps.push({
+    extras.push({
       key: 'grammar-due',
       glyph: '法',
       color: 'var(--mn-skill-reading)',
@@ -607,16 +619,14 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       launch: { kind: 'study', opts: { focusDrill: 'grammar' } },
     });
   }
-
   const charStep = pickCharacterPathStep({
     charProg,
     itemsStudied,
     studiedEverCount,
     daySeed: seed,
   });
-  if (charStep) steps.push(charStep);
-
-  steps.push(pickSoundPathStep({
+  if (charStep) extras.push(charStep);
+  extras.push(pickSoundPathStep({
     gym,
     suggestion,
     itemsStudied,
@@ -626,9 +636,11 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     daySeed: seed,
     showToneHero,
   }));
-
   const taleStep = pickTalePathStep({ snapshot, daySeed: seed });
-  if (taleStep) steps.push(taleStep);
+  if (taleStep) extras.push(taleStep);
+  if (extras.length) {
+    steps.push(extras[Math.abs(seed) % extras.length]);
+  }
 
   return padPathToMin(steps, {
     itemsStudied,

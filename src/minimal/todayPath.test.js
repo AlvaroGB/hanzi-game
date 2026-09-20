@@ -15,6 +15,7 @@ import {
   pickTalePathStep,
   taleFitsLearnerLevel,
   talePathCopy,
+  PATH_VOCAB_MORE,
 } from './todayPath.js';
 import { clearPathDone } from './pathProgress.js';
 
@@ -240,20 +241,19 @@ describe('daily pillars', () => {
     expect(steps.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('buildTodayPathSteps always includes sounds; characters only when real hand work exists', () => {
+  it('gives a mature path two vocab sittings and at most one daily extra pillar', () => {
     const steps = buildTodayPathSteps({
       snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1] },
       daySeed: 20260805,
     });
     const keys = steps.map((s) => s.key);
     expect(keys).toContain('smart-mix');
-    expect(keys).toContain(PATH_SOUNDS_TODAY);
-    // Character pillar is optional — never pad it with "mark known".
-    if (keys.includes(PATH_CHARACTERS_TODAY)) {
-      const char = steps.find((s) => s.key === PATH_CHARACTERS_TODAY);
-      expect(char.title).not.toMatch(/mark known|exposed/i);
-      expect(keys.indexOf(PATH_CHARACTERS_TODAY)).toBeLessThan(keys.indexOf(PATH_SOUNDS_TODAY));
-    }
+    expect(keys).toContain(PATH_VOCAB_MORE);
+    const extras = [PATH_SOUNDS_TODAY, PATH_CHARACTERS_TODAY, PATH_TALES_TODAY, 'grammar-due'];
+    const extraHits = extras.filter((k) => keys.includes(k));
+    expect(extraHits.length).toBeLessThanOrEqual(1);
+    const vocabKeys = keys.filter((k) => k === 'smart-mix' || k === PATH_VOCAB_MORE || k === 'refresh' || k.startsWith('drill-'));
+    expect(vocabKeys.length).toBeGreaterThanOrEqual(extraHits.length);
   });
 });
 
@@ -478,7 +478,7 @@ describe('resolveStudyPathContinue', () => {
     const d = new Date();
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
-    const key = `hanzi_today_path_plan_v12_${d.getFullYear()}-${month}-${day}`;
+    const key = `hanzi_today_path_plan_v13_${d.getFullYear()}-${month}-${day}`;
     localStorage.setItem(key, JSON.stringify([
       { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
       { key: 'drill-grammar', title: 'Grammar points', launch: { kind: 'study', opts: { focusDrill: 'grammar' } } },
