@@ -11,7 +11,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { playGradeSfx } from './uiSfx.js';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
-import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil } from './audio.js';
+import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil, SLOW_RATE } from './audio.js';
 import { makeMultiTonePairSeeded } from './pinyinTone.js';
 import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
@@ -355,12 +355,12 @@ export function ListenChoiceCard({ word, onDone }) {
         <SpeakerGlyph size={44} />
       </button>
       <button
-        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        onClick={() => speak(word.hanzi, { rate: SLOW_RATE })}
         className="mn-pill"
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
       >
-        Slow ½×
+        {t('Slow')}
       </button>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
@@ -444,10 +444,10 @@ export function PhoneticsCard({ word, onDone }) {
     if (key === 'foil') speakPhoneticsFoil(pair.wrong);
     else speak(word.hanzi);
   }, [pair, word.hanzi]);
-  // Slow (0.6×) replay of whichever target was voiced — mirrors playKey.
+  // Slow (¾×) replay of whichever target was voiced — mirrors playKey.
   const playKeySlow = useCallback((key) => {
-    if (key === 'foil') speakPhoneticsFoil(pair.wrong, { rate: 0.6, wait: true });
-    else speak(word.hanzi, { rate: 0.6, wait: true });
+    if (key === 'foil') speakPhoneticsFoil(pair.wrong, { rate: SLOW_RATE, wait: true });
+    else speak(word.hanzi, { rate: SLOW_RATE, wait: true });
   }, [pair, word.hanzi]);
 
   // Hand the runner's Q / W keys a bespoke replay so "hear it again" re-plays the
@@ -1164,7 +1164,7 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: bz ? () => speakSentence(bz, { wait: true }) : null,
-    slow: bz ? () => speakSentence(bz, { rate: 0.6, wait: true }) : null,
+    slow: bz ? () => speakSentence(bz, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
 
@@ -2458,12 +2458,12 @@ export function DictationCard({ word, onDone }) {
         <SpeakerGlyph size={40} />
       </button>
       <button
-        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        onClick={() => speak(word.hanzi, { rate: SLOW_RATE })}
         className="mn-pill"
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
       >
-        Slow ½×
+        {t('Slow')}
       </button>
 
       {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
@@ -2540,7 +2540,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
   // the generated Chinese; there's no isolated "word" to play.
   const audio = useCardAudio({
     sentence: item?.chineseText ? () => speakSentence(item.chineseText, { wait: true }) : null,
-    slow: item?.chineseText ? () => speakSentence(item.chineseText, { rate: 0.6, wait: true }) : null,
+    slow: item?.chineseText ? () => speakSentence(item.chineseText, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   const playedRef = useRef(false);
@@ -2612,7 +2612,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
       >
-        Slow ½×
+        {t('Slow')}
       </button>
 
       {/* Answer display — the mask filled with what's typed so far. */}

@@ -35,6 +35,7 @@ const UI_STRINGS = {
     'Fullscreen': 'Pantalla completa',
     'Music': 'Música',
     'Audio': 'Audio',
+    'Slow': 'Lento',
     'Sound Effects': 'Efectos de sonido',
     'Voice': 'Voz',
     'Leaving DuōMiàn': 'Saliendo de DuōMiàn',

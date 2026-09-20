@@ -62,6 +62,9 @@ function claimPlayback() {
   return ++playGeneration;
 }
 
+/** Slow replay — ¾ speed. Half-speed was too dragged-out to be useful. */
+export const SLOW_RATE = 0.75;
+
 export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   if (!hanzi) return;
   // Claim exclusive playback (stops any in-progress audio, takes a generation id).

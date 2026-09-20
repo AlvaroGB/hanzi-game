@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ALL_VOCAB as vocab, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
-import { speak, speakSentence } from './audio.js';
+import { speak, speakSentence, SLOW_RATE } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
@@ -2669,7 +2669,7 @@ export function RecallCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(word.hanzi, { rate: SLOW_RATE, wait: true }),
     slowTarget: 'word',
   });
   return (
@@ -2889,7 +2889,7 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(word.hanzi, { rate: SLOW_RATE, wait: true }),
     slowTarget: 'word',
   });
   const playedRef = useRef(false);
@@ -3022,7 +3022,7 @@ function RecallProduceCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(word.hanzi, { rate: SLOW_RATE, wait: true }),
     slowTarget: 'word',
   });
   return (
@@ -3075,7 +3075,7 @@ function CharMeaningCard({ word, revealed }) {
   // order stable; the target falls back to the headword when target is absent.
   const audio = useCardAudio({
     word: () => speak(target?.char || word.hanzi, { wait: true }),
-    slow: () => speak(target?.char || word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(target?.char || word.hanzi, { rate: SLOW_RATE, wait: true }),
     slowTarget: 'word',
   });
   if (!target) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn'target be picked
@@ -3133,7 +3133,7 @@ function ClozeCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   if (!sample) return <RecallCard word={word} revealed={revealed} studiedIds={studiedIds} />; // safety: shouldn't be picked
@@ -3319,7 +3319,7 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: () => speak(word.hanzi, { rate: 0.6, wait: true }),
+    slow: () => speak(word.hanzi, { rate: SLOW_RATE, wait: true }),
     slowTarget: 'word',
   });
   const playedRef = useRef(false);
@@ -3403,7 +3403,7 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
             color: 'var(--mn-skill-listening)',
           }}
         >
-          Slow ½×
+          {t('Slow')}
         </button>
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
@@ -3482,7 +3482,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: zh ? () => speakSentence(zh, { wait: true }) : null,
-    slow: zh ? () => speakSentence(zh, { rate: 0.6, wait: true }) : null,
+    slow: zh ? () => speakSentence(zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   const playedRef = useRef(false);
@@ -3536,7 +3536,7 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
           style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                    color: 'var(--mn-skill-listening)' }}
         >
-          Slow ½×
+          {t('Slow')}
         </button>
       </div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
@@ -3575,7 +3575,7 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slow: sample?.zh ? () => speakSentence(sample.zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   // No sample fallback handled by mode reassignment, but be defensive
@@ -3762,7 +3762,7 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
   const tipChunks = useMemo(() => splitTeachingTip(g?.tip), [g?.tip]);
   const audio = useCardAudio({
     sentence: ex0?.zh ? () => speakSentence(ex0.zh, { wait: true }) : null,
-    slow: ex0?.zh ? () => speakSentence(ex0.zh, { rate: 0.6, wait: true }) : null,
+    slow: ex0?.zh ? () => speakSentence(ex0.zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   if (!g) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
@@ -3850,7 +3850,7 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: zh ? () => speakSentence(zh, { wait: true }) : null,
-    slow: zh ? () => speakSentence(zh, { rate: 0.6, wait: true }) : null,
+    slow: zh ? () => speakSentence(zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
   const playedRef = useRef(false);
@@ -3903,7 +3903,7 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
           style={{ background: 'color-mix(in oklab, var(--mn-skill-production) 12%, transparent)',
                    color: 'var(--mn-skill-production)' }}
         >
-          Slow ½×
+          {t('Slow')}
         </button>
       </div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
@@ -3956,7 +3956,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
     word: revealed ? () => speak(word.hanzi, { wait: true }) : undefined,
     // Check-after only — never voice the sentence until feedback is visible.
     sentence: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { wait: true }) : null,
-    slow: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { rate: 0.6, wait: true }) : null,
+    slow: (revealed && sample?.zh) ? () => speakSentence(sample.zh, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'sentence',
   });
 
@@ -4208,7 +4208,7 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 //                      foil), never defaulting to the real word.
 //       – listen-choice/dictation  the prompt word auto-plays on mount; Q is the
 //                      standard "hear it again" (audio already heard → no new spoiler).
-//       – listening (Word listening) same shell: big speaker + Slow ½× on the
+//       – listening (Word listening) same shell: big speaker + Slow on the
 //                      front; text waits for reveal but Q/W act on registered audio.
 //       – word-family  the anchor word.hanzi is one of the visible option tiles.
 //       – char-disc    the pinyin prompt is shown as text (and already tap-to-play),
@@ -4247,7 +4247,7 @@ export function wordOnScreen(mode, revealed, isIntro, formShown = true) {
 // `hasExample`, since a word may simply own no sentence.)
 //   • always shown  — the sentence IS the stem OR the live audio prompt:
 //     reading / cloze / in-context (text stem); number-time, listen-sentence,
-//     sentence-shadow (on-screen speaker + Slow ½× the whole card long — text
+//     sentence-shadow (on-screen speaker + Slow the whole card long — text
 //     may wait for reveal, but E/R act on registered audio, not the text, so
 //     they belong in ALWAYS; ON_REVEAL would leave replay/slow dead while the
 //     learner is still shadowing or listening). See cardExampleSentence's
@@ -4787,11 +4787,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         const sample = cardExampleSentence(card.word, mode, isIntroCard, studiedIds);
         const slowWord = () => {
           if (audio?.slow && primary === 'word') audio.slow();
-          else speak(card.word.hanzi, { rate: 0.6, wait: true });
+          else speak(card.word.hanzi, { rate: SLOW_RATE, wait: true });
         };
         const slowSentence = () => {
           if (audio?.slow && primary === 'sentence') audio.slow();
-          else if (sample?.zh) speakSentence(sample.zh, { rate: 0.6, wait: true });
+          else if (sample?.zh) speakSentence(sample.zh, { rate: SLOW_RATE, wait: true });
         };
         const k = e.key.toLowerCase();
         if (k === 'q' && wordShown) {

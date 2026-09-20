@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { speak } from './audio.js';
+import { speak, SLOW_RATE } from './audio.js';
 import { useViewport } from './useViewport.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
@@ -40,7 +40,7 @@ export default function WritingCard({ word, revealed, related }) {
   const audio = useCardAudio({
     word: char ? () => speak(char, { wait: true }) : null,
     sentence: null,
-    slow: char ? () => speak(char, { rate: 0.6, wait: true }) : null,
+    slow: char ? () => speak(char, { rate: SLOW_RATE, wait: true }) : null,
     slowTarget: 'word',
   });
 
