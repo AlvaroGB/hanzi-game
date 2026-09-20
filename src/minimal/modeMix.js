@@ -13,6 +13,44 @@ export const COOLDOWN_STUDY_DAYS = 2;
 export const MAX_MODES_PER_SESSION = 5;
 /** Soft cap on repeats of one mode in a sitting — stops 12 identical MC cards. */
 export const MAX_SAME_MODE_PER_SESSION = 4;
+/** Smart Mix run length: stay on a drill long enough to settle, then switch. */
+export const MODE_RUN_MIN = 2;
+export const MODE_RUN_MAX = 4;
+
+/**
+ * Reorder assigned Smart Mix cards into short same-drill runs (2–4) so the
+ * sitting isn't a new mode every card. Preserves every card; only order changes.
+ */
+export function clumpModesIntoRuns(cards, { min = MODE_RUN_MIN, max = MODE_RUN_MAX, rng = Math.random } = {}) {
+  if (!Array.isArray(cards) || cards.length < 3) return cards;
+  const queues = new Map();
+  const order = [];
+  for (const c of cards) {
+    const m = c?.mode || 'recall';
+    if (!queues.has(m)) {
+      queues.set(m, []);
+      order.push(m);
+    }
+    queues.get(m).push(c);
+  }
+  if (order.length <= 1) return cards.slice();
+  const out = [];
+  let last = null;
+  const remaining = () => order.filter((m) => queues.get(m).length > 0);
+  while (out.length < cards.length) {
+    const left = remaining();
+    if (!left.length) break;
+    const choices = left.filter((m) => m !== last);
+    const pool = choices.length ? choices : left;
+    const mode = pool[Math.floor(rng() * pool.length)];
+    const q = queues.get(mode);
+    let n = q.length <= min ? q.length : Math.min(q.length, min + Math.floor(rng() * (max - min + 1)));
+    if (q.length - n === 1 && q.length > min) n = q.length;
+    out.push(...q.splice(0, n));
+    last = mode;
+  }
+  return out;
+}
 
 // Modes that are "specialty" — low weight even when unlocked (picker is primary).
 const SPECIALTY_MODES = new Set([

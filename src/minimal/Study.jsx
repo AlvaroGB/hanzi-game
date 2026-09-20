@@ -16,7 +16,7 @@ import {
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, drillSkillColor } from './drills.js';
 import { pickCharFrontierWords } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
-import { pickModeForSkill, recordModeServed, markStudyDay } from './modeMix.js';
+import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } from './modeMix.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised, hasPractisedDrill } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
@@ -2441,6 +2441,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   let cards = assigned.filter(Boolean);
   if (!focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
     cards = injectNemesisCard(cards, { srsMap, itemsStudied, now, studiedSet });
+  }
+  // Group same drills into short runs so Smart Mix isn't a new sport every card.
+  if (!focusModes) {
+    const bloom = cards.filter((c) => c.mode === 'bloom-taste');
+    const rest = cards.filter((c) => c.mode !== 'bloom-taste');
+    cards = [...clumpModesIntoRuns(rest), ...bloom];
   }
   // Newcomer default Study: one Sentence Bloom cameo so the first sitting is
   // not only flip-cards. Not a path homework drill; not graded.
