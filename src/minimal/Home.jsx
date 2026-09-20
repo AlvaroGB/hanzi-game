@@ -349,7 +349,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       return {
         kind: 'study',
         cta: digesting
-          ? t('Double down on Learning')
+          ? t('Continue learning')
           : t('Keep studying'),
         run: () => onStudy?.(null, { endless: true, postPathExtra: true }),
       };
@@ -357,7 +357,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     return {
       kind: 'study',
       cta: digesting
-        ? t('Double down on Learning')
+        ? t('Continue learning')
         : t("Take today's path"),
       run: () => startPrimary?.(),
     };

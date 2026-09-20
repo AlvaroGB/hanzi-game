@@ -639,7 +639,7 @@ export default function MinimalApp() {
 
   // Already-signed-in localhost sessions skip the merge (uid already claimed).
   // Run the same empty-account orphan wipe so a refresh after deploy still
-  // clears leaked ledgers / tale unlocks / "Double down on Learning".
+  // clears leaked ledgers / tale unlocks / "Continue learning".
   useEffect(() => {
     if (!user?.uid) return undefined;
     if (firebaseConfigured && !cloudSettled) return undefined;

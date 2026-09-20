@@ -37,6 +37,7 @@ const UI_STRINGS = {
     'Audio': 'Audio',
     'Slow': 'Lento',
     'Apply it': 'Aplícalo',
+    'Continue learning': 'Seguir aprendiendo',
     'Pick the word that fits': 'Elige la palabra que encaja',
     'Session complete': 'Sesión terminada',
     'Clean round': 'Ronda limpia',
