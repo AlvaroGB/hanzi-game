@@ -36,6 +36,8 @@ const UI_STRINGS = {
     'Music': 'Música',
     'Audio': 'Audio',
     'Slow': 'Lento',
+    'Apply it': 'Aplícalo',
+    'Pick the word that fits': 'Elige la palabra que encaja',
     'Session complete': 'Sesión terminada',
     'Clean round': 'Ronda limpia',
     'Solid work': 'Buen trabajo',

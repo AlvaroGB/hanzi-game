@@ -39,16 +39,20 @@ describe('pickPool — grammar-focused sessions stay capped short', () => {
     const pool = pickPool([1, 2, 3], srsMap, 20, null, false, null, 'grammar');
 
     expect(pool.length).toBeGreaterThan(0);
-    expect(pool.length).toBeLessThanOrEqual(GRAMMAR_SESSION_CAP);
-    expect(pool.every((c) => c.mode === 'grammar')).toBe(true);
+    const teach = pool.filter((c) => c.mode === 'grammar');
+    const quiz = pool.filter((c) => c.mode === 'grammar-apply');
+    expect(teach.length).toBeLessThanOrEqual(GRAMMAR_SESSION_CAP);
+    expect(quiz.length).toBeGreaterThan(0);
+    expect(quiz.length).toBeLessThanOrEqual(3);
+    expect(pool[pool.length - 1].mode).toBe('grammar-apply');
   });
 
   it('can serve HSK rule cards directly instead of depending on particle vocabulary', () => {
     const pool = pickPool([1], {}, 20, null, false, null, 'grammar');
     expect(pool.length).toBeGreaterThan(0);
-    expect(pool.length).toBeLessThanOrEqual(GRAMMAR_SESSION_CAP);
-    expect(pool.every((c) => c.mode === 'grammar')).toBe(true);
-    expect(pool.every((c) => c.word._grammarSynthetic === true)).toBe(true);
+    const teach = pool.filter((c) => c.mode === 'grammar');
+    expect(teach.length).toBeLessThanOrEqual(GRAMMAR_SESSION_CAP);
+    expect(teach.every((c) => c.word._grammarSynthetic === true)).toBe(true);
     expect(pool.map((c) => c.word._grammarSrsId)).toContain('hsk_svo_order');
   });
 

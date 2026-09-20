@@ -117,6 +117,7 @@ import SENTENCE_ALT_ORDERS from '../constants/sentenceAltOrders.json';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 import { STARTER_WORD_IDS, starterIdsForLevels } from '../constants/starterWords.js';
+import { buildGrammarApplyCards, GRAMMAR_APPLY_COUNT } from './grammarApply.js';
 import {
   ListenChoiceCard, PhoneticsCard, AntonymCard, SynonymCard, MeasureWordCard,
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
@@ -612,6 +613,7 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'assemble-word' ? !!assembleWordChars(w) :
     mode === 'component-build' ? !!buildWordParts(w) :
     mode === 'grammar'   ? !!grammarInfoFor(w) :
+    mode === 'grammar-apply' ? !!w?._grammarApply :
     mode === 'listen-sentence' ? !!listenSentenceSample(w, studiedSet) :
     mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
     mode === 'dictation' ? !!dictationChars(w) :
@@ -820,6 +822,8 @@ function cardExampleSentence(word, mode, isIntro, studiedIds = null) {
       return NUMBER_TIME_AUDIO_MARKER;
     case 'grammar':
       return pickGroundedGrammarExamples(word, studiedIds, 1)[0] || null;
+    case 'grammar-apply':
+      return word?._grammarApply?.example || null;
     // recall / recall-produce / listening render exactly this pick, so the E key
     // and its hint stay in sync with the sentence on screen. reading and
     // listen-sentence choose their own (i+1, studied-set aware) sentence and
@@ -1866,10 +1870,13 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     return words.map((w) => ({ word: w, mode: 'char-discover' }));
   }
 
-  if (focusDrill === 'grammar') {
+  if (focusDrill === 'grammar' || focusDrill === 'grammar-apply') {
     const focusCount = Math.min(count, GRAMMAR_SESSION_CAP);
-    return focusedGrammarStudyCards(itemsStudied, allowed, focusCount)
+    const teach = focusedGrammarStudyCards(itemsStudied, allowed, focusCount)
       .map((w) => ({ word: w, mode: 'grammar' }));
+    const quiz = buildGrammarApplyCards(teach.map((c) => c.word), GRAMMAR_APPLY_COUNT);
+    if (focusDrill === 'grammar-apply') return quiz.length ? quiz : teach;
+    return [...teach, ...quiz];
   }
 
   const levels = new Set(allowed);
@@ -2500,6 +2507,7 @@ export const MODE_LABEL = {
   'radical-spot': { eyebrow: 'Spot the radical', tint: 'var(--mn-skill-writing)' },
   'component-build': { eyebrow: 'Build the word', tint: 'var(--mn-skill-writing)' },
   grammar:    { eyebrow: 'Grammar',    tint: 'var(--mn-skill-reading)' },
+  'grammar-apply': { eyebrow: 'Apply it', tint: 'var(--mn-skill-reading)' },
   'number-time': { eyebrow: 'Numbers',  tint: 'var(--mn-skill-listening)' },
   'sentence-builder': { eyebrow: 'Build sentence', tint: 'var(--mn-skill-reading)' },
   'sentence-shadow': { eyebrow: 'Shadow', tint: 'var(--mn-skill-production)' },
@@ -3875,14 +3883,89 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
   );
 }
 
+function GrammarApplyCard({ word, onDone }) {
+  const { t } = useUiLanguage();
+  const item = word?._grammarApply;
+  const { picked, choose, advance } = useGradedAdvance(onDone, item?.options);
+  const audio = useCardAudio({
+    sentence: item?.example?.zh ? () => speakSentence(item.example.zh, { wait: true }) : null,
+    slow: item?.example?.zh ? () => speakSentence(item.example.zh, { rate: SLOW_RATE, wait: true }) : null,
+    slowTarget: 'sentence',
+  });
+  if (!item) return <RecallCard word={word} revealed />;
 
-
-
-
-
-
-
-
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%' }}>
+      <DrillHeading
+        label={t('Apply it')}
+        color="var(--mn-skill-reading)"
+        note={t('Pick the word that fits')}
+      />
+      <div
+        className="mn-hanzi"
+        style={{ fontSize: 28, lineHeight: 1.45, textAlign: 'center' }}
+      >
+        {item.blankZh}
+      </div>
+      {picked != null && item.example?.py && (
+        <div className="mn-mono mn-caption">{item.example.py}</div>
+      )}
+      {picked != null && item.example?.en && (
+        <div className="mn-gloss">{item.example.en}</div>
+      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {item.options.map((opt, i) => {
+          const showCorrect = picked != null && opt.correct;
+          const showWrong = picked === i && !opt.correct;
+          const border = showCorrect ? 'var(--mn-success)' : showWrong ? 'var(--mn-danger)' : 'transparent';
+          const bg = showCorrect
+            ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+            : showWrong
+              ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+              : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.hanzi}
+              type="button"
+              data-n={i + 1}
+              className={optFeedbackClass(showCorrect, showWrong)}
+              onClick={() => choose(i, opt.correct)}
+              style={{
+                padding: '14px 16px',
+                borderRadius: 14,
+                background: bg,
+                border: `2px solid ${border}`,
+                textAlign: 'center',
+                cursor: 'pointer',
+                transition: 'border-color 200ms ease, background 200ms ease',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 22 }}>{opt.hanzi}</span>
+            </button>
+          );
+        })}
+      </div>
+      {picked != null && (
+        <>
+          {item.example?.zh && (
+            <button
+              type="button"
+              className="mn-pill"
+              onClick={audio.playSentence}
+              style={{
+                background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
+                color: 'var(--mn-skill-reading)',
+              }}
+            >
+              {t('Play sentence')}
+            </button>
+          )}
+          <ContinueButton onClick={advance} />
+        </>
+      )}
+    </div>
+  );
+}
 
 // Sentence shadow — hear a whole sentence, repeat it aloud, then self-rate your
 // speaking. Reveal+rate (not self-graded): the reveal shows the sentence + pinyin
@@ -4177,7 +4260,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-export const SELF_GRADED_MODES = new Set(['phonetics', 'tone-marks', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'listening', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'tone-marks', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'listening', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match', 'grammar-apply']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
 // tone-marks is the same shape with a fixed 4-tile rack (the four tones): 1–4
@@ -4301,7 +4384,7 @@ export function wordOnScreen(mode, revealed, isIntro, formShown = true) {
 //     example (not the card's live prompt): recall, recall-produce, listening
 //     (word-prompt), grammar, speed-reading (silent front).
 const SENTENCE_ALWAYS_MODES = new Set([
-  'reading', 'cloze', 'context', 'number-time', 'listen-sentence', 'sentence-shadow',
+  'reading', 'cloze', 'context', 'number-time', 'listen-sentence', 'sentence-shadow', 'grammar-apply',
 ]);
 const SENTENCE_ON_REVEAL_MODES = new Set([
   'recall', 'recall-produce', 'grammar', 'speed-reading',
@@ -4344,7 +4427,7 @@ export const AUTO_PLAY_OWNED_MODES = new Set([...AUTO_SELF_VOICED_MODES, 'speed-
 export function modeToSkill(mode) {
   if (mode === 'bloom-taste') return 'production';
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
-  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'sentence-builder' || mode === 'speed-reading') return 'reading';
+  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'grammar-apply' || mode === 'sentence-builder' || mode === 'speed-reading') return 'reading';
   if (mode === 'phonetics' || mode === 'tone-marks') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build' || mode === 'char-discover') return 'writing';
   if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register' || mode === 'assemble-word') return 'production';
@@ -5311,6 +5394,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'grammar-apply') cardBody = <GrammarApplyCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
