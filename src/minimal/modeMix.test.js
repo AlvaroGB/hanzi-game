@@ -31,7 +31,7 @@ describe('modeWeight', () => {
   });
 
   it('suppresses a mode after MAX_SAME_MODE_PER_SESSION repeats', () => {
-    const counts = { recall: 4 };
+    const counts = { recall: 5 };
     const wRepeat = modeWeight('recall', { sessionModes: ['recall'], sessionModeCounts: counts, skillModeCount: 3 });
     const wOther = modeWeight('listening', { sessionModes: ['recall'], sessionModeCounts: counts, skillModeCount: 3 });
     expect(wRepeat).toBeLessThan(wOther);

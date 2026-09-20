@@ -11,14 +11,14 @@ export const GUEST_STAR_HITS = 8;
 export const COOLDOWN_STUDY_DAYS = 2;
 /** Soft cap on distinct modes in one Smart Mix session (entertainment budget). */
 export const MAX_MODES_PER_SESSION = 5;
-/** Soft cap on repeats of one mode in a sitting — stops 12 identical MC cards. */
-export const MAX_SAME_MODE_PER_SESSION = 4;
-/** Smart Mix run length: stay on a drill long enough to settle, then switch. */
-export const MODE_RUN_MIN = 2;
-export const MODE_RUN_MAX = 4;
+/** Soft cap on repeats of one mode in a sitting — still several sports, not one quiz. */
+export const MAX_SAME_MODE_PER_SESSION = 5;
+/** Smart Mix run length: 2 is only orientation; 3–5 lets the drill settle. */
+export const MODE_RUN_MIN = 3;
+export const MODE_RUN_MAX = 5;
 
 /**
- * Reorder assigned Smart Mix cards into short same-drill runs (2–4) so the
+ * Reorder assigned Smart Mix cards into same-drill runs (3–5) so the
  * sitting isn't a new mode every card. Preserves every card; only order changes.
  */
 export function clumpModesIntoRuns(cards, { min = MODE_RUN_MIN, max = MODE_RUN_MAX, rng = Math.random } = {}) {

@@ -2442,7 +2442,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   if (!focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
     cards = injectNemesisCard(cards, { srsMap, itemsStudied, now, studiedSet });
   }
-  // Group same drills into short runs so Smart Mix isn't a new sport every card.
+  // Group same drills into 3–5 card runs so Smart Mix isn't a new sport every card.
   if (!focusModes) {
     const bloom = cards.filter((c) => c.mode === 'bloom-taste');
     const rest = cards.filter((c) => c.mode !== 'bloom-taste');
