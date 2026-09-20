@@ -20,7 +20,7 @@ import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } 
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised, hasPractisedDrill } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
-import DrillHeading from './DrillHeading.jsx';
+import DrillHeading, { StudyDrillHeadProvider, DrillHeadChrome } from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
@@ -4697,6 +4697,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // Index CardSwap is actually painting. Lags `idx` for the leave beat so the
   // body stays on the OUTGOING card until leave+hold finish.
   const [displayIdx, setDisplayIdx] = useState(0);
+  const [drillHead, setDrillHead] = useState(null);
   // CardSwap phase — gate input during leave/hold (footer fades inside the unit).
   const [cardPhase, setCardPhase] = useState('idle');
   // Snapshot of the outgoing card at advance — while displayIdx lags we keep
@@ -5637,9 +5638,16 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   : (mode === 'grammar' ? '16px 18px 18px' : '16px 18px 20px'),
               }}
             >
-              <div id="mn-drill-head-slot" className="mn-drill-head-slot" aria-live="polite" />
+              <div className="mn-drill-head-slot" aria-live="polite">
+                <DrillHeadChrome
+                  label={drillHead?.label}
+                  color={drillHead?.color}
+                  note={drillHead?.note}
+                />
+              </div>
+              <StudyDrillHeadProvider setHead={setDrillHead}>
               <CardReplayContext.Provider value={replayRef}>
-                <div className="mn-drill-panel-body">
+                <div className="mn-drill-panel-body" key={`${word.id}:${mode}:${viewIdx}`}>
                   {cardBody}
                   {/* Desktop only: front reveal CTA lives inside the panel,
                       packed under the prompt (tokens.css `.mn-drill-panel-foot`).
@@ -5676,6 +5684,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   )}
                 </div>
               </CardReplayContext.Provider>
+              </StudyDrillHeadProvider>
             </div>
           </div>
 
