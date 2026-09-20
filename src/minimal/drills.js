@@ -313,11 +313,10 @@ export function nextLockedDrill(itemsStudied = 0) {
     .sort((a, b) => drillFocusAt(a) - drillFocusAt(b) || a.unlockAt - b.unlockAt)[0] || null;
 }
 
-// Today's "Your drills" shelf: a fixed 3×4 (12). Samples the live catalogue —
-// unlocked and locked mixed, positions shuffled — so the wall shows the menu,
-// not a block of "what you can already do" on row one. `seed` is a session
-// salt (rerolled when a sitting ends) so the mix changes each visit back.
-export const HOME_DRILL_CAPACITY = 12;
+// Today's "Your drills" shelf: desktop 6×3 (18) under hero+path; phone still
+// trims visually to 3-wide. Samples the live catalogue — unlocked and locked
+// mixed, shuffled — so the wall shows the menu, not only what you can play.
+export const HOME_DRILL_CAPACITY = 18;
 const HOME_SHELF_SEED_KEY = 'hanzi_home_drill_shelf_seed';
 
 function shuffleInPlace(arr, rng) {

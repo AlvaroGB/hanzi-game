@@ -904,7 +904,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         })()}
       </div>
 
-      {/* Your drills — free picks (not numbered path steps). */}
+      </div>
+
+      {/* Your drills — full-width band under hero + path (2-over-1). */}
       <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -957,7 +959,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           NotificationsSheet below. Keeping the log always-rendered here cost ~600px
           of a 748px phone viewport for a passive changelog. */}
 
-      </div>
       </div>
 
       {/* Build watermark — quiet, so Álvaro can tell which build is on screen.

@@ -201,8 +201,8 @@ describe('pickFeaturedDrills (Today featured trio)', () => {
   });
 });
 
-describe('pickHomeDrillShelf (Today 3×4 wall)', () => {
-  it('fills a 12-tile shelf with a mix of unlocked and locked drills', () => {
+describe('pickHomeDrillShelf (Today 6×3 wall)', () => {
+  it('fills an 18-tile shelf with a mix of unlocked and locked drills', () => {
     const shelf = pickHomeDrillShelf(0, { seed: 20260813 });
     expect(shelf).toHaveLength(HOME_DRILL_CAPACITY);
     const unlocked = shelf.filter((s) => !s.locked);
@@ -216,7 +216,7 @@ describe('pickHomeDrillShelf (Today 3×4 wall)', () => {
   it('does not park every unlocked drill in the first row', () => {
     const seeds = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
     const mixed = seeds.filter((seed) => {
-      const row = pickHomeDrillShelf(0, { seed }).slice(0, 4);
+      const row = pickHomeDrillShelf(0, { seed }).slice(0, 6);
       return row.some((s) => s.locked) && row.some((s) => !s.locked);
     });
     expect(mixed.length).toBeGreaterThan(seeds.length / 2);

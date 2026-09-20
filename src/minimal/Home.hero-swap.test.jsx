@@ -177,10 +177,10 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('[data-tour="today-path"]')).toBeTruthy();
   });
 
-  it('keeps a compact 12-tile drill shelf with locked teasers', () => {
+  it('keeps an 18-tile drill shelf with locked teasers', () => {
     const c = render();
     const tiles = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile');
-    expect(tiles.length).toBe(12);
+    expect(tiles.length).toBe(18);
     const locked = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile.is-locked');
     expect(locked.length).toBeGreaterThan(0);
     expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeTruthy();

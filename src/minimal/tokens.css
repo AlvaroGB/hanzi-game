@@ -4620,6 +4620,9 @@
 .mn-app.is-desktop .mn-home-col { display: contents; }
 .mn-app.is-desktop .mn-home-col:first-of-type > .mn-section { grid-column: 1; }
 .mn-app.is-desktop .mn-home-col:last-of-type > .mn-section { grid-column: 2; }
+.mn-app.is-desktop .mn-home-grid > .mn-home-drills-section {
+  grid-column: 1 / -1;
+}
 /* On desktop the cards have a touch more interior room. */
 .mn-app.is-desktop { --mn-card-pad: 24px; }
 
@@ -6183,16 +6186,17 @@
    so every tile is the same size and the two columns end flush. */
 .mn-app.is-desktop .mn-home-drills-section {
   grid-column: 1 / -1;
-  align-self: start;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   height: auto;
   min-height: 0;
+  margin-top: 4px;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-grid {
   flex: none;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(72px, auto);
+  grid-auto-rows: minmax(88px, auto);
   align-items: stretch;
 }
 .mn-app.is-desktop .mn-home-drills-section .mn-drill-tile {
