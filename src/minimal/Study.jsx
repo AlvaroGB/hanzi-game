@@ -359,11 +359,42 @@ function grammarExampleIsGrounded(ex, studiedIds, targetHanzi) {
   return true;
 }
 
+function corpusExamplesForHanzi(hanzi, limit, alreadyZh) {
+  if (!hanzi || limit <= 0) return [];
+  const have = new Set(alreadyZh || []);
+  const bucket = sentences[hanzi] || sentences[hanzi?.id] || [];
+  const out = [];
+  for (const s of bucket) {
+    if (!s?.zh || have.has(s.zh)) continue;
+    out.push({ zh: s.zh, py: s.py || '', en: s.en || '' });
+    have.add(s.zh);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 export function pickGroundedGrammarExamples(word, studiedIds = null, limit = 2) {
-  const all = grammarInfoFor(word)?.examples || [];
-  if (!all.length) return [];
-  if (studiedIds == null) return all.slice(0, limit);
-  return all.filter((ex) => grammarExampleIsGrounded(ex, studiedIds, word?.hanzi)).slice(0, limit);
+  const g = grammarInfoFor(word);
+  const bank = [...(g?.examples || [])];
+  if (bank.length < limit) {
+    bank.push(...corpusExamplesForHanzi(word?.hanzi, limit - bank.length, bank.map((e) => e.zh)));
+  }
+  if (g?.drillPrompt?.example?.zh && !bank.some((e) => e.zh === g.drillPrompt.example.zh)) {
+    bank.unshift(g.drillPrompt.example);
+  }
+  if (!bank.length) return [];
+  const grounded = studiedIds == null
+    ? bank.slice()
+    : bank.filter((ex) => grammarExampleIsGrounded(ex, studiedIds, word?.hanzi));
+  const picked = [];
+  const seen = new Set();
+  for (const ex of [...grounded, ...bank]) {
+    if (!ex?.zh || seen.has(ex.zh)) continue;
+    seen.add(ex.zh);
+    picked.push(ex);
+    if (picked.length >= limit) break;
+  }
+  return picked;
 }
 
 function isGrammarRuleWord(word) {
@@ -3830,10 +3861,10 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
               + pattern + tip + example) clears the viewport. One example is enough
               to anchor the pattern — grading is unchanged. */}
           {examples.map((ex, i) => (
-            <div key={i} style={{ marginTop: i === 0 ? 4 : 0, padding: '10px 14px', borderRadius: 12,
+            <div key={ex.zh + i} style={{ marginTop: i === 0 ? 4 : 0, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
               <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
-                onPlay={i === 0 ? audio.playSentence : undefined}
+                onPlay={i === 0 ? audio.playSentence : () => speakSentence(ex.zh)}
                 speaking={i === 0 && audio.playing === 'sentence'} />
               <div className="mn-gloss">{ex.en}</div>
             </div>

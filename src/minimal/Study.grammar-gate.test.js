@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { canRenderStudyMode, pickGroundedGrammarExamples } from './Study.jsx';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
+import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import { ALL_VOCAB } from '../constants/vocabData.js';
 
 const particleHanzi = Object.keys(PARTICLE_GRAMMAR)[0];
@@ -27,11 +28,23 @@ describe('canRenderStudyMode grammar', () => {
 });
 
 describe('pickGroundedGrammarExamples', () => {
-  it('drops examples whose companions are not yet studied', () => {
+  it('still shows a teaching example when companions are not yet studied', () => {
     expect(particleWord).toBeTruthy();
     const open = pickGroundedGrammarExamples(particleWord, null);
-    const closed = pickGroundedGrammarExamples(particleWord, new Set());
+    const closed = pickGroundedGrammarExamples(particleWord, new Set(), 1);
     expect(open.length).toBeGreaterThan(0);
-    expect(closed.length).toBeLessThanOrEqual(open.length);
+    expect(closed.length).toBeGreaterThanOrEqual(1);
+    expect(closed[0].zh).toBeTruthy();
+    expect(closed[0].py).toBeTruthy();
+  });
+
+  it('gives every particle and preposition headword at least one example', () => {
+    const heads = [...Object.keys(PARTICLE_GRAMMAR), ...Object.keys(PREPOSITION_GRAMMAR)];
+    for (const hanzi of heads) {
+      const word = { hanzi, id: hanzi };
+      const ex = pickGroundedGrammarExamples(word, new Set(), 1);
+      expect(ex.length, hanzi).toBeGreaterThanOrEqual(1);
+      expect(ex[0].zh, hanzi).toBeTruthy();
+    }
   });
 });
