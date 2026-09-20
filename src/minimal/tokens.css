@@ -2288,44 +2288,44 @@
    The scale press mirrors `.mn-pressable`'s idiom (transform, so no layout
    shift). Focus keeps the global `:focus-visible` ring but rounds it to the
    button's own shape. */
-/* ── Session crest (Study band) ────────────────────────────────────────────
-   Curtain-family chrome: back orb, ink ribbon, counter crest. Rhymes with
-   DrillIntroCurtain without competing with the card. */
+/* ── Session crest ─────────────────────────────────────────────────────────
+   One quiet toolbar: chevron · hairline progress · 3 / 12. No orbs, pills,
+   or glow — same chrome on Study, Tone Gym, Bloom, Notebook. */
 .mn-session-crest {
   flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
   width: 100%;
-  /* Room under the browser chrome / notch so exit + counter never hug the top. */
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 10px;
+  box-sizing: border-box;
 }
 .mn-app.is-desktop .mn-session-crest {
-  padding-top: 18px;
+  padding: 14px 20px 10px;
 }
 .mn-session-crest-row {
-  display: flex;
-  align-items: center;
-  max-width: 720px;
-  width: calc(100% - 40px);
-  margin: 0 auto;
-  min-height: 36px;
-  padding: 8px 0 10px;
-}
-.mn-app:not(.is-desktop) .mn-session-crest-row {
-  width: 100%;
-  max-width: none;
-  min-height: 28px;
-  padding: 6px 12px 8px;
+  display: contents;
 }
 .mn-session-crest-slot {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
 }
-.mn-session-crest-slot.is-start { justify-content: flex-start; }
-.mn-session-crest-slot.is-end { justify-content: flex-end; }
+.mn-session-crest-slot.is-start { order: 1; }
+.mn-session-crest-ink { order: 2; }
+.mn-session-crest-mid { order: 3; }
+.mn-session-crest-slot.is-end { order: 4; }
+.mn-session-crest > .mn-fade-up {
+  flex: 1 0 100%;
+  order: 10;
+}
 
 .mn-session-back {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: none;
   cursor: pointer;
@@ -2333,47 +2333,33 @@
   align-items: center;
   justify-content: center;
   color: var(--mn-text-2);
-  background:
-    color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 14%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent),
-    0 0 18px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 18%, transparent);
+  background: transparent;
+  box-shadow: none;
   transition:
     background var(--mn-dur-fast) ease,
-    box-shadow var(--mn-dur-fast) ease,
     color var(--mn-dur-fast) ease,
     transform var(--mn-dur-fast) var(--mn-ease-out);
-}
-.mn-app:not(.is-desktop) .mn-session-back {
-  width: 40px;
-  height: 40px;
-  /* Mobile: keep ≥40px hit; softer glow so the crest doesn't dominate. */
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
   .mn-session-back:hover {
     color: var(--mn-text);
-    background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 40%, transparent),
-      0 0 22px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent);
+    background: color-mix(in oklab, var(--mn-text) 8%, transparent);
   }
 }
 .mn-session-back:active {
-  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 28%, transparent);
-  transform: scale(0.92);
+  background: color-mix(in oklab, var(--mn-text) 12%, transparent);
+  transform: scale(0.94);
 }
 .mn-session-back:focus-visible {
-  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 24%, transparent);
-  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
 }
 
 .mn-session-crest-mid {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  min-width: 3.25em;
 }
 .mn-job-chip {
   font-size: 11px;
@@ -2425,15 +2411,19 @@
   0%   { transform: translateY(4px); opacity: 0.35; }
   100% { transform: translateY(0); opacity: 1; }
 }
-.mn-session-crest-count {
-  height: 26px;
-  padding: 0 12px;
+.mn-session-crest-count,
+.mn-session-crest-count.mn-pill {
+  height: auto;
+  padding: 0;
   gap: 0;
   font-size: 13px;
-  letter-spacing: 0.02em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  background: color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 12%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 22%, transparent);
+  background: none;
+  box-shadow: none;
+  border: none;
+  color: var(--mn-text-2);
   transition: transform 220ms cubic-bezier(.2, .7, .2, 1);
 }
 .mn-session-crest-count.is-tick {
@@ -2441,38 +2431,29 @@
 }
 @keyframes mn-session-count-tick {
   0%   { transform: scale(1); }
-  35%  { transform: scale(1.08); }
+  35%  { transform: scale(1.04); }
   100% { transform: scale(1); }
-}
-.mn-app:not(.is-desktop) .mn-session-crest-count {
-  height: auto;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  font-size: 13px;
 }
 
 .mn-session-crest-ink {
-  height: 5px;
-  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
-  margin: 0 auto;
-  max-width: 720px;
-  width: calc(100% - 40px);
+  flex: 1 1 auto;
+  min-width: 48px;
+  height: 2px;
+  margin: 0;
+  max-width: none;
+  width: auto;
+  background: color-mix(in oklab, var(--mn-text) 12%, transparent);
   border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
-.mn-app:not(.is-desktop) .mn-session-crest-ink {
-  width: calc(100% - 24px);
-  height: 4px;
-}
 .mn-session-crest-ink-fill {
   position: relative;
   height: 100%;
-  border-radius: 999px;
+  border-radius: inherit;
   background: var(--mn-stage-tint, var(--mn-tint));
   transition: width 320ms cubic-bezier(.2, .7, .2, 1), background 320ms ease;
-  box-shadow: 0 0 12px color-mix(in oklab, var(--mn-stage-tint, var(--mn-tint)) 45%, transparent);
+  box-shadow: none;
 }
 .mn-session-crest-ink.is-pulse .mn-session-crest-ink-fill::after {
   content: "";
