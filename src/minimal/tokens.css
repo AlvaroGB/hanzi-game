@@ -2379,6 +2379,47 @@
   text-transform: uppercase;
   line-height: 1;
 }
+/* Fixed Study header: drill name + one instruction, always the same Y. */
+.mn-drill-head-slot {
+  flex: 0 0 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0 20px 8px;
+  box-sizing: border-box;
+}
+.mn-app:not(.is-desktop) .mn-drill-head-slot {
+  flex-basis: 56px;
+  padding: 0 16px 8px;
+}
+.mn-drill-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 440px;
+  width: 100%;
+}
+.mn-drill-head-name {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--mn-head-tint, var(--mn-tint));
+  background: color-mix(in oklab, var(--mn-head-tint, var(--mn-tint)) 14%, transparent);
+}
+.mn-drill-head-note {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mn-text);
+  text-align: center;
+  line-height: 1.35;
+}
 .mn-job-chip.is-swap {
   animation: mn-job-swap 420ms cubic-bezier(.2, .7, .2, 1) both;
 }

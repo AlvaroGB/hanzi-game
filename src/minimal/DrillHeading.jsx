@@ -1,23 +1,17 @@
-// The opening of every drill card: the drill's name, with one plain line of
-// instruction directly beneath it. The learner should always be able to read
-// the name and instantly know what the drill is asking — no jargon, no hunting.
-//
-// `label` is the coloured drill name (shown large). `note` is the single
-// instruction line — keep it short, concrete and plain-spoken ("Trace the
-// character stroke by stroke", not "Reproduce the glyph's stroke sequence").
-//
-// The word-type tag (noun, verb…) is NOT shown here — it lives in <WordTypePill>
-// directly under the focus word, where it reads as a property of the word rather
-// than of the drill.
+// Shared drill header. In Study it portals into `#mn-drill-head-slot` so the
+// name + instruction sit in one fixed place on every card. Standalone surfaces
+// (Tone Gym, Bloom, Notebook) render the same chrome inline when no slot exists.
+import { createPortal } from 'react-dom';
+
 export default function DrillHeading({ label, color, note }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-      <div className="mn-title-1" style={{ color, textAlign: 'center' }}>{label}</div>
-      {note && (
-        <div className="mn-body" style={{ fontSize: 16, color: 'var(--mn-text-2)', textAlign: 'center', maxWidth: 340, lineHeight: 1.4 }}>
-          {note}
-        </div>
-      )}
+  const body = (
+    <div className="mn-drill-head" style={{ '--mn-head-tint': color || 'var(--mn-tint)' }}>
+      <div className="mn-drill-head-name">{label}</div>
+      {note ? <div className="mn-drill-head-note">{note}</div> : null}
     </div>
   );
+  if (typeof document === 'undefined') return body;
+  const slot = document.getElementById('mn-drill-head-slot');
+  if (slot) return createPortal(body, slot);
+  return body;
 }

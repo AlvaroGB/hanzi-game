@@ -126,7 +126,7 @@ import {
   isAmbiguousMeaningFoil, optFeedbackClass, useGradedAdvance,
 } from './drillCards.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
-import { cardJobFor, cardJobChanged, bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
+import { bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
 
 // ── Phonetics diagnosis (Tone Gym reinforcement bridge) ──────────────────────
 // Precompute, per Tone Gym contrast set, which initials and finals it involves
@@ -5240,17 +5240,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const formOnScreen = isTeachFlow && (mode === 'char-discover' || teachForm || viewRevealed);
   const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isTeachFlow, formOnScreen);        // Q + W
   const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isTeachFlow) && hasExample; // E + R
-  const job = cardJobFor(mode, { teach: isTeachFlow });
-  const prevView = viewIdx > 0 ? pool[viewIdx - 1] : null;
-  const prevTeach = prevView
-    ? (prevView.mode === 'char-discover'
-      || (!isGrammarRuleWord(prevView.word)
-        && !introducedAtStart.has(prevView.word.id)
-        && !locallyTaught.current.has(prevView.word.id)))
-    : false;
-  const jobSwap = prevView && cardJobChanged(prevView.mode, mode, {
-    prevTeach, nextTeach: isTeachFlow,
-  });
   const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste';
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
@@ -5507,12 +5496,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 ? <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;·&thinsp;∞</span>
                 : <span style={{ color: 'var(--mn-text-3)' }}>&thinsp;/&thinsp;{pool.length}</span>}
             </span>
-            <span
-              className={`mn-job-chip${jobSwap ? ' is-swap' : ''}`}
-              style={{ color: modeInfo.tint }}
-            >
-              {t(job.chip)}
-            </span>
           </span>
           <div className="mn-session-crest-slot is-end">
             {onOpenFeedback && (
@@ -5555,6 +5538,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       </div>
 
       {!isDesktop && unlockBanner}
+
+      <div id="mn-drill-head-slot" className="mn-drill-head-slot" aria-live="polite" />
 
       {/* Card + footer share ONE leave/enter fade (outer unit). Inner shell is
           the paper card; actions sit under it but animate in lockstep — no
