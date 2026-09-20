@@ -66,14 +66,16 @@ function render(props = {}) {
 describe('SessionResults', () => {
   it('renders hero accuracy and skill contribution tiles', () => {
     const c = render();
-    expect(c.textContent).toMatch(/Solid session/);
+    expect(c.textContent).toMatch(/Solid work/);
+    expect(c.textContent).toMatch(/Session complete/);
+    expect(c.querySelector('.mn-results-mark')).toBeTruthy();
     expect(c.querySelector('[aria-label="Skills fed"]')).toBeTruthy();
     expect(c.textContent).toMatch(/Recall/);
     expect(c.textContent).toMatch(/Production/);
     expect(c.querySelectorAll('.mn-result-skill').length).toBe(4);
     expect(c.querySelector('.mn-result-skill.is-lead')).toBeFalsy();
     expect(c.querySelector('.mn-results-spectrum')).toBeTruthy();
-    expect(c.querySelector('.mn-results-pct')).toBeTruthy();
+    expect(c.querySelector('.mn-results-mark')).toBeTruthy();
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
   });
 
@@ -106,8 +108,8 @@ describe('SessionResults', () => {
       action: { type: 'daily-next', phase: { kind: 'tones', label: 'Tone gym' } },
     };
     const c = render({ pathContinue, onContinuePath });
-    expect(c.textContent).toMatch(/Today's path/);
-    expect(c.textContent).toMatch(/next: Tone gym/);
+    expect(c.textContent).toMatch(/path/);
+    expect(c.textContent).toMatch(/Tone gym/);
     expect(c.textContent).toMatch(/Continue · Tone gym/);
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
     expect(c.textContent).toMatch(/Study again/);

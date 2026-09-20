@@ -1536,10 +1536,10 @@
    glow/seal for the "band snaps shut" feel. */
 @keyframes mn-ring-draw {
   from { stroke-dashoffset: var(--mn-ring-len, 200); }
-  to   { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: var(--mn-ring-end, 0); }
 }
 .mn-result-ring {
-  animation: mn-ring-draw 640ms cubic-bezier(.2,.7,.2,1) both;
+  animation: mn-ring-draw 900ms cubic-bezier(.2,.7,.2,1) 80ms both;
 }
 
 /* The checkmark strokes in after the ring is most of the way closed. */
@@ -1599,7 +1599,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1610,33 +1610,46 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
-.mn-result-seal {
-  display: block;
-  margin: 0 auto 2px;
-  filter: drop-shadow(0 6px 18px color-mix(in oklab, var(--mn-text) 12%, transparent));
+.mn-results-kicker {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--mn-text-3);
+  margin-bottom: 8px;
 }
-.mn-results-pct {
-  font-size: clamp(40px, 10vw, 52px);
+.mn-results-mark {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 10px 28px color-mix(in oklab, var(--mn-text) 16%, transparent));
+}
+.mn-results-mark svg { display: block; }
+.mn-results-mark-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.04em;
-  margin: 0 0 4px;
-  text-shadow:
-    0 0 28px color-mix(in oklab, currentColor 45%, transparent),
-    0 2px 0 color-mix(in oklab, var(--mn-bg) 40%, transparent);
+  text-shadow: 0 0 28px color-mix(in oklab, currentColor 40%, transparent);
 }
 .mn-results-pct-unit {
-  font-size: 0.42em;
+  font-size: 0.38em;
   font-weight: 700;
   margin-left: 2px;
   opacity: 0.85;
   vertical-align: super;
 }
 .mn-results-title {
-  margin-bottom: 6px;
-  font-size: clamp(22px, 5.4vw, 26px);
+  margin-bottom: 8px;
+  font-size: clamp(26px, 6.2vw, 32px);
 }
 .mn-results-score {
   font-size: 15px;
@@ -1757,10 +1770,26 @@
   align-items: center;
   gap: 12px;
 }
+.mn-results-rank-track {
+  margin-top: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  overflow: hidden;
+}
+.mn-results-rank-fill {
+  height: 100%;
+  border-radius: inherit;
+  min-width: 4px;
+}
 .mn-results-ctas {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.mn-results-ctas .mn-cta {
+  min-height: 52px;
+  font-size: 17px;
 }
 .mn-results-path-eyebrow {
   text-align: center;
@@ -1801,7 +1830,8 @@
 @media (prefers-reduced-motion: reduce) {
   /* Belt-and-braces: guarantee the end state even if the global reset misses
      these (SVG dash animations can otherwise leave the ring/check hidden). */
-  .mn-result-ring, .mn-result-check { stroke-dashoffset: 0 !important; }
+  .mn-result-ring { stroke-dashoffset: var(--mn-ring-end, 0) !important; }
+  .mn-result-check { stroke-dashoffset: 0 !important; }
   .mn-result-in { opacity: 1 !important; }
   .mn-results-wash { animation: none; opacity: 0.75; transform: none; }
   .mn-results-spectrum-seg { animation: none !important; transform: none; opacity: 1; }

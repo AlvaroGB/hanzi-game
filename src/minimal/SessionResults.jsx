@@ -48,54 +48,44 @@ function useCountUp(target, duration = 700, delay = 0) {
   return val;
 }
 
-function ResultSeal({ color }) {
-  const R = 28;
+function ResultMark({ pct, shown, color }) {
+  const R = 54;
   const CIRC = 2 * Math.PI * R;
-  const CHECK = 32;
+  const end = CIRC * (1 - Math.max(0, Math.min(1, pct / 100)));
   return (
-    <svg
-      className="mn-result-seal"
-      width="72"
-      height="72"
-      viewBox="0 0 72 72"
-      role="img"
-      aria-label="Session complete"
-    >
-      <circle
-        cx="36"
-        cy="36"
-        r={R}
-        fill="none"
-        strokeWidth="3.5"
-        stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)"
-      />
-      <circle
-        className="mn-result-ring"
-        cx="36"
-        cy="36"
-        r={R}
-        fill="none"
-        stroke={color}
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        transform="rotate(-90 36 36)"
-        style={{
-          strokeDasharray: CIRC,
-          '--mn-ring-len': CIRC,
-          filter: `drop-shadow(0 0 8px color-mix(in oklab, ${color} 55%, transparent))`,
-        }}
-      />
-      <path
-        className="mn-result-check"
-        d="M24 37 L32 45 L49 27"
-        fill="none"
-        stroke={color}
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{ strokeDasharray: CHECK, '--mn-check-len': CHECK }}
-      />
-    </svg>
+    <div className="mn-results-mark" role="img" aria-label={`${pct} percent`}>
+      <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
+        <circle
+          cx="74"
+          cy="74"
+          r={R}
+          fill="none"
+          strokeWidth="8"
+          stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)"
+        />
+        <circle
+          className="mn-result-ring"
+          cx="74"
+          cy="74"
+          r={R}
+          fill="none"
+          stroke={color}
+          strokeWidth="8"
+          strokeLinecap="round"
+          transform="rotate(-90 74 74)"
+          style={{
+            strokeDasharray: CIRC,
+            '--mn-ring-len': CIRC,
+            '--mn-ring-end': end,
+            filter: `drop-shadow(0 0 14px color-mix(in oklab, ${color} 50%, transparent))`,
+          }}
+        />
+      </svg>
+      <div className="mn-results-mark-readout" style={{ color }}>
+        <span className="mn-mono">{shown}</span>
+        <span className="mn-results-pct-unit">%</span>
+      </div>
+    </div>
   );
 }
 
@@ -174,11 +164,11 @@ export default function SessionResults({
     && newLearned === 0
     && (newLearning > 0 || introduced > 0);
 
-  const storyTitle = pct >= 90 ? 'Sharp session'
-    : pct >= 70 ? 'Solid session'
-    : pct >= 45 ? 'Good work'
-    : total > 0 ? 'Keep going'
-    : 'Session complete';
+  const storyTitle = pct >= 90 ? t('Clean round')
+    : pct >= 70 ? t('Solid work')
+    : pct >= 45 ? t('Good work')
+    : total > 0 ? t('Keep going')
+    : t('Session complete');
 
   const rank = useMemo(() => {
     const daily = getDailyWordProgress();
@@ -214,21 +204,17 @@ export default function SessionResults({
 
       <div className="mn-results-inner">
         <div className="mn-results-hero">
-          <ResultSeal color={accent} />
-          <div
-            className="mn-results-pct mn-result-in"
-            style={{ '--mn-stagger': '300ms', color: accent }}
-          >
-            <span className="mn-mono">{pctShown}</span>
-            <span className="mn-results-pct-unit">%</span>
+          <div className="mn-caption mn-results-kicker mn-result-in" style={{ '--mn-stagger': '80ms' }}>
+            {t('Session complete')}
           </div>
-          <div className="mn-display mn-results-title mn-result-in" style={{ '--mn-stagger': '360ms' }}>
+          <ResultMark pct={pct} shown={pctShown} color={accent} />
+          <div className="mn-display mn-results-title mn-result-in" style={{ '--mn-stagger': '280ms' }}>
             {storyTitle}
           </div>
-          <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '400ms' }}>
+          <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '340ms' }}>
             <span className="mn-mono">{correctShown}</span>
-            <span className="mn-results-score-of">/{total}</span>
-            <span className="mn-results-score-label"> right first try</span>
+            <span className="mn-results-score-of"> {t('of')} {total}</span>
+            <span className="mn-results-score-label"> {t('first try')}</span>
           </div>
           {hasKnowledgeDelta && (
             <div
@@ -303,22 +289,36 @@ export default function SessionResults({
 
         <div className="mn-results-meta-row mn-result-in" style={{ '--mn-stagger': '700ms' }}>
           <div className="mn-results-meta mn-results-rank">
-            <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={44} active />
+            <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={56} active />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
               {rank.current ? (
                 <>
-                  <div className="mn-body" style={{ fontWeight: 700 }}>
+                  <div className="mn-body" style={{ fontWeight: 750, fontSize: 17 }}>
                     {rank.current.hanzi} {rank.current.en}
                   </div>
                   <div className="mn-caption" style={{ marginTop: 2 }}>
                     {rank.atApex
-                      ? 'Apex — the dragon is yours today'
-                      : <>{rank.toNext} more {rank.toNext === 1 ? 'card' : 'cards'} to {rank.next.hanzi} {rank.next.en}</>}
+                      ? t('Apex — the dragon is yours today')
+                      : t('{n} more to {rank}', {
+                          n: rank.toNext,
+                          rank: `${rank.next.hanzi} ${rank.next.en}`,
+                        })}
                   </div>
+                  {!rank.atApex && (
+                    <div className="mn-results-rank-track" aria-hidden="true">
+                      <div
+                        className="mn-results-rank-fill"
+                        style={{
+                          width: `${Math.round((rank.ringValue || 0) * 100)}%`,
+                          background: accent,
+                        }}
+                      />
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="mn-caption">
-                  First rank today: {FIRST_TIER.hanzi} {FIRST_TIER.en}
+                  {t('First rank today: {rank}', { rank: `${FIRST_TIER.hanzi} ${FIRST_TIER.en}` })}
                 </div>
               )}
             </div>
@@ -344,8 +344,9 @@ export default function SessionResults({
           {onContinuePath && pathContinue?.cta ? (
             <>
               <div className="mn-caption mn-results-path-eyebrow">
-                {pathContinue.eyebrow || "Today's path"}
-                {pathContinue.title ? ` · next: ${pathContinue.title}` : ''}
+                {pathContinue.title
+                  ? t('Next on today’s path · {title}', { title: pathContinue.title })
+                  : (pathContinue.eyebrow || t("Today’s path"))}
               </div>
               <button
                 type="button"
