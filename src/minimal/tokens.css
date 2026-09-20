@@ -3560,19 +3560,21 @@
 .mn-knowledge-lens {
   flex: 1 1 0;
   min-width: 0;
-  height: 32px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 4px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--mn-text-2);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  box-sizing: border-box;
 }
 .mn-knowledge-lens.is-active {
   background: var(--mn-surface);
@@ -3591,7 +3593,8 @@
   padding: 10px 16px 0;
 }
 .mn-app.is-desktop .mn-knowledge-lens {
-  height: 34px;
+  height: 44px;
+  min-height: 44px;
   font-size: 13px;
 }
 /* Mobile inventory: stack rail under main; kill leftover bottom pad above tabbar */

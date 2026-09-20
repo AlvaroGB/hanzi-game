@@ -1,6 +1,8 @@
 /* @vitest-environment jsdom */
 import './__testReactGlobal.js';
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
@@ -42,5 +44,22 @@ describe('KnowledgeLenses', () => {
     act(() => { c.querySelector('[data-testid="knowledge-lens-characters"]').click(); });
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith('characters');
+  });
+
+  it('keeps Meanings / Characters / Sounds / Grammar at a 44px tap target', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    const block = css.slice(
+      css.indexOf('.mn-knowledge-lens {'),
+      css.indexOf('.mn-knowledge-lens.is-active'),
+    );
+    expect(block).toMatch(/min-height:\s*44px/);
+    expect(block).toMatch(/height:\s*44px/);
+    expect(block).not.toMatch(/height:\s*32px/);
+    const desktop = css.slice(
+      css.indexOf('.mn-app.is-desktop .mn-knowledge-lens {'),
+      css.indexOf('/* Mobile inventory:'),
+    );
+    expect(desktop).toMatch(/min-height:\s*44px/);
+    expect(desktop).not.toMatch(/height:\s*34px/);
   });
 });
