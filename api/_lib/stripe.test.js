@@ -1,22 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const STRIPE_MODULE = './stripe.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import { stripeConfigError } from './stripe.js';
 
 afterEach(() => {
-  vi.resetModules();
   delete process.env.STRIPE_SECRET_KEY;
 });
 
 describe('stripeConfigError', () => {
-  it('reports missing secret key', async () => {
+  it('reports missing secret key', () => {
     delete process.env.STRIPE_SECRET_KEY;
-    const { stripeConfigError } = await import(STRIPE_MODULE);
     expect(stripeConfigError()).toBe('Missing STRIPE_SECRET_KEY');
   });
 
-  it('is null when the secret key is set', async () => {
+  it('is null when the secret key is set', () => {
     process.env.STRIPE_SECRET_KEY = 'sk_test_placeholder';
-    const { stripeConfigError } = await import(STRIPE_MODULE);
     expect(stripeConfigError()).toBeNull();
   });
 });
+

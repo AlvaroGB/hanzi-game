@@ -89,7 +89,7 @@ describe('register renderability (needs a pairs entry)', () => {
 describe('sentence-builder / sentence-shadow renderability (need a sentence)', () => {
   // A broad studied set so at least some words have a comprehensible sentence
   // (shadow) that also segments to 3–8 tiles (builder).
-  const srsMap = srsFrom(vocab.slice(0, 150).map(v => v.id));
+  const srsMap = srsFrom(vocab.filter((v) => (v.hsk || 1) <= 3).slice(0, 400).map((v) => v.id));
 
   it('sentence-shadow renders for words that have a sentence', () => {
     const pool = focusPool(srsMap, 'sentence-shadow', 20);
@@ -211,7 +211,7 @@ describe('sentenceBuilderSample alternate guard', () => {
     expect(word).toBeTruthy();
     // Walk every sentence of the word's headword until we hit the reported one;
     // the sample's alternates must match the reviewed data for it.
-    const built = sentenceBuilderSample(word, new Set(vocab.slice(0, 200).map(v => v.id)));
+    const built = sentenceBuilderSample(word, new Set(vocab.filter((v) => (v.hsk || 1) <= 3).map((v) => v.id)));
     expect(built).toBeTruthy();
     expect(Array.isArray(built.alternates)).toBe(true);
     if (built.sample.zh === zh) expect(built.alternates).toEqual(ALT_ORDERS[zh]);
