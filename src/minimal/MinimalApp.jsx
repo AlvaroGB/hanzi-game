@@ -2199,17 +2199,15 @@ export default function MinimalApp() {
                 <span className="mn-sidebar-item-icon">⚙</span>
                 <span>{t('Settings')}</span>
               </button>
-              {firebaseConfigured && (
-                <SidebarAccount
-                  user={user}
-                  signingIn={signingIn}
-                  authResolved={authResolved}
-                  authError={authError}
-                  onSignIn={handleSignIn}
-                  onSignOut={handleSignOut}
-                  t={t}
-                />
-              )}
+              <SidebarAccount
+                user={user}
+                signingIn={signingIn}
+                authResolved={authResolved}
+                authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
+                onSignIn={handleSignIn}
+                onSignOut={handleSignOut}
+                t={t}
+              />
             </div>
           </aside>
         )}
@@ -2583,19 +2581,17 @@ export default function MinimalApp() {
                   </button>
                 </div>
               </div>
-              {firebaseConfigured && (
-                <div style={{ marginTop: 8, marginBottom: 8 }}>
-                  <SidebarAccount
-                    user={user}
-                    signingIn={signingIn}
-                    authResolved={authResolved}
-                    authError={authError}
-                    onSignIn={handleSignIn}
-                    onSignOut={handleSignOut}
-                    t={t}
-                  />
-                </div>
-              )}
+              <div style={{ marginTop: 8, marginBottom: 8 }}>
+                <SidebarAccount
+                  user={user}
+                  signingIn={signingIn}
+                  authResolved={authResolved}
+                  authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
+                  onSignIn={handleSignIn}
+                  onSignOut={handleSignOut}
+                  t={t}
+                />
+              </div>
               </div>
             </div>
           </div>

@@ -2591,6 +2591,9 @@
   display: none;
   width: 232px;
   flex-shrink: 0;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
   background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
   border-right: 0.5px solid var(--mn-divider);
   padding: 21px 12px 16px;
@@ -2801,7 +2804,10 @@
   transition: transform var(--mn-dur-fast) var(--mn-ease-spring);
 }
 .mn-sidebar-item.is-active .mn-sidebar-item-icon { transform: scale(1.06); }
-.mn-sidebar-foot { margin-top: auto; }
+.mn-sidebar-foot {
+  margin-top: auto;
+  flex-shrink: 0;
+}
 .mn-sidebar-account {
   padding-top: 6px;
   margin-top: 4px;

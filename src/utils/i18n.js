@@ -26,6 +26,7 @@ const UI_STRINGS = {
     'Checking sign-in…': 'Comprobando sesión…',
     'Signed in': 'Sesión iniciada',
     'Signing in…': 'Iniciando sesión…',
+    'Sign-in is not configured in this build.': 'El inicio de sesión no está configurado en esta versión.',
     'Guest': 'Invitado',
     'Daily Goal': 'Meta diaria',
     'App Language': 'Idioma de la app',
