@@ -2565,7 +2565,8 @@ export default function MinimalApp() {
                   </div>
                 </div>
               ))}
-              <div style={{ marginBottom: 4 }}>
+              </div>
+              <div className="mn-sheet-foot">
                 <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('System')}</div>
                 <div className="mn-list">
                   <button
@@ -2591,18 +2592,17 @@ export default function MinimalApp() {
                     <span className="mn-caption" aria-hidden="true">›</span>
                   </button>
                 </div>
-              </div>
-              <div style={{ marginTop: 8, marginBottom: 8 }}>
-                <SidebarAccount
-                  user={user}
-                  signingIn={signingIn}
-                  authResolved={authResolved}
-                  authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
-                  onSignIn={handleSignIn}
-                  onSignOut={handleSignOut}
-                  t={t}
-                />
-              </div>
+                <div style={{ marginTop: 8 }}>
+                  <SidebarAccount
+                    user={user}
+                    signingIn={signingIn}
+                    authResolved={authResolved}
+                    authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
+                    onSignIn={handleSignIn}
+                    onSignOut={handleSignOut}
+                    t={t}
+                  />
+                </div>
               </div>
             </div>
           </div>

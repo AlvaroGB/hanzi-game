@@ -68,17 +68,17 @@ export default function Onboarding({ onDone }) {
   const cta = t('Continue');
 
   return (
-    <div className="mn-enter" style={{
+    <div style={{
       position: 'absolute', inset: 0,
       display: 'flex', flexDirection: 'column',
       alignItems: isDesktop ? 'center' : 'stretch',
       justifyContent: isDesktop ? 'center' : 'stretch',
       background: 'var(--mn-bg)',
       padding: isPhone
-        ? 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 88px)'
+        ? 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(56px + env(safe-area-inset-bottom, 0px) + 24px)'
         : 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
     }}>
-      <div style={{
+      <div className="mn-enter" style={{
         width: '100%', maxWidth: isDesktop ? 480 : '100%',
         display: 'flex', flexDirection: 'column',
         minHeight: isDesktop ? 'min(640px, 92vh)' : '100%',
@@ -234,30 +234,8 @@ function FixedContinueBar({ label, onClick }) {
   return (
     <button
       type="button"
+      className="mn-onboard-continue"
       onClick={onClick}
-      // The entire bar is the hit target; tint fill, never disabled.
-      style={{
-        position: 'fixed',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 220, // safely above onboarding content
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: 44,
-        padding: '14px 24px calc(env(safe-area-inset-bottom, 0px) + 12px)',
-        background: 'var(--mn-tint)',
-        color: '#ffffff',
-        fontSize: 17,
-        fontWeight: 600,
-        letterSpacing: '-0.01em',
-        border: 'none',
-        borderRadius: 0,
-        boxShadow: '0 -6px 22px color-mix(in oklab, var(--mn-text) 8%, transparent)',
-        cursor: 'pointer',
-        WebkitTapHighlightColor: 'transparent',
-      }}
     >
       {label}
     </button>

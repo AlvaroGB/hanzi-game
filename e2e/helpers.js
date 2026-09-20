@@ -161,19 +161,17 @@ export async function readPathDone(page) {
   });
 }
 
-/** Complete guest onboarding (Welcome → choose a word → Today). */
+/** Complete guest onboarding (Welcome → Continue → skip tour → Today). */
 export async function completeOnboarding(page) {
   await page.goto('/app/index.html');
   await expectHanziBrand(page);
   await expect(page.getByText('你')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Where to begin')).toBeVisible();
-  await page.getByRole('button', { name: 'Meet your first word' }).click();
-  await expectToday(page);
-  const skipTour = page.getByRole('button', { name: 'Skip' });
-  if (await skipTour.isVisible({ timeout: 2000 }).catch(() => false)) {
+  const skipTour = page.getByRole('button', { name: /^(Skip|Finish)$/ }).first();
+  if (await skipTour.isVisible({ timeout: 4_000 }).catch(() => false)) {
     await skipTour.click();
   }
+  await expectToday(page);
 }
 
 /** Today screen is ready (page h1, not the nav tab or notification groups). */

@@ -1,6 +1,8 @@
 /* @vitest-environment jsdom */
 import './__testReactGlobal.js';
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import Onboarding from './Onboarding.jsx';
@@ -85,5 +87,42 @@ describe('Onboarding', () => {
     expect(save.srsMap['ni-you'].recall.repetitions).toBe(3);
     expect(save.hskLevels).toEqual([2]);
     act(() => root.unmount());
+  });
+
+  it('phone Continue is a fixed 56px bar outside the enter transform', () => {
+    const orig = window.matchMedia;
+    window.matchMedia = (query) => ({
+      matches: String(query).includes('719'),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    });
+    const root = renderOnboarding();
+    const bar = container.querySelector('.mn-onboard-continue');
+    expect(bar).toBeTruthy();
+    expect(bar.textContent).toBe('Continue');
+    expect(bar.className).toBe('mn-onboard-continue');
+    const enter = container.querySelector('.mn-enter');
+    expect(enter).toBeTruthy();
+    expect(enter.contains(bar)).toBe(false);
+    act(() => root.unmount());
+    window.matchMedia = orig;
+  });
+
+  it('locks the phone Continue bar and first-card stage against clip', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    const bar = css.slice(css.indexOf('.mn-onboard-continue {'), css.indexOf('.mn-onboard-continue {') + 700);
+    expect(bar).toMatch(/position:\s*fixed/);
+    expect(bar).toMatch(/min-height:\s*calc\(56px \+ env\(safe-area-inset-bottom/);
+    expect(css).toMatch(/\.mn-stage\.mn-enter \{ animation-name: mn-fade; \}/);
+    const phoneStage = css.slice(
+      css.indexOf('.mn-app:not(.is-desktop) .mn-stage {'),
+      css.indexOf('.mn-app:not(.is-desktop).is-session .mn-scroll {'),
+    );
+    expect(phoneStage).toMatch(/overflow-x:\s*clip/);
+    expect(phoneStage).toMatch(/overflow-y:\s*auto/);
+    expect(phoneStage).toMatch(/min-height:\s*calc\(100dvh/);
   });
 });

@@ -897,7 +897,41 @@
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
+@keyframes mn-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
 .mn-enter { animation: mn-fade-up var(--mn-dur-slow) var(--mn-ease-out) both; }
+/* Study stage uses overflow clipping. A transform on the same node (mn-fade-up)
+   makes that clip a containing block and shaves the first-card hanzi / CTA on
+   a 390px phone. Opacity-only fade keeps the entrance without the clip. */
+.mn-stage.mn-enter { animation-name: mn-fade; }
+
+/* First-run phone Continue — viewport-fixed, outside any mn-enter transform.
+   56px + home-indicator padding so the thumb target is never under the bar. */
+.mn-onboard-continue {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--mn-tint);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 -6px 22px color-mix(in oklab, var(--mn-text) 8%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 
 /* ── Reveal slip-down (front → back of a study card) ─────────────────────
    When "Show answer / meaning" expands the card downward, content should
@@ -2094,7 +2128,17 @@
    exactly that padding so a card whose content fits needs no scroll at all. Keep
    the 28px in sync with `.mn-scroll`'s 8px+20px non-safe padding. */
 .mn-app:not(.is-desktop) .mn-stage {
+  /* Keep the 100dvh-minus-scroll-padding floor so short cards still optically
+     centre. Override overflow:clip on Y so a tall first teach card scrolls
+     instead of shaving the hanzi or Show-the-character CTA. */
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
+  overflow-x: clip;
+  overflow-y: auto;
+}
+.mn-app:not(.is-desktop).is-session .mn-scroll {
+  /* Tab bar is unmounted in session; keep a small pad, not the 20px that
+     used to shove the stage past the clip edge. */
+  padding-bottom: 8px;
 }
 /* Ambient wash — haloes optical centre (~50%) where the card unit sits. */
 .mn-stage::before {
@@ -3739,7 +3783,14 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px 12px;
+}
+/* Settings / sign-in stay on-screen so More is never a dead end on a 390px phone. */
+.mn-sheet-foot {
+  flex-shrink: 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+  background: var(--mn-surface);
 }
 .mn-sheet-close {
   flex-shrink: 0;

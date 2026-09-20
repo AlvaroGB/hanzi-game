@@ -95,6 +95,24 @@ test.describe('Today + navigation', () => {
     ).toBeVisible({ timeout: 10_000 });
   });
 
+  test('phone 390: More sheet opens Settings and is not a dead end', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const more = page.getByRole('tab', { name: 'More' });
+    await expect(more).toBeVisible();
+    await more.click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await expect(sheet).toBeVisible();
+    const settings = sheet.getByRole('button', { name: 'Settings' });
+    await expect(settings).toBeVisible();
+    await settings.scrollIntoViewIfNeeded();
+    await expect(settings).toBeInViewport();
+    await settings.click();
+    await expect(page.locator('.mn-set-head', { hasText: 'Help & about' })).toBeVisible({ timeout: 8_000 });
+    const done = page.getByRole('button', { name: 'Done' });
+    if (await done.isVisible().catch(() => false)) await done.click();
+    await expectToday(page);
+  });
+
   test('Settings opens with plan/about links', async ({ page }) => {
     await openSettings(page);
     // The legal links live inside the collapsed "Help & about" section.
