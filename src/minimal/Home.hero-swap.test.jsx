@@ -77,6 +77,24 @@ function render(props) {
   return container;
 }
 
+describe('Today phone header', () => {
+  it('shows a 44px Sign in with Google on the Today header', () => {
+    const onSignIn = vi.fn();
+    const c = render({ isDesktop: false, onSignIn });
+    const btn = c.querySelector('[data-testid="home-google-signin"]');
+    expect(btn).toBeTruthy();
+    expect(btn.textContent).toMatch(/Sign in/);
+    expect(btn.style.minHeight === '44px' || btn.style.height === '44px').toBe(true);
+    act(() => { btn.click(); });
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the header Sign in on desktop (sidebar owns it)', () => {
+    const c = render({ isDesktop: true, onSignIn: vi.fn() });
+    expect(c.querySelector('[data-testid="home-google-signin"]')).toBeNull();
+  });
+});
+
 describe('Today notifications empty', () => {
   it('offers Take today’s path instead of a dead caption', () => {
     const onStudy = vi.fn();

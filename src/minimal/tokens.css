@@ -596,8 +596,8 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  /* Floating pill: reserve its height + clearance above the home indicator. */
-  height: calc(44px + 10px + env(safe-area-inset-bottom, 0px));
+  /* Floating pill: icon + label, plus clearance above the home indicator. */
+  height: calc(56px + 10px + env(safe-area-inset-bottom, 0px));
   /* Background becomes transparent; the pill carries its own backdrop. */
   background: transparent;
   backdrop-filter: none;
@@ -610,11 +610,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  height: 44px;
-  /* Hug content; never exceed 320px or touch edges closer than 12px. */
-  max-width: min(320px, calc(100% - 24px));
-  padding: 0 8px;
+  gap: 2px;
+  height: 56px;
+  /* Hug four labeled tabs; never touch the screen edge. */
+  max-width: min(380px, calc(100% - 16px));
+  padding: 0 6px;
   margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   border-radius: 999px;
   background: color-mix(in oklab, var(--mn-surface) 86%, transparent);
@@ -626,15 +626,30 @@
 .mn-tab-indicator { display: none; }
 /* Icon-only tabs inside the pill */
 .mn-tabbar-pill .mn-tab {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  flex: 1 1 0;
+  min-width: 64px;
+  max-width: 80px;
+  height: 52px;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   color: var(--mn-text-3);
-  font-size: 0; /* suppress any residual inline text spacing */
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
   transition: color var(--mn-dur-fast) var(--mn-ease-out);
+}
+.mn-tab-label {
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mn-tabbar-pill .mn-tab.is-active { color: var(--mn-tint); }
 .mn-tab-icon {
@@ -3880,6 +3895,7 @@
   min-width: 7.25rem;
   max-width: 12.5rem;
   height: 32px;
+  min-height: 32px;
   padding: 0 28px 0 10px;
   border-radius: 10px;
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent);
@@ -3899,6 +3915,14 @@
   outline: none;
   border-color: color-mix(in oklab, var(--mn-tint) 45%, transparent);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--mn-tint) 14%, transparent);
+}
+@media (max-width: 899px) {
+  .mn-filter-select {
+    height: 44px;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 30px 0 12px;
+  }
 }
 
 /* Pedagogical topic sections (Sentence core, Questions…) — not HSK level.
@@ -5153,8 +5177,9 @@
 
 /* ── Feedback: chrome triggers + centered dialog ─────────────────────────── */
 .mn-feedback-trigger {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;

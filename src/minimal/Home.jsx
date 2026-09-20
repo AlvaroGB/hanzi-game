@@ -23,6 +23,7 @@ import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
 import EmptyRankBadge from './EmptyRankBadge.jsx';
 import { FeedbackTrigger } from './FeedbackFab.jsx';
+import { GoogleMark } from './AuthUI.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
 import {
@@ -182,7 +183,8 @@ function groupNotifications(list) {
 
 export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, onOpenFeedback, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
-                               onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar, onOpenTale }) {
+                               onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar, onOpenTale,
+                               user = null, onSignIn = null, onSignOut = null, signingIn = false }) {
   const { t } = useUiLanguage();
   const { srsMap } = snapshot;
   const studiedEverCount = snapshot.studiedEverCount ?? snapshot.studiedCount ?? 0;
@@ -484,6 +486,49 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {!isDesktop && onSignIn && !user && (
+            <button
+              type="button"
+              onClick={onSignIn}
+              disabled={signingIn}
+              aria-busy={signingIn}
+              aria-label={t('Sign in with Google')}
+              data-testid="home-google-signin"
+              className="mn-pressable"
+              style={{
+                height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
+                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+                display: 'flex', alignItems: 'center', gap: 8,
+                color: 'var(--mn-text)', fontSize: 13, fontWeight: 600,
+              }}
+            >
+              <GoogleMark />
+              <span>{signingIn ? t('Signing in…') : t('Sign in')}</span>
+            </button>
+          )}
+          {!isDesktop && user && (
+            <button
+              type="button"
+              onClick={onOpenSettings || onSignOut}
+              aria-label={user.displayName || t('Account')}
+              data-testid="home-google-account"
+              className="mn-pressable"
+              style={{
+                width: 44, height: 44, minHeight: 44, borderRadius: 999,
+                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                overflow: 'hidden', padding: 0,
+              }}
+            >
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" referrerPolicy="no-referrer" style={{ width: 44, height: 44 }} />
+              ) : (
+                <span style={{ fontSize: 14, fontWeight: 650, color: 'var(--mn-tint)' }}>
+                  {(user.displayName || user.email || '?').trim()[0]?.toUpperCase()}
+                </span>
+              )}
+            </button>
+          )}
           {onOpenFeedback && (
             <FeedbackTrigger onOpen={onOpenFeedback} />
           )}
@@ -494,7 +539,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               data-tour="guided-tour-button"
               className="mn-pressable"
               style={{
-                width: 36, height: 36, borderRadius: 999,
+                width: 44, height: 44, minHeight: 44, borderRadius: 999,
                 background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: 'var(--mn-tint)',
@@ -519,7 +564,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             className="mn-pressable"
             style={{
               position: 'relative',
-              width: 36, height: 36, borderRadius: 999,
+              width: 44, height: 44, minHeight: 44, borderRadius: 999,
               background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--mn-text-2)',
@@ -550,7 +595,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               aria-label={t('Settings')}
               className="mn-pressable"
               style={{
-                width: 36, height: 36, borderRadius: 999,
+                width: 44, height: 44, minHeight: 44, borderRadius: 999,
                 background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: 'var(--mn-text-2)',

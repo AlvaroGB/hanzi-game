@@ -1813,6 +1813,7 @@ export default function MinimalApp() {
     body = <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onDailySession={startDailySession} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
                  onNotebookCopy={goNotebookCopy}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+                 user={user} onSignIn={handleSignIn} onSignOut={handleSignOut} signingIn={signingIn}
                  onStartTour={startAppTour}
                  onOpenFeedback={() => { setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
                  notifications={notifLog}
@@ -1915,6 +1916,7 @@ export default function MinimalApp() {
       : <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
               onNotebookCopy={goNotebookCopy}
               onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+              user={user} onSignIn={handleSignIn} onSignOut={handleSignOut} signingIn={signingIn}
               notifications={notifLog}
               onOpenNotification={openNotification}
               onMarkAllRead={markAllNotificationsReadNow}
@@ -2406,6 +2408,7 @@ export default function MinimalApp() {
                       <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                         <TabIcon name="more" />
                       </span>
+                      <span className="mn-tab-label">{t('More')}</span>
                     </button>
                   );
                 }
@@ -2425,6 +2428,7 @@ export default function MinimalApp() {
                       <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                         <TabIcon name="knowledge" />
                       </span>
+                      <span className="mn-tab-label">{t('Knowledge')}</span>
                     </button>
                   );
                 }
@@ -2445,6 +2449,7 @@ export default function MinimalApp() {
                         <TabIcon name="practice" />
                         {talesUnlocked && unseenTales.length > 0 && <TabBadge count={unseenTales.length} />}
                       </span>
+                      <span className="mn-tab-label">{t('Practice')}</span>
                     </button>
                   );
                 }
@@ -2463,6 +2468,7 @@ export default function MinimalApp() {
                     <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                       <TabIcon name={navTab.key} />
                     </span>
+                    <span className="mn-tab-label">{t(navTab.label)}</span>
                   </button>
                 );
               })}

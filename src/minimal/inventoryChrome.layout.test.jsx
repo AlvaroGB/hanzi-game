@@ -2,6 +2,8 @@
 // Mobile chrome contract: inventory tabs must not pin multi-row filter walls.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
@@ -55,6 +57,11 @@ describe('Library mobile chrome', () => {
     // HSK band is sheet-only on mobile.
     const hskGroup = chrome.querySelector('[aria-label="HSK level"]');
     expect(hskGroup).toBeNull();
+  });
+
+  it('sizes phone inventory dropdowns at 44px', () => {
+    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
+    expect(css).toMatch(/@media \(max-width: 899px\) \{\s*\.mn-filter-select \{[^}]*min-height:\s*44px/);
   });
 
   it('keeps Filters and Grid at 44px tap targets', () => {
