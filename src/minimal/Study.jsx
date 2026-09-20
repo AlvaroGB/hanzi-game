@@ -5539,8 +5539,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
 
       {!isDesktop && unlockBanner}
 
-      <div id="mn-drill-head-slot" className="mn-drill-head-slot" aria-live="polite" />
-
       {/* Card + footer share ONE leave/enter fade (outer unit). Inner shell is
           the paper card; actions sit under it but animate in lockstep — no
           buttons vanishing while the card is still fading. */}
@@ -5635,10 +5633,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   : (mode === 'lookalike-match' ? 560 : mode === 'grammar' ? 520 : 480),
                 textAlign: mode === 'grammar' ? 'left' : 'center',
                 padding: isDesktop
-                  ? (mode === 'grammar' ? '28px 32px 24px' : '44px 28px 32px')
-                  : (mode === 'grammar' ? '20px 18px 18px' : '24px 18px 20px'),
+                  ? (mode === 'grammar' ? '20px 32px 24px' : '20px 28px 32px')
+                  : (mode === 'grammar' ? '16px 18px 18px' : '16px 18px 20px'),
               }}
             >
+              <div id="mn-drill-head-slot" className="mn-drill-head-slot" aria-live="polite" />
               <CardReplayContext.Provider value={replayRef}>
                 <div className="mn-drill-panel-body">
                   {cardBody}

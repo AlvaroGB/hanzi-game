@@ -1,6 +1,6 @@
-// Shared drill header. In Study it portals into `#mn-drill-head-slot` so the
-// name + instruction sit in one fixed place on every card. Standalone surfaces
-// (Tone Gym, Bloom, Notebook) render the same chrome inline when no slot exists.
+// Shared drill header. In Study it portals into `#mn-drill-head-slot` at the
+// top of the paper card so name + instruction never jump. Standalone surfaces
+// render the same chrome inline when no slot exists.
 import { createPortal } from 'react-dom';
 
 export default function DrillHeading({ label, color, note }) {
