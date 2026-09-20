@@ -494,6 +494,23 @@ export const SOUND_SETS = [
   },
 ];
 
+/** Distant pairs (fā/bā). Never auto-suggest; they make the daily path trivial. */
+export const TRIVIAL_SOUND_SET_IDS = ['f-b', 'm-b'];
+
+/** One hard contrast per initial so 边 doesn't inherit f vs b. */
+export const CANONICAL_INITIAL_CONTRAST = {
+  b: 'b-p', p: 'b-p',
+  m: 'm-n', n: 'n-l',
+  f: 'h-f', h: 'h-f',
+  d: 'd-t', t: 'd-t',
+  g: 'g-k', k: 'g-k',
+  j: 'j-q', q: 'j-q', x: 'x-sh',
+  zh: 'zh-z', z: 'zh-z',
+  ch: 'ch-c', c: 'ch-c',
+  sh: 's-sh', s: 's-sh',
+  r: 'r-l', l: 'n-l',
+};
+
 /** Minimal-pair frames for a sound set (`frames` or a single `[options]`). */
 export function soundSetFrames(set) {
   if (!set) return [];

@@ -141,6 +141,22 @@ describe('daily pillars', () => {
     expect(step).toBeNull();
   });
 
+  it('does not pin Sounds today to a trivial f vs b suggestion', () => {
+    const step = pickSoundPathStep({
+      gym: { mastered: true },
+      suggestion: { key: 'c:f-b' },
+      itemsStudied: 40,
+      studiedSet: new Set(),
+      srsMap: {},
+      hskLevels: [1, 2, 3],
+      daySeed: 20260920,
+      showToneHero: false,
+    });
+    expect(step.key).toBe(PATH_SOUNDS_TODAY);
+    expect(step.title).not.toMatch(/f vs b/i);
+    expect(step.launch?.opts?.focus).not.toBe('c:f-b');
+  });
+
   it('pickSoundPathStep always returns sounds-today', () => {
     const step = pickSoundPathStep({
       gym: { mastered: false },
@@ -462,7 +478,7 @@ describe('resolveStudyPathContinue', () => {
     const d = new Date();
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
-    const key = `hanzi_today_path_plan_v11_${d.getFullYear()}-${month}-${day}`;
+    const key = `hanzi_today_path_plan_v12_${d.getFullYear()}-${month}-${day}`;
     localStorage.setItem(key, JSON.stringify([
       { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
       { key: 'drill-grammar', title: 'Grammar points', launch: { kind: 'study', opts: { focusDrill: 'grammar' } } },

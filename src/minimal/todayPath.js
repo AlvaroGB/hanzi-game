@@ -5,8 +5,8 @@ import { pickFeaturedDrills, drillSkillColor } from './drills.js';
 import { isDrillContentReady } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
-import { masterySummary, takeSuggestions } from './phoneticsLedger.js';
-import { CONTOUR, SOUND_SETS, patternLabel } from '../constants/toneDrills.js';
+import { masterySummary, takeSuggestions, elementStatus } from './phoneticsLedger.js';
+import { CONTOUR, SOUND_SETS, patternLabel, TRIVIAL_SOUND_SET_IDS } from '../constants/toneDrills.js';
 import { loadBlooms } from '../utils/blooms.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { dueCount, refreshIdsInLevels } from './data.js';
@@ -20,7 +20,7 @@ import { getReleasedIds, getReadTaleIds, getTaleReadAt, topicMeta } from '../uti
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v11_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v12_';
 
 /** Newcomer template while the learner has fewer than this many studied meanings. */
 export const NEWCOMER_PATH_UNTIL = 8;
@@ -114,6 +114,30 @@ export function talePathCopy(story, reread = false) {
     titleParams: { zh, en },
     blurbParams: { topic },
   };
+}
+
+function isLiveEarSuggestion(s) {
+  const key = s?.key;
+  if (!key) return false;
+  const id = key.startsWith('c:') ? key.slice(2) : '';
+  if (id && TRIVIAL_SOUND_SET_IDS.includes(id)) return false;
+  try {
+    return elementStatus(key) === 'weak';
+  } catch {
+    return false;
+  }
+}
+
+function liveEarSuggestion(explicit, daySeed = 0) {
+  const pool = [];
+  if (isLiveEarSuggestion(explicit)) pool.push(explicit);
+  try {
+    for (const s of takeSuggestions()) {
+      if (isLiveEarSuggestion(s) && !pool.some((p) => p.key === s.key)) pool.push(s);
+    }
+  } catch { /* */ }
+  if (!pool.length) return null;
+  return pool[Math.abs(daySeed) % pool.length];
 }
 
 function reinforceLabel(key) {
@@ -245,17 +269,18 @@ export function pickSoundPathStep({
     && isDrillContentReady(listenChoice, studiedSet, srsMap, hskLevels);
 
   const candidates = [];
+  const live = liveEarSuggestion(suggestion, daySeed);
 
-  if (suggestion?.key) {
+  if (live?.key) {
     const from = 'Practise the sound that tripped you up';
     candidates.push({
       key: PATH_SOUNDS_TODAY,
       glyph: '耳',
       color: 'var(--mn-skill-phonetics)',
-      title: `Reinforce: ${reinforceLabel(suggestion.key)}`,
+      title: `Reinforce: ${reinforceLabel(live.key)}`,
       blurb: from,
-      launch: { kind: 'tones', opts: { focus: suggestion.key } },
-      weight: 5,
+      launch: { kind: 'tones', opts: { focus: live.key } },
+      weight: 2,
     });
   }
 
@@ -423,6 +448,7 @@ function buildNewcomerPathSteps({
 }) {
   const freshStart = (itemsStudied || 0) < 1;
   const n = itemsStudied || 0;
+  const live = liveEarSuggestion(suggestion, seed);
 
   const steps = [
     {
@@ -445,7 +471,7 @@ function buildNewcomerPathSteps({
       blurb: showToneHero
         ? 'Hear the four tones apart, so meanings stop blurring'
         : 'Train your ear to tell tones and sounds apart',
-      launch: { kind: 'tones', opts: suggestion?.key ? { focus: suggestion.key } : {} },
+      launch: { kind: 'tones', opts: live?.key ? { focus: live.key } : {} },
     },
   ];
 

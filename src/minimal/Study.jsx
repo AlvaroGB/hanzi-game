@@ -6,8 +6,8 @@ import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
+import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES, CANONICAL_INITIAL_CONTRAST, TRIVIAL_SOUND_SET_IDS } from '../constants/toneDrills.js';
 import { isGrammarWordDue, GRAMMAR_SESSION_CAP, focusedGrammarStudyCards, rateGrammarEvidence } from './grammarTruth.js';
-import { SOUND_SETS as PHONETIC_SOUND_SETS, SYLLABLES as PHONETIC_SYLLABLES } from '../constants/toneDrills.js';
 import {
   weakIds, refreshIds, getSessionLength, drillSkillPrefs, getItemsStudied, getDailyGoal,
   isStudied, isWordSeen, isWordLearned, everStudied,
@@ -155,11 +155,16 @@ export function phoneticKeysForWord(word) {
   let syls;
   try { syls = splitPinyinSyllables(word.pinyin); } catch { return []; }
   const related = new Set();
+  const trivial = new Set(TRIVIAL_SOUND_SET_IDS);
   for (const syl of syls) {
     const { initial, final, tone } = parseSyllable(syl);
     if (tone >= 1 && tone <= 4) related.add(`tone:${tone}`);
+    const canonical = initial && CANONICAL_INITIAL_CONTRAST[initial];
+    if (canonical && !trivial.has(canonical)) related.add(`c:${canonical}`);
     for (const inv of PHONETIC_SET_INVOLVEMENT) {
-      if ((initial && inv.initials.has(initial)) || (final && inv.finals.has(final))) related.add(`c:${inv.id}`);
+      if (inv.finals?.size >= 2 && final && inv.finals.has(final) && !trivial.has(inv.id)) {
+        related.add(`c:${inv.id}`);
+      }
     }
   }
   return [...related];

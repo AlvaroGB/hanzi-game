@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   diagnoseWordComponents,
+  phoneticKeysForWord,
   trainEarFocusForTonePair,
   trainEarFocusForWord,
   trainEarFocusForConfusion,
@@ -59,6 +60,12 @@ describe('train ear focus (contextual)', () => {
     // nánbian vs nànbian — rising vs falling on the first syllable
     const focus = trainEarFocusForTonePair('nánbian', 'nànbian');
     expect(focus).toMatch(/^tone:[24]$/);
+  });
+
+  it('does not attach f vs b to a word that only has b', () => {
+    const keys = phoneticKeysForWord({ id: 'bu', pinyin: 'bù', hanzi: '不' });
+    expect(keys).not.toContain('c:f-b');
+    expect(keys).toContain('c:b-p');
   });
 
   it('word focus prefers tones over weak initial contrasts on multi-syllable words', () => {
