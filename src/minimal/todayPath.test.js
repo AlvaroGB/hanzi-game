@@ -254,6 +254,9 @@ describe('daily pillars', () => {
     expect(extraHits.length).toBeLessThanOrEqual(1);
     const vocabKeys = keys.filter((k) => k === 'smart-mix' || k === PATH_VOCAB_MORE || k === 'refresh' || k.startsWith('drill-'));
     expect(vocabKeys.length).toBeGreaterThanOrEqual(extraHits.length);
+    expect(keys).not.toContain('drill-grammar');
+    expect(keys).not.toContain('drill-grammar-apply');
+    expect(steps.map((s) => s.title)).not.toContain('Grammar points');
   });
 });
 
@@ -478,7 +481,7 @@ describe('resolveStudyPathContinue', () => {
     const d = new Date();
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
-    const key = `hanzi_today_path_plan_v13_${d.getFullYear()}-${month}-${day}`;
+    const key = `hanzi_today_path_plan_v14_${d.getFullYear()}-${month}-${day}`;
     localStorage.setItem(key, JSON.stringify([
       { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
       { key: 'drill-grammar', title: 'Grammar points', launch: { kind: 'study', opts: { focusDrill: 'grammar' } } },

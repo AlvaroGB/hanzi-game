@@ -3831,19 +3831,19 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
       }}>
         {prompt.question || g.function}
       </div>
-      {prompt.example?.zh && (
-        <div style={{ textAlign: 'center', marginTop: -4 }}>
-          <div className="mn-hanzi" style={{ fontSize: isDesktop ? 28 : 24, lineHeight: 1.2 }}>{prompt.example.zh}</div>
-          {prompt.example.py ? (
-            <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{prompt.example.py}</div>
-          ) : null}
-          {prompt.example.en ? (
-            <div className="mn-gloss" style={{ marginTop: 2 }}>{prompt.example.en}</div>
-          ) : null}
-        </div>
-      )}
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, width: '100%' }}>
+          {prompt.example?.zh && (
+            <div style={{ textAlign: 'center' }}>
+              <div className="mn-hanzi" style={{ fontSize: isDesktop ? 28 : 24, lineHeight: 1.2 }}>{prompt.example.zh}</div>
+              {prompt.example.py ? (
+                <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{prompt.example.py}</div>
+              ) : null}
+              {prompt.example.en ? (
+                <div className="mn-gloss" style={{ marginTop: 2 }}>{prompt.example.en}</div>
+              ) : null}
+            </div>
+          )}
           <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center', lineHeight: 1.3 }}>
             {prompt.answer || g.function}
           </div>

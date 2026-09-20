@@ -20,7 +20,7 @@ import { getReleasedIds, getReadTaleIds, getTaleReadAt, topicMeta } from '../uti
 
 // Bump when path composition changes so a frozen day-plan doesn't keep
 // retired steps (map self-assessment) for the rest of the local day.
-const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v13_';
+const DAILY_PLAN_PREFIX = 'hanzi_today_path_plan_v14_';
 
 /** Newcomer template while the learner has fewer than this many studied meanings. */
 export const NEWCOMER_PATH_UNTIL = 8;
@@ -384,7 +384,9 @@ function grownBloomCount() {
 }
 
 function idsAlreadyOnPath(steps) {
-  const ids = new Set(['notebook-copy']);
+  // Grammar points / Apply it never pad the path — the apply quiz is the tail
+  // of the Grammar patterns sitting, not a second row.
+  const ids = new Set(['notebook-copy', 'grammar', 'grammar-apply']);
   for (const step of steps) {
     if (step.key.startsWith('drill-')) ids.add(step.key.slice(6));
     if (step.key === PATH_SOUNDS_TODAY) {

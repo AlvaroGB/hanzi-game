@@ -268,6 +268,8 @@ export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
   const exclude = new Set(excludeIds || []);
   const pool = DRILLS.filter(d =>
     d.status === 'live'
+    && d.id !== 'grammar'
+    && d.id !== 'grammar-apply'
     && isDrillFocusUnlocked(d, itemsStudied)
     && drillReady(d, studiedSet)
     && (!isContentReady || isContentReady(d))
@@ -356,7 +358,7 @@ export function bumpHomeDrillShelfSeed() {
  */
 export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAPACITY, seed = 0 } = {}) {
   const rng = mulberry32((seed ?? 0) >>> 0);
-  const live = DRILLS.filter((d) => d.status === 'live');
+  const live = DRILLS.filter((d) => d.status === 'live' && d.id !== 'grammar-apply');
   const unlocked = shuffleInPlace(
     live.filter((d) => isDrillFocusUnlocked(d, itemsStudied)),
     rng,
