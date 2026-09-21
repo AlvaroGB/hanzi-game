@@ -26,6 +26,8 @@ describe('Paywall Stripe CTA', () => {
     const c = mount(
       <Paywall user={{ email: 'a@b.c' }} onSubscribe={onSubscribe} onClose={vi.fn()} />,
     );
+    const annual = c.querySelector('[data-testid="paywall-stripe-annual"]');
+    expect(annual.style.minHeight === '44px' || annual.style.height === '44px').toBe(true);
     expect(c.querySelector('[data-testid="paywall-stripe-monthly"]').textContent).toMatch(/Stripe/);
     expect(c.querySelector('[data-testid="paywall-kofi-fallback"]')).toBeNull();
     expect(c.textContent).not.toMatch(/Join the monthly membership on Ko-fi/);

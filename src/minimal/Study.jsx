@@ -44,7 +44,7 @@ import {
 } from './cardTiming.js';
 import RevealBlock from './RevealBlock.jsx';
 import { FeedbackTrigger } from './FeedbackFab.jsx';
-import SessionCrest from './SessionCrest.jsx';
+import SessionCrest, { runMilestone } from './SessionCrest.jsx';
 import CardSwap from './CardSwap.jsx';
 import SessionResults from './SessionResults.jsx';
 import DrillIntroCurtain, { sessionWantsDrillIntro, sessionAllowsEndlessMode, markSmartMixCurtainShown } from './DrillIntroCurtain.jsx';
@@ -4746,6 +4746,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const statsRef = useRef({
     recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0,
     correct: 0, introduced: 0, newLearning: 0, newLearned: 0,
+    // Words this sitting actually touched, first time only. Introduced entries
+    // sort ahead on the results screen.
+    met: [],
     // Snapshot at session start for SessionResults digestion nudge.
     learningStockLevel: learningStockStats(startSnapshot.srsMap || {}).level,
   });
@@ -4775,6 +4778,37 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const handleCardPhase = useCallback((p) => {
     setCardPhase(p);
   }, []);
+
+  // Clean answers in a row. A miss clears it. Teach cards never touch it —
+  // meeting a word isn't a grade. The crest shows the line only at milestones.
+  const [runNote, setRunNote] = useState('');
+  const runRef = useRef(0);
+  const runTimerRef = useRef(null);
+  const rememberMet = useCallback((word, introduced) => {
+    const hanzi = word?.hanzi;
+    if (!hanzi) return;
+    const list = statsRef.current.met;
+    const prior = list.find((m) => m.hanzi === hanzi);
+    if (prior) {
+      if (introduced) prior.introduced = true;
+      return;
+    }
+    list.push({ hanzi, introduced: !!introduced });
+  }, []);
+
+  const noteGradeRun = useCallback((clean) => {
+    if (!clean) {
+      runRef.current = 0;
+      return;
+    }
+    const n = runRef.current + 1;
+    runRef.current = n;
+    if (!runMilestone(n)) return;
+    setRunNote(t('{n} in a row', { n }));
+    clearTimeout(runTimerRef.current);
+    runTimerRef.current = setTimeout(() => setRunNote(''), 1600);
+  }, [t]);
+  useEffect(() => () => clearTimeout(runTimerRef.current), []);
 
   // Session-crest micro feedback when the counter advances.
   const [crestPulse, setCrestPulse] = useState(false);
@@ -5005,6 +5039,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           // Remember it's now taught so its remaining cards this session grade.
           locallyTaught.current.add(card.word.id);
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+          rememberMet(card.word, true);
           // Snapshot outgoing shell, then advance. CardSwap owns the visual lag.
           leaveSnapRef.current = { revealed: true, isIntro: true };
           setRevealed(false);
@@ -5052,9 +5087,12 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             } catch { /* */ }
           }
           playGradeSfx(key === 'good' || key === 'easy');
+          rememberMet(card.word, false);
           maybeCelebrateRank();
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
-          if (key === 'good' || key === 'easy') {
+          const cleanKey = key === 'good' || key === 'easy';
+          noteGradeRun(cleanKey);
+          if (cleanKey) {
             statsRef.current.correct += 1;
             try { recordBeltWin(mode); } catch { /* storage unavailable */ }
           }
@@ -5066,7 +5104,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm]);
+  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet]);
 
   if (!vocabReady) {
     return (
@@ -5293,6 +5331,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     }
     const skill = modeToSkill(mode);
     playGradeSfx(ratingKey === 'good' || ratingKey === 'easy');
+    rememberMet(word, false);
     if (mode === 'grammar') {
       try {
         rateGrammarEvidence(word, ratingKey, { countDailyCard: isGrammarRuleWord(word) });
@@ -5357,7 +5396,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       try { diagnoseWordComponents(word); } catch { /* ledger/storage unavailable */ }
     }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
-    if (ratingKey === 'good' || ratingKey === 'easy') {
+    const cleanRate = ratingKey === 'good' || ratingKey === 'easy';
+    noteGradeRun(cleanRate);
+    if (cleanRate) {
       statsRef.current.correct += 1;
       // Belt credit for this drill — correct answers only, so the ladder can't be
       // climbed by grinding reps against the SRS schedule. See belts.js.
@@ -5388,6 +5429,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // (a tale-seen word stays outside introducedAtStart for the whole session).
     locallyTaught.current.add(word.id);
     statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+    rememberMet(word, true);
     setRevealed(false);
     setIdx(i => i + 1);
   };
@@ -5516,6 +5558,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         total={pool.length}
         endless={endlessMode}
         pulse={crestPulse}
+        runNote={runNote}
         progress={endlessMode
           ? (((Math.min(idx, Math.max(0, pool.length - 1))) % Math.max(1, getSessionLength() || 12)) + 1)
             / Math.max(1, getSessionLength() || 12)

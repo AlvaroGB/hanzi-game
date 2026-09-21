@@ -3,7 +3,7 @@ import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import SessionCrest, { sessionUsesTicks } from './SessionCrest.jsx';
+import SessionCrest, { runMilestone, sessionUsesTicks } from './SessionCrest.jsx';
 
 let container;
 afterEach(() => {
@@ -33,6 +33,19 @@ describe('sessionUsesTicks', () => {
   });
 });
 
+describe('runMilestone', () => {
+  it('speaks only at 3, 5, 8, then every fourth', () => {
+    expect(runMilestone(1)).toBe(false);
+    expect(runMilestone(2)).toBe(false);
+    expect(runMilestone(3)).toBe(true);
+    expect(runMilestone(4)).toBe(false);
+    expect(runMilestone(5)).toBe(true);
+    expect(runMilestone(8)).toBe(true);
+    expect(runMilestone(12)).toBe(true);
+    expect(runMilestone(13)).toBe(false);
+  });
+});
+
 describe('SessionCrest', () => {
   it('renders a close control with the given exit label', () => {
     renderCrest({ exitLabel: 'Exit session', current: 3, total: 12 });
@@ -49,6 +62,15 @@ describe('SessionCrest', () => {
     expect(container.querySelectorAll('.mn-session-crest-tick.is-now')).toHaveLength(1);
     expect(ticks[2].classList.contains('is-now')).toBe(true);
     expect(container.querySelector('.mn-session-crest-ink')).toBeNull();
+  });
+
+  it('swaps the count for a run line without dropping the progress name', () => {
+    renderCrest({ current: 4, total: 12, runNote: '3 in a row' });
+    const count = container.querySelector('.mn-session-crest-count');
+    expect(count.textContent).toBe('3 in a row');
+    expect(count.classList.contains('is-run')).toBe(true);
+    expect(count.getAttribute('aria-live')).toBe('polite');
+    expect(container.querySelector('[role="progressbar"]').getAttribute('aria-label')).toBe('4 of 12');
   });
 
   it('shows a quiet "n of total" count, not a mono fraction', () => {

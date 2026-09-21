@@ -186,6 +186,7 @@ export function useGradedAdvance(onDone, options) {
       setPicked(id);
       resultRef.current = !!opt.correct;
       hapticTap();
+      playGradeSfx(!!opt.correct);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

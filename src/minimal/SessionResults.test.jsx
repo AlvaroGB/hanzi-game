@@ -20,7 +20,7 @@ vi.mock('./data.js', async (importOriginal) => {
   };
 });
 
-import SessionResults from './SessionResults.jsx';
+import SessionResults, { metLine } from './SessionResults.jsx';
 
 let container;
 beforeEach(() => {
@@ -63,6 +63,21 @@ function render(props = {}) {
   return container;
 }
 
+describe('metLine', () => {
+  it('puts new words first and caps the visible line', () => {
+    const { shown, extra } = metLine([
+      { hanzi: '好', introduced: false },
+      { hanzi: '你', introduced: true },
+      { hanzi: '是', introduced: false },
+      { hanzi: '的', introduced: true },
+      { hanzi: '我', introduced: false },
+      { hanzi: '你', introduced: false },
+    ], 4);
+    expect(shown.map((m) => m.hanzi)).toEqual(['你', '的', '好', '是']);
+    expect(extra).toBe(1);
+  });
+});
+
 describe('SessionResults', () => {
   it('renders hero accuracy and skill contribution tiles', () => {
     const c = render();
@@ -97,6 +112,17 @@ describe('SessionResults', () => {
     expect(c.textContent).toMatch(/\+2\s*new/);
     expect(c.textContent).toMatch(/\+3\s*Learning/);
     expect(c.textContent).toMatch(/\+1\s*Learned/);
+  });
+
+  it('names the words met this sitting', () => {
+    const c = render({
+      stats: {
+        recall: 2, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 2,
+        met: [{ hanzi: '你', introduced: true }, { hanzi: '好', introduced: false }],
+      },
+    });
+    expect(c.textContent).toMatch(/You met/);
+    expect(c.textContent).toMatch(/你 · 好/);
   });
 
   it('labels path continue as Today’s path and passes the frozen meta on click', () => {

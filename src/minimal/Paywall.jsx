@@ -131,7 +131,7 @@ export default function Paywall({
               disabled={busy}
               data-testid="paywall-stripe-annual"
               style={{
-                display: 'block', width: '100%', marginTop: 8, height: 40,
+                display: 'block', width: '100%', marginTop: 8, height: 44, minHeight: 44,
                 borderRadius: 12, fontSize: 14, fontWeight: 650,
                 background: 'var(--mn-surface-2)', color: 'var(--mn-text)',
                 border: '0.5px solid var(--mn-divider)',

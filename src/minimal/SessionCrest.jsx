@@ -8,6 +8,17 @@ import { useUiLanguage } from './useUiLanguage.js';
 /** Ticks stay legible on a 390px phone up to this many cards. */
 export const SESSION_TICK_MAX = 16;
 
+/**
+ * A clean-answer run is worth a line only at a few beats. 1 and 2 are noise;
+ * 3, 5 and 8 are the moments a sitting starts to feel like a run; after that,
+ * every fourth keeps an endless session from going quiet again.
+ */
+export function runMilestone(n) {
+  const v = Number(n) || 0;
+  if (v === 3 || v === 5 || v === 8) return true;
+  return v > 8 && v % 4 === 0;
+}
+
 export function sessionUsesTicks(total, endless) {
   const n = Number(total) || 0;
   return !endless && n >= 2 && n <= SESSION_TICK_MAX;
@@ -39,6 +50,7 @@ function CloseGlyph() {
  * @param {import('react').ReactNode} [props.end] right-side actions
  * @param {boolean} [props.isDesktop]
  * @param {import('react').ReactNode} [props.children] e.g. unlock banner
+ * @param {string} [props.runNote] brief "3 in a row" — replaces the count, not the bar
  */
 export default function SessionCrest({
   onExit,
@@ -48,6 +60,7 @@ export default function SessionCrest({
   endless = false,
   pulse = false,
   progress = null,
+  runNote = '',
   startExtra = null,
   end = null,
   isDesktop = false,
@@ -146,10 +159,11 @@ export default function SessionCrest({
           )}
           {countLabel ? (
             <span
-              className={`mn-session-crest-count${pulse ? ' is-tick' : ''}`}
-              aria-hidden="true"
+              className={`mn-session-crest-count${pulse ? ' is-tick' : ''}${runNote ? ' is-run' : ''}`}
+              aria-hidden={runNote ? undefined : true}
+              aria-live={runNote ? 'polite' : undefined}
             >
-              {countLabel}
+              {runNote || countLabel}
             </span>
           ) : null}
         </div>

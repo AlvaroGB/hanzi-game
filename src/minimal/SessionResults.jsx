@@ -16,6 +16,20 @@ import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { playUiSfx } from './uiSfx.js';
 
+/** Words to name on the results screen: new ones first, then a short tail. */
+export function metLine(met, limit = 4) {
+  const seen = new Set();
+  const unique = [];
+  for (const m of Array.isArray(met) ? met : []) {
+    if (!m?.hanzi || seen.has(m.hanzi)) continue;
+    seen.add(m.hanzi);
+    unique.push(m);
+  }
+  unique.sort((a, b) => Number(!!b.introduced) - Number(!!a.introduced));
+  const shown = unique.slice(0, limit);
+  return { shown, extra: Math.max(0, unique.length - shown.length) };
+}
+
 function prefersReducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   catch { return false; }
@@ -189,6 +203,8 @@ export default function SessionResults({
   const washA = bySkill[0]?.color || accent;
   const washB = bySkill[1]?.color || bySkill[0]?.color || accent;
 
+  const { shown: metShown, extra: metExtra } = metLine(stats.met);
+
   const moodClass = pct >= 90 ? 'is-sharp'
     : pct >= 70 ? 'is-solid'
     : pct >= 45 ? 'is-good'
@@ -211,6 +227,19 @@ export default function SessionResults({
           <div className="mn-display mn-results-title mn-result-in" style={{ '--mn-stagger': '280ms' }}>
             {storyTitle}
           </div>
+          {metShown.length > 0 && (
+            <div className="mn-results-met mn-result-in" style={{ '--mn-stagger': '320ms', marginTop: 8 }}>
+              <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{t('You met')}</div>
+              <div className="mn-hanzi" style={{ fontSize: 22, letterSpacing: '0.06em', marginTop: 2 }}>
+                {metShown.map((m) => m.hanzi).join(' · ')}
+                {metExtra > 0 && (
+                  <span className="mn-caption" style={{ letterSpacing: 0, marginLeft: 8, color: 'var(--mn-text-3)' }}>
+                    +{metExtra}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
           <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '340ms' }}>
             <span className="mn-mono">{correctShown}</span>
             <span className="mn-results-score-of"> {t('of')} {total}</span>

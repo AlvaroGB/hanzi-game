@@ -19,7 +19,7 @@ Company seats (employee lists, no teacher product): use Admin → **Bulk grant**
 - **7-day free trial** (no card): the whole app — HSK 2/3, Tea House, Sentence Bloom, all tales.
   Starts automatically on first sign-in (`buildInitialAccessProfile` → `trialing`, `trialEndsAt = +7d`).
 - **After trial**: Pro features lock; the free-forever set stays usable.
-- **Pricing**: $9.99/mo, $79.99/yr (~33% off). Edit copy in `src/minimal/plan.js` (`PRO_PRICES`).
+- **Pricing**: $12.99/mo, $99/yr (~36% off). Copy lives in `src/minimal/plan.js` (`PRO_PRICES`). Live Stripe prices already use lookup keys `pro_individual_monthly` ($12.99) and `pro_individual_yearly` ($99).
   Soft launch: Ko-fi membership amount should match. Hard launch: Stripe prices + VAT (see open decisions).
 
 ## How the pieces fit
@@ -41,8 +41,8 @@ All three flags are independent and dormant by default, so you can stage this.
 1. Create a **Product** "Hanzi Samurai Pro".
 2. Add two recurring **Prices** and set each one's **lookup key** (this is how the
    code finds them — `getCheckoutLookupKey`):
-   - `pro_individual_monthly` — $9.99/month
-   - `pro_individual_yearly` — $79.99/year
+   - `pro_individual_monthly` — $12.99/month
+   - `pro_individual_yearly` — $99/year
 3. On each price's subscription settings, set **Free trial = 7 days** *(or rely on
    the Firestore trial only — see note).* 
 4. (Teacher tier, later) `pro_teacher_monthly`, `pro_teacher_yearly`.
@@ -117,7 +117,7 @@ the daily counters self-clean. Not required — docs are tiny.
   fresh trial). If you want to grant them a trial, do it server-side.
 
 ## Known follow-ups (not blockers)
-- Library/Study still **silently** filter HSK 2/3 for free users (a valid gate,
-  but no upsell prompt). Could add a "locked HSK 2/3 — Unlock with Pro" nudge.
-- `DISPLAY_PRICES` in `src/utils/access.js` (legacy main-app PricingModal) still
-  shows old €8.99/€69.99 — align before exposing the legacy UI.
+- Library filters, Settings, Tales, and Mock Exam already show HSK 2/3 as Pro
+  and open the paywall. Study still omits those levels from the free pool.
+- `DISPLAY_PRICES` in `src/utils/access.js` matches $12.99 / $99 for individual
+  Pro. Teacher and business rows are still euro prices in the legacy modal.

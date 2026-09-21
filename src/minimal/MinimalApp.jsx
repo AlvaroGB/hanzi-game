@@ -1199,6 +1199,20 @@ export default function MinimalApp() {
     logEvent('app_open', { desktop: isDesktop });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Mobile More sheet is a dialog. Escape closes it; capture so a later
+  // shell handler can't treat it as "go home" and leave the sheet up.
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [moreOpen]);
   useEffect(() => { logEvent('tab_view', { tab }); }, [tab]);
   useEffect(() => { if (paywallFor) logEvent('paywall_view', { feature: paywallFor }); }, [paywallFor]);
 

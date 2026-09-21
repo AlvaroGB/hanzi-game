@@ -57,7 +57,7 @@ function Hero() {
           </p>
           <div className="cta-row">
             <a className="btn btn-primary btn-lg" href="/app">Start studying</a>
-            <a className="btn btn-ghost" href="#pricing">Lock in your rate</a>
+            <a className="btn btn-ghost" href="#pricing">See Pro</a>
           </div>
         </div>
         <div className="hero-visual" aria-hidden="true">
@@ -201,31 +201,32 @@ function Yun() {
 
 function Pricing() {
   return (
-    <Section id="pricing" eyebrow="Pricing" title="Try free · founding Pro for $12.99">
+    <Section id="pricing" eyebrow="Pricing" title="HSK 1 is free. Pro is $12.99 a month.">
       <div className="pricing">
         <div className="price-card">
-          <h3>Free trial</h3>
+          <h3>Free</h3>
           <div className="price">$0</div>
           <ul className="bullets">
-            <li>All core drills</li>
+            <li>HSK 1 words, drills, and tales</li>
             <li>Today’s path</li>
-            <li>Tales sampler</li>
+            <li>No card to start</li>
           </ul>
-          <a className="btn btn-primary" href="/app">Start trial</a>
+          <a className="btn btn-primary" href="/app">Start studying</a>
         </div>
         <div className="price-card pro">
-          <h3>Founding Pro</h3>
+          <h3>Pro</h3>
           <div className="price">$12.99</div>
           <ul className="bullets">
-            <li>Full Tales library</li>
-            <li>Expanded drills</li>
-            <li>Early supporter badge</li>
+            <li>Tea House with Yun</li>
+            <li>Sentence Bloom</li>
+            <li>HSK 2 and 3, including tales</li>
+            <li>$99 a year if you prefer</li>
           </ul>
-          <a className="btn btn-primary" href="/app">Lock in your rate</a>
+          <a className="btn btn-primary" href="/app">Start studying</a>
         </div>
       </div>
       <p className="disclaimer">
-        Pricing and plans are informational; paywall is dormant. You’ll study in the app — no payment required to start.
+        Sign in for a 7-day Pro trial, no card. After that, keep Pro with Stripe — $12.99/month or $99/year. HSK 1 stays free.
       </p>
     </Section>
   );
