@@ -8,8 +8,6 @@
 // directly and clears storage in beforeEach so the reads are deterministic.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
@@ -87,23 +85,18 @@ describe('Today phone header', () => {
     expect(btn).toBeTruthy();
     expect(btn.textContent).toMatch(/Sign in/);
     expect(btn.style.minHeight === '44px' || btn.style.height === '44px').toBe(true);
-    expect(btn.style.whiteSpace).toBe('nowrap');
     act(() => { btn.click(); });
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the phone header actions from shrinking under the title', () => {
-    const c = render({ isDesktop: false, onSignIn: vi.fn(), onOpenSettings: vi.fn(), onStartTour: vi.fn() });
-    const head = c.querySelector('.mn-today-head');
-    const actions = c.querySelector('.mn-today-actions');
-    const motto = c.querySelector('.mn-today-motto');
-    expect(head).toBeTruthy();
-    expect(actions).toBeTruthy();
-    expect(motto?.textContent).toMatch(/·/);
-    const css = readFileSync(join(process.cwd(), 'src/minimal/tokens.css'), 'utf8');
-    expect(css).toMatch(/\.mn-today-actions > \* \{\s*flex-shrink:\s*0;/);
-    expect(css).toMatch(/\.mn-today-motto \{[^}]*flex:\s*1 0 100%/);
-    expect(css).toMatch(/\.mn-today-motto \{[^}]*min-height:\s*44px/);
+  it('keeps the saying under Today, not beside the round controls', () => {
+    const c = render({ isDesktop: true, onOpenFeedback: vi.fn(), onStartTour: vi.fn() });
+    const title = c.querySelector('h1');
+    const saying = [...c.querySelectorAll('button')].find((b) => /Play sentence/i.test(b.getAttribute('aria-label') || ''));
+    const tour = c.querySelector('[data-tour="guided-tour-button"]');
+    expect(title?.parentElement).toBe(saying?.parentElement?.parentElement);
+    expect(tour?.parentElement).not.toBe(saying?.parentElement);
+    expect(saying?.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('hides the header Sign in on desktop (sidebar owns it)', () => {

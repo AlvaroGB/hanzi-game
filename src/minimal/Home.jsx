@@ -454,18 +454,40 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
   return (
     <div className="mn-stagger">
-      {/* Header. Title and actions share a row; the saying takes the next full
-          line. On a 390px phone the old single row shrank the 44px controls,
-          wrapped "Sign in", and pushed Settings past the right edge. */}
-      <div
-        className="mn-today-head"
-        style={{ padding: isDesktop ? '4px 0 16px' : '12px 16px 4px' }}
-      >
-        {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
-            Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
-            title, so the header row (title vs settings gear) looked off-center. */}
-        <h1 className="mn-display" style={{ margin: 0 }}>{t('Today')}</h1>
-        <div className="mn-today-actions">
+      {/* Header. Title and the daily saying stay stacked on the left.
+          The round controls sit beside that block, vertically centered —
+          not on their own row, and not to the left of the saying. */}
+      <div style={{ padding: isDesktop ? '4px 0 16px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
+              Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
+              title, so the header row (title vs settings gear) looked off-center. */}
+          <h1 className="mn-display" style={{ margin: 0 }}>{t('Today')}</h1>
+          <div className="mn-caption" style={{
+            marginTop: 6, maxWidth: isDesktop ? 420 : 280, fontSize: isDesktop ? 16 : 14, lineHeight: 1.4,
+            color: 'var(--mn-text-2)',
+          }}>
+            <button
+              type="button"
+              className={`mn-hanzi mn-pressable${mottoSpeaking ? ' mn-speaking' : ''}`}
+              onClick={() => {
+                setMottoSpeaking(true);
+                Promise.resolve(speakSentence(worldLine.sayingZh, { wait: true }))
+                  .catch(() => {})
+                  .finally(() => setMottoSpeaking(false));
+              }}
+              aria-label={`${t('Play sentence')}: ${worldLine.sayingZh}`}
+              style={{
+                fontSize: 'inherit', lineHeight: 'inherit', background: 'transparent',
+                border: 0, padding: 0, cursor: 'pointer', display: 'inline',
+              }}
+            >
+              {worldLine.sayingZh}
+            </button>
+            {` · ${worldLine.sayingEn}`}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           {!isDesktop && onSignIn && !user && (
             <button
               type="button"
@@ -478,8 +500,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               style={{
                 height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
                 background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
-                whiteSpace: 'nowrap',
+                display: 'flex', alignItems: 'center', gap: 8,
                 color: 'var(--mn-text)', fontSize: 13, fontWeight: 600,
               }}
             >
@@ -592,20 +613,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className={`mn-today-motto mn-caption mn-pressable${mottoSpeaking ? ' mn-speaking' : ''}`}
-          onClick={() => {
-            setMottoSpeaking(true);
-            Promise.resolve(speakSentence(worldLine.sayingZh, { wait: true }))
-              .catch(() => {})
-              .finally(() => setMottoSpeaking(false));
-          }}
-          aria-label={`${t('Play sentence')}: ${worldLine.sayingZh}`}
-        >
-          <span className="mn-hanzi">{worldLine.sayingZh}</span>
-          {` · ${worldLine.sayingEn}`}
-        </button>
       </div>
 
       {/* Trial status / trial-ended nudge — a quiet strip above the grid, shown
