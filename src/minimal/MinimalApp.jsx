@@ -1,5 +1,6 @@
 /* global __BUILD_HASH__, __BUILD_DATE__ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import './tokens.css';
 import { loadSnapshot, weakCount, HSK_TOTALS, nextUnlockedHskLevels, noteRankProgress, currentHskTarget, refreshIdsInLevels, getDailyGoal } from './data.js';
 import Home from './Home.jsx';
@@ -12,7 +13,11 @@ import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNee
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import AppTour from './AppTour.jsx';
-import { markSmartMixCurtainShown } from './DrillIntroCurtain.jsx';
+
+import {
+  loadStudy, loadSentenceBloom, loadToneGym, loadNotebookCopy, loadMockExam, loadSessionResults,
+  prefetchDrillScreens,
+} from './drillScreens.js';
 import FeedbackFab, { FeedbackIcon } from './FeedbackFab.jsx';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
@@ -24,7 +29,7 @@ import { DAILY_TIERS, GOAL_TIER, getDailyTier } from './dailyTiers.js';
 import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
   pathKeyForStudySession, extraPathKeysForStudySession,
-  resolveStudyPathContinue, firstOpenTodayPathStep,
+  resolveStudyPathContinue, firstOpenTodayPathStep, PATH_VOCAB_MORE,
 } from './todayPath.js';
 
 
@@ -35,16 +40,16 @@ const Characters = lazy(() => import('./Characters.jsx'));
 const Sounds = lazy(() => import('./Sounds.jsx'));
 const GrammarRules = lazy(() => import('./GrammarRules.jsx'));
 const Stats = lazy(() => import('./Stats.jsx'));
-const Study = lazy(() => import('./Study.jsx'));
+const Study = lazy(loadStudy);
 const Tales = lazy(() => import('./Tales.jsx'));
 const TeaHouse = lazy(() => import('./TeaHouse.jsx'));
-const SentenceBloom = lazy(() => import('./SentenceBloom.jsx'));
-const ToneGym = lazy(() => import('./ToneGym.jsx'));
-const NotebookCopy = lazy(() => import('./NotebookCopy.jsx'));
-const MockExam = lazy(() => import('./MockExam.jsx'));
+const SentenceBloom = lazy(loadSentenceBloom);
+const ToneGym = lazy(loadToneGym);
+const NotebookCopy = lazy(loadNotebookCopy);
+const MockExam = lazy(loadMockExam);
 const TeacherMode = lazy(() => import('./TeacherMode.jsx'));
 const Admin = lazy(() => import('./Admin.jsx'));
-const SessionResults = lazy(() => import('./SessionResults.jsx'));
+const SessionResults = lazy(loadSessionResults);
 
 // Index of the goal tier (鳄鱼 Alligator) in the ladder — used to tell a
 // "you cleared the goal" celebration apart from an over-and-above ascent.
@@ -217,6 +222,10 @@ export default function MinimalApp() {
   // All-drills picker via a window event (DrillPicker lives under Home, which we
   // don't wire through) — see the goMockExam listener below.
   const [mockExam, setMockExam] = useState(false);
+  // While a drill intro is up, its own slam is held so the page crossfade
+  // is the only motion into that screen.
+  const [drillIn, setDrillIn] = useState(false);
+  const handoffSeq = useRef(0);
   // Optional focus element for Tone Gym ('c:zh-z' | 'tone:3' | 'pair:3-3') — set
   // by a Sound Map "Train" tap or a Home "Reinforce" row; cleared on exit.
   const [toneFocus, setToneFocus] = useState(null);
@@ -243,6 +252,8 @@ export default function MinimalApp() {
   const [studyWordId, setStudyWordId] = useState(null);
   const [studyWordHanzi, setStudyWordHanzi] = useState(null);
   const [studyPathKeyOverride, setStudyPathKeyOverride] = useState(null);
+  // Today's "Word practice" row is a second meanings round, not Smart Mix.
+  const [wordPractice, setWordPractice] = useState(false);
   const [extraSmartMix, setExtraSmartMix] = useState(false);
   const [startEndless, setStartEndless] = useState(false);
   const [postPathExtra, setPostPathExtra] = useState(false);
@@ -1233,9 +1244,36 @@ export default function MinimalApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isDesktop, needsOnboarding]);
 
+  // Load the drill surface first, then crossfade the current screen into the
+  // intro. The screen the learner pressed stays up until both frames exist,
+  // so the fade is one move instead of a fade-out, a gap, and a fade-in.
+  const beginHandoff = (loader, commit) => {
+    const seq = ++handoffSeq.current;
+    loader().then(() => {
+      if (handoffSeq.current !== seq) return;
+      let reduce = false;
+      try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* */ }
+      const apply = () => {
+        commit();
+        setDrillIn(true);
+      };
+      if (reduce || typeof document.startViewTransition !== 'function') {
+        apply();
+        return;
+      }
+      document.startViewTransition(() => {
+        flushSync(apply);
+      });
+    }).catch(() => {
+      if (handoffSeq.current !== seq) return;
+      commit();
+    });
+  };
+  useEffect(() => () => { handoffSeq.current += 1; }, []);
+
   const goStudy = (skill = null, opts = {}) => {
     // While the one-time Overview is showing, block any accidental study launch.
-    if (showOverview || justOnboarded) return;
+    if (showOverview || justOnboarded) return false;
     // Drop the launcher's focus ring so it can't flash as a full-width tint
     // bar on the first session frame (Take today's path is a 100% .mn-cta).
     try { document.activeElement?.blur?.(); } catch { /* */ }
@@ -1246,7 +1284,7 @@ export default function MinimalApp() {
       );
       if (liveRefresh.length === 0) {
         showToast('Nothing to refresh right now.');
-        return;
+        return false;
       }
     }
     const drillId = opts.drill || opts.focusDrill || null;
@@ -1255,34 +1293,39 @@ export default function MinimalApp() {
       // Recall / listening / tone-match can fill from starter words — never
       // refuse a path launch into an "empty" pool.
       const starterOk = drill?.id === 'recall' || drill?.id === 'listening'
-        || drill?.id === 'tone-match' || drill?.id === 'say-it' || drill?.id === 'writing';
+        || drill?.id === 'tone-match' || drill?.id === 'say-it' || drill?.id === 'writing'
+        || drill?.id === 'next-word';
       if (drill?.launch === 'study' && drill.mode && !starterOk) {
         const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
         if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
           showToast(drill.readyHint || 'Study a few more words this drill can use first.');
-          return;
+          return false;
         }
       }
     }
-    setToneGym(false);
-    setNotebookCopy(false);
-    setNotebookFocusStatuses(null);
-    setBlooming(false);
-    setMockExam(false);
-    beginSessionRankWatch();
-    setFocusSkill(skill);
-    setFocusDrill(drillId);
-    setWeakOnly(!!opts.weakOnly);
-    setRefreshOnly(!!opts.refreshOnly);
-    setStudyWordId(opts.wordId || null);
-    setStudyWordHanzi(opts.wordHanzi || opts.hanzi || null);
-    setStudyPathKeyOverride(opts.pathKey || null);
-    setExtraSmartMix(!!opts.extraSmartMix);
-    setStartEndless(!!opts.endless);
-    setPostPathExtra(!!opts.postPathExtra);
-    setReviewLearning(!!opts.reviewLearning);
-    setStudySessionComplete(false);
-    setStudying(true);
+    beginHandoff(() => Promise.all([loadStudy(), ensureFullVocab()]), () => {
+      setToneGym(false);
+      setNotebookCopy(false);
+      setNotebookFocusStatuses(null);
+      setBlooming(false);
+      setMockExam(false);
+      beginSessionRankWatch();
+      setFocusSkill(skill);
+      setFocusDrill(drillId);
+      setWeakOnly(!!opts.weakOnly);
+      setRefreshOnly(!!opts.refreshOnly);
+      setStudyWordId(opts.wordId || null);
+      setStudyWordHanzi(opts.wordHanzi || opts.hanzi || null);
+      setStudyPathKeyOverride(opts.pathKey || null);
+      setWordPractice(opts.pathKey === PATH_VOCAB_MORE || !!opts.wordPractice);
+      setExtraSmartMix(!!opts.extraSmartMix);
+      setStartEndless(!!opts.endless);
+      setPostPathExtra(!!opts.postPathExtra);
+      setReviewLearning(!!opts.reviewLearning);
+      setStudySessionComplete(false);
+      setStudying(true);
+    });
+    return true;
   };
 
   const clearDailyRun = () => {
@@ -1369,7 +1412,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1385,7 +1428,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1403,44 +1446,54 @@ export default function MinimalApp() {
     setStudyRunId(id => id + 1);
   };
   const goBloom = (seed = null) => {
-    if (!user) { setPaywallFor('bloom'); return; }
+    if (!user) { setPaywallFor('bloom'); return false; }
     // Owner always has access (like teahouse) — belt-and-suspenders over the
     // forced-Pro plan cache so a listener timing edge can't wall the operator off.
-    if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return; }
-    setToneGym(false);
-    setNotebookCopy(false);
-    setStudying(false);
-    setMockExam(false);
-    beginSessionRankWatch();
-    setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
+    if (!admin && !proGatePending && isLocked('bloom')) { setPaywallFor('bloom'); return false; }
+    beginHandoff(loadSentenceBloom, () => {
+      setToneGym(false);
+      setNotebookCopy(false);
+      setStudying(false);
+      setMockExam(false);
+      beginSessionRankWatch();
+      setBloomSeed(seed && seed.id ? seed : null);
+      setBlooming(true);
+    });
+    return true;
   };
   // Tone Gym is a standalone ear-training flow (like Bloom) with no SRS identity,
   // so it needs no rank/streak bookkeeping — just swap the body in and out. An
   // optional `focus` element (from the Sound Map or a Home reinforce row) pins the
   // session to that tone/contrast/pattern; it's cleared on exit.
   const goToneGym = (opts = {}) => {
-    setStudying(false); setBlooming(false); setMockExam(false); setNotebookCopy(false);
     const focus = opts.focus || null;
-    setToneFocus(focus);
+    beginHandoff(loadToneGym, () => {
+      setStudying(false); setBlooming(false); setMockExam(false); setNotebookCopy(false);
+      setToneFocus(focus);
+      setToneGym(true);
+    });
     // Any entry into focused training spends the reinforce suggestion (not only Home path).
     if (focus) {
       try {
         import('./phoneticsLedger.js').then((p) => p.consumeSuggestion?.(focus)).catch(() => {});
       } catch { /* */ }
     }
-    setToneGym(true);
+    return true;
   };
   const goNotebookCopy = (opts = {}) => {
-    setStudying(false); setBlooming(false); setToneGym(false); setMockExam(false);
-    setToneFocus(null);
     // Handwriting is Learning-only: copy glyphs you're already training, never
     // discovery of unknown/exposed forms. Callers may still override, but default
     // is always Learning.
     const focus = Array.isArray(opts.focusStatuses) && opts.focusStatuses.length
       ? opts.focusStatuses
       : ['learning'];
-    setNotebookFocusStatuses(focus);
-    setNotebookCopy(true);
+    beginHandoff(loadNotebookCopy, () => {
+      setStudying(false); setBlooming(false); setToneGym(false); setMockExam(false);
+      setToneFocus(null);
+      setNotebookFocusStatuses(focus);
+      setNotebookCopy(true);
+    });
+    return true;
   };
   const exitNotebookCopy = () => {
     bumpHomeDrillShelfSeed();
@@ -1498,7 +1551,12 @@ export default function MinimalApp() {
   // Mock Exam: another standalone body swap, no rank/streak bookkeeping (it has no
   // SRS identity). HSK 1 is free; a locked HSK 2/3 pick routes to the Paywall from
   // inside the exam's intro (onProGate), matching the Library/Tales gate pattern.
-  const goMockExam = () => { setStudying(false); setBlooming(false); setToneGym(false); setNotebookCopy(false); setMockExam(true); };
+  const goMockExam = () => {
+    beginHandoff(loadMockExam, () => {
+      setStudying(false); setBlooming(false); setToneGym(false); setNotebookCopy(false); setMockExam(true);
+    });
+    return true;
+  };
   const exitMockExam = () => setMockExam(false);
   // The All-drills picker (rendered under Home) launches the exam by dispatching a
   // window event, so the tile can reach this routing without threading a callback
@@ -1677,7 +1735,20 @@ export default function MinimalApp() {
     void import('./GrammarRules.jsx');
     void import('./Tales.jsx');
     void import('./TeaHouse.jsx');
+    prefetchDrillScreens();
   };
+
+  // Drill chunks are large. Start them while Today is on screen so a tap opens
+  // the curtain instead of a spinner. Idle, with a short cap, so first paint wins.
+  useEffect(() => {
+    const run = () => { prefetchDrillScreens(); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 800 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(run, 250);
+    return () => clearTimeout(id);
+  }, []);
 
   const startAppTour = () => {
     setSettingsOpen(false);
@@ -1810,7 +1881,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying && !showOverview && !justOnboarded) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
+    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} wordPractice={wordPractice} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -2109,7 +2180,7 @@ export default function MinimalApp() {
     <div className="mn-root" data-theme={themeAttr}>
       {/* is-session: a Study/Bloom session swaps the paper texture for a clean
           fill so the stage's skill-coloured glow owns the backdrop (tokens.css). */}
-      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym || mockExam || notebookCopy) ? ' is-session' : ''}${tourOpen ? ' is-touring' : ''}`}>
+      <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}${(studying || blooming || toneGym || mockExam || notebookCopy) ? ' is-session' : ''}${tourOpen ? ' is-touring' : ''}${drillIn && sessionActive ? ' is-handoff' : ''}`}>
         {/* Desktop sidebar */}
         {isDesktop && !studying && !blooming && !toneGym && !mockExam && !notebookCopy && (
           <aside className="mn-sidebar">
@@ -2249,7 +2320,7 @@ export default function MinimalApp() {
             data-dir={(studying || blooming || notebookCopy || !pageDir) ? undefined : pageDir}
             data-tour={(!studying && !blooming && !toneGym && !notebookCopy && !mockExam) ? `screen-${tab}` : undefined}
           >
-            <Suspense fallback={<LazyScreenFallback />}>
+            <Suspense fallback={sessionActive ? null : <LazyScreenFallback />}>
               {body}
             </Suspense>
           </div>
@@ -2364,7 +2435,6 @@ export default function MinimalApp() {
           open={tourOpen}
           onClose={() => {
             setTourOpen(false);
-            markSmartMixCurtainShown();
           }}
           onNavigate={(nextTab) => {
             setMoreOpen(false);

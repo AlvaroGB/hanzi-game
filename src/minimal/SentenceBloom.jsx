@@ -360,10 +360,10 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
       if (!creditedRef.current.has(seed.id)) {
         creditedRef.current.add(seed.id);
         creditBloomPractice(seed.id);
-        // Belt credit — Bloom grades outside Study's rate(), so without this its
-        // tile would sit at white belt no matter how much you grew. One win per
+        // Level credit — Bloom grades outside Study's rate(), so without this its
+        // tile would stay at level 1 no matter how much you grew. One win per
         // seed actually grown (the creditedRef dedupe), not per reveal, so the
-        // belt can't be farmed by re-revealing the same arc.
+        // level can't be farmed by re-revealing the same arc.
         try { recordBeltWin('sentence-bloom'); } catch { /* storage unavailable */ }
       }
       // Light passive-exposure credit for the KNOWN incidental words in the

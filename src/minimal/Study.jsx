@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_VOCAB as vocab, ensureHskLevels } from '../constants/vocabData.js';
+import { ALL_VOCAB as vocab, ensureHskLevels, isHskLevelLoaded } from '../constants/vocabData.js';
+
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence, SLOW_RATE } from './audio.js';
@@ -18,9 +19,11 @@ import { pickCharFrontierWords, resolveLaunchWord } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
 import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } from './modeMix.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
-import { isDrillNew, markDrillPractised, hasPractisedDrill } from './notifications.js';
+import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
 import DrillHeading, { StudyDrillHeadProvider, DrillHeadChrome } from './DrillHeading.jsx';
+import WordChainCard from './WordChainCard.jsx';
+import { WORD_CHAINS } from './wordChainBank.js';
 import WordMeta from './WordMeta.jsx';
 import { useViewport } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
@@ -35,9 +38,6 @@ import { preloadSentenceVocab, getLoadedSentenceVocab } from '../utils/sentenceV
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import {
-  CARD_LEAVE_MS,
-  CARD_HOLD_MS,
-  CARD_ENTER_MS,
   CARD_AUTOPLAY_MS,
   CARD_REVEAL_AUTOPLAY_MS,
   CARD_REVEAL_EXPAND_MS,
@@ -47,8 +47,8 @@ import { FeedbackTrigger } from './FeedbackFab.jsx';
 import SessionCrest, { runMilestone } from './SessionCrest.jsx';
 import CardSwap from './CardSwap.jsx';
 import SessionResults from './SessionResults.jsx';
-import DrillIntroCurtain, { sessionWantsDrillIntro, sessionAllowsEndlessMode, markSmartMixCurtainShown } from './DrillIntroCurtain.jsx';
-import { drillIntroDetails } from './drillIntro.js';
+import DrillIntroCurtain, { sessionWantsDrillIntro, sessionAllowsEndlessMode } from './DrillIntroCurtain.jsx';
+
 
 import Kbd from './keyboard/Kbd.jsx';
 import KbdBar from './keyboard/KbdBar.jsx';
@@ -620,6 +620,7 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'dictation' ? !!dictationChars(w) :
     mode === 'number-time' ? (isNumberTimeAnchor(w) && numberTimePrereqsStudied(w, studiedSet)) :
     mode === 'sentence-builder' ? !!sentenceBuilderSample(w, studiedSet) :
+    mode === 'word-chain' ? true :
     mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
     mode === 'speed-reading' ? !!speedReadingSample(w, studiedSet) :
     mode === 'register' ? registerItemsFor(w).length > 0 :
@@ -640,6 +641,8 @@ export function studyDrillHasContent(drill, srsMap, hskLevels = [1, 2, 3]) {
   if (drill.id === 'char-discover') {
     return pickCharFrontierWords(srsMap, { limit: 1, allowedHsk: allowed }).length > 0;
   }
+  // Next word uses a fixed chain bank, so it can open before any word is studied.
+  if (drill.id === 'next-word') return true;
   if (drill.mode === 'grammar') {
     return focusedGrammarStudyCards(getItemsStudied(srsMap), allowed, 1).length > 0;
   }
@@ -1862,6 +1865,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
 
   // Character discovery: next high-frequency glyphs (unknown/exposed) with a
   // single-char meaning — not the usual "already introduced only" focus path.
+  if (focusDrill === 'next-word') {
+    const host = vocab.find((w) => allowed.includes(w.hsk) && w.id);
+    if (!host) return [];
+    return WORD_CHAINS.map((chain) => ({ word: host, mode: 'word-chain', chainId: chain.id }));
+  }
+
   if (focusDrill === 'char-discover') {
     // This is cognitively heavy: keep it a compact meet set instead of a full
     // session-length dump of unknown characters.
@@ -2519,6 +2528,7 @@ export const MODE_LABEL = {
   'grammar-apply': { eyebrow: 'Apply it', tint: 'var(--mn-skill-reading)', note: 'Pick the word that fits' },
   'number-time': { eyebrow: 'Numbers',  tint: 'var(--mn-skill-listening)' },
   'sentence-builder': { eyebrow: 'Build sentence', tint: 'var(--mn-skill-reading)' },
+  'word-chain': { eyebrow: 'Next word', tint: 'var(--mn-skill-reading)', note: 'Only one of these can come next' },
   'sentence-shadow': { eyebrow: 'Shadow', tint: 'var(--mn-skill-production)' },
   register:   { eyebrow: 'Register',   tint: 'var(--mn-skill-production)' },
   'bloom-taste': { eyebrow: 'Grow', tint: 'var(--mn-skill-production)' },
@@ -2876,11 +2886,6 @@ function TeachConnect({ word, srsMap }) {
 // already met. When present this is not a brand-new character but a NEW MEANING of
 // a familiar one, so the heading and instruction say so explicitly — anchoring the
 // new sense to the one they know rather than pretending it's all fresh.
-function introPrefersReducedMotion() {
-  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  catch { return false; }
-}
-
 /** Instruction line under the teach-card heading. New-word path says “word”
  *  (first sitting leads with 谢谢); char-focus keeps “character”. */
 export function introCardNote({ prior, charFocus, showForm, revealed, word, t = (s) => s }) {
@@ -2902,38 +2907,9 @@ export function introCardNote({ prior, charFocus, showForm, revealed, word, t = 
 function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedIds = null, formShown = false }) {
   const { t } = useUiLanguage();
   const sample = wordExampleSentence(word, studiedIds);
-  const wantForm = charFocus || formShown || revealed;
-  // Delay the speaker → hanzi swap so it uses the same leave / hold / enter
-  // fade as CardSwap, not an instant ternary swap.
-  const [showForm, setShowForm] = useState(wantForm);
-  const [beat, setBeat] = useState('idle');
-  const showFormRef = useRef(showForm);
-  showFormRef.current = showForm;
-  useEffect(() => {
-    if (!wantForm) {
-      setShowForm(false);
-      setBeat('idle');
-      return undefined;
-    }
-    if (showFormRef.current) return undefined;
-    if (introPrefersReducedMotion()) {
-      setShowForm(true);
-      setBeat('idle');
-      return undefined;
-    }
-    const timers = [];
-    setBeat('leave');
-    timers.push(setTimeout(() => {
-      setBeat('hold');
-      timers.push(setTimeout(() => {
-        setShowForm(true);
-        setBeat('enter');
-        timers.push(setTimeout(() => setBeat('idle'), CARD_ENTER_MS));
-      }, CARD_HOLD_MS));
-    }, CARD_LEAVE_MS));
-    return () => timers.forEach(clearTimeout);
-  }, [wantForm]);
-  // The new word is the subject: R/S act on it, E plays the example.
+  // Sound → character uses the same expand as character → meaning (RevealBlock),
+  // not a separate fade. The speaker collapses on the same clock.
+  const showForm = charFocus || formShown || revealed;
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
@@ -2949,13 +2925,8 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [word.hanzi]);
   const note = introCardNote({ prior, charFocus, showForm, revealed, word, t });
-  const beatClass = beat === 'leave' ? 'mn-beat-leave'
-    : beat === 'hold' ? 'mn-beat-hold'
-    : beat === 'enter' ? 'mn-beat-enter'
-    : undefined;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <div className={beatClass} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, width: '100%' }}>
       {prior ? (
         <DrillHeading label={t('New meaning')} color="var(--mn-teach)" note={note} />
       ) : charFocus ? (
@@ -2963,10 +2934,15 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
       ) : (
         <DrillHeading label={t('New word')} color="var(--mn-teach)" note={note} />
       )}
-      {!showForm ? (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+      <div
+        aria-hidden={showForm}
+        className={`mn-intro-speaker${showForm ? ' is-gone' : ''}`}
+      >
         <button
           onClick={audio.playWord}
           aria-label={t('Play audio')}
+          tabIndex={showForm ? -1 : 0}
           className={audio.playing === 'word' ? 'mn-speaking' : undefined}
           style={{
             width: 112, height: 112, borderRadius: '50%',
@@ -2981,7 +2957,8 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
         >
           <SpeakerGlyph size={48} />
         </button>
-      ) : (
+      </div>
+      <RevealBlock show={showForm}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <HanziHero
             hanzi={word.hanzi}
@@ -2991,7 +2968,7 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
           />
           {revealed && <WordMeta word={word} />}
         </div>
-      )}
+      </RevealBlock>
       </div>
       <RevealBlock show={revealed}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
@@ -4286,7 +4263,7 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal, 
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-export const SELF_GRADED_MODES = new Set(['phonetics', 'tone-marks', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'listening', 'dictation', 'number-time', 'sentence-builder', 'register', 'lookalike-match', 'grammar-apply']);
+export const SELF_GRADED_MODES = new Set(['phonetics', 'tone-marks', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'assemble-word', 'radical-spot', 'component-build', 'listen-choice', 'listening', 'dictation', 'number-time', 'sentence-builder', 'word-chain', 'register', 'lookalike-match', 'grammar-apply']);
 // Tile-assembly drills: number keys place a tile, Backspace pops the last one
 // (see useTileKeys). The rest of the self-grading drills are number-key MCs.
 // tone-marks is the same shape with a fixed 4-tile rack (the four tones): 1–4
@@ -4453,7 +4430,7 @@ export const AUTO_PLAY_OWNED_MODES = new Set([...AUTO_SELF_VOICED_MODES, 'speed-
 export function modeToSkill(mode) {
   if (mode === 'bloom-taste') return 'production';
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
-  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'grammar-apply' || mode === 'sentence-builder' || mode === 'speed-reading') return 'reading';
+  if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'grammar-apply' || mode === 'sentence-builder' || mode === 'word-chain' || mode === 'speed-reading') return 'reading';
   if (mode === 'phonetics' || mode === 'tone-marks') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build' || mode === 'char-discover') return 'writing';
   if (mode === 'production' || mode === 'collocation' || mode === 'sentence-shadow' || mode === 'register' || mode === 'assemble-word') return 'production';
@@ -4545,15 +4522,21 @@ function AdminAudioFlag({ user, word, sample }) {
   );
 }
 
-export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
+export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
   const { t } = useUiLanguage();
   // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
   // A Characters / Library tap may name an HSK 2/3 id while the learner's focus
   // is still HSK 1 — load the full bank so that sitting is never empty.
-  const [vocabReady, setVocabReady] = useState(false);
+  const vocabLevels = wordId ? [1, 2, 3] : (snapshot?.hsk || [1, 2, 3]);
+  // Packs already on the page (boot loads HSK 1–3) skip the hold entirely.
+  const [vocabReady, setVocabReady] = useState(() => vocabLevels.every((level) => isHskLevelLoaded(level)));
   useEffect(() => {
-    let cancelled = false;
     const levels = wordId ? [1, 2, 3] : (snapshot?.hsk || [1, 2, 3]);
+    if (levels.every((level) => isHskLevelLoaded(level))) {
+      setVocabReady(true);
+      return undefined;
+    }
+    let cancelled = false;
     ensureHskLevels(levels).then(() => {
       if (!cancelled) setVocabReady(true);
     }).catch(() => { if (!cancelled) setVocabReady(true); });
@@ -4623,11 +4606,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const [wantsDrillIntro] = useState(() => sessionWantsDrillIntro({
     focusDrill, focusSkill, weakOnly, refreshOnly, wordId, reviewLearning,
   }));
-  useEffect(() => {
-    const named = !!(focusDrill || focusSkill || weakOnly || refreshOnly || wordId || reviewLearning);
-    if (wantsDrillIntro && !named) markSmartMixCurtainShown();
-  }, [wantsDrillIntro, focusDrill, focusSkill, weakOnly, refreshOnly, wordId, reviewLearning]);
-  // Named drills always get a curtain. Smart Mix at most once per local day.
   const allowEndless = sessionAllowsEndlessMode({ focusDrill, wordId });
   // Per-round only — set on the flash curtain, never persisted.
   const [endlessMode, setEndlessMode] = useState(!!startEndless);
@@ -4809,6 +4787,17 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     runTimerRef.current = setTimeout(() => setRunNote(''), 1600);
   }, [t]);
   useEffect(() => () => clearTimeout(runTimerRef.current), []);
+
+  // Next characters has no Again/Hard/Good/Easy. Finishing the card is the
+  // success, so it still counts on the results ring and the drill level.
+  const creditDiscoverCard = useCallback((cardMode) => {
+    if (cardMode !== 'char-discover') return;
+    const skill = modeToSkill(cardMode);
+    statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
+    statsRef.current.correct += 1;
+    noteGradeRun(true);
+    try { recordBeltWin(cardMode); } catch { /* storage unavailable */ }
+  }, [noteGradeRun]);
 
   // Session-crest micro feedback when the counter advances.
   const [crestPulse, setCrestPulse] = useState(false);
@@ -5038,6 +5027,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           }
           // Remember it's now taught so its remaining cards this session grade.
           locallyTaught.current.add(card.word.id);
+          creditDiscoverCard(mode);
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
           rememberMet(card.word, true);
           // Snapshot outgoing shell, then advance. CardSwap owns the visual lag.
@@ -5104,32 +5094,28 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet]);
+  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard]);
 
-  if (!vocabReady) {
-    return (
-      <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }} aria-busy="true" aria-label={t('Loading vocabulary')}>
-        <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{t('Preparing session…')}</div>
-      </div>
-    );
-  }
+  if (!vocabReady) return null;
 
   // Onboard curtain before the first card — blocks audio + keys until dismissed.
   if (wantsDrillIntro && !drillIntroDone) {
     const drill = focusDrill ? getDrill(focusDrill) : null;
     const skill = focusSkill ? SKILLS.find((s) => s.key === focusSkill) : null;
-    let title = extraSmartMix ? t('Long Smart Mix') : t('Smart Mix');
-    let sub = startEndless
-      ? t('Go as long as you like — leave when you’re done')
-      : extraSmartMix
-        ? t('A longer blend of meanings, listening, reading, and recall')
-        : t('Meet new meanings and catch the ones slipping away');
+    let title = wordPractice
+      ? t('Word practice')
+      : extraSmartMix ? t('Long Smart Mix') : t('Smart Mix');
+    let sub = wordPractice
+      ? t('Another round of meanings — new and review')
+      : startEndless
+        ? t('Go as long as you like — leave when you’re done')
+        : extraSmartMix
+          ? t('A longer blend of meanings, listening, reading, and recall')
+          : t('Meet new meanings and catch the ones slipping away');
     let tag = t('Session');
-    let glyph = '学';
-    let tint = 'var(--mn-tint)';
-    let floatGlyphs = ['意', '听', '读', '写'];
-    let introSkills = [];
-    let introLines = [];
+    let glyph = wordPractice ? '词' : '学';
+    let tint = wordPractice ? 'var(--mn-skill-recall)' : 'var(--mn-tint)';
+    let floatGlyphs = wordPractice ? [] : ['意', '听', '读', '写'];
     if (drill) {
       title = t(drill.label);
       sub = t(drill.blurb);
@@ -5137,10 +5123,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       glyph = drill.glyph || '练';
       tint = drillSkillColor(drill);
       floatGlyphs = [];
-      const first = isDrillNew(drill.id) || !hasPractisedDrill(drill.id);
-      const details = drillIntroDetails(drill, { first });
-      introSkills = details.skills;
-      introLines = details.lines;
     } else if (refreshOnly) {
       title = t('To refresh');
       sub = t('Bring slipped meanings back into the light');
@@ -5192,8 +5174,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           allowEndless={allowEndless}
           endless={endlessMode}
           onEndlessChange={setEndlessMode}
-          skills={introSkills}
-          lines={introLines.map((line) => t(line))}
           onDone={() => setDrillIntroDone(true)}
         />
       </div>
@@ -5400,7 +5380,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     noteGradeRun(cleanRate);
     if (cleanRate) {
       statsRef.current.correct += 1;
-      // Belt credit for this drill — correct answers only, so the ladder can't be
+      // Level credit for this drill — correct answers only, so the ladder can't be
       // climbed by grinding reps against the SRS schedule. See belts.js.
       try { recordBeltWin(mode); } catch { /* storage unavailable */ }
     }
@@ -5411,7 +5391,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   };
 
   // Teach cards advance without a grade — the word is already in the Library
-  // (markSeen on mount); we only tally it as introduced, never as graded/correct.
+  // (markSeen on mount). A new-word cameo inside another drill is only
+  // "introduced". Next characters is the whole sitting, so each card also
+  // counts as a correct writing rep.
   const advanceIntro = () => {
     if (chromeHidden) return;
     // Snapshot BEFORE locallyTaught flip so leave still paints IntroCard.
@@ -5428,6 +5410,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // Remember it's now taught so its remaining cards this session grade normally
     // (a tale-seen word stays outside introducedAtStart for the whole session).
     locallyTaught.current.add(word.id);
+    creditDiscoverCard(mode);
     statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
     rememberMet(word, true);
     setRevealed(false);
@@ -5471,6 +5454,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'grammar-apply') cardBody = <GrammarApplyCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'number-time') cardBody = <NumberTimeCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+    else if (mode === 'word-chain') cardBody = <WordChainCard key={viewCard.chainId || word.id} word={word} chainId={viewCard.chainId} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'speed-reading') cardBody = <SpeedReadingCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} onReveal={doReveal} onAudioBusy={setAudioHoldsAdvance} />;
     else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;

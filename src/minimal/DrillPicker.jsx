@@ -40,7 +40,7 @@ function NewTag({ color }) {
 // onPick(kind, payload) — kind: 'study' | 'drill' | 'weak' | 'bloom' | 'tones' | 'notebook'.
 //   'study'  payload = skill key (null = Smart Mix) → blended skill session.
 //   'drill'  payload = drill id → that one drill, every card.
-export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null }) {
+export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null, pinnedIds = [], onTogglePin = null }) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const { srsMap } = snapshot;
@@ -105,6 +105,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
   const portalRoot = document.querySelector('.mn-root') || document.body;
   const shared = {
     onPick, itemsStudied, studiedSet, srsMap, hskLevels, highlightDrill, beltWins,
+    pinnedIds, onTogglePin,
   };
 
   if (isDesktop) {
@@ -260,6 +261,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
   // ── Mobile bottom sheet ────────────────────────────────────────────────────
   return createPortal(
     <div
+      className="mn-drill-picker-overlay"
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
@@ -391,6 +393,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 /** Grid of drills for one skill (locked + unlocked). Shared by desktop pane + mobile accordion. */
 function SkillDrillGrid({
   skill, onPick, itemsStudied, studiedSet, srsMap, hskLevels, highlightDrill, beltWins, dense = false,
+  pinnedIds = [], onTogglePin = null,
 }) {
   const drills = drillsForSkill(skill.key);
   return (
@@ -413,11 +416,11 @@ function SkillDrillGrid({
             color={skill.color}
             wins={beltWins[d.mode || d.id] || 0}
             locked={locked}
-            lockLabel={locked && !prereqBlocked ? `${Math.min(itemsStudied, need)}/${need}` : null}
-            lockProgress={locked && need > 0 ? Math.min(1, itemsStudied / need) : null}
             lockHint={lockHint}
             highlight={d.id === highlightDrill}
             isNew={!locked && isDrillNew(d.id)}
+            pinned={pinnedIds.includes(d.id)}
+            onTogglePin={onTogglePin}
             onClick={() => onPick(
               d.launch === 'bloom' ? 'bloom'
                 : d.launch === 'tones' ? 'tones'
@@ -435,6 +438,7 @@ function SkillDrillGrid({
 function SkillGroup({
   skill, sub, badge, open, onToggle, onPick, itemsStudied, studiedSet = null,
   srsMap = null, hskLevels = [1, 2, 3], highlightDrill = null, beltWins = {},
+  pinnedIds = [], onTogglePin = null,
 }) {
   const mixable = liveModesForSkill(skill.key, itemsStudied).length > 1;
 
@@ -475,6 +479,8 @@ function SkillGroup({
               hskLevels={hskLevels}
               highlightDrill={highlightDrill}
               beltWins={beltWins}
+              pinnedIds={pinnedIds}
+              onTogglePin={onTogglePin}
             />
           </div>
         </div>

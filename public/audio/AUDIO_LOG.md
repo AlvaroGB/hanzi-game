@@ -76,7 +76,7 @@ regressing. Clips postprocessed.
 
 ## Example Sentences
 
-Sentence recordings live under `manifest.json` in `sentences`, keyed by their Chinese text. Runtime playback uses recordings only, so missing sentence audio is surfaced as a warning instead of falling back to browser speech.
+Grok sentence recordings live in `sentences-manifest.json` (`lines`, keyed by zh) and `public/audio/sentences-grok/`. The minimal player uses those files. `manifest.json` `sentences` and `public/audio/sentences/` are the older ElevenLabs bank and are not played. Bake with `node scripts/generate-sentence-audio-xai.mjs`. Lines that are not baked yet still use live `/api/tts`.
 
 ## Notes
 

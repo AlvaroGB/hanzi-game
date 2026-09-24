@@ -601,7 +601,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     color: 'var(--mn-skill-recall)',
     title: 'Word practice',
     blurb: 'Another round of meanings — new and review',
-    launch: { kind: 'study', opts: {} },
+    launch: { kind: 'study', opts: { wordPractice: true } },
   });
 
   // One daily extra among grammar / characters / sounds / tales — not all four.

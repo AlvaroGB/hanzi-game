@@ -25,7 +25,10 @@ All current recording is done with **Grok / xAI TTS**:
 
 - **Endpoint**: `https://api.x.ai/v1/tts` (POST)
 - **Auth**: `XAI_API_KEY` (Vercel env in prod; `.env` for local scripts)
-- **Request body**: `{ text, voice_id, language: 'zh', speed }`
+- **Request body**: `{ text, voice_id, language: 'zh', speed, output_format, optimize_streaming_latency: 0 }`
+- **Sentence quality**: live `/api/tts` (`api/_ai/tts.js`) always requests the
+  maximum MP3 — `output_format: { codec: 'mp3', sample_rate: 48000, bit_rate: 192000 }`.
+  Omitting `output_format` drops to the API default of 24 kHz / 128 kbps.
 - **Response**: raw MP3 bytes (`Buffer.from(await resp.arrayBuffer())`)
 
 The serverless synthesis helper is `api/_ai/tts.js` (`synthesizeYun`), behind the
@@ -47,7 +50,14 @@ async function synth(text, voiceId, apiKey, speed = 1.0) {
   const resp = await fetch(XAI_TTS_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice_id: voiceId, language: 'zh', speed }),
+    body: JSON.stringify({
+    text,
+    voice_id: voiceId,
+    language: 'zh',
+    speed,
+    output_format: { codec: 'mp3', sample_rate: 48000, bit_rate: 192000 },
+    optimize_streaming_latency: 0,
+  }),
   });
   if (!resp.ok) throw new Error(`xAI TTS ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
   return Buffer.from(await resp.arrayBuffer());
@@ -193,11 +203,16 @@ Failing A → **retire / delete / omit from manifest**. Never play a mismatched 
 - **Tech-pass but retire:** pass A+B only (~2.6k). Useful as a regeneration priority list (text is stable; just re-voice with xAI), not for shipping.
 - **Hard fail / gap:** missing file, orphan key, bad duration, or never recorded → bake with xAI or keep live `/api/tts`.
 
-### Runtime plan (after bake exists)
+### Runtime plan
 
-1. `speakSentence(zh)` prefers `manifest.sentences[zh]` at rate 1.
-2. Miss / play error / slow rate → `speakYun` with `voiceForSentence(zh)`.
-3. Yun chat + Sentence Bloom stay live TTS (free-form).
+1. `speakSentence(zh)` plays `public/audio/sentences-manifest.json` `lines[zh]`
+   (files under `public/audio/sentences-grok/`, baked by
+   `scripts/generate-sentence-audio-xai.mjs`). Slow replay uses `playbackRate`
+   on that file.
+2. Legacy ElevenLabs files in `public/audio/sentences/` are not played.
+3. A missing recording (Sentence Bloom, a generated line) falls back to live
+   `speakYun` with `voiceForSentence(zh)`.
+4. Yun chat stays live TTS.
 
 ## Web Speech API fallback
 

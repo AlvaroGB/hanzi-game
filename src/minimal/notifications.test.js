@@ -30,7 +30,7 @@ describe('drill-unlock notifications', () => {
     // Start fresh: only the baselines are unlocked.
     const baselines = collectNewlyUnlockedDrills(0);
     expect(baselines.length).toBe(unlockedLiveDrills(0).length);
-    expect(baselines.every(d => d.unlockAt === 0)).toBe(true);
+    expect(baselines.every(d => drillFocusAt(d) === 0)).toBe(true);
     // Re-checking at the same count yields nothing new.
     expect(collectNewlyUnlockedDrills(0)).toEqual([]);
     // Crossing to 80 surfaces every live non-baseline drill unlocked by 80, in

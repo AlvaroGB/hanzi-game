@@ -146,8 +146,10 @@ describe('minimal audio.js playback exclusivity', () => {
     expect(first.play).toHaveBeenCalledTimes(1);
 
     // A different recording type (sentence via TTS) supersedes the word.
+    // The sentence path checks the Grok recording manifest first, so flush
+    // that fetch before the word clip is asked to fade out.
     speakSentence('好', { fallback: false });
-    // Outgoing clip fades instead of clipping; pause runs when the fade ends.
+    await flush();
     await drainFade();
     expect(first.pause).toHaveBeenCalled();
     expect(first.paused).toBe(true);

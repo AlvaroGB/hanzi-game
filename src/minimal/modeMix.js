@@ -56,7 +56,7 @@ export function clumpModesIntoRuns(cards, { min = MODE_RUN_MIN, max = MODE_RUN_M
 const SPECIALTY_MODES = new Set([
   'register', 'word-family', 'radical-quiz', 'radical-spot',
   'component-build', 'grammar', 'char-disc', 'lookalike-match',
-  'collocation', 'context',
+  'collocation', 'context', 'word-chain',
   // char-discover is launched from Characters / drill picker — not random Smart Mix
   // (it injects brand-new meanings and would fight the newcomer new-word cap).
   'char-discover',

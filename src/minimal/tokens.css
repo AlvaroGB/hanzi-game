@@ -965,6 +965,20 @@
   /* Measure full content height even while the shell is clipped. */
   overflow: visible;
 }
+/* New-word speaker collapses on the same clock as the character expand. */
+.mn-intro-speaker {
+  max-height: 128px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-height 380ms cubic-bezier(.2, .7, .2, 1),
+    opacity 380ms cubic-bezier(.2, .7, .2, 1);
+}
+.mn-intro-speaker.is-gone {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* ── Staggered cascade ───────────────────────────────────────────────────
    Parent gets `.mn-stagger`; each direct child fades up with a stepped delay.
@@ -1111,7 +1125,7 @@
   .mn-enter, .mn-card-swap, .mn-card-leave, .mn-slip-down,
   .mn-beat-leave, .mn-beat-enter { animation: none; }
   .mn-beat-hold { opacity: 1; }
-  .mn-reveal-shell { transition: none; }
+  .mn-reveal-shell, .mn-intro-speaker { transition: none; }
   /* Inline-style pulse on dragon crest — kill transform animation */
 }
 
@@ -1416,6 +1430,7 @@
   to   { width: 100%; }
 }
 .mn-discover-curtain-hint {
+  margin-top: 28px;
   animation: mn-fade-up 360ms var(--mn-ease-out) 700ms both;
   color: var(--mn-text-3);
 }
@@ -1585,11 +1600,13 @@
   width: 100%;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 0;
-  padding: 16px 20px 24px;
-  overflow: hidden;
+  min-height: 100dvh;
+  padding: 32px 20px 36px;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  justify-content: safe center;
   align-items: center;
   box-sizing: border-box;
 }
@@ -1618,18 +1635,18 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: 22px;
   text-align: center;
 }
 .mn-results-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 18px;
 }
 .mn-results-kicker {
   letter-spacing: 0.08em;
@@ -1697,29 +1714,19 @@
   text-align: left;
 }
 .mn-results-skills {
-  text-align: left;
-  padding: 10px 12px 10px;
-  margin-bottom: 10px;
-  border-radius: 16px;
-  background:
-    linear-gradient(165deg,
-      color-mix(in oklab, var(--mn-surface) 92%, transparent),
-      color-mix(in oklab, var(--mn-surface-2) 88%, transparent));
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  text-align: center;
 }
 .mn-results-skills-head { margin-bottom: 8px; }
 .mn-results-skills-sub { margin-top: 2px; color: var(--mn-text-2); }
 
 .mn-results-spectrum {
   display: flex;
-  height: 8px;
+  height: 4px;
+  width: min(220px, 70%);
+  margin: 0 auto 12px;
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 8px;
-  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--mn-text) 6%, transparent),
-    0 0 24px color-mix(in oklab, var(--mn-text) 6%, transparent);
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
 }
 .mn-results-spectrum-seg {
   min-width: 4px;
@@ -1734,8 +1741,9 @@
 }
 
 .mn-results-skill-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
 }
 .mn-result-skill {
@@ -1769,7 +1777,6 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 8px;
-  margin-bottom: 12px;
 }
 @media (min-width: 420px) {
   .mn-results-meta-row:has(.mn-results-unlock) {
@@ -1804,31 +1811,43 @@
 .mn-results-ctas {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 4px;
 }
 .mn-results-ctas .mn-cta {
+  height: auto;
   min-height: 52px;
-  font-size: 17px;
+  padding: 14px 22px;
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
 }
 .mn-results-path-eyebrow {
   text-align: center;
   color: var(--mn-text-3);
+  margin-bottom: 2px;
+  line-height: 1.35;
 }
 .mn-results-alt {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .mn-results-alt-btn {
-  min-height: 44px;
-  min-width: 118px;
-  padding: 9px 14px;
+  min-height: 46px;
+  min-width: 132px;
+  padding: 12px 18px;
   border-radius: 999px;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
   color: var(--mn-text);
   background: color-mix(in oklab, var(--mn-surface-2) 86%, transparent);
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 16%, transparent);
@@ -1915,34 +1934,29 @@
 .mn-app.is-desktop .mn-drill-tip-body { font-size: 16px; line-height: 1.58; }
 .mn-app.is-desktop .mn-drill-tip-sub { font-size: 14px; }
 
-/* Desktop keyboard index (1–9) for MC options. data-n is set on each .mn-opt.
-   Overlay only — no padding/margin changes, so authored centering stays put.
-   Chip sits in the top-left corner (padding box), not mid-left over the hanzi.
-   Correct-check stays top-right via ::after. Mobile: no numbers. */
-.mn-app.is-desktop .mn-opt[data-n]::before {
+/* Choice index (1–9). Sits in the option row, same weight as the old inline
+   number — not a faint corner chip. Flex options pick it up as the first item;
+   centered rows keep the number and the answer as one group. */
+.mn-opt[data-n]::before {
   content: attr(data-n);
-  position: absolute;
-  top: 5px;
-  left: 6px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 4px;
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 1.25em;
+  margin-right: 2px;
   font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 14px;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1;
   text-align: center;
   letter-spacing: 0;
-  color: var(--mn-text-3);
-  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+  color: var(--mn-text);
+  opacity: 0.88;
   pointer-events: none;
-  opacity: 0.8;
-  z-index: 1;
 }
-.mn-app.is-desktop .mn-opt[data-n].mn-opt-correct::before,
-.mn-app.is-desktop .mn-opt[data-n].mn-opt-wrong::before {
-  opacity: 0.5;
+.mn-opt[data-n].mn-opt-correct::before,
+.mn-opt[data-n].mn-opt-wrong::before {
+  opacity: 0.72;
 }
 
 /* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
@@ -2640,6 +2654,55 @@
 
 /* Sign-in button spinner */
 @keyframes mn-spin { to { transform: rotate(360deg); } }
+
+/* Drill open: one crossfade. The outgoing screen and the intro share the
+   same 460ms curve so they overlap instead of fading out, going blank, then
+   fading in. The intro's own slam is held during this handoff — that second
+   zoom was what made the fade feel like it stuttered. */
+::view-transition-group(root) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  mix-blend-mode: normal;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+::view-transition-old(root) { animation-name: mn-vt-out; }
+::view-transition-new(root) { animation-name: mn-vt-in; }
+@keyframes mn-vt-out { to { opacity: 0; } }
+@keyframes mn-vt-in { from { opacity: 0; } }
+.mn-app.is-handoff .mn-discover-curtain-wash,
+.mn-app.is-handoff .mn-discover-finale-tag,
+.mn-app.is-handoff .mn-discover-slam,
+.mn-app.is-handoff .mn-discover-curtain-sub,
+.mn-app.is-handoff .mn-discover-curtain-hint {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+/* The drill glyph is a watermark. Full opacity covers the title. */
+.mn-app.is-handoff .mn-discover-curtain-mark {
+  animation: none;
+  opacity: 0.07;
+}
+.mn-app.is-handoff .mn-discover-float,
+.mn-app.is-handoff .mn-burst-ring,
+.mn-app.is-handoff .mn-burst-drop {
+  animation: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(root) { animation: none; }
+}
 
 /* Typing dots (Tea House) */
 @keyframes mn-typing {
@@ -6345,6 +6408,60 @@
   background: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 20%, transparent);
   color: var(--mn-tile, var(--mn-tint));
 }
+.mn-home-drills-section .mn-drill-tile-label {
+  margin-top: 4px;
+}
+.mn-drill-tile-slot {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+.mn-drill-tile-slot > .mn-drill-tile { width: 100%; height: 100%; }
+.mn-app.is-desktop .mn-home-drills-section .mn-drill-tile-slot { height: 100%; }
+.mn-drill-pin {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mn-surface);
+  color: var(--mn-text-2);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-text) 18%, transparent);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-drill-tile-slot:hover .mn-drill-pin,
+  .mn-drill-tile-slot:focus-within .mn-drill-pin {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* Touch has no hover, so the control stays available there. */
+@media (hover: none), (pointer: coarse) {
+  .mn-drill-pin { opacity: 1; pointer-events: auto; }
+}
+.mn-drill-pin.is-on {
+  opacity: 1;
+  pointer-events: auto;
+  color: var(--mn-tile, var(--mn-tint));
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.mn-drill-pin:not(.is-on):hover,
+.mn-drill-pin:not(.is-on):focus-visible {
+  color: var(--mn-tint);
+  background: var(--mn-selection-bg);
+  box-shadow: 0 0 0 1px var(--mn-selection-border);
+}
 .mn-drill-tile-label {
   font-size: 13px;
   font-weight: 500;
@@ -6355,25 +6472,46 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* The belt band. Sits in the centred stack under the label (no auto margin —
-   that used to park unlocked tiles on the floor once the bar was hidden). */
-.mn-drill-belt {
-  width: 100%;
-  height: 6px;
+/* Per-drill level. Sits in the centred stack under the label, in the tile's
+   own skill colour — one rank, not a second palette. Level 1 stays quiet so a
+   fresh grid is not eighteen identical chips; 99 gets a ring so the cap reads
+   as finished. */
+.mn-drill-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 18px;
+  margin-top: 1px;
+  padding: 2px 7px;
   border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--mn-belt, var(--mn-text-3)) 34%, transparent);
-  /* A hairline keeps the white belt visible on a light surface, where a pale
-     band would otherwise vanish into the tile. */
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 10%, transparent);
+  line-height: 1;
+  color: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 82%, var(--mn-text));
+  background: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 14%, transparent);
 }
-.mn-drill-belt-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--mn-belt, var(--mn-text-3));
-  transition: width 420ms cubic-bezier(.2, .7, .2, 1);
+.mn-drill-level-k {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
 }
+.mn-drill-level-num {
+  font-family: var(--mn-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.mn-drill-level.is-start {
+  color: var(--mn-text-3);
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+}
+.mn-drill-level.is-max {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 62%, transparent);
+  background: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 24%, transparent);
+}
+.mn-drill-level.is-max .mn-drill-level-k { opacity: 0.9; }
 /* Locked tile — glyph stays so you can see what's coming; colour and
    interaction drain so it never competes with playable drills. */
 .mn-drill-tile.is-locked {
@@ -6402,32 +6540,6 @@
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-text) 16%, transparent);
 }
 .mn-drill-tile.is-locked .mn-drill-tile-label { color: var(--mn-text-3); }
-.mn-drill-unlock {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.mn-drill-unlock-track {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
-}
-.mn-drill-unlock-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--mn-text) 38%, transparent);
-}
-.mn-drill-tile-lock {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--mn-text-3);
-  font-variant-numeric: tabular-nums;
-}
 /* Opened from a "new drill" notification — ring the one you came for. */
 .mn-drill-tile.is-highlight {
   background: var(--mn-selection-bg);
@@ -6446,16 +6558,7 @@
   line-height: 1.5;
 }
 
-/* Black belt gets gold trim. Plain near-black is all but invisible against a
-   dark tile — the top of the ladder would read as an empty band, which is the
-   opposite of what earning it should feel like. The gold hairline is also true
-   to the real thing (an embroidered black belt) and shows on both themes. */
-.mn-drill-belt[data-belt="black"] .mn-drill-belt-fill {
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in oklab, var(--mn-gold) 72%, transparent),
-    0 0 6px color-mix(in oklab, var(--mn-gold) 26%, transparent);
-}
-/* Screen-reader-only text (belt name + progress, which the band shows visually). */
+/* Screen-reader-only text (the level sentence, which the chip shows as a number). */
 .mn-sr-only {
   position: absolute;
   width: 1px; height: 1px;
@@ -6779,6 +6882,66 @@
   .mn-tale-seal-track > span { transition: none; }
   .mn-tale-sealed:hover { transform: none; }
   .mn-tale-sealed:active { transform: none; }
+}
+
+/* Next-word chain: the line shifts left so the camera looks further right,
+   then the three continuations fade into the space that opened. */
+.mn-chain { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.mn-chain-kind { color: var(--mn-skill-reading); letter-spacing: 0.04em; }
+.mn-chain-stage {
+  overflow: hidden;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.mn-chain-track {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 12px;
+  transition: transform 520ms cubic-bezier(.22, .7, .2, 1);
+}
+.mn-chain-stage.is-done {
+  justify-content: center;
+  min-height: 0;
+  padding-block: 0;
+}
+.mn-chain-token { font-size: 40px; line-height: 1; flex: 0 0 auto; }
+.mn-chain-sentence {
+  width: 100%;
+  text-align: center;
+  font-size: 40px;
+  line-height: 1.2;
+  padding-block: 4px;
+}
+.mn-chain-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease 120ms;
+}
+.mn-chain-stage.is-open .mn-chain-choices {
+  opacity: 1;
+  pointer-events: auto;
+}
+.mn-chain-choices .mn-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 168px;
+  padding: 16px 40px 16px 18px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.mn-chain-gloss { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .mn-chain-track, .mn-chain-choices { transition: none; }
 }
 
 /* ── Skill radar: the data polygon grows in from centre on mount ──────

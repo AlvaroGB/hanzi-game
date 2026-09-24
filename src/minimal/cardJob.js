@@ -51,6 +51,7 @@ const MODE_JOB = {
   phonetics: 'ear',
   'tone-marks': 'ear',
   'assemble-word': 'build',
+  'word-chain': 'build',
   'measure-word': 'build',
   'bloom-taste': 'grow',
 };

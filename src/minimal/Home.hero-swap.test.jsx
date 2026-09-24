@@ -97,6 +97,8 @@ describe('Today phone header', () => {
     expect(title?.parentElement).toBe(saying?.parentElement?.parentElement);
     expect(tour?.parentElement).not.toBe(saying?.parentElement);
     expect(saying?.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(saying?.parentElement?.textContent).toMatch(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/);
+    expect(saying?.parentElement?.querySelector('.mn-mono')?.textContent).toBeTruthy();
   });
 
   it('hides the header Sign in on desktop (sidebar owns it)', () => {
@@ -194,8 +196,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     const locked = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile.is-locked');
     expect(locked.length).toBeGreaterThan(0);
     expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeTruthy();
-    expect(c.querySelector('.mn-home-drills-section .mn-drill-unlock-track')).toBeTruthy();
-    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock')).toBeNull();
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-unlock')).toBeNull();
     expect(c.textContent).toMatch(/Tone gym|Word listening|Say it out loud|Handwriting|Next characters/);
   });
 

@@ -916,6 +916,8 @@ const UI_STRINGS = {
     'A {topic} scene in words you already know — tap a line to hear it': 'Una escena de {topic} con palabras que ya conoces — toca una línea para oírla',
     'The {topic} story again — see how much smoother it reads': 'El relato de {topic} otra vez — fíjate lo más fluido que se lee',
     'To refresh': 'Para repasar',
+    'Word practice': 'Práctica de palabras',
+    'Another round of meanings — new and review': 'Otra ronda de significados — nuevos y de repaso',
     'Bring back the meanings that have started to slip': 'Recupera los significados que se te empiezan a escapar',
     'Grammar patterns': 'Patrones de gramática',
     'Practise the sentence patterns you have met': 'Practica los patrones de frase que has visto',
@@ -1346,17 +1348,12 @@ const UI_STRINGS = {
     'Apex': 'Cúspide',
     '{n} to {rank}': '{n} para {rank}',
 
-    // Drill-tile tooltip + belt names (martial-arts belts, kept literal).
+    // Drill-tile level (Your drills + All drills). "Nv" is the short rank mark
+    // Spanish games use where English uses "Lv".
     'Locked': 'Bloqueado',
-    '{drill} · {belt} belt · {wins} correct · {n} to {next}': '{drill} · cinturón {belt} · {wins} aciertos · {n} para {next}',
-    '{drill} · {belt} belt · {wins} correct': '{drill} · cinturón {belt} · {wins} aciertos',
-    'White': 'blanco',
-    'Yellow': 'amarillo',
-    'Orange': 'naranja',
-    'Green': 'verde',
-    'Blue': 'azul',
-    'Brown': 'marrón',
-    'Black': 'negro',
+    'Lv': 'Nv',
+    '{drill} · Level {level} · {wins} correct · {n} to level {next}': '{drill} · Nivel {level} · {wins} aciertos · {n} para el nivel {next}',
+    '{drill} · Level {level} · {wins} correct': '{drill} · Nivel {level} · {wins} aciertos',
 
     // Cloud-sync readout
     'Sync failed — check your connection': 'Fallo de sincronización: revisa tu conexión',

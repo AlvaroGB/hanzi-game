@@ -14,10 +14,10 @@ import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLe
 import { loadBlooms } from '../utils/blooms.js';
 import DrillPicker from './DrillPicker.jsx';
 import DrillTile from './DrillTile.jsx';
-import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt } from './drills.js';
+import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
-import { beltFor, getBeltWins } from './belts.js';
+import { getBeltWins } from './belts.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
@@ -52,20 +52,20 @@ import {
  * Keep translations plain and practice-facing (not academic footnotes).
  */
 const LEARNING_SAYINGS = [
-  { zh: '学而时习之', en: 'Learn and practise often' },
-  { zh: '温故而知新', en: 'Review the old to know the new' },
-  { zh: '学而不思则罔', en: 'Learn without thinking, and you stay lost' },
-  { zh: '思而不学则殆', en: 'Think without learning, and you wear out' },
-  { zh: '三人行，必有我师', en: 'Among three, one can teach me' },
-  { zh: '敏而好学，不耻下问', en: 'Keen to learn, never too proud to ask' },
-  { zh: '知之者不如好之者', en: 'To love learning beats only knowing' },
-  { zh: '学如不及，犹恐失之', en: 'Study as if you might never catch up' },
-  { zh: '日知其所亡', en: 'Each day, notice what you still lack' },
-  { zh: '博学而笃志', en: 'Learn widely, hold purpose firm' },
-  { zh: '切问而近思', en: 'Ask closely, think on what is near' },
-  { zh: '有朋自远方来，不亦乐乎', en: 'A friend from afar — is that not joy?' },
-  { zh: '过则勿惮改', en: 'When wrong, do not fear to change' },
-  { zh: '不怨天，不尤人', en: 'Blame neither heaven nor others' },
+  { zh: '学而时习之', py: 'Xué ér shí xí zhī', en: 'Learn and practise often' },
+  { zh: '温故而知新', py: 'Wēn gù ér zhī xīn', en: 'Review the old to know the new' },
+  { zh: '学而不思则罔', py: 'Xué ér bù sī zé wǎng', en: 'Learn without thinking, and you stay lost' },
+  { zh: '思而不学则殆', py: 'Sī ér bù xué zé dài', en: 'Think without learning, and you wear out' },
+  { zh: '三人行，必有我师', py: 'Sān rén xíng, bì yǒu wǒ shī', en: 'Among three, one can teach me' },
+  { zh: '敏而好学，不耻下问', py: 'Mǐn ér hào xué, bù chǐ xià wèn', en: 'Keen to learn, never too proud to ask' },
+  { zh: '知之者不如好之者', py: 'Zhī zhī zhě bù rú hào zhī zhě', en: 'To love learning beats only knowing' },
+  { zh: '学如不及，犹恐失之', py: 'Xué rú bù jí, yóu kǒng shī zhī', en: 'Study as if you might never catch up' },
+  { zh: '日知其所亡', py: 'Rì zhī qí suǒ wú', en: 'Each day, notice what you still lack' },
+  { zh: '博学而笃志', py: 'Bó xué ér dǔ zhì', en: 'Learn widely, hold purpose firm' },
+  { zh: '切问而近思', py: 'Qiè wèn ér jìn sī', en: 'Ask closely, think on what is near' },
+  { zh: '有朋自远方来，不亦乐乎', py: 'Yǒu péng zì yuǎn fāng lái, bù yì lè hū', en: 'A friend from afar — is that not joy?' },
+  { zh: '过则勿惮改', py: 'Guò zé wù dàn gǎi', en: 'When wrong, do not fear to change' },
+  { zh: '不怨天，不尤人', py: 'Bù yuàn tiān, bù yóu rén', en: 'Blame neither heaven nor others' },
 ];
 
 // Build watermark — git short-hash + build date, both stamped at build time
@@ -372,12 +372,14 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Seed is written in sessionStorage and bumped when a sitting ends, so the
   // wall changes each time the learner comes back to Today.
   const [shelfSeed] = useState(() => getHomeDrillShelfSeed());
+  const [pinnedIds, setPinnedIds] = useState(() => readPinnedDrillIds());
   const homeDrills = useMemo(
-    () => pickHomeDrillShelf(itemsStudied, { seed: shelfSeed }),
-    [itemsStudied, shelfSeed],
+    () => pickHomeDrillShelf(itemsStudied, { seed: shelfSeed, pinnedIds }),
+    [itemsStudied, shelfSeed, pinnedIds],
   );
-  // Belt win counts, read fresh each render (cheap localStorage parse) so a drill
-  // just finished shows its new belt on return. Same pattern as pathDone.
+  const onTogglePin = (id) => setPinnedIds(togglePinnedDrill(id));
+  // Correct-answer counts, read fresh each render (cheap localStorage parse) so a
+  // drill just finished shows its new level on return. Same pattern as pathDone.
   const beltWins = getBeltWins();
 
   const launchFeaturedDrill = (drill) => {
@@ -392,7 +394,12 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Rank / due / refresh live on the hero — not here.
   const worldLine = useMemo(() => {
     const saying = LEARNING_SAYINGS[Math.abs(daySeed) % LEARNING_SAYINGS.length];
-    return { text: `${saying.zh} · ${t(saying.en)}`, sayingZh: saying.zh, sayingEn: t(saying.en) };
+    return {
+      text: `${saying.zh} · ${saying.py} · ${t(saying.en)}`,
+      sayingZh: saying.zh,
+      sayingPy: saying.py,
+      sayingEn: t(saying.en),
+    };
   }, [daySeed, t]);
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
   // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
@@ -457,15 +464,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       {/* Header. Title and the daily saying stay stacked on the left.
           The round controls sit beside that block, vertically centered —
           not on their own row, and not to the left of the saying. */}
-      <div style={{ padding: isDesktop ? '4px 0 16px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
+      <div style={{ padding: isDesktop ? '4px 0 16px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: '1 1 auto', minWidth: 0 }}>
           {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
               Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
               title, so the header row (title vs settings gear) looked off-center. */}
           <h1 className="mn-display" style={{ margin: 0 }}>{t('Today')}</h1>
           <div className="mn-caption" style={{
-            marginTop: 6, maxWidth: isDesktop ? 420 : 280, fontSize: isDesktop ? 16 : 14, lineHeight: 1.4,
+            marginTop: 6, fontSize: isDesktop ? 16 : 14, lineHeight: 1.4,
             color: 'var(--mn-text-2)',
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             <button
               type="button"
@@ -484,6 +492,10 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             >
               {worldLine.sayingZh}
             </button>
+            {' '}
+            <span className="mn-mono" style={{ color: 'var(--mn-text-3)', fontSize: '0.92em' }}>
+              ({worldLine.sayingPy})
+            </span>
             {` · ${worldLine.sayingEn}`}
           </div>
         </div>
@@ -914,7 +926,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             {t('Your drills')}
             <HelpTip title={t('Your drills')}>
-              A rotating sample of the catalogue — some you can play, some still locked. The mix reshuffles after each sitting. Tap “All drills” for the full ladder.
+              A rotating sample of the catalogue — some you can play, some still locked. Pin up to six from All drills to keep them in the first row. Each open drill shows a level from 1 to 99, which climbs when you get that drill right. The rest reshuffles after each sitting.
             </HelpTip>
           </span>
           <button
@@ -935,10 +947,10 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           >{t('All drills')}</button>
         </div>
         <div className="mn-drill-grid">
-          {/* Skill colour owns the tile (what it trains); the belt is a separate
-              band along the bottom (how far you've taken it), so the two signals
-              never fight for the same ink. Same component the All-drills picker
-              uses, so the catalogue looks like the thing it catalogues. */}
+          {/* Skill colour owns the tile (what it trains). The level under the name
+              is how far you've taken that drill, in the same ink. Same component
+              the All-drills picker uses, so the catalogue looks like the thing
+              it catalogues. */}
           {homeDrills.map(({ drill: d, locked }) => {
             const need = drillFocusAt(d);
             return (
@@ -948,8 +960,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 color={drillSkillColor(d)}
                 wins={beltWins[d.mode || d.id] || 0}
                 locked={locked}
-                lockProgress={locked && need > 0 ? Math.min(1, itemsStudied / need) : null}
                 lockHint={locked ? `Unlocks at ${need} words studied` : null}
+                pinned={pinnedIds.includes(d.id)}
+                onTogglePin={onTogglePin}
                 onClick={() => launchFeaturedDrill(d)}
               />
             );
@@ -988,15 +1001,22 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           snapshot={snapshot}
           highlightDrill={highlightDrill}
           onClose={() => { setPickerOpen(false); setHighlightDrill(null); }}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
           onPick={(kind, payload) => {
-            setPickerOpen(false);
-            setHighlightDrill(null);
-            if (kind === 'study') onStudy(payload);
-            else if (kind === 'drill') onStudy(null, { drill: payload });
-            else if (kind === 'weak') onStudy(null, { weakOnly: true });
-            else if (kind === 'bloom') onBloom?.();
-            else if (kind === 'tones') onToneGym?.();
-            else if (kind === 'notebook') onNotebookCopy?.();
+            // Leave the picker up when a drill actually starts, so it fades out
+            // with the page. Close it when the launch is refused.
+            let started = false;
+            if (kind === 'study') started = onStudy(payload) !== false;
+            else if (kind === 'drill') started = onStudy(null, { drill: payload }) !== false;
+            else if (kind === 'weak') started = onStudy(null, { weakOnly: true }) !== false;
+            else if (kind === 'bloom') started = !!onBloom && onBloom() !== false;
+            else if (kind === 'tones') started = !!onToneGym && onToneGym() !== false;
+            else if (kind === 'notebook') started = !!onNotebookCopy && onNotebookCopy() !== false;
+            if (!started) {
+              setPickerOpen(false);
+              setHighlightDrill(null);
+            }
           }}
         />
       )}

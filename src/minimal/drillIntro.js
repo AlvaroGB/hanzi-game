@@ -17,6 +17,7 @@ export function drillJobLine(drill) {
   if (drill.launch === 'tones') return 'You will tell tones and sound pairs apart.';
   if (drill.launch === 'bloom') return 'You will grow one word into a longer sentence.';
   if (drill.launch === 'notebook') return 'You will copy Learning characters by hand.';
+  if (drill.id === 'next-word') return 'You will pick the only word that can come next.';
   const job = cardJobFor(drill.mode);
   return `You will ${job.verb}.`;
 }
@@ -32,6 +33,8 @@ export function drillPickLine(drill) {
       return 'High-frequency characters you have not trained yet.';
     case 'notebook-copy':
       return 'Characters currently in Learning on your map.';
+    case 'next-word':
+      return 'A short sentence, one next word at a time. Open from the first session.';
     case 'say-it':
     case 'listening':
     case 'recall':

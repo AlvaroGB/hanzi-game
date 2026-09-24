@@ -7,7 +7,7 @@
 // focusDrill path when its gate passes, (2) none of the four ever leaks into a
 // plain Smart Mix session, and (3) the mode-set memberships (self-graded, tile,
 // audio-gate, rating-prompt) are wired consistently.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   pickPool,
@@ -24,6 +24,11 @@ import { REGISTER_PAIRS } from '../constants/registerPairs.js';
 import vocabAll from '../hsk-vocabulary.json';
 import ALT_ORDERS from '../constants/sentenceAltOrders.json';
 import sentencesByHeadword from '../example-sentences.json';
+import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
+
+beforeAll(async () => {
+  await preloadSentenceVocab();
+});
 
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 const NEW_MODES = ['number-time', 'sentence-builder', 'sentence-shadow', 'register'];

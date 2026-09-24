@@ -249,6 +249,7 @@ describe('daily pillars', () => {
     const keys = steps.map((s) => s.key);
     expect(keys).toContain('smart-mix');
     expect(keys).toContain(PATH_VOCAB_MORE);
+    expect(steps.find((s) => s.key === PATH_VOCAB_MORE)?.launch?.opts?.wordPractice).toBe(true);
     const extras = [PATH_SOUNDS_TODAY, PATH_CHARACTERS_TODAY, PATH_TALES_TODAY, 'grammar-due'];
     const extraHits = extras.filter((k) => keys.includes(k));
     expect(extraHits.length).toBeLessThanOrEqual(1);

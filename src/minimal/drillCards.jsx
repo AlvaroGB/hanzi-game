@@ -527,11 +527,10 @@ export function PhoneticsCard({ word, onDone }) {
                 cursor: 'pointer',
               }}
             >
-              <span className="mn-mono mn-caption" style={{ minWidth: 14, color: 'var(--mn-text-3)' }}>{i + 1}</span>
-              {/* ONLY pinyin — never the hanzi. The whole point is that the learner
-                  can't tell which option is the real word: they must decide purely
-                  by the tones they heard. The hanzi (and meaning) are revealed only
-                  in the debrief AFTER answering. */}
+              {/* ONLY pinyin — never the hanzi. The learner can't tell which option
+                  is the real word, so they decide by the tones they heard. The
+                  hanzi and meaning show only after answering. The 1–9 mark is
+                  the desktop corner chip (data-n), not a second number in the row. */}
               <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{isReal ? pair.correct : pair.wrong}</span>
               {/* Once answered, tapping an option replays its own recording so a
                   wrong pick becomes an A/B learning moment (no icon — the tile
@@ -1901,8 +1900,9 @@ export function LookAlikeMatchCard({ word, onDone }) {
             >
               <span className={labelClass} style={{ fontSize: rackLabelPx }}>
                 <span className="mn-mono" style={{
-                  fontSize: 11, fontWeight: 650, marginRight: 6,
-                  color: chosen ? tint : 'var(--mn-text-3)',
+                  fontSize: 16, fontWeight: 750, marginRight: 8,
+                  color: chosen ? tint : 'var(--mn-text)',
+                  opacity: chosen ? 1 : 0.88,
                 }}>{i + 1}</span>
                 {r.label}
               </span>

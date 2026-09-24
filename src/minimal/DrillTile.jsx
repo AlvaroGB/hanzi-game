@@ -1,52 +1,81 @@
 // ============================================================
-// DRILL TILE — one colour-keyed drill in a grid
+// DRILL TILE — one skill-tinted drill in a grid
 // ------------------------------------------------------------
 // Shared by Today's "Your drills" grid and the All-drills picker so the two
 // can't drift apart: the catalogue should look like the thing it's a catalogue
-// OF. Locked tiles keep the drill glyph (so you can see what's coming) and add
-// a lock badge plus an unlock progress bar.
+// OF. An open tile shows its level (1–99). A locked tile keeps the drill glyph
+// (so you can see what's coming) and an unlock track instead of a level.
 // ============================================================
 
-import { beltFor } from './belts.js';
+import { levelFor } from './belts.js';
+import { prefetchDrillScreens } from './drillScreens.js';
 import { useUiLanguage } from './useUiLanguage.js';
 
 /**
  * <DrillTile drill={d} color="…" wins={12} onClick={fn} />
  *
  *  - `locked`     — render the muted, non-interactive state
- *  - `lockLabel`  — short progress marker for a locked tile ("12/200"); omitted
- *                   when the block is a data prerequisite rather than a count
- *  - `lockProgress` — 0–1 fill for the unlock bar (count-gated locks)
  *  - `lockHint`   — full sentence for the tooltip / screen reader
  *  - `highlight`  — ring it (opened from a "new drill" notification)
  *  - `isNew`      — freshly unlocked, not yet practised
+ *  - `wins`       — correct answers on this drill; mapped to a level of 1–99
  */
+function PinMark({ filled }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 21.5s-7-6.2-7-11.2a7 7 0 0 1 14 0c0 5-7 11.2-7 11.2z"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="12"
+        cy="10.2"
+        r="2.3"
+        fill={filled ? 'var(--mn-surface)' : 'none'}
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}
+
 export default function DrillTile({
-  drill, color, wins = 0, locked = false, lockLabel = null, lockProgress = null,
+  drill, color, wins = 0, locked = false,
   lockHint = null, highlight = false, isNew = false, onClick,
+  pinned = false, onTogglePin = null,
 }) {
   const { t } = useUiLanguage();
-  const { belt, next, progress, toNext } = beltFor(wins);
+  const rank = levelFor(wins);
   const label = t(drill.label);
   const title = locked
     ? `${label} — ${lockHint || t('Locked')}`
-    : next
-      ? t('{drill} · {belt} belt · {wins} correct · {n} to {next}', {
-        drill: label, belt: t(belt.label), wins, n: toNext, next: t(next.label),
+    : rank.next
+      ? t('{drill} · Level {level} · {wins} correct · {n} to level {next}', {
+        drill: label, level: rank.level, wins: rank.wins, n: rank.toNext, next: rank.next,
       })
-      : t('{drill} · {belt} belt · {wins} correct', {
-        drill: label, belt: t(belt.label), wins,
+      : t('{drill} · Level {level} · {wins} correct', {
+        drill: label, level: rank.level, wins: rank.wins,
       });
+  const rankClass = [
+    'mn-drill-level',
+    rank.level <= 1 ? 'is-start' : '',
+    !rank.next ? 'is-max' : '',
+  ].filter(Boolean).join(' ');
 
-  return (
+  const tile = (
     <button
       type="button"
       className={[
         'mn-drill-tile',
         locked ? 'is-locked' : 'mn-pressable',
         highlight ? 'is-highlight' : '',
+        pinned ? 'is-pinned' : '',
       ].filter(Boolean).join(' ')}
-      style={{ '--mn-tile': color, '--mn-belt': belt.color }}
+      style={{ '--mn-tile': color }}
+      onPointerDown={locked ? undefined : () => { prefetchDrillScreens(); }}
       onClick={locked ? undefined : onClick}
       disabled={locked}
       aria-disabled={locked || undefined}
@@ -66,28 +95,35 @@ export default function DrillTile({
       </span>
       <span className="mn-drill-tile-label">{label}</span>
 
-      {locked ? (
-        lockProgress != null ? (
-          <span className="mn-drill-unlock" aria-hidden="true">
-            <span className="mn-drill-unlock-track">
-              <span
-                className="mn-drill-unlock-fill"
-                style={{ width: `${Math.round(Math.max(0, Math.min(1, lockProgress)) * 100)}%` }}
-              />
-            </span>
-            {lockLabel ? (
-              <span className="mn-mono mn-drill-tile-lock">{lockLabel}</span>
-            ) : null}
-          </span>
-        ) : null
-      ) : (wins > 0 ? (
-        <span className="mn-drill-belt" data-belt={belt.id} aria-hidden="true">
-          <span className="mn-drill-belt-fill" style={{ width: `${Math.round(progress * 100)}%` }} />
+      {locked ? null : (
+        <span className={rankClass} aria-hidden="true">
+          <span className="mn-drill-level-k">{t('Lv')}</span>
+          <span className="mn-drill-level-num">{rank.level}</span>
         </span>
-      ) : null)}
+      )}
 
       {isNew && !locked && <span className="mn-drill-tile-new">New</span>}
       <span className="mn-sr-only">{title}</span>
     </button>
+  );
+
+  if (!onTogglePin) return tile;
+  const pinLabel = pinned
+    ? t('Unpin {drill}', { drill: label })
+    : t('Pin {drill}', { drill: label });
+  return (
+    <div className="mn-drill-tile-slot" style={{ '--mn-tile': color }}>
+      {tile}
+      <button
+        type="button"
+        className={`mn-drill-pin${pinned ? ' is-on' : ''}`}
+        aria-pressed={pinned}
+        aria-label={pinLabel}
+        title={pinLabel}
+        onClick={() => onTogglePin(drill.id)}
+      >
+        <PinMark filled={pinned} />
+      </button>
+    </div>
   );
 }

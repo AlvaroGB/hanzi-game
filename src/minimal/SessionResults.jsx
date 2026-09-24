@@ -165,7 +165,7 @@ export default function SessionResults({
   const total = stats.recall + stats.reading + stats.listening
     + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
-  const pct = Math.round((correct / Math.max(1, total)) * 100);
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
   const pctShown = useCountUp(pct, 900, 280);
   const correctShown = useCountUp(correct, 820, 320);
   const newLearning = stats.newLearning || 0;
@@ -240,11 +240,13 @@ export default function SessionResults({
               </div>
             </div>
           )}
-          <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '340ms' }}>
-            <span className="mn-mono">{correctShown}</span>
-            <span className="mn-results-score-of"> {t('of')} {total}</span>
-            <span className="mn-results-score-label"> {t('first try')}</span>
-          </div>
+          {total > 0 && (
+            <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '340ms' }}>
+              <span className="mn-mono">{correctShown}</span>
+              <span className="mn-results-score-of"> {t('of')} {total}</span>
+              <span className="mn-results-score-label"> {t('first try')}</span>
+            </div>
+          )}
           {hasKnowledgeDelta && (
             <div
               className="mn-results-knowledge mn-result-in"
@@ -294,20 +296,22 @@ export default function SessionResults({
 
         {bySkill.length > 0 && (
           <section className="mn-results-skills mn-result-in" style={{ '--mn-stagger': '500ms' }} aria-label="Skills fed">
-            <div className="mn-results-spectrum" aria-hidden="true">
-              {bySkill.map((b, i) => (
-                <div
-                  key={b.key}
-                  className="mn-results-spectrum-seg"
-                  style={{
-                    flexGrow: b.n,
-                    background: b.color,
-                    '--seg-delay': `${480 + i * 70}ms`,
-                  }}
-                  title={`${b.label}: ${b.n}`}
-                />
-              ))}
-            </div>
+            {bySkill.length > 1 && (
+              <div className="mn-results-spectrum" aria-hidden="true">
+                {bySkill.map((b, i) => (
+                  <div
+                    key={b.key}
+                    className="mn-results-spectrum-seg"
+                    style={{
+                      flexGrow: b.n,
+                      background: b.color,
+                      '--seg-delay': `${480 + i * 70}ms`,
+                    }}
+                    title={`${b.label}: ${b.n}`}
+                  />
+                ))}
+              </div>
+            )}
             <div className="mn-results-skill-grid">
               {bySkill.map((b, i) => (
                 <SkillChip key={b.key} skill={b} n={b.n} index={i} />

@@ -402,16 +402,42 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
   }
 }
 
-// Whole-sentence playback for listening drills. Browser Web Speech mangles
-// connected Chinese, so route through Grok TTS (same /api/tts path as Yun) with
-// Web Speech only as last resort. Voice pick is shared with the future xAI bake
-// script (src/utils/sentenceVoices.js). Baked MP3s are NOT consulted yet —
-// on-disk sentence clips are ElevenLabs-era and retired until xAI bake passes
-// the quality checklist (see audio-generation skill).
+// Grok sentence recordings (scripts/generate-sentence-audio-xai.mjs).
+// ElevenLabs clips under public/audio/sentences/ are not this manifest.
+let sentenceManifest = null;
+async function getSentenceManifest() {
+  if (sentenceManifest !== null) return sentenceManifest;
+  try {
+    const res = await fetch('/audio/sentences-manifest.json');
+    if (!res.ok) throw new Error('no sentence manifest');
+    sentenceManifest = await res.json();
+  } catch {
+    sentenceManifest = { lines: {} };
+  }
+  return sentenceManifest;
+}
+
+// Example sentences are generated live with the xAI key (Jian / Hao / Xia).
+// A saved Grok file is used when one exists. There is no browser-voice fallback.
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
-  const { voice, ...rest } = opts;
-  return speakYun(text, { voice: voice || voiceForSentence(text), ...rest });
+  const { voice, rate = 1, wait = false, ...rest } = opts;
+  const manifest = await getSentenceManifest();
+  const rel = manifest?.lines?.[text];
+  if (rel) {
+    const src = rel.startsWith('/') ? rel : `/audio/${rel}`;
+    try {
+      await playFile(src, { wait, rate, key: recordingKey('sentence', text, rate) });
+      return;
+    } catch { /* missing file — generate below */ }
+  }
+  return speakYun(text, {
+    ...rest,
+    voice: voice || voiceForSentence(text),
+    rate,
+    wait,
+    fallback: false,
+  });
 }
 
 // ── Tales — per-speaker voices + saved (prerecorded) line audio ──────────────
@@ -459,14 +485,15 @@ export async function speakTale(text, { rate = 1, voice, wait = false, fallback 
 
 // Play a static audio file with the same stop/overlap/await semantics as the
 // rest of this module.
-async function playFile(src, { wait = false, key = null } = {}) {
-  const playKey = key || recordingKey('file', src, 1);
+async function playFile(src, { wait = false, key = null, rate = 1 } = {}) {
+  const playKey = key || recordingKey('file', src, rate);
   const gen = claimPlayback(playKey);
   if (gen == null) {
     if (wait) await waitForCurrentIfSame(playKey);
     return;
   }
   const audio = new Audio(src);
+  audio.playbackRate = rate;
   // Assign synchronously — no await between the claim and here — so stop stays
   // exclusive (see claimPlayback).
   currentAudio = audio;

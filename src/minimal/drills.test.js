@@ -4,6 +4,7 @@ import {
   drillsForSkill, liveModesForSkill, unlockedDrillCountForSkill,
   liveDrillCountForSkill, drillUnlockAt, drillFocusAt, isDrillFocusUnlocked,
   unlockedLiveDrills, nextLockedDrill, pickHomeDrillShelf, HOME_DRILL_CAPACITY,
+  HOME_DRILL_ROW, normalizePinnedDrillIds, togglePinnedDrill,
   drillReady, drillPickerState, pickFeaturedDrills,
 } from './drills.js';
 import { modeToSkill, SELF_GRADED_MODES } from './Study.jsx';
@@ -198,6 +199,13 @@ describe('pickFeaturedDrills (Today featured trio)', () => {
     expect(ids).not.toContain('sentence-bloom');
     expect(ids).not.toContain('say-it');
     expect(ids).not.toContain('writing');
+    expect(ids).not.toContain('next-word');
+  });
+  it('Next word is open in the catalogue from the first session', () => {
+    const drill = getDrill('next-word');
+    expect(drillFocusAt(drill)).toBe(0);
+    expect(isDrillFocusUnlocked(drill, 0)).toBe(true);
+    expect(drillUnlockAt(drill)).toBeGreaterThan(0);
   });
 });
 
@@ -226,6 +234,36 @@ describe('pickHomeDrillShelf (Today 6×3 wall)', () => {
     const a = pickHomeDrillShelf(0, { seed: 1 }).map((s) => s.drill.id);
     const b = pickHomeDrillShelf(0, { seed: 99 }).map((s) => s.drill.id);
     expect(a).not.toEqual(b);
+  });
+
+  it('keeps pinned drills in the first row and does not repeat them', () => {
+    const pins = ['recall', 'listening', 'tone-gym'];
+    const shelf = pickHomeDrillShelf(0, { seed: 3, pinnedIds: pins });
+    expect(shelf).toHaveLength(HOME_DRILL_CAPACITY);
+    expect(shelf.slice(0, pins.length).map((s) => s.drill.id)).toEqual(pins);
+    expect(shelf.slice(0, pins.length).every((s) => s.pinned)).toBe(true);
+    expect(shelf.filter((s) => s.drill.id === 'recall')).toHaveLength(1);
+  });
+
+  it('stores at most one row of pins, newest last', () => {
+    const mem = new Map();
+    const prev = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { mem.set(k, String(v)); },
+    };
+    try {
+      const ids = ['recall', 'listening', 'tone-gym', 'writing', 'say-it', 'read-context', 'next-word'];
+      let stored = [];
+      for (const id of ids) stored = togglePinnedDrill(id);
+      expect(stored).toHaveLength(HOME_DRILL_ROW);
+      expect(stored[stored.length - 1]).toBe('next-word');
+      expect(stored).not.toContain('recall');
+      expect(togglePinnedDrill('next-word')).not.toContain('next-word');
+      expect(normalizePinnedDrillIds(['nope', 'recall', 'recall', 'listening'])).toEqual(['recall', 'listening']);
+    } finally {
+      globalThis.localStorage = prev;
+    }
   });
 
   it('still teases locked drills after many unlocks', () => {
@@ -296,7 +334,7 @@ describe('data-readiness gate (drillReady / drillPickerState)', () => {
 describe('unlockedLiveDrills / nextLockedDrill', () => {
   it('a fresh learner has only the baselines, and a clear next target', () => {
     const unlocked = unlockedLiveDrills(0);
-    expect(unlocked.every(d => d.unlockAt === 0)).toBe(true);
+    expect(unlocked.every(d => drillFocusAt(d) === 0)).toBe(true);
     expect(unlocked.length).toBeGreaterThan(0);
     const next = nextLockedDrill(0);
     const expected = DRILLS

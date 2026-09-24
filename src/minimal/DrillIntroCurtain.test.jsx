@@ -26,11 +26,10 @@ describe('sessionWantsDrillIntro', () => {
     expect(sessionWantsDrillIntro({ wordId: 'x' })).toBe(true);
     expect(sessionWantsDrillIntro({ reviewLearning: true })).toBe(true);
   });
-  it('is once per day for Smart Mix', () => {
+  it('gives Smart Mix the same intro as a named drill', () => {
     expect(sessionWantsDrillIntro({})).toBe(true);
     markSmartMixCurtainShown();
-    expect(sessionWantsDrillIntro({})).toBe(false);
-    expect(sessionWantsDrillIntro({ focusDrill: 'listening' })).toBe(true);
+    expect(sessionWantsDrillIntro({})).toBe(true);
   });
 });
 

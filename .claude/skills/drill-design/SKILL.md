@@ -97,6 +97,15 @@ slot, and the card grades all-or-nothing when the last slot fills. Use this shap
 answer is *one choice per unit of the word* rather than a permutation of shared tiles.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
+**Next-word chain (`word-chain`)** is still model B, stretched across one card.
+A word appears, the line shifts right, and three continuations fade in. Only one
+fits. A correct tap locks that word and the camera moves again until the
+sentence is finished. A miss holds on Continue, then keeps the real word so the
+sentence still completes. Grade once, at the end (`onDone(no misses)`). The
+chains are a curated bank (`wordChainBank.js`), not a runtime grammar guess.
+`focusAt: 0` opens it in All drills immediately; a high `unlockAt` keeps it out
+of early Smart Mix. A focused launch plays each chain once.
+
 The shared **option button** look (copy it, don't restyle) — **every** MC drill including
 standalone Tone Gym: `padding:'14px 16px'`, `borderRadius:14`,
 `background:'var(--mn-surface-2)'`, `border:'2px solid transparent'` → on result, border becomes

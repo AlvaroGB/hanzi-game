@@ -577,8 +577,8 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
     playGradeSfx(correct);
     try { incrementDailyWordCount(1); } catch { /* storage unavailable */ }
     setScore(s => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
-    // Belt credit. Tone Gym grades here rather than through Study's rate(), so it
-    // has to record its own win or its tile would sit at white belt forever.
+    // Level credit. Tone Gym grades here rather than through Study's rate(), so it
+    // has to record its own win or its tile would stay at level 1.
     if (correct) { try { recordBeltWin('tone-gym'); } catch { /* storage unavailable */ } }
     // Record against the phonetics ledger and fire a one-time Today entry when a
     // unit passes or the whole gym is mastered.

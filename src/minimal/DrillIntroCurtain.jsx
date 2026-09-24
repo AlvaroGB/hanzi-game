@@ -54,17 +54,9 @@ export function markSmartMixCurtainShown() {
   try { localStorage.setItem(MIX_CURTAIN_DAY_KEY, localDayStamp()); } catch { /* */ }
 }
 
-/** Named / focused sittings always get a curtain. Smart Mix: at most once a day. */
-export function sessionWantsDrillIntro({
-  focusDrill = null,
-  focusSkill = null,
-  weakOnly = false,
-  refreshOnly = false,
-  wordId = null,
-  reviewLearning = false,
-} = {}) {
-  if (focusDrill || focusSkill || weakOnly || refreshOnly || wordId || reviewLearning) return true;
-  return smartMixCurtainPending();
+/** Every sitting opens on the intro curtain, Smart Mix included. */
+export function sessionWantsDrillIntro() {
+  return true;
 }
 
 /**
@@ -105,7 +97,6 @@ export function sessionAllowsEndlessMode({
 export default function DrillIntroCurtain({
   title,
   sub = '',
-  tag = 'Drill',
   glyph = '练',
   tint = 'var(--mn-tint)',
   floatGlyphs = [],
@@ -116,8 +107,6 @@ export default function DrillIntroCurtain({
   allowEndless = false,
   endless = false,
   onEndlessChange,
-  skills = [],
-  lines = [],
   onDone,
 }) {
   const { t } = useUiLanguage();
@@ -237,37 +226,8 @@ export default function DrillIntroCurtain({
       ))}
 
       <div className="mn-discover-curtain-copy">
-        {tag ? <div className="mn-discover-finale-tag">{tag}</div> : null}
         <div className="mn-discover-slam mn-display">{title}</div>
         {sub ? <div className="mn-discover-curtain-sub">{sub}</div> : null}
-        {skills.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 12 }}>
-            {skills.map((s) => (
-              <span
-                key={s.key}
-                className="mn-pill"
-                style={{
-                  color: s.color || 'var(--mn-text-2)',
-                  background: `color-mix(in oklab, ${s.color || 'var(--mn-text)'} 14%, transparent)`,
-                }}
-              >
-                {s.label}
-              </span>
-            ))}
-          </div>
-        )}
-        {lines.length > 0 && (
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 320 }}>
-            {lines.map((line) => (
-              <div key={line} className="mn-caption" style={{ color: 'var(--mn-text-2)', lineHeight: 1.4, textAlign: 'center' }}>
-                {line}
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="mn-discover-curtain-bar" aria-hidden="true">
-          <span />
-        </div>
         <div className="mn-caption mn-discover-curtain-hint">
           {isDesktop
             ? <span><Kbd active={pressedKey === 'space' || pressedKey === 'enter'}>Space</Kbd> {dismiss === 'hold' ? t('continue') : t('start')}</span>

@@ -147,6 +147,10 @@ export const DRILLS = [
     skills: ['writing', 'recall'], launch: 'study', mode: 'radical-quiz', status: 'live', unlockAt: 1100, glyph: '部' },
   { id: 'spot-radical', label: 'Spot the radical', blurb: 'Find the radical inside a character',
     skills: ['writing'], launch: 'study', mode: 'radical-spot', status: 'live', unlockAt: 1400, glyph: '找' },
+  // Concept drill. focusAt 0 so it can be opened immediately. unlockAt stays
+  // near the ceiling so Smart Mix does not start serving it on day one.
+  { id: 'next-word', label: 'Next word', blurb: 'Pick the only word that can come next',
+    skills: ['reading'], launch: 'study', mode: 'word-chain', status: 'live', unlockAt: 1548, focusAt: 0, glyph: '续' },
   { id: 'build-word', label: 'Build the word', blurb: 'Assemble a word from its components',
     skills: ['writing'], launch: 'study', mode: 'component-build', status: 'live', unlockAt: 1550, glyph: '搭' },
 ];
@@ -270,6 +274,7 @@ export function pickFeaturedDrills(itemsStudied = 0, studiedSet = null, {
     d.status === 'live'
     && d.id !== 'grammar'
     && d.id !== 'grammar-apply'
+    && d.id !== 'next-word'
     && isDrillFocusUnlocked(d, itemsStudied)
     && drillReady(d, studiedSet)
     && (!isContentReady || isContentReady(d))
@@ -319,6 +324,43 @@ export function nextLockedDrill(itemsStudied = 0) {
 // trims visually to 3-wide. Samples the live catalogue — unlocked and locked
 // mixed, shuffled — so the wall shows the menu, not only what you can play.
 export const HOME_DRILL_CAPACITY = 18;
+/** One desktop row. Pins occupy this many leading slots; the rest still rotates. */
+export const HOME_DRILL_ROW = 6;
+const PINNED_DRILLS_KEY = 'hanzi_pinned_drills';
+
+/** Live catalogue ids, pin order, at most one row. Unknown ids are dropped. */
+export function normalizePinnedDrillIds(ids) {
+  const out = [];
+  const seen = new Set();
+  for (const id of ids || []) {
+    if (typeof id !== 'string' || seen.has(id)) continue;
+    const drill = getDrill(id);
+    if (!drill || drill.status !== 'live' || drill.id === 'grammar-apply') continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= HOME_DRILL_ROW) break;
+  }
+  return out;
+}
+
+export function readPinnedDrillIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PINNED_DRILLS_KEY) || '[]');
+    return normalizePinnedDrillIds(Array.isArray(raw) ? raw : []);
+  } catch {
+    return [];
+  }
+}
+
+/** Pin adds at the end of the row. A seventh pin drops the oldest. */
+export function togglePinnedDrill(id) {
+  const cur = readPinnedDrillIds();
+  const next = cur.includes(id)
+    ? cur.filter((x) => x !== id)
+    : [...cur, id].slice(-HOME_DRILL_ROW);
+  try { localStorage.setItem(PINNED_DRILLS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return next;
+}
 const HOME_SHELF_SEED_KEY = 'hanzi_home_drill_shelf_seed';
 
 function shuffleInPlace(arr, rng) {
@@ -356,9 +398,16 @@ export function bumpHomeDrillShelfSeed() {
 /**
  * @returns {{ drill: object, locked: boolean }[]}
  */
-export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAPACITY, seed = 0 } = {}) {
+export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAPACITY, seed = 0, pinnedIds = [] } = {}) {
+  const pins = normalizePinnedDrillIds(pinnedIds);
+  const pinSet = new Set(pins);
   const rng = mulberry32((seed ?? 0) >>> 0);
-  const live = DRILLS.filter((d) => d.status === 'live' && d.id !== 'grammar-apply');
+  const live = DRILLS.filter((d) => d.status === 'live' && d.id !== 'grammar-apply' && !pinSet.has(d.id));
+  const pinned = pins.map((id) => {
+    const drill = getDrill(id);
+    return { drill, locked: !isDrillFocusUnlocked(drill, itemsStudied), pinned: true };
+  });
+  const restCap = Math.max(0, capacity - pinned.length);
   const unlocked = shuffleInPlace(
     live.filter((d) => isDrillFocusUnlocked(d, itemsStudied)),
     rng,
@@ -369,25 +418,31 @@ export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAP
   );
 
   if (locked.length === 0) {
-    return unlocked.slice(0, capacity).map((drill) => ({ drill, locked: false }));
+    return [
+      ...pinned,
+      ...unlocked.slice(0, restCap).map((drill) => ({ drill, locked: false })),
+    ];
   }
   if (unlocked.length === 0) {
-    return locked.slice(0, capacity).map((drill) => ({ drill, locked: true }));
+    return [
+      ...pinned,
+      ...locked.slice(0, restCap).map((drill) => ({ drill, locked: true })),
+    ];
   }
 
   // Roughly half-and-half when both sides are plentiful, so the wall reads as
   // the catalogue (playable + coming) rather than "your four, then a tease row".
-  let unlockedSlots = Math.min(unlocked.length, Math.max(4, Math.round(capacity / 2)));
-  let lockedSlots = Math.min(locked.length, capacity - unlockedSlots);
-  if (unlockedSlots + lockedSlots < capacity) {
-    unlockedSlots = Math.min(unlocked.length, capacity - lockedSlots);
+  let unlockedSlots = Math.min(unlocked.length, Math.max(4, Math.round(restCap / 2)));
+  let lockedSlots = Math.min(locked.length, restCap - unlockedSlots);
+  if (unlockedSlots + lockedSlots < restCap) {
+    unlockedSlots = Math.min(unlocked.length, restCap - lockedSlots);
   }
 
   const picked = [
     ...unlocked.slice(0, unlockedSlots).map((drill) => ({ drill, locked: false })),
     ...locked.slice(0, lockedSlots).map((drill) => ({ drill, locked: true })),
   ];
-  return shuffleInPlace(picked, rng);
+  return [...pinned, ...shuffleInPlace(picked, rng)];
 }
 
 // Drills tagged to a skill, live ones first (baseline → later unlocks), then
