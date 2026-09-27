@@ -109,6 +109,8 @@ const OVERVIEW_SEEN_KEY = 'hanzi_overview_seen';
 // cloud-merge both reload the page to reset derived state; a message written here
 // survives that reload and is shown once on the next boot (see flushPendingToast).
 const TOAST_PENDING_KEY = 'hanzi_toast_pending';
+// Guard to break rare infinite reload loops during post-sign-in merge.
+const MERGE_RELOAD_FLAG = 'hanzi_merge_reload_guard';
 
 export const CLOUD_SAVE_ERROR_TOAST = 'Cloud sync failed. Progress stays on this device.';
 
@@ -411,7 +413,11 @@ export default function MinimalApp() {
   // progress branch), the queued sign-in toast is still in sessionStorage — flush
   // it here so it shows in that path too.
   useEffect(() => {
-    if (cloudSettled) flushPendingToast();
+    if (cloudSettled) {
+      // Flush any queued toast and clear the reload-loop guard.
+      flushPendingToast();
+      try { sessionStorage.removeItem(MERGE_RELOAD_FLAG); } catch {}
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudSettled]);
 
@@ -457,6 +463,42 @@ export default function MinimalApp() {
     return () => clearTimeout(timeoutId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebaseConfigured, authResolved, finishingSignIn]);
+
+  // Safety timeout: if the signed-in cloud merge never settles (Android Chrome /
+  // TWA occasionally hangs here), drop the cloud gate after ~8s so a returning
+  // user is not trapped behind the boot screen. One-time warn for breadcrumbs.
+  const cloudSafetyWarnedRef = useRef(false);
+  useEffect(() => {
+    if (!firebaseConfigured || !user || cloudSettled) return undefined;
+    const id = setTimeout(() => {
+      if (cloudSettled) return;
+      if (!cloudSafetyWarnedRef.current) {
+        console.warn('Cloud merge did not settle within 8s; proceeding without it.');
+        cloudSafetyWarnedRef.current = true;
+      }
+      setCloudSettled(true);
+    }, 8000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseConfigured, user, cloudSettled]);
+
+  // Absolute escape hatch: if we’re still gated after ~12s, force-ready.
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined;
+    // Already ready: auth resolved and either signed-out or cloud settled.
+    if (authResolved && (!user || cloudSettled)) return undefined;
+    const id = setTimeout(() => {
+      if (!(authResolved && (!user || cloudSettled))) {
+        console.warn('Boot escape: forcing app ready after 12s.');
+        setAuthResolved(true);
+        if (finishingSignIn) setFinishingSignIn(false);
+        setCloudSettled(true);
+        try { sessionStorage.removeItem(AUTH_REDIRECT_FLAG); } catch {}
+      }
+    }, 12000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseConfigured, authResolved, user, cloudSettled, finishingSignIn]);
 
   // Merge cloud save once per signed-in uid. We union the cloud and local blobs
   // per vocab id (and per skill track) so neither side's unique progress is ever
@@ -598,6 +640,41 @@ export default function MinimalApp() {
               import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
             }
           } catch { /* */ }
+          // If we already reloaded once for this merge, avoid looping: persist and settle.
+          try {
+            const alreadyReloaded = sessionStorage.getItem(MERGE_RELOAD_FLAG) === '1';
+            if (alreadyReloaded) {
+              setCloudLoadInProgress(false);
+              // Persist the merged result through saveGame so the cloud gets the union too.
+              saveGame(finalMerged.srsMap, finalMerged.stats, finalMerged.hskLevels, {
+                replaceSrsMap: stripEmptyAccountSides,
+                ownerUid: user.uid,
+                chatStats: finalMerged.chatStats,
+                grammarMap: finalMerged.grammarMap,
+                hskGoalHistory: finalMerged.hskGoalHistory,
+                ...(finalMerged.hskFocusLevel ? { hskFocusLevel: finalMerged.hskFocusLevel } : {}),
+                ...(!stripEmptyAccountSides && finalMerged.charLedger ? { charLedger: finalMerged.charLedger } : {}),
+                ...(!stripEmptyAccountSides && finalMerged.meaningOverrides ? { meaningOverrides: finalMerged.meaningOverrides } : {}),
+                ...(!stripEmptyAccountSides && finalMerged.sideProgress ? { sideProgress: finalMerged.sideProgress } : {}),
+              });
+              try {
+                if (!stripEmptyAccountSides && finalMerged.charLedger) {
+                  import('./charLedger.js').then((m) => m.hydrateCharLedgerFromSave?.(finalMerged, { replace: !adoptedGuest })).catch(() => {});
+                }
+                if (!stripEmptyAccountSides && finalMerged.meaningOverrides) {
+                  import('./meaningOverrides.js').then((m) => m.hydrateMeaningOverridesFromSave?.(finalMerged)).catch(() => {});
+                }
+                if (!stripEmptyAccountSides && finalMerged.sideProgress) {
+                  import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
+                }
+              } catch { /* */ }
+              refresh();
+              setCloudSettled(true);
+              return;
+            }
+            // First pass: set a guard flag and reload. The next boot will skip reloading again.
+            sessionStorage.setItem(MERGE_RELOAD_FLAG, '1');
+          } catch { /* storage disabled — just reload */ }
           window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
           return;
         }
