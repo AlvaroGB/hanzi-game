@@ -442,6 +442,22 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authResolved]);
 
+  // Safety timeout: if Firebase auth never resolves (mobile hangs), drop the
+  // hard gate after ~5s so the app can render signed-out UI instead of being
+  // stuck on the boot screen forever.
+  useEffect(() => {
+    if (!firebaseConfigured || authResolved) return undefined;
+    const timeoutId = setTimeout(() => {
+      // One-time warn so we have a breadcrumb without spamming the console.
+      console.warn('Auth state did not resolve within 5s; proceeding without it.');
+      setAuthResolved(true);
+      if (finishingSignIn) setFinishingSignIn(false);
+      try { sessionStorage.removeItem(AUTH_REDIRECT_FLAG); } catch {}
+    }, 5000);
+    return () => clearTimeout(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseConfigured, authResolved, finishingSignIn]);
+
   // Merge cloud save once per signed-in uid. We union the cloud and local blobs
   // per vocab id (and per skill track) so neither side's unique progress is ever
   // lost — see mergeSaves. The merge also reconciles orphaned srsMap ids, fixing
