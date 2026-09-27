@@ -92,21 +92,36 @@ const markRedirecting = () => {
 // state and greet a fresh redirect sign-in. Resolves to null when Firebase is
 // unconfigured, so callers can always await it safely.
 let _resolveRedirect;
+let _redirectResolved = false;
+const resolveRedirectOnce = (value) => {
+  if (_redirectResolved) return;
+  _redirectResolved = true;
+  try { _resolveRedirect?.(value); } catch { /* swallow */ }
+  _resolveRedirect = null;
+};
 export const redirectResultReady = authInstance
   ? new Promise((resolve) => { _resolveRedirect = resolve; })
   : Promise.resolve(null);
 
 if (authInstance) {
+  // Race getRedirectResult with a ~5s timeout. Some Android shells/webviews
+  // never resolve this promise; the timeout ensures the UI can proceed.
+  const timeoutId = setTimeout(() => {
+    console.warn('Redirect auth result did not resolve within 5s; proceeding without it.');
+    resolveRedirectOnce(null);
+  }, 5000);
   getRedirectResult(authInstance).then((result) => {
     if (result?.user) {
       console.debug('Redirect sign-in successful:', result.user.displayName);
     }
-    _resolveRedirect?.(result?.user || null);
+    resolveRedirectOnce(result?.user || null);
   }).catch((err) => {
     if (err.code !== 'auth/popup-closed-by-user') {
       console.warn('Redirect auth result error:', err.code, err.message);
     }
-    _resolveRedirect?.(null);
+    resolveRedirectOnce(null);
+  }).finally(() => {
+    clearTimeout(timeoutId);
   });
 }
 
