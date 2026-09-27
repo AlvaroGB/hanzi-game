@@ -415,6 +415,12 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudSettled]);
 
+  // Clear any merge-reload guard flag once cloud settles
+  useEffect(() => {
+    if (!cloudSettled) return;
+    try { sessionStorage.removeItem('duomian-merge-reload'); } catch { /* ignore */ }
+  }, [cloudSettled]);
+
   // Redirect-based sign-in return: await the redirect result, clear the
   // "Finishing sign-in…" flag/state, and queue a welcome toast for a fresh
   // sign-in. Resolves to null when there was no pending redirect, so this always
@@ -457,6 +463,58 @@ export default function MinimalApp() {
     return () => clearTimeout(timeoutId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebaseConfigured, authResolved, finishingSignIn]);
+
+  // Safety timeout: if a signed-in user's cloud merge never settles, force-unblock
+  // after ~8s so BootScreen can't trap indefinitely on mobile.
+  useEffect(() => {
+    if (!firebaseConfigured || !user?.uid || cloudSettled) return undefined;
+    const id = setTimeout(() => {
+      console.warn('Cloud merge did not settle within 8s; proceeding without it.');
+      setCloudSettled(true);
+    }, 8000);
+    return () => clearTimeout(id);
+  }, [firebaseConfigured, user?.uid, cloudSettled]);
+
+  // Absolute escape hatch: if we're still gated on a BootScreen path after ~12s,
+  // force-resolve auth + cloud settle once to avoid trapping (mobile safety).
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined;
+    const gateActive = (
+      (finishingSignIn && !authResolved)
+      || (!authResolved && firebaseConfigured)
+      || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
+    );
+    if (!gateActive) return undefined;
+    const id = setTimeout(() => {
+      const stillGated = (
+        (finishingSignIn && !authResolved)
+        || (!authResolved && firebaseConfigured)
+        || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
+      );
+      if (stillGated) {
+        console.warn('BootScreen escape after 12s: forcing resolved/settled to unblock.');
+        if (!authResolved) setAuthResolved(true);
+        if (finishingSignIn) setFinishingSignIn(false);
+        if (user && !cloudSettled) setCloudSettled(true);
+      }
+    }, 12000);
+    return () => clearTimeout(id);
+  }, [firebaseConfigured, finishingSignIn, authResolved, needsOnboarding, user, cloudSettled]);
+
+  // If we already reloaded once for a post-merge handoff, skip reloading again
+  // on this cold boot and finish settling locally to break any reload loop.
+  useEffect(() => {
+    if (!firebaseConfigured || !user?.uid) return undefined;
+    let flagged = false;
+    try { flagged = sessionStorage.getItem('duomian-merge-reload') === '1'; } catch { /* ignore */ }
+    if (flagged && !cloudSettled) {
+      console.warn('Skipping repeated merge reload; finalizing cloud settle on boot.');
+      try { sessionStorage.removeItem('duomian-merge-reload'); } catch { /* ignore */ }
+      setCloudSettled(true);
+      refresh();
+    }
+    return undefined;
+  }, [firebaseConfigured, user?.uid]); // run on sign-in uid change only
 
   // Merge cloud save once per signed-in uid. We union the cloud and local blobs
   // per vocab id (and per skill track) so neither side's unique progress is ever
@@ -598,6 +656,7 @@ export default function MinimalApp() {
               import('../utils/progressSideStores.js').then((m) => m.hydrateSideProgress?.(finalMerged.sideProgress, { replace: !adoptedGuest })).catch(() => {});
             }
           } catch { /* */ }
+          try { sessionStorage.setItem('duomian-merge-reload', '1'); } catch { /* ignore */ }
           window.location.reload(); // loadGame() finalizes; next pass pushes merged to cloud
           return;
         }
@@ -2134,6 +2193,8 @@ export default function MinimalApp() {
   if (needsOnboarding && !onboardingGateReady) {
     return <BootScreen />;
   }
+
+  
 
   if (needsOnboarding) {
     return (

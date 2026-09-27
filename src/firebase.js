@@ -97,16 +97,33 @@ export const redirectResultReady = authInstance
   : Promise.resolve(null);
 
 if (authInstance) {
+  let settled = false;
+  const settle = (val) => {
+    if (settled) return;
+    settled = true;
+    _resolveRedirect?.(val);
+  };
+  const timer = setTimeout(() => {
+    // One-time warn to breadcrumb mobile hangs without spamming logs.
+    if (!settled) {
+      console.warn('Redirect auth result did not arrive within 5s; continuing without it.');
+      settle(null);
+    }
+  }, 5000);
   getRedirectResult(authInstance).then((result) => {
+    if (settled) return;
     if (result?.user) {
       console.debug('Redirect sign-in successful:', result.user.displayName);
     }
-    _resolveRedirect?.(result?.user || null);
+    clearTimeout(timer);
+    settle(result?.user || null);
   }).catch((err) => {
+    if (settled) return;
+    clearTimeout(timer);
     if (err.code !== 'auth/popup-closed-by-user') {
       console.warn('Redirect auth result error:', err.code, err.message);
     }
-    _resolveRedirect?.(null);
+    settle(null);
   });
 }
 
