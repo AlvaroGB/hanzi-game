@@ -97,27 +97,12 @@ export const redirectResultReady = authInstance
   : Promise.resolve(null);
 
 if (authInstance) {
-  // Race the redirect result against a safety timeout so a hung browser/mobile
-  // environment can never block the app forever. Resolves to null on timeout.
-  let settled = false;
-  const timeoutId = setTimeout(() => {
-    if (settled) return;
-    settled = true;
-    console.warn('Redirect auth result did not arrive within 5s; continuing without it.');
-    _resolveRedirect?.(null);
-  }, 5000);
   getRedirectResult(authInstance).then((result) => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timeoutId);
     if (result?.user) {
       console.debug('Redirect sign-in successful:', result.user.displayName);
     }
     _resolveRedirect?.(result?.user || null);
   }).catch((err) => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timeoutId);
     if (err.code !== 'auth/popup-closed-by-user') {
       console.warn('Redirect auth result error:', err.code, err.message);
     }

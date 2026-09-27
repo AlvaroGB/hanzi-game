@@ -1133,18 +1133,6 @@ export default function MinimalApp() {
     };
   }, []);
 
-  // Safety timeout: if a signed-in user's cloud merge never settles (network
-  // flake or stalled snapshot), release the onboarding gate after ~8s so the
-  // app shell can load. The merge/write continues in the background.
-  useEffect(() => {
-    if (!firebaseConfigured || !user || cloudSettled) return undefined;
-    const timeoutId = setTimeout(() => {
-      console.warn('Cloud merge did not settle within 8s; showing UI anyway.');
-      setCloudSettled(true);
-    }, 8000);
-    return () => clearTimeout(timeoutId);
-  }, [firebaseConfigured, user, cloudSettled]);
-
   // Owner allow-list — gates the admin-only Teacher mode / Admin panel
   // (src/minimal/admin.js), skips the Tea House *study* gate (HSK 1 complete),
   // and backs the owner-is-Pro plan cache (subscribeEntitlement forces ownerPlan,
