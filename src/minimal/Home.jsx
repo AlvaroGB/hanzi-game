@@ -464,7 +464,18 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       {/* Header. Title and the daily saying stay stacked on the left.
           The round controls sit beside that block, vertically centered —
           not on their own row, and not to the left of the saying. */}
-      <div style={{ padding: isDesktop ? '4px 0 16px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div style={{
+        padding: isDesktop ? '4px 0 16px' : '12px 20px 4px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
+        // On narrow phones (~390px), let the control cluster wrap onto a second
+        // line so it never overlaps the big "Today" title. Keeps all controls at
+        // ≥44px targets while preserving the existing chrome.
+        flexWrap: 'wrap',
+        rowGap: 8,
+      }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
           {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
               Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
@@ -499,7 +510,14 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             {` · ${worldLine.sayingEn}`}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          flexShrink: 0,
+          // When the header wraps, keep the controls right-aligned on their line.
+          marginLeft: 'auto',
+        }}>
           {!isDesktop && onSignIn && !user && (
             <button
               type="button"
