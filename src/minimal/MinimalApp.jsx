@@ -475,31 +475,7 @@ export default function MinimalApp() {
     return () => clearTimeout(id);
   }, [firebaseConfigured, user?.uid, cloudSettled]);
 
-  // Absolute escape hatch: if we're still gated on a BootScreen path after ~12s,
-  // force-resolve auth + cloud settle once to avoid trapping (mobile safety).
-  useEffect(() => {
-    if (!firebaseConfigured) return undefined;
-    const gateActive = (
-      (finishingSignIn && !authResolved)
-      || (!authResolved && firebaseConfigured)
-      || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
-    );
-    if (!gateActive) return undefined;
-    const id = setTimeout(() => {
-      const stillGated = (
-        (finishingSignIn && !authResolved)
-        || (!authResolved && firebaseConfigured)
-        || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
-      );
-      if (stillGated) {
-        console.warn('BootScreen escape after 12s: forcing resolved/settled to unblock.');
-        if (!authResolved) setAuthResolved(true);
-        if (finishingSignIn) setFinishingSignIn(false);
-        if (user && !cloudSettled) setCloudSettled(true);
-      }
-    }, 12000);
-    return () => clearTimeout(id);
-  }, [firebaseConfigured, finishingSignIn, authResolved, needsOnboarding, user, cloudSettled]);
+  
 
   // If we already reloaded once for a post-merge handoff, skip reloading again
   // on this cold boot and finish settling locally to break any reload loop.
@@ -955,6 +931,31 @@ export default function MinimalApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudSettled]);
 
+  // Absolute escape hatch: if we're still gated on a BootScreen path after ~12s,
+  // force-resolve auth + cloud settle once to avoid trapping (mobile safety).
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined;
+    const gateActive = (
+      (finishingSignIn && !authResolved)
+      || (!authResolved && firebaseConfigured)
+      || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
+    );
+    if (!gateActive) return undefined;
+    const id = setTimeout(() => {
+      const stillGated = (
+        (finishingSignIn && !authResolved)
+        || (!authResolved && firebaseConfigured)
+        || (needsOnboarding && !(authResolved && (user ? cloudSettled : true)))
+      );
+      if (stillGated) {
+        console.warn('BootScreen escape after 12s: forcing resolved/settled to unblock.');
+        if (!authResolved) setAuthResolved(true);
+        if (finishingSignIn) setFinishingSignIn(false);
+        if (user && !cloudSettled) setCloudSettled(true);
+      }
+    }, 12000);
+    return () => clearTimeout(id);
+  }, [firebaseConfigured, finishingSignIn, authResolved, needsOnboarding, user, cloudSettled]);
   // After cloud settle: push any device-local progress that predates cloud
   // embedding (Characters marks + side stores) so the PC with the real data
   // uploads without needing a new study session.
