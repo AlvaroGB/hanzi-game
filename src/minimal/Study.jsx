@@ -34,7 +34,7 @@ import {
   pickComprehensibleSentence, orderComprehensibleSentences, rerollSentenceVariety, buildStudiedIdSet,
   sessionVarietyHash, isComponentOverlap, bankDistractors,
 } from '../utils/srs.js';
-import { preloadSentenceVocab, getLoadedSentenceVocab } from '../utils/sentenceVocab.js';
+import { preloadSentenceVocab, getLoadedSentenceVocab, isSentenceVocabLoaded } from '../utils/sentenceVocab.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import {
@@ -719,9 +719,18 @@ export function groundedExamples(word, studiedIds = null, { maxHanzi = null } = 
       return;
     }
     if ((coverage.unknownCount || 0) > 0) return;
+    // Index lists every sense of a form; knowing any one reads it.
+    // Every sense of the drilled word is exempt.
+    const byHead = new Map();
     for (const id of coverage.ids) {
-      if (id === word.id) continue;
-      if (!allowed.has(id)) return;
+      const hw = VOCAB_BY_ID[id]?.hanzi ?? String(id).split('_')[0];
+      if (hw === word.hanzi) continue;
+      const bucket = byHead.get(hw);
+      if (bucket) bucket.push(id);
+      else byHead.set(hw, [id]);
+    }
+    for (const ids of byHead.values()) {
+      if (!ids.some((id) => allowed.has(id))) return;
     }
     ok.push(s);
   });
@@ -4562,6 +4571,19 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+  // Re-render once the sentence index arrives so cards re-pick examples.
+  const [, setSentenceIndexReady] = useState(isSentenceVocabLoaded());
+  useEffect(() => {
+    let cancelled = false;
+    if (isSentenceVocabLoaded()) {
+      setSentenceIndexReady(true);
+    } else {
+      preloadSentenceVocab().then(() => {
+        if (!cancelled) setSentenceIndexReady(true);
+      }).catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, []);
   // Rebuild base pool once HSK 2/3 entries have merged (boot only has HSK ≤1).
   // Before vocabReady, pickPool still works on HSK1; after ready we re-freeze
   // once so Pro sessions include higher levels without mid-session reshuffles.
