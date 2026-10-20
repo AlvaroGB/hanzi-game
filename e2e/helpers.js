@@ -280,6 +280,19 @@ export async function waitCardInteractive(page) {
   }
 }
 
+/**
+ * Drill launches cross-fade into the intro curtain with
+ * document.startViewTransition (MinimalApp beginHandoff). While a view
+ * transition runs, Chromium hit-tests every pointer event to <html>, so a tap
+ * on the curtain is swallowed. Wait for the cross-fade to end before tapping.
+ */
+async function waitForViewTransition(page) {
+  await page.waitForFunction(() => {
+    try { return !document.documentElement.matches(':active-view-transition'); }
+    catch { return true; }
+  }, null, { timeout: 5_000 }).catch(() => {});
+}
+
 /** Open primary study path from Today (handles Tone Gym hero + More collapse). */
 /**
  * Dismiss the DrillIntroCurtain flash screen if one is showing. Since
@@ -302,6 +315,7 @@ export async function dismissDrillIntroCurtain(page) {
   const curtain = page.locator('.mn-discover-curtain').filter({ hasNot: page.locator('.is-leaving') }).first();
   const appeared = await curtain.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true).catch(() => false);
   if (appeared) {
+    await waitForViewTransition(page);
     await curtain.click({ force: true }).catch(() => {});
     // Space only if the click missed — otherwise it leaks into the first card
     // and auto-reveals (Show answer / ratings) before the layout assertion.
@@ -314,6 +328,7 @@ export async function dismissDrillIntroCurtain(page) {
   const curtainDialog = page.getByRole('dialog', { name: /Final trial|tap or Space|Tap to start/i }).first();
   const dialogAppeared = await curtainDialog.waitFor({ state: 'visible', timeout: 500 }).then(() => true).catch(() => false);
   if (dialogAppeared) {
+    await waitForViewTransition(page);
     await curtainDialog.click({ force: true }).catch(() => {});
     if (await curtainDialog.isVisible().catch(() => false)) {
       await page.keyboard.press('Space').catch(() => {});

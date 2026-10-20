@@ -18,8 +18,9 @@ test.describe('responsive layouts', () => {
     await seedOnboarded(page);
     await page.goto('/app/index.html');
     await expectToday(page);
-    // Section heads: Skills stays; Practice was renamed to "Today's path".
-    await expect(page.locator('.mn-section-head', { hasText: 'Skills' })).toBeVisible();
+    // Section heads: the Skills radar column was replaced by the "Your drills"
+    // grid; Practice was renamed to "Today's path".
+    await expect(page.locator('.mn-section-head', { hasText: 'Your drills' })).toBeVisible();
     await expect(
       page.locator('.mn-section-head', { hasText: /Today.?s path|Practice/i }),
     ).toBeVisible();
