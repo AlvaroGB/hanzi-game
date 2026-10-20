@@ -18,6 +18,7 @@ import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, d
 import { pickCharFrontierWords, resolveLaunchWord } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
 import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } from './modeMix.js';
+import { selectEndlessWords } from './endlessPool.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
@@ -1697,6 +1698,9 @@ const STUDIED_SHARE_OVERLOAD = 0.92;
 export const EXTRA_SMART_MIX_LENGTH = 80;
 export const EXTRA_SMART_MIX_MIN = 50;
 export const EXTRA_SMART_MIX_MAX = 100;
+// Small chunks so each Endless top-up re-reads live progress. The runner keeps
+// ~2 cards of headroom, so three is enough to refill without a long blind queue.
+const ENDLESS_CHUNK = 3;
 // The skills a newcomer's default Smart Mix may assign. The core three are always
 // allowed; reading only when readingSample finds a line of known tokens (starters
 // or studied). Phonetics is allowed too but only once the learner has a small footing
@@ -1833,7 +1837,9 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // produces, and the runner's audio helpers all resolve a word to the same
   // sentence for as long as this pool is on screen. (The pool itself is built
   // once per session — see the frozen-snapshot useMemo in the runner.)
-  rerollSentenceVariety();
+  // Endless top-ups pass options.endless and skip this: they run mid-session,
+  // and a new salt would change sentences on cards already queued or on screen.
+  if (!options.endless) rerollSentenceVariety();
 
   // Single-word focus: drill one word across its lightweight renderable skills
   // (recall always, + reading if it has a sentence, + listening, + phonetics if
@@ -2133,6 +2139,19 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         added += 1;
       }
     }
+  } else if (options.endless) {
+    // Live Endless schedule. `all` is already HSK / weakOnly / focus filtered.
+    // Order is the schedule — the caller must not reshuffle it.
+    merged = selectEndlessWords({
+      candidates: all,
+      srsMap,
+      now,
+      sessionStartMs: options.endless.sessionStartMs,
+      history: options.endless.history,
+      count: options.endless.count ?? count,
+      allowNew: !weakOnly,
+      freshRank: starterRankOf,
+    });
   } else {
     // Studied + fresh blend. Due debt first, then consolidation of Learning words
     // (especially near-Learned), then a *stock-gated* trickle of brand-new.
@@ -2272,7 +2291,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   }
   // Light shuffle so we don't always lead with the most overdue — but a newcomer's
   // curated fresh-first order is preserved (skipping the shuffle) so easiest leads.
-  const shuffled = isNewcomer ? merged : [...merged].sort(() => Math.random() - 0.5);
+  // Endless order is the schedule from selectEndlessWords; do not reshuffle it.
+  const shuffled = (isNewcomer || options.endless) ? merged : [...merged].sort(() => Math.random() - 0.5);
 
   // For focused sessions, keep only words at least one focus mode can render.
   // (The candidate pool was already pre-filtered above; this guards the sample.)
@@ -2460,18 +2480,19 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   });
   // Nulls are register duplicates a focused session had no alternative mode for.
   let cards = assigned.filter(Boolean);
-  if (!focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
+  // Endless keeps schedule order: no nemesis swap, no mode clumping, no cameo.
+  if (!options.endless && !focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
     cards = injectNemesisCard(cards, { srsMap, itemsStudied, now, studiedSet });
   }
   // Group same drills into 3–5 card runs so Smart Mix isn't a new sport every card.
-  if (!focusModes) {
+  if (!options.endless && !focusModes) {
     const bloom = cards.filter((c) => c.mode === 'bloom-taste');
     const rest = cards.filter((c) => c.mode !== 'bloom-taste');
     cards = [...clumpModesIntoRuns(rest), ...bloom];
   }
   // Newcomer default Study: one Sentence Bloom cameo so the first sitting is
   // not only flip-cards. Not a path homework drill; not graded.
-  if (isNewcomer && !fillNewcomerSession && !postPathExtra && !focusModes && !weakOnly && !refreshOnly) {
+  if (!options.endless && isNewcomer && !fillNewcomerSession && !postPathExtra && !focusModes && !weakOnly && !refreshOnly) {
     const seed = pickBloomTasteSeed(cards.map((c) => c.word));
     if (seed && !cards.some((c) => c.mode === 'bloom-taste')) {
       cards.push({ word: seed, mode: 'bloom-taste' });
@@ -4634,14 +4655,61 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const [drillIntroDone, setDrillIntroDone] = useState(!wantsDrillIntro);
   // When unique cards run dry, stop re-calling pickPool every render tick.
   const endlessStallRef = useRef(false);
+  const endlessSessionStartRef = useRef(Date.now());
+  // Smart Mix / skill Endless only. Aimed drills, Weak words, Refresh, and
+  // Review Learning keep the frozen-snapshot growth path below (unchanged).
+  const liveEndless = !focusDrill && !weakOnly && !refreshOnly && !reviewLearning;
 
   // Endless Mode: top up the pool before the learner runs out of cards.
-  // Prefer cards not already in this sitting; if the bank is exhausted, re-sample
+  // Live sittings re-read progress (loadGame) and ask selectEndlessWords, via
+  // pickPool's options.endless, for a small chunk. History is this pool, oldest
+  // first — queued and already shown — so cooldown and the new/review ratio see
+  // the whole sitting. Appended cards carry endlessNew from the live map.
+  // Aimed drills / refresh / review-learning stay on the legacy path: prefer
+  // cards not already in this sitting, and if the bank is exhausted re-sample
   // (skipping only the immediate last card) so the round never hard-stops.
   const growEndlessPool = useCallback(() => {
     if (!endlessMode || endlessStallRef.current) return;
     setPool((prev) => {
       if (!prev.length) return prev;
+      if (liveEndless) {
+        const liveSrs = loadGame()?.srsMap || startSnapshot.srsMap || {};
+        const startSrs = startSnapshot.srsMap || {};
+        const seenIds = new Set();
+        const history = [];
+        for (const c of prev) {
+          const id = c.word?.id;
+          if (!id) continue;
+          const first = !seenIds.has(id);
+          seenIds.add(id);
+          const isNew = c.endlessNew ?? (first && !startSrs[id]);
+          history.push({ id, isNew });
+        }
+        const batch = pickPool(
+          startSnapshot.hsk,
+          liveSrs,
+          ENDLESS_CHUNK,
+          focusSkill,
+          weakOnly,
+          null,
+          null,
+          false,
+          {
+            endless: {
+              history,
+              sessionStartMs: endlessSessionStartRef.current,
+              count: ENDLESS_CHUNK,
+            },
+            postPathExtra,
+            wordHanzi,
+          },
+        ).map((c) => ({ ...c, endlessNew: !liveSrs[c.word.id] }));
+        if (!batch.length) {
+          endlessStallRef.current = true;
+          return prev;
+        }
+        return [...prev, ...batch];
+      }
       const cardKey = (c) => `${c.mode}:${c.word?.id}`;
       const used = new Set(prev.map(cardKey));
       const chunk = Math.max(8, getSessionLength() || 12);
@@ -4681,7 +4749,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       }
       return [...prev, ...batch];
     });
-  }, [endlessMode, focusSkill, weakOnly, wordId, focusDrill, refreshOnly, extraSmartMix, postPathExtra, reviewLearning, startSnapshot.hsk, startSnapshot.srsMap]);
+  }, [endlessMode, focusSkill, weakOnly, wordId, focusDrill, refreshOnly, extraSmartMix, postPathExtra, reviewLearning, startSnapshot.hsk, startSnapshot.srsMap, liveEndless]);
 
   useEffect(() => {
     if (!endlessMode || !pool.length) return;
@@ -5550,6 +5618,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       className="mn-enter mn-stage"
       style={{ '--mn-stage-tint': modeInfo.tint }}
       data-card-phase={cardPhase}
+      data-word-id={word?.id || undefined}
     >
       {/* Admin-only audio-flag control — floats top-right, never in the crest. */}
       <div style={{ position: 'absolute', top: 8, right: 12, zIndex: 60 }}>
