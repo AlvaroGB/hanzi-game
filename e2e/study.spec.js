@@ -13,6 +13,21 @@ import {
   readPathDone,
 } from './helpers.js';
 
+/**
+ * SessionCrest renders a visible "n of total" counter beside the progress
+ * track (`.mn-session-crest-count`). Assert it is visible and that both
+ * numbers parse, with 1 <= n <= total.
+ */
+async function expectSessionCounter(page) {
+  const COUNTER = /^\s*(\d+)\s+of\s+(\d+)\s*$/;
+  const counter = page.locator('.mn-session-crest-count').filter({ hasText: COUNTER }).first();
+  await expect(counter).toBeVisible();
+  const [, current, total] = (await counter.textContent()).match(COUNTER);
+  expect(Number(total)).toBeGreaterThan(0);
+  expect(Number(current)).toBeGreaterThanOrEqual(1);
+  expect(Number(current)).toBeLessThanOrEqual(Number(total));
+}
+
 test.describe('Smart Mix study', () => {
   test.beforeEach(async ({ page }) => {
     await seedOnboarded(page, { sessionLength: 8 });
@@ -23,13 +38,9 @@ test.describe('Smart Mix study', () => {
   test('starts a session from path CTA and shows card counter', async ({ page }) => {
     await startSmartMix(page);
 
-    // In session: counter like 1/8 and exit control.
-    // Desktop uses `.mn-pill.mn-mono` with thin spaces around `/`; mobile keeps
-    // `.mn-mono.mn-caption` with a plain `n/total`. Match either.
+    // In session: exit control and the SessionCrest counter ("1 of 8").
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
-    await expect(
-      page.locator('.mn-mono').filter({ hasText: /\d+\s*\/\s*\d+/ }).first(),
-    ).toBeVisible();
+    await expectSessionCounter(page);
   });
 
   test('can exit mid-session without crash', async ({ page }) => {
@@ -79,9 +90,7 @@ test.describe('Smart Mix study', () => {
 
     await dismissDrillIntroCurtain(page);
     await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });
-    await expect(
-      page.locator('.mn-mono').filter({ hasText: /\d+\s*\/\s*\d+/ }).first(),
-    ).toBeVisible();
+    await expectSessionCounter(page);
     expect(await readPathDone(page)).not.toContain('smart-mix');
   });
 
