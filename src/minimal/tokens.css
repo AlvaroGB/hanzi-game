@@ -117,6 +117,11 @@
   --mn-dur-slow:    380ms;
   --mn-stagger:     48ms;   /* delay step between cascaded children */
 
+  /* Floating mobile tab bar */
+  --mn-tabbar-h: 56px;      /* floating pill height */
+  --mn-tabbar-gap: 12px;    /* inset from screen sides and bottom */
+  --mn-tabbar-clear: calc(var(--mn-tabbar-h) + var(--mn-tabbar-gap) + env(safe-area-inset-bottom, 0px) + 12px);
+
   font-family: var(--mn-font-ui);
   color: var(--mn-text);
   background: var(--mn-bg);
@@ -241,6 +246,7 @@
   /* Size to the *dynamic* viewport, not inset:0. On mobile Safari a fixed
    * inset:0 box is sized to the LARGE viewport (full height behind the URL
    * bar). 100dvh tracks the visible viewport as the toolbars expand/collapse. */
+  height: 100vh;
   height: 100dvh;
   /* Rice-paper atmosphere: a soft sheen where light catches the top of the
      sheet, plus a whisper-faint diagonal fiber grain. Both are pure CSS at
@@ -289,8 +295,8 @@
 }
 .mn-app:not(.is-desktop) .mn-scroll {
   /* Bottom nav pill clearance on phones:
-     56px labeled pill + 10px gap + safe-area inset + ~12px breathing room */
-  padding-bottom: calc(56px + 10px + env(safe-area-inset-bottom, 0px) + 12px);
+     bar height + gap + safe-area inset + 12px air */
+  padding-bottom: var(--mn-tabbar-clear);
 }
 .mn-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 .mn-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -587,83 +593,93 @@
 }
 .mn-search input::placeholder { color: var(--mn-text-3); }
 
-/* Tab bar (iOS bottom nav). A flex child of .mn-app (NOT position:absolute):
- * it sits below the scroll area in the column and flexbox keeps it glued to
- * the bottom, so it never scrolls with content or drifts as the URL bar
- * animates. flex-shrink:0 stops it collapsing when content is tall. */
+/* Tab bar (mobile bottom nav): a floating translucent pill overlaying the
+ * scroll area. .mn-app is position:fixed + 100dvh, so absolute bottom is
+ * pinned to the visible viewport and never scrolls; content scrolls
+ * underneath the blur, and .mn-scroll reserves --mn-tabbar-clear at its
+ * bottom so the last card is never hidden. Hidden during sessions/drills
+ * (MinimalApp) and on desktop (.is-desktop). */
 .mn-tabbar {
-  position: relative;              /* anchor for the inner pill */
-  flex-shrink: 0;
+  position: absolute;
+  left: var(--mn-tabbar-gap);
+  right: var(--mn-tabbar-gap);
+  bottom: calc(var(--mn-tabbar-gap) + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  /* Floating pill: icon + label, plus clearance above the home indicator. */
-  height: calc(56px + 10px + env(safe-area-inset-bottom, 0px));
-  /* Background becomes transparent; the pill carries its own backdrop. */
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-top: none;
+  pointer-events: none;
   z-index: 10;
+  background: transparent;
+  border-top: none;
 }
 /* Floating pill container */
 .mn-tabbar-pill {
-  display: inline-flex;
+  pointer-events: auto;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-around;
   gap: 2px;
-  height: 56px;
-  /* Hug four labeled tabs; never touch the screen edge. */
-  max-width: min(380px, calc(100% - 16px));
+  width: 100%;
+  max-width: 480px;
+  height: var(--mn-tabbar-h);
   padding: 0 6px;
-  margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--mn-surface) 86%, transparent);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-  box-shadow: 0 6px 18px color-mix(in oklab, var(--mn-text) 12%, transparent);
+  margin: 0;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--mn-surface) 76%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.14);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mn-tabbar-pill { background: var(--mn-surface); }
 }
 /* Hide the old gliding indicator in the floating style */
 .mn-tab-indicator { display: none; }
 /* Icon-only tabs inside the pill */
 .mn-tabbar-pill .mn-tab {
   flex: 1 1 0;
-  min-width: 64px;
-  max-width: 80px;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 96px;
   height: 52px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   color: var(--mn-text-3);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
   transition: color var(--mn-dur-fast) var(--mn-ease-out);
 }
 .mn-tab-label {
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
+  color: inherit;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mn-tabbar-pill .mn-tab.is-active { color: var(--mn-tint); }
+.mn-tabbar-pill .mn-tab.is-active { color: var(--mn-text); }
+.mn-tabbar-pill .mn-tab.is-active .mn-tab-label { font-weight: 600; }
 .mn-tab-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 52px;
+  height: 28px;
+  border-radius: 999px;
   font-size: 20px;
   line-height: 0;
-  transition: transform var(--mn-dur-fast) var(--mn-ease-spring);
+  background: transparent;
+  transition: background-color var(--mn-dur-fast) var(--mn-ease-out), color var(--mn-dur-fast) var(--mn-ease-out);
 }
-/* Active tab: a whisper of scale on the glyph so the selection feels physical
-   without bouncing the whole bar. */
-.mn-tabbar-pill .mn-tab.is-active .mn-tab-icon { transform: scale(1.08); }
+.mn-tabbar-pill .mn-tab.is-active .mn-tab-icon {
+  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  color: var(--mn-tint);
+}
 
 /* HelpTip: the circled-? glyph stays 16–18px, but gets a 44×44 invisible
  * touch target via a centred overlay so it's reliably tappable on a phone.
@@ -1600,6 +1616,7 @@
   width: 100%;
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 100vh;
   min-height: 100dvh;
   padding: 32px 20px 36px;
   overflow-x: hidden;
@@ -2131,6 +2148,7 @@
   flex-direction: column;
   /* Fill the study viewport; dvh (not vh) so mobile browser chrome doesn't
      leave a dead band. min-height keeps short sessions from collapsing. */
+  min-height: 100vh;
   min-height: 100dvh;
   isolation: isolate; /* own stacking context so ::before stays contained */
   overflow: clip;     /* clip wash + horizontal card slides (no scrollbar) */
@@ -2145,6 +2163,7 @@
   /* Keep the 100dvh-minus-scroll-padding floor so short cards still optically
      centre. Override overflow:clip on Y so a tall first teach card scrolls
      instead of shaving the hanzi or Show-the-character CTA. */
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - 28px);
   min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px);
   overflow-x: clip;
   overflow-y: auto;
@@ -3574,12 +3593,12 @@
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib {
   overflow: hidden;
 }
-/* Less bottom chrome padding — panes already fill to the tab bar / viewport edge. */
+/* Desktop keeps a short bottom pad. On mobile the frame reserves the floating tab bar's clearance. */
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib {
   padding-bottom: 20px;
 }
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
-  padding-bottom: 0;
+  padding-bottom: var(--mn-tabbar-clear);
 }
 @media (max-height: 929px) {
   .mn-app.is-desktop .mn-scroll.is-fixed.is-lib { overflow: hidden; }
@@ -3601,8 +3620,9 @@
 .mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse {
   padding-bottom: 20px;
 }
+/* The frame reserves the floating tab bar's clearance. */
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-teahouse {
-  padding-bottom: 8px;
+  padding-bottom: var(--mn-tabbar-clear);
 }
 @media (max-height: 929px) {
   .mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse { overflow: hidden; }
@@ -3807,12 +3827,12 @@
   min-height: 44px;
   font-size: 13px;
 }
-/* Mobile inventory: stack rail under main; kill leftover bottom pad above tabbar */
+/* Mobile inventory: stack rail under main; the frame reserves the floating tab bar's clearance */
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory {
-  padding-bottom: 0;
+  padding-bottom: var(--mn-tabbar-clear);
 }
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib {
-  padding-bottom: 0;
+  padding-bottom: var(--mn-tabbar-clear);
 }
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory .mn-inv-body {
   display: flex;
@@ -4901,6 +4921,15 @@
      inner keeps its max-width:1080 + margin:0 auto centering (desktop) and the
      grid resolves its column widths as before. */
   width: 100%;
+}
+/* On phones the Today inner box is a flex:1 child whose content overflows it,
+   so the scroller's padding-bottom lands behind the inner box instead of after
+   the last tile. This spacer adds the floating tab bar clearance after the real
+   content, so the last drill tiles and the version line scroll clear of the bar. */
+.mn-app:not(.is-desktop):not(.is-session) .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner::after {
+  content: "";
+  display: block;
+  flex: 0 0 var(--mn-tabbar-clear);
 }
 /* Home's actual root has only ever been `.mn-stagger` (its per-child cascade-in
    marker) — it never carried `.mn-enter`, so the rule above never matched it.
