@@ -64,8 +64,15 @@ class FakeUtterance {
 }
 
 // Count audios that were started and are still sounding (not paused). The whole
-// point of the guard is that this never exceeds 1.
-const playingNow = () => audios.filter((a) => a.play.mock.calls.length > 0 && !a.paused);
+// point of the guard is that this never exceeds 1. The silent output-route wake
+// clip is not part of exclusive playback — tests that speak a sentence set
+// `wakeSrc` so it can be ignored.
+let wakeSrc = () => null;
+const playingNow = () => audios.filter((a) => {
+  if (a.play.mock.calls.length === 0 || a.paused) return false;
+  const wake = wakeSrc();
+  return !wake || a.src !== wake;
+});
 const everPlayed = () => audios.filter((a) => a.play.mock.calls.length > 0);
 
 describe('minimal audio.js playback exclusivity', () => {
@@ -76,6 +83,8 @@ describe('minimal audio.js playback exclusivity', () => {
     vi.resetModules();
     audios = [];
     ttsDeferreds = [];
+    wakeSrc = () => null;
+    let blobSeq = 0;
     speechSynthesis = {
       cancel: vi.fn(),
       getVoices: vi.fn(() => []),
@@ -87,7 +96,7 @@ describe('minimal audio.js playback exclusivity', () => {
     globalThis.Audio = FakeAudio;
     // Only stub object-URL creation — keep the native URL constructor intact.
     if (!globalThis.URL) globalThis.URL = {};
-    globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock');
+    globalThis.URL.createObjectURL = vi.fn(() => `blob:mock-${++blobSeq}`);
     globalThis.URL.revokeObjectURL = vi.fn();
     globalThis.fetch = vi.fn(async (url) => {
       if (url === '/audio/manifest.json') {
@@ -138,7 +147,9 @@ describe('minimal audio.js playback exclusivity', () => {
   });
 
   it('stops the previous word recording before the next one plays (any type)', async () => {
-    const { speak, speakSentence } = await import('./audio.js');
+    const audioApi = await import('./audio.js');
+    wakeSrc = () => audioApi.__wakeClipForTests();
+    const { speak, speakSentence } = audioApi;
 
     await speak('你');
     await flush();

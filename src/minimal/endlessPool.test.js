@@ -3,6 +3,8 @@ import {
   ENDLESS_COOLDOWN,
   classifyEndlessWord,
   endlessDueAt,
+  endlessPendingReturn,
+  endlessReviewCooldown,
   selectEndlessWords,
 } from './endlessPool.js';
 
@@ -93,17 +95,195 @@ describe('endlessDueAt / classifyEndlessWord', () => {
     expect(classifyEndlessWord(learned(NOW + DAY), ctx)).toBe('later');
     expect(classifyEndlessWord(met(NOW - 1000), ctx)).toBe('met');
     expect(classifyEndlessWord({}, ctx)).toBe(null);
-    // Missed wins over an older overdue track on the same word.
+    // Missed wins over an older overdue track on the same word. Both tracks'
+    // lastSeen stay on the lapse: a later sighting would spend the return.
     expect(classifyEndlessWord({
       introduced: true,
-      lastSeen: NOW,
-      recall: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 50, lastSeen: NOW },
-      reading: { repetitions: 3, interval: 6, easeFactor: 2.5, nextReview: NOW - 30 * DAY, lastSeen: NOW },
+      lastSeen: SESSION + 50,
+      recall: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 50, lastSeen: SESSION + 50 },
+      reading: { repetitions: 3, interval: 6, easeFactor: 2.5, nextReview: NOW - 30 * DAY, lastSeen: SESSION + 50 },
     }, ctx)).toBe('missed');
   });
 });
 
+describe('one pending return per miss', () => {
+  const ctx = { now: NOW, sessionStartMs: SESSION };
+
+  it('treats a pending lapse as missed', () => {
+    const entry = lapsed(SESSION + 1000);
+    expect(endlessPendingReturn(entry, ctx)).toBe(true);
+    expect(classifyEndlessWord(entry, ctx)).toBe('missed');
+    const picked = selectEndlessWords({
+      candidates: words(['m', 'due']),
+      srsMap: { m: entry, due: learned(NOW - DAY) },
+      ...ctx,
+      history: [
+        { id: 'm', isNew: false },
+        ...Array.from({ length: ENDLESS_COOLDOWN }, (_, i) => ({ id: `p${i}`, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(picked[0].id).toBe('m');
+  });
+
+  it('is not missed once another track was seen after the lapse', () => {
+    const ctxRecall = { ...ctx, skills: ['recall'] };
+    // Listening-only lapse does not count in a recall sitting.
+    expect(endlessPendingReturn({
+      introduced: true,
+      lastSeen: SESSION + 500,
+      recall: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: NOW + DAY, lastSeen: SESSION + 500 },
+      listening: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 1000, lastSeen: SESSION + 1000 },
+    }, ctxRecall)).toBe(false);
+
+    const pending = {
+      introduced: true,
+      lastSeen: SESSION + 1000,
+      recall: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 1000, lastSeen: SESSION + 1000 },
+      // phonetics is outside the recall scope and still spends the return.
+      phonetics: { repetitions: 1, interval: 1, easeFactor: 2.5, nextReview: NOW + DAY, lastSeen: SESSION + 1000 },
+    };
+    expect(endlessPendingReturn(pending, ctxRecall)).toBe(true);
+    expect(classifyEndlessWord(pending, ctxRecall)).toBe('missed');
+    // The two Date.now() calls: lastSeen == lapse + 1000 is still pending.
+    const withinSlack = {
+      ...pending,
+      phonetics: { ...pending.phonetics, lastSeen: SESSION + 1000 + 1000 },
+    };
+    expect(endlessPendingReturn(withinSlack, ctxRecall)).toBe(true);
+    const spent = {
+      ...pending,
+      phonetics: { ...pending.phonetics, lastSeen: SESSION + 1000 + 1001 },
+    };
+    expect(endlessPendingReturn(spent, ctxRecall)).toBe(false);
+    expect(classifyEndlessWord(spent, ctxRecall)).not.toBe('missed');
+
+    // Spent lapse is overdue on reading, but the review window — not the 8-card
+    // miss window — holds it. History is long enough to clear cooldown 8 and
+    // shorter than the round-robin window, so a real miss would jump the queue.
+    const ids = Array.from({ length: 20 }, (_, i) => `w${i}`);
+    const srsMap = {
+      spent: {
+        introduced: true,
+        lastSeen: SESSION + 3000,
+        recall: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 1000, lastSeen: SESSION + 1000 },
+        reading: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: NOW - 30 * DAY, lastSeen: SESSION + 3000 },
+      },
+    };
+    ids.forEach((id, i) => {
+      srsMap[id] = learned(NOW - (ids.length - i) * DAY);
+    });
+    const next = selectEndlessWords({
+      candidates: words(['spent', ...ids]),
+      srsMap,
+      ...ctx,
+      history: [
+        { id: 'spent', isNew: false },
+        ...ids.slice(0, ENDLESS_COOLDOWN).map((id) => ({ id, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(next[0].id).toBe('w8');
+  });
+
+  it('is not missed when the lapsed word is absent from history', () => {
+    // Fan-out can lapse a sibling that this sitting never queued.
+    const picked = selectEndlessWords({
+      candidates: words(['sibling', 'overdue']),
+      srsMap: {
+        sibling: lapsed(SESSION + 1000),
+        overdue: learned(NOW - DAY),
+      },
+      ...ctx,
+      history: [],
+      count: 2,
+      allowNew: false,
+    });
+    expect(idsOf(picked)).toEqual(['overdue', 'sibling']);
+  });
+});
+
+describe('endlessReviewCooldown', () => {
+  it('is at least the miss cooldown and at least one pass through the rest of the pool', () => {
+    expect(endlessReviewCooldown(40)).toBe(39);
+    expect(endlessReviewCooldown(3)).toBe(ENDLESS_COOLDOWN);
+    expect(endlessReviewCooldown(1)).toBe(ENDLESS_COOLDOWN);
+    expect(endlessReviewCooldown(40, 10)).toBe(39);
+    expect(endlessReviewCooldown(100, 4)).toBe(99);
+    expect(endlessReviewCooldown(5, 10)).toBe(10);
+  });
+});
+
 describe('selectEndlessWords', () => {
+  it('round-robins a large overdue pool instead of recycling after 8 cards', () => {
+    // One card grades one track, so these stay overdue. The old 8-card window
+    // brought w0 back at pick 9 while w9..w39 were still waiting.
+    const ids = Array.from({ length: 40 }, (_, i) => `w${i}`);
+    const srsMap = {};
+    ids.forEach((id, i) => {
+      srsMap[id] = learned(NOW - (ids.length - i) * DAY);
+    });
+    expect(endlessReviewCooldown(ids.length)).toBe(ids.length - 1);
+    const picked = selectEndlessWords({
+      candidates: words(ids),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      count: 36,
+      allowNew: false,
+    });
+    expect(idsOf(picked)).toEqual(ids.slice(0, 36));
+
+    const history = ids.slice(0, 9).map((id) => ({ id, isNew: false }));
+    const next = selectEndlessWords({
+      candidates: words(ids),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history,
+      count: 1,
+      allowNew: false,
+    });
+    expect(next[0].id).toBe('w9');
+  });
+
+  it('still returns a cooled-down miss ahead of the round-robin in a large pool', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `w${i}`);
+    const srsMap = { missed: lapsed(SESSION + 1000) };
+    ids.forEach((id, i) => {
+      srsMap[id] = learned(NOW - (ids.length - i) * DAY);
+    });
+    const cooled = selectEndlessWords({
+      candidates: words(['missed', ...ids]),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history: [
+        { id: 'missed', isNew: false },
+        ...ids.slice(0, 8).map((id) => ({ id, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(cooled[0].id).toBe('missed');
+
+    const held = selectEndlessWords({
+      candidates: words(['missed', ...ids]),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history: [
+        { id: 'missed', isNew: false },
+        ...ids.slice(0, 7).map((id) => ({ id, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(held[0].id).toBe('w7');
+  });
+
   it('orders a run most-overdue first', () => {
     const ids = Array.from({ length: 12 }, (_, i) => `d${i}`);
     const srsMap = {};
@@ -130,12 +310,13 @@ describe('selectEndlessWords', () => {
   it('serves this-session misses before older overdue debt, but only after cooldown', () => {
     const fillers = Array.from({ length: 10 }, (_, i) => `f${i}`);
     const srsMap = {
-      // Recall-only lapse, later than the OTHER word's reading lapse.
+      // Recall-only lapse. Latest (only) lapse is +5000.
       missed: lapsed(SESSION + 5000),
-      // Oldest lapse is on reading (+1000), not recall (+9000). Min across tracks.
+      // Two in-scope lapses. The sort key is the latest (+9000 on recall), not
+      // the older reading lapse (+1000). No track was seen after that latest.
       missedLater: {
         introduced: true,
-        lastSeen: SESSION + 1000,
+        lastSeen: SESSION + 9000,
         recall: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 9000, lastSeen: SESSION + 9000 },
         reading: { repetitions: 0, interval: 0, easeFactor: 2.3, nextReview: SESSION + 1000, lastSeen: SESSION + 1000 },
       },
@@ -149,8 +330,10 @@ describe('selectEndlessWords', () => {
       srsMap,
       now: NOW,
       sessionStartMs: SESSION,
-      // Last 8 include the oldest lapse, so cooldown hides it. The other lapse does not.
+      // Last 8 include missedLater, so its return waits. `missed` was queued
+      // earlier this sitting and sits outside the window.
       history: [
+        { id: 'missed', isNew: false },
         ...fillers.slice(0, 7).map((id) => ({ id, isNew: false })),
         { id: 'missedLater', isNew: false },
       ],
@@ -165,12 +348,13 @@ describe('selectEndlessWords', () => {
       sessionStartMs: SESSION,
       history: [
         { id: 'missedLater', isNew: false },
+        { id: 'missed', isNew: false },
         ...fillers.slice(0, 8).map((id) => ({ id, isNew: false })),
       ],
       count: 3,
     });
-    // Oldest lapse (reading track) → other lapse → the long-overdue word.
-    expect(idsOf(cooled)).toEqual(['missedLater', 'missed', 'old']);
+    // Oldest latest-lapse first (+5000, then +9000), then the long-overdue word.
+    expect(idsOf(cooled)).toEqual(['missed', 'missedLater', 'old']);
   });
 
   it('reviews in missed → overdue → met → later order', () => {
@@ -185,6 +369,11 @@ describe('selectEndlessWords', () => {
       srsMap,
       now: NOW,
       sessionStartMs: SESSION,
+      // Queued this sitting, but outside the miss window so the return is due.
+      history: [
+        { id: 'missed', isNew: false },
+        ...Array.from({ length: ENDLESS_COOLDOWN }, (_, i) => ({ id: `pad${i}`, isNew: false })),
+      ],
       count: 4,
       allowNew: false,
     });
@@ -489,5 +678,79 @@ describe('selectEndlessWords', () => {
       count: 1,
     });
     expect(hidden[0].id).toBe('otherFresh');
+  });
+});
+
+describe('skills scope', () => {
+  // Recall is scheduled ahead; writing carries the older debt. Unscoped ranking
+  // follows writing. A recall-only sitting must not.
+  const recallNext = NOW + 3 * DAY;
+  const writingNext = NOW - 50 * DAY;
+  const split = {
+    introduced: true,
+    lastSeen: NOW - DAY,
+    recall: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: recallNext, lastSeen: NOW - DAY },
+    writing: { repetitions: 3, interval: 10, easeFactor: 2.5, nextReview: writingNext, lastSeen: writingNext },
+  };
+
+  it('classifies from the named tracks and reports that track\'s due date', () => {
+    const ctx = { now: NOW, sessionStartMs: 0 };
+    expect(classifyEndlessWord(split, ctx)).toBe('overdue');
+    expect(classifyEndlessWord(split, { ...ctx, skills: ['recall'] })).toBe('later');
+    expect(endlessDueAt(split, ['recall'])).toBe(recallNext);
+  });
+
+  it('is met when none of the in-scope tracks were started', () => {
+    const writingOnly = {
+      introduced: true,
+      lastSeen: NOW - DAY,
+      writing: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: NOW - DAY, lastSeen: NOW - DAY },
+    };
+    expect(classifyEndlessWord(writingOnly, {
+      now: NOW, sessionStartMs: 0, skills: ['recall'],
+    })).toBe('met');
+  });
+
+  it('picks recall debt ahead of an older writing-only word when scoped to recall', () => {
+    const srsMap = {
+      recallDue: learned(NOW - DAY),
+      writingDue: {
+        introduced: true,
+        lastSeen: NOW - DAY,
+        writing: { repetitions: 2, interval: 8, easeFactor: 2.5, nextReview: NOW - 50 * DAY, lastSeen: NOW - 50 * DAY },
+      },
+    };
+    // writingDue leads the candidate list so input order cannot fake the recall-first result.
+    const candidates = words(['writingDue', 'recallDue']);
+    const args = {
+      candidates, srsMap, now: NOW, sessionStartMs: 0, count: 2, allowNew: false,
+    };
+    expect(idsOf(selectEndlessWords({ ...args, skills: ['recall'] }))).toEqual(['recallDue', 'writingDue']);
+    expect(idsOf(selectEndlessWords(args))).toEqual(['writingDue', 'recallDue']);
+  });
+
+  it('falls back to every track when skills is empty or unknown', () => {
+    const ctx = { now: NOW, sessionStartMs: 0 };
+    expect(classifyEndlessWord(split, { ...ctx, skills: [] })).toBe('overdue');
+    expect(classifyEndlessWord(split, { ...ctx, skills: ['not-a-track'] })).toBe('overdue');
+    expect(endlessDueAt(split, [])).toBe(writingNext);
+    expect(endlessDueAt(split, ['not-a-track'])).toBe(endlessDueAt(split));
+
+    const srsMap = {
+      recallDue: learned(NOW - DAY),
+      writingDue: split,
+    };
+    const args = {
+      candidates: words(['writingDue', 'recallDue']),
+      srsMap,
+      now: NOW,
+      sessionStartMs: 0,
+      count: 1,
+      allowNew: false,
+    };
+    const open = idsOf(selectEndlessWords(args));
+    expect(idsOf(selectEndlessWords({ ...args, skills: [] }))).toEqual(open);
+    expect(idsOf(selectEndlessWords({ ...args, skills: ['not-a-track'] }))).toEqual(open);
+    expect(open).toEqual(['writingDue']);
   });
 });
