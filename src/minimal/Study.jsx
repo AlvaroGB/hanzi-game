@@ -18,7 +18,7 @@ import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, d
 import { pickCharFrontierWords, resolveLaunchWord } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
 import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } from './modeMix.js';
-import { selectEndlessWords } from './endlessPool.js';
+import { endlessPendingReturn, selectEndlessWords } from './endlessPool.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
@@ -2072,7 +2072,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Aimed practice (focusDrill / reviewLearning) = known words only. Weak /
     // Refresh / focus-render filters already applied to `all`. Review-only
     // sittings never introduce new words.
-    const candidates = (focusDrill || reviewLearning)
+    const baseCandidates = (focusDrill || reviewLearning)
       ? all.filter((w) => isFocusDrillEligible(srsMap[w.id]))
       : all;
     // Score only the track this sitting is about: the aimed drill's own track
@@ -2083,6 +2083,32 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     const endlessSkills = drillMode ? [modeToSkill(drillMode)]
       : focusSkill ? [focusSkill]
       : null;
+    // A miss can drop the word out of this mode's entry filter (weak / refresh
+    // / review-learning / aimed) before its one return is served. Put those
+    // history ids back; bucket order does not depend on this append.
+    const candidates = baseCandidates.slice();
+    const candidateIds = new Set(candidates.map((w) => w.id));
+    const pendingCtx = {
+      now,
+      sessionStartMs: options.endless.sessionStartMs,
+      skills: endlessSkills || undefined,
+    };
+    const endlessHistory = options.endless.history;
+    if (Array.isArray(endlessHistory)) {
+      for (const item of endlessHistory) {
+        const id = item && item.id;
+        if (id == null || candidateIds.has(id)) continue;
+        const word = VOCAB_BY_ID[id];
+        if (!word) continue;
+        if (!endlessPendingReturn(srsMap?.[id], pendingCtx)) continue;
+        if (focusModes) {
+          const sample = sentences[word.id]?.[0] || sentences[word.hanzi]?.[0];
+          if (!focusModes.some((m) => canRenderMode(word, m, sample))) continue;
+        }
+        candidates.push(word);
+        candidateIds.add(id);
+      }
+    }
     merged = selectEndlessWords({
       candidates,
       srsMap,

@@ -1,18 +1,21 @@
 /* @vitest-environment jsdom */
 // Endless rotation on QA's guest seed (duomian-pr59/make-seed.mjs).
 // Opening draw is a normal pickPool of 8. Later chunks mirror growEndlessPool:
-// when two or fewer queued cards remain, top up 3 from the live map. Each shown
-// card is a Good on only modeToSkill(card.mode) — no misses — so every served
-// word is unmissed and the review window is endlessReviewCooldown(poolSize).
+// when two or fewer queued cards remain, top up 3 from the live map.
+// A pass is quality 4 and a miss is quality 1, both on modeToSkill(card.mode)
+// via updateSrsSkill — the same stamp the study runner writes. The no-miss
+// checks keep every served word unmissed, so the review window is
+// endlessReviewCooldown(poolSize). The miss checks are the one-return rule:
+// cooldown 8, then exactly one jump-the-queue return, spent by any later grade.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import hsk1Vocab from '../data/vocab-hsk1.json';
 import { modeToSkill, pickPool } from './Study.jsx';
 import { refreshIds, weakIds } from './data.js';
+import { updateSrsSkill } from '../utils/srs.js';
 import { clearCharLedgerForTests } from './charLedger.js';
 import { _resetModeMixForTests } from './modeMix.js';
 
-const DAY = 86400000;
 const CARD_STEP_MS = 20000;
 const OPENING = 8;
 const CHUNK = 3;
@@ -160,24 +163,16 @@ function makeQaSeed(now) {
 
 const qaSeed = makeQaSeed(SESSION_START);
 
-// Good on the one track this card rates. Interval stays at least 1 so the
-// grade is not a lapse (repetitions 0 and interval 0). Due time is a fixed
-// +3 days — pickPool reads Date.now(), which the sim advances 20s per card.
-function gradeShown(live, card, shownAt) {
-  const skill = modeToSkill(card.mode);
-  const entry = live[card.word.id] || { introduced: true, everCorrect: true };
-  const prev = entry[skill] && typeof entry[skill] === 'object'
-    ? entry[skill]
-    : { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 };
-  entry[skill] = {
-    ...prev,
-    repetitions: (prev.repetitions || 0) + 1,
-    interval: Math.max(1, prev.interval || 0),
-    nextReview: shownAt + 3 * DAY,
-    lastSeen: shownAt,
-  };
-  entry.lastSeen = shownAt;
-  live[card.word.id] = entry;
+// Grade one shown card the way Study's runner does: updateSrsSkill on the
+// single track modeToSkill(card.mode) rates. Quality 1 is Missed (lapse:
+// reps 0, interval 0, nextReview = now). Quality 4 is Got it. The fake clock
+// is already on `shownAt`, so lastSeen / nextReview differ by ~20s per card.
+// `skill` overrides the track (cross-track regression only).
+function gradeShownSrs(live, card, shownAt, quality, skill) {
+  vi.setSystemTime(shownAt);
+  const graded = skill || modeToSkill(card.mode);
+  live[card.word.id] = updateSrsSkill(live[card.word.id], graded, quality);
+  return graded;
 }
 
 function simulateEndless({
@@ -186,6 +181,8 @@ function simulateEndless({
   refreshOnly = false,
   opts = {},
   map = null,
+  missAt = null,
+  skillAt = null,
 } = {}) {
   resetRng();
   vi.setSystemTime(SESSION_START);
@@ -196,6 +193,7 @@ function simulateEndless({
   const pool = pickPool(HSK, frozen, OPENING, null, weakOnly, null, null, refreshOnly, opts);
   const openingLength = pool.length;
   const shown = [];
+  const dealt = [];
   let idx = 0;
   let shownAt = SESSION_START;
   let guard = 0;
@@ -224,12 +222,19 @@ function simulateEndless({
     }
     const card = pool[idx];
     idx += 1;
+    const n = shown.length + 1;
+    const id = card.word.id;
+    const missed = missAt != null && missAt.has(n);
+    const override = skillAt instanceof Map ? skillAt.get(n) : skillAt?.[n];
+    const wasWeak = new Set(weakIds(live)).has(id);
+    const skill = gradeShownSrs(live, card, shownAt, missed ? 1 : 4, override || null);
+    const leftWeak = missed && wasWeak && !new Set(weakIds(live)).has(id);
     shown.push(card);
-    gradeShown(live, card, shownAt);
+    dealt.push({ n, id, missed, mode: card.mode, skill, leftWeak });
     shownAt += CARD_STEP_MS;
   }
   if (shown.length < cards) stalled = true;
-  return { shown, openingLength, stalled };
+  return { shown, cards: dealt, openingLength, stalled, live };
 }
 
 // First pair of equal ids whose indexes differ by fewer than `window` cards.
@@ -436,3 +441,277 @@ function assertMixedEndless(label, opts) {
   expect(ratio).toBeGreaterThanOrEqual(0.15);
   expect(ratio).toBeLessThanOrEqual(0.30);
 }
+
+// 8-card miss cooldown means the next showing is at least 9 cards later.
+// total − 12 leaves room for that cooldown plus the runner's top-up lookahead
+// (refill 3 when ≤2 are queued), so a miss at n <= total − 12 must come back
+// inside this sitting.
+const MISS_RETURN_GAP = 9;
+const MISS_ROOM = 12;
+const FIXED_MISS_AT = new Set([4, 6, 11, 17, 23]);
+
+function dumpCards(cards) {
+  return cards.map((c) => {
+    const hz = HANZI.get(c.id) || c.id;
+    return `${c.n}${c.missed ? '!' : ''}:${hz}/${c.skill}`;
+  }).join(' ');
+}
+
+function logMissCounts(label, cards, window) {
+  const misses = cards.filter((c) => c.missed);
+  const distinct = new Set(cards.map((c) => c.id)).size;
+  const byId = new Map();
+  for (const c of cards) byId.set(c.id, (byId.get(c.id) || 0) + 1);
+  let maxAppearances = 0;
+  for (const n of byId.values()) if (n > maxAppearances) maxAppearances = n;
+  const returns = misses.map((m) => {
+    const next = cards.find((c) => c.id === m.id && c.n > m.n);
+    const hz = HANZI.get(m.id) || m.id;
+    const back = next ? `${next.n}${next.missed ? '!' : ''}/${next.skill}` : 'NONE';
+    const gap = next ? next.n - m.n : '-';
+    return `${m.n}${hz}/${m.skill}->${back}(gap${gap}${m.leftWeak ? ',leftWeak' : ''})`;
+  });
+  const line = [
+    'MISSCOUNTS',
+    label,
+    `shown=${cards.length}`,
+    `distinct=${distinct}`,
+    `misses=${misses.length}`,
+    `maxAppearances=${maxAppearances}`,
+    `window=${window}`,
+    `leftWeak=${cards.filter((c) => c.leftWeak).length}`,
+    `returns=${returns.join(',')}`,
+  ].join(' ');
+  console.log(line);
+  return line;
+}
+
+// Ids that were missed are blanked with a unique token so a legal return
+// (gap 9+) is not flagged, while unmissed ids keep their real card indexes.
+function unmissedRepeat(cards, window) {
+  const missedIds = new Set(cards.filter((c) => c.missed).map((c) => c.id));
+  const ids = cards.map((c, i) => (missedIds.has(c.id) ? `\0${i}` : c.id));
+  return maxRepeatViolation(ids, window);
+}
+
+function missAudit(cards, label) {
+  const total = cards.length;
+  const byId = new Map();
+  for (const c of cards) {
+    if (!byId.has(c.id)) byId.set(c.id, []);
+    byId.get(c.id).push(c);
+  }
+  const problems = [];
+  for (const [id, occ] of byId) {
+    const hz = HANZI.get(id) || id;
+    const misses = occ.filter((c) => c.missed);
+    const appearances = occ.length;
+    // A miss adds at most one return. Unmissed words are not capped at 1 here:
+    // the review window is pool−1, so a 40-word weak set round-robins inside a
+    // 40-card sitting. That second pass is checked with maxRepeatViolation
+    // (min(eligible, 20)); a third showing is still a failure.
+    if (misses.length > 0 && appearances > 1 + misses.length) {
+      problems.push({ id, hz, kind: 'too-many', appearances, misses: misses.length, at: occ.map((c) => c.n) });
+    }
+    if (misses.length < 2 && appearances > 2) {
+      problems.push({ id, hz, kind: 'more-than-twice', appearances, misses: misses.length, at: occ.map((c) => c.n) });
+    }
+    // A later miss is allowed only when that card IS the return of the previous miss.
+    for (let i = 0; i < misses.length - 1; i++) {
+      const nextOcc = occ.find((c) => c.n > misses[i].n);
+      if (!nextOcc || nextOcc.n !== misses[i + 1].n) {
+        problems.push({
+          id, hz, kind: 'second-miss-not-the-return',
+          miss: misses[i].n,
+          nextMiss: misses[i + 1].n,
+          nextOcc: nextOcc ? nextOcc.n : null,
+        });
+      }
+    }
+    const roomMisses = [];
+    for (const m of misses) {
+      const next = occ.find((c) => c.n > m.n);
+      const room = m.n <= total - MISS_ROOM;
+      if (!room) continue;
+      roomMisses.push(m);
+      if (!next) {
+        problems.push({ id, hz, kind: 'no-return', n: m.n, total });
+      } else if (next.n - m.n < MISS_RETURN_GAP) {
+        problems.push({ id, hz, kind: 'too-soon', n: m.n, next: next.n, gap: next.n - m.n });
+      }
+    }
+    // Every miss that had room adds exactly one later showing, and there is
+    // no extra showing beyond that. A single miss with room → exactly twice.
+    if (misses.length > 0 && roomMisses.length === misses.length && appearances !== 1 + misses.length) {
+      problems.push({
+        id, hz, kind: 'return-count',
+        appearances, misses: misses.length, at: occ.map((c) => c.n),
+      });
+    }
+  }
+  if (problems.length) console.log(`SEQUENCE ${label} ${dumpCards(cards)}`);
+  expect(problems).toEqual([]);
+}
+
+function assertMissRun(label, { cards = 40, window, missAt = FIXED_MISS_AT, ...sim } = {}) {
+  const run = simulateEndless({ cards, missAt, ...sim });
+  logMissCounts(label, run.cards, window);
+  expect(run.stalled, dumpCards(run.cards)).toBe(false);
+  expect(run.cards.length, dumpCards(run.cards)).toBe(cards);
+  missAudit(run.cards, label);
+  const bad = unmissedRepeat(run.cards, window);
+  if (bad) console.log(`SEQUENCE ${label} ${dumpCards(run.cards)}`);
+  expect(bad).toBeNull();
+  return run;
+}
+
+// Review Learning's eligible set is not exported. Distinct ids a same-mode
+// run actually serves is a lower bound; once that bound is ≥ 20 the repeat
+// window is 20 either way.
+function reviewLearningEligible() {
+  const probe = simulateEndless({ cards: 40, opts: { reviewLearning: true } });
+  let eligible = new Set(probe.shown.map((c) => c.word.id)).size;
+  if (eligible < 20 && !probe.stalled) {
+    const long = simulateEndless({ cards: 120, opts: { reviewLearning: true } });
+    eligible = new Set(long.shown.map((c) => c.word.id)).size;
+  }
+  return eligible;
+}
+
+describe('Endless one-return misses on the QA seed', () => {
+  it('Weak Endless returns every missed word once, even after it leaves weakIds', () => {
+    const eligible = new Set(weakIds(qaSeed.srsMap)).size;
+    const window = Math.min(eligible, 20);
+    let missAt = FIXED_MISS_AT;
+    let run = simulateEndless({ cards: 40, weakOnly: true, missAt });
+    if (!run.cards.some((c) => c.leftWeak)) {
+      // This seed is weak via recall ease. Miss recall-track cards so a miss
+      // actually drops the word out of weakIds before its return is served.
+      const chosen = [];
+      for (const target of [4, 6, 11, 17, 23]) {
+        const probe = simulateEndless({ cards: 40, weakOnly: true, missAt: new Set(chosen) });
+        const pick = probe.cards.find((c) => (
+          c.n >= target && c.n <= 40 - MISS_ROOM && c.skill === 'recall' && !chosen.includes(c.n)
+        )) || probe.cards.find((c) => (
+          c.n <= 40 - MISS_ROOM && c.skill === 'recall' && !chosen.includes(c.n)
+        ));
+        if (!pick) break;
+        chosen.push(pick.n);
+      }
+      expect(chosen.length, dumpCards(run.cards)).toBeGreaterThan(0);
+      missAt = new Set(chosen);
+      run = simulateEndless({ cards: 40, weakOnly: true, missAt });
+    }
+    logMissCounts('weak-miss', run.cards, window);
+    console.log(`MISSCOUNTS weak-miss positions=${[...missAt].join(',')} eligible=${eligible}`);
+    expect(run.stalled, dumpCards(run.cards)).toBe(false);
+    expect(run.cards.length, dumpCards(run.cards)).toBe(40);
+    expect(run.cards.some((c) => c.leftWeak), dumpCards(run.cards)).toBe(true);
+    missAudit(run.cards, 'weak-miss');
+    const bad = unmissedRepeat(run.cards, window);
+    if (bad) console.log(`SEQUENCE weak-miss ${dumpCards(run.cards)}`);
+    expect(bad).toBeNull();
+    const endWeak = new Set(weakIds(run.live));
+    const missedIds = new Set(run.cards.filter((c) => c.missed).map((c) => c.id));
+    for (const id of missedIds) {
+      const occ = run.cards.filter((c) => c.id === id);
+      const returned = occ.length >= 2;
+      expect(endWeak.has(id) || returned, `${HANZI.get(id) || id} neither still weak nor returned`).toBe(true);
+    }
+  }, 90000);
+
+  it('Review Learning Endless returns every missed word once', () => {
+    const eligible = reviewLearningEligible();
+    assertMissRun('review-miss', {
+      opts: { reviewLearning: true },
+      window: Math.min(eligible, 20),
+    });
+  }, 180000);
+
+  it('Refresh Endless returns every missed word once', () => {
+    const eligible = new Set(refreshIds(qaSeed.srsMap)).size;
+    assertMissRun('refresh-miss', {
+      refreshOnly: true,
+      window: Math.min(eligible, 20),
+    });
+  }, 90000);
+
+  it('Plain Endless returns every missed word once', () => {
+    assertMissRun('plain-miss', { opts: { postPathExtra: true }, window: 20 });
+  }, 90000);
+
+  it('Smart Mix Endless returns every missed word once', () => {
+    assertMissRun('smart-miss', { opts: {}, window: 20 });
+  }, 90000);
+
+  it('missing the return of card 4 brings that word back once more', () => {
+    const probe = simulateEndless({
+      cards: 40,
+      opts: { postPathExtra: true },
+      missAt: new Set([4]),
+    });
+    const first = probe.cards.find((c) => c.n === 4);
+    expect(first?.missed, dumpCards(probe.cards)).toBe(true);
+    const ret = probe.cards.find((c) => c.id === first.id && c.n > 4);
+    expect(ret, dumpCards(probe.cards)).toBeTruthy();
+    expect(ret.n - 4, dumpCards(probe.cards)).toBeGreaterThanOrEqual(MISS_RETURN_GAP);
+    const total = Math.max(40, ret.n + MISS_ROOM);
+    const run = simulateEndless({
+      cards: total,
+      opts: { postPathExtra: true },
+      missAt: new Set([4, ret.n]),
+    });
+    logMissCounts('double-miss', run.cards, 20);
+    expect(run.cards.length, dumpCards(run.cards)).toBe(total);
+    const hits = run.cards.filter((c) => c.id === first.id);
+    expect(hits.map((c) => c.n), dumpCards(run.cards)).toEqual([4, ret.n, expect.any(Number)]);
+    expect(hits[1].n, dumpCards(run.cards)).toBe(ret.n);
+    expect(hits[1].missed, dumpCards(run.cards)).toBe(true);
+    expect(hits[2].missed, dumpCards(run.cards)).toBe(false);
+    expect(hits[1].n - hits[0].n).toBeGreaterThanOrEqual(MISS_RETURN_GAP);
+    expect(hits[2].n - hits[1].n).toBeGreaterThanOrEqual(MISS_RETURN_GAP);
+    expect(hits).toHaveLength(3);
+    missAudit(run.cards, 'double-miss');
+  }, 90000);
+
+  it('a word missed on one track and passed on another does not return within 20 cards', () => {
+    const probe = simulateEndless({
+      cards: 40,
+      opts: { postPathExtra: true },
+      missAt: new Set([4]),
+    });
+    const miss = probe.cards.find((c) => c.n === 4);
+    expect(miss?.missed, dumpCards(probe.cards)).toBe(true);
+    const natural = probe.cards.find((c) => c.id === miss.id && c.n > 4);
+    expect(natural, dumpCards(probe.cards)).toBeTruthy();
+    const other = TRACKS.find((s) => s !== miss.skill) || 'reading';
+    const forceOther = natural.skill === miss.skill;
+    const total = Math.max(40, natural.n + 20);
+    const run = simulateEndless({
+      cards: total,
+      opts: { postPathExtra: true },
+      missAt: new Set([4]),
+      skillAt: forceOther ? new Map([[natural.n, other]]) : null,
+    });
+    logMissCounts('cross-track', run.cards, 20);
+    const pass = run.cards.find((c) => c.id === miss.id && c.n > 4);
+    expect(pass, dumpCards(run.cards)).toBeTruthy();
+    expect(pass.missed, dumpCards(run.cards)).toBe(false);
+    expect(pass.skill, dumpCards(run.cards)).not.toBe(miss.skill);
+    const again = run.cards.filter((c) => c.id === miss.id && c.n > pass.n && c.n <= pass.n + 20);
+    if (again.length) console.log(`SEQUENCE cross-track ${dumpCards(run.cards)}`);
+    expect(again).toEqual([]);
+    // The lapse on the missed track is still a lapse; the other track's
+    // later lastSeen is what spent the return.
+    const entry = run.live[miss.id];
+    const lapsed = entry?.[miss.skill];
+    expect(lapsed?.repetitions).toBe(0);
+    expect(lapsed?.interval).toBe(0);
+    const spent = TRACKS.some((k) => (
+      k !== miss.skill
+      && typeof entry?.[k]?.lastSeen === 'number'
+      && entry[k].lastSeen > lapsed.nextReview + 1000
+    ));
+    expect(spent).toBe(true);
+  }, 90000);
+});
