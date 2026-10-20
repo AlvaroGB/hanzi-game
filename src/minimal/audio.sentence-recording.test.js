@@ -42,13 +42,14 @@ describe('speakSentence recordings', () => {
       }
       throw new Error(`unexpected ${url}`);
     });
-    const { speakSentence } = await import('./audio.js');
+    const { speakSentence, __wakeClipForTests } = await import('./audio.js');
     await speakSentence('我喝茶。', { rate: 0.75 });
     const urls = globalThis.fetch.mock.calls.map((c) => c[0]);
     expect(urls).toEqual(['/audio/sentences-manifest.json']);
-    expect(made).toHaveLength(1);
-    expect(made[0].src).toBe('/audio/sentences-grok/abc.mp3');
-    expect(made[0].playbackRate).toBe(0.75);
-    expect(made[0].play).toHaveBeenCalledTimes(1);
+    const clips = made.filter((a) => a.src !== __wakeClipForTests());
+    expect(clips).toHaveLength(1);
+    expect(clips[0].src).toBe('/audio/sentences-grok/abc.mp3');
+    expect(clips[0].playbackRate).toBe(0.75);
+    expect(clips[0].play).toHaveBeenCalledTimes(1);
   });
 });

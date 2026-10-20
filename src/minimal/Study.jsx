@@ -3,7 +3,7 @@ import { ALL_VOCAB as vocab, ensureHskLevels, isHskLevelLoaded } from '../consta
 
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
-import { speak, speakSentence, SLOW_RATE } from './audio.js';
+import { speak, speakSentence, SLOW_RATE, whenSentenceIdle, prefetchSentence, cancelSentencePrefetch } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
@@ -5024,17 +5024,44 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
 
     // Reveal-within-card: short settle. New card on screen: full enter fade + breath.
     const delay = revealed ? CARD_REVEAL_AUTOPLAY_MS : CARD_AUTOPLAY_MS;
+    let cancelIdle = null;
     const t = setTimeout(() => {
-      const audio = replayRef.current;
-      if (subject === 'sentence') {
-        if (audio?.sentence) audio.sentence();
-        else if (sample?.zh) speakSentence(sample.zh, { wait: true });
-      } else if (audio?.word) audio.word();
-      else speak(w.hanzi, { wait: true });
+      // Next-card autoplay waits out a sentence still playing; a tap still interrupts.
+      cancelIdle = whenSentenceIdle(() => {
+        const audio = replayRef.current;
+        if (subject === 'sentence') {
+          if (audio?.sentence) audio.sentence();
+          else if (sample?.zh) speakSentence(sample.zh, { wait: true });
+        } else if (audio?.word) audio.word();
+        else speak(w.hanzi, { wait: true });
+      });
     }, delay);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); cancelIdle?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, revealed, displayIdx]);
+
+  // Next card only. Pool starts empty and the sentence index loads async, so
+  // those two flips (not pool identity) retrigger a single prefetch. Session
+  // end cancels whatever is still in flight.
+  useEffect(() => {
+    if (!pool.length) return undefined;
+    if (idx >= pool.length) {
+      cancelSentencePrefetch();
+      return undefined;
+    }
+    const next = pool[idx + 1];
+    const nw = next?.word;
+    if (nw) {
+      const nextIntro = next.mode === 'char-discover'
+        || (!isGrammarRuleWord(nw) && !introducedAtStart.has(nw.id) && !locallyTaught.current.has(nw.id));
+      const s = cardExampleSentence(nw, next.mode, nextIntro, studiedIds);
+      if (s?.zh) prefetchSentence(s.zh);
+    }
+    return undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, pool.length, isSentenceVocabLoaded()]);
+
+  useEffect(() => () => cancelSentencePrefetch(), []);
 
   // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → word, E →
   // example sentence, S → slow (⇧S → the other subject on a both-subjects card);

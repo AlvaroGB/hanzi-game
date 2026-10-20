@@ -4,7 +4,8 @@ import { spawnSync } from 'child_process';
 export const SPEECH_POSTPROCESS_DEFAULTS = {
   sampleRate: 44100,
   bitrate: '128k',
-  startPadDuration: 0.016,
+  // Phones/Bluetooth drop the first 100–300 ms while the output route wakes.
+  startPadDuration: 0.25,
   endPadDuration: 0.12,
   fadeInDuration: 0.004,
   fadeOutDuration: 0.008,

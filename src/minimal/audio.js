@@ -4,6 +4,7 @@
 
 import { authHeaders } from '../firebase';
 import { voiceForSentence } from '../utils/sentenceVoices.js';
+import { ttsClipCache } from './ttsClipCache.js';
 
 let audioManifest = null;
 
@@ -32,6 +33,9 @@ function pickChineseVoice() {
 }
 
 let currentAudio = null;
+// True only while currentAudio belongs to speakSentence (live TTS or a saved line).
+// Autoplay uses this so a word or tale clip doesn't hold the next sentence back.
+let currentIsSentence = false;
 let currentPlayKey = null;
 const fadingAudios = new Set();
 const AUDIO_FADE_MS = 200;
@@ -61,11 +65,19 @@ async function waitForCurrentIfSame(key) {
   });
 }
 
+function setCurrentAudio(audio, sentence = false) {
+  currentAudio = audio;
+  currentIsSentence = !!sentence;
+}
+
 function bindPlaybackLifetime(audio, gen, key) {
   const release = () => {
     if (playGeneration !== gen) return;
     if (currentPlayKey === key) currentPlayKey = null;
-    if (currentAudio === audio) currentAudio = null;
+    if (currentAudio === audio) {
+      currentAudio = null;
+      currentIsSentence = false;
+    }
   };
   audio.addEventListener('ended', release, { once: true });
   audio.addEventListener('error', release, { once: true });
@@ -120,6 +132,7 @@ function stopCurrentAudio() {
   if (currentAudio) {
     const outgoing = currentAudio;
     currentAudio = null;
+    currentIsSentence = false;
     fadeOutAudio(outgoing);
   }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -167,7 +180,7 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
       audio.playbackRate = rate;
       // Assign synchronously — no await between the gen check and here — so stop
       // stays exclusive (see claimPlayback).
-      currentAudio = audio;
+      setCurrentAudio(audio, false);
       bindPlaybackLifetime(audio, gen, key);
       await audio.play();
       if (gen !== playGeneration) { fadeOutAudio(audio); return; }
@@ -256,7 +269,7 @@ export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
     const src = file.startsWith('/') ? file : `/audio/${file}`;
     const audio = new Audio(src);
     audio.playbackRate = rate;
-    currentAudio = audio;
+    setCurrentAudio(audio, false);
     bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
@@ -320,7 +333,7 @@ export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}
     const src = file.startsWith('/') ? file : `/audio/${file}`;
     const audio = new Audio(src);
     audio.playbackRate = rate;
-    currentAudio = audio;
+    setCurrentAudio(audio, false);
     bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return false; }
@@ -342,12 +355,125 @@ export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}
 // word-level manifest. Results are cached per-text for the session (object URLs)
 // so replaying a line — or re-rendering — costs nothing. Any failure (offline,
 // endpoint missing in a local build, billing) silently falls back to Web Speech.
-const ttsCache = new Map(); // `${voice}::${text}` -> object URL
+const TTS_MEMORY_CAP = 300;
+const ttsCache = new Map(); // `${voice}::${rate}::${text}` -> object URL
+// In-flight blob fetches (a play or a prefetch), so the same line isn't requested twice.
+const pendingClips = new Map(); // cacheKey -> Promise<Blob>
+// Keys whose pending promise a speakYun play is currently awaiting. A newer
+// prefetch must not abort those — the play still needs the blob.
+const playWaiters = new Set();
+// At most one sentence prefetch module-wide.
+let activePrefetch = null; // { cacheKey, controller, promise }
+// Bumped by every prefetchSentence call and by cancelSentencePrefetch, so a call
+// still awaiting cache/auth checks can't start a fetch after a newer call or
+// after the session ended.
+let prefetchSeq = 0;
+
+function clipCacheKey(voice, rate, text) {
+  return `${voice || 'eve'}::${rate}::${text}`;
+}
+
+function rememberClip(cacheKey, url) {
+  if (ttsCache.has(cacheKey)) ttsCache.delete(cacheKey);
+  while (ttsCache.size >= TTS_MEMORY_CAP) {
+    const oldestKey = ttsCache.keys().next().value;
+    if (oldestKey == null) break;
+    const oldestUrl = ttsCache.get(oldestKey);
+    ttsCache.delete(oldestKey);
+    if (oldestUrl && oldestUrl !== currentAudio?.src) {
+      try { URL.revokeObjectURL(oldestUrl); } catch { /* already revoked */ }
+    }
+  }
+  ttsCache.set(cacheKey, url);
+}
+
+function adoptBlob(cacheKey, blob) {
+  const existing = ttsCache.get(cacheKey);
+  if (existing) {
+    rememberClip(cacheKey, existing);
+    return existing;
+  }
+  if (!blob || !blob.size) return null;
+  const url = URL.createObjectURL(blob);
+  rememberClip(cacheKey, url);
+  return url;
+}
+
+// Fire-and-forget. Playback must not wait on Cache Storage, and a quota error
+// must not fail the line the learner just tapped.
+function persistClip(cacheKey, blob) {
+  try {
+    const pending = ttsClipCache.put(cacheKey, blob);
+    if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+  } catch { /* cache unavailable */ }
+}
+
+async function fetchTtsBlob({ text, rate, voice, signal, headers }) {
+  const init = {
+    method: 'POST',
+    headers: headers || await authHeaders(),
+    body: JSON.stringify({ text, speed: rate, voice }),
+  };
+  if (signal) init.signal = signal;
+  const resp = await fetch('/api/tts', init);
+  if (!resp.ok) throw new Error(`TTS ${resp.status}`);
+  const blob = await resp.blob();
+  if (!blob || !blob.size) throw new Error('empty audio');
+  return blob;
+}
+
+// undefined = nothing in flight. null = the in-flight promise rejected (aborted).
+async function takePendingBlob(cacheKey) {
+  const pending = pendingClips.get(cacheKey);
+  if (!pending) return undefined;
+  playWaiters.add(cacheKey);
+  try {
+    return await pending;
+  } catch {
+    return null;
+  } finally {
+    playWaiters.delete(cacheKey);
+  }
+}
+
+// Memory miss path. `persist` (sentence clips only) reads/writes Cache Storage.
+async function loadClip(cacheKey, { text, rate, voice, persist }) {
+  if (pendingClips.has(cacheKey)) {
+    const blob = await takePendingBlob(cacheKey);
+    const cached = ttsCache.get(cacheKey);
+    if (cached) return cached;
+    if (blob && blob.size) return adoptBlob(cacheKey, blob);
+    // Rejected (prefetch aborted) — fall through and fetch for this play.
+  }
+
+  if (persist) {
+    let diskBlob = null;
+    try { diskBlob = await ttsClipCache.get(cacheKey); } catch { diskBlob = null; }
+    const cached = ttsCache.get(cacheKey);
+    if (cached) return cached;
+    if (diskBlob && diskBlob.size) return adoptBlob(cacheKey, diskBlob);
+  }
+
+  const fetchPromise = fetchTtsBlob({ text, rate, voice });
+  pendingClips.set(cacheKey, fetchPromise);
+  playWaiters.add(cacheKey);
+  try {
+    const blob = await fetchPromise;
+    const url = adoptBlob(cacheKey, blob);
+    if (persist && url) persistClip(cacheKey, blob);
+    return url;
+  } finally {
+    playWaiters.delete(cacheKey);
+    if (pendingClips.get(cacheKey) === fetchPromise) pendingClips.delete(cacheKey);
+  }
+}
 
 // `wait: true` resolves only once playback finishes (or is stopped) — used by
 // the Tales "Play all" sequencer to chain lines back-to-back. Without it the
 // promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
-export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false } = {}) {
+// `persist` / `sentence` are internal: speakSentence sets both so only example
+// sentences hit the durable clip cache and count as "a sentence is playing".
+export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false, persist = false, sentence = false } = {}) {
   if (!text) return;
   const key = recordingKey('yun', `${voice || 'eve'}::${text}`, rate);
   const gen = claimPlayback(key);
@@ -359,25 +485,17 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
   try {
     // Cache by exact text + voice + speed: slow-mode audio is synthesised at the
     // requested speed server-side, so it can't share a cache entry with normal.
-    const cacheKey = `${voice || 'eve'}::${rate}::${text}`;
+    const cacheKey = clipCacheKey(voice, rate, text);
     let url = ttsCache.get(cacheKey);
     if (!url) {
-      const resp = await fetch('/api/tts', {
-        method: 'POST',
-        headers: await authHeaders(),
-        body: JSON.stringify({ text, speed: rate, voice }),
-      });
-      if (!resp.ok) throw new Error(`TTS ${resp.status}`);
-      const blob = await resp.blob();
-      if (!blob.size) throw new Error('empty audio');
-      url = URL.createObjectURL(blob);
-      ttsCache.set(cacheKey, url);
+      url = await loadClip(cacheKey, { text, rate, voice, persist });
+      if (gen !== playGeneration) return; // superseded during the TTS fetch
     }
-    if (gen !== playGeneration) return; // superseded during the TTS fetch
+    if (!url) throw new Error('empty audio');
     const audio = new Audio(url);
     // Assign synchronously — no await between the gen check and here — so stop
-    // stays exclusive (see claimPlayback).
-    currentAudio = audio;
+    // stays exclusive (see claimPlayback). A memory hit never awaited above.
+    setCurrentAudio(audio, sentence);
     bindPlaybackLifetime(audio, gen, key);
     await audio.play();
     if (gen !== playGeneration) { fadeOutAudio(audio); return; }
@@ -417,27 +535,157 @@ async function getSentenceManifest() {
   return sentenceManifest;
 }
 
+// 13 MPEG-2 Layer III frames × 96 bytes: header [FF F3 44 C4] + 92 zero bytes.
+// 24 kHz mono 32 kbps, 24 ms/frame → ~312 ms of decodable silence. Phones and
+// Bluetooth drop the first 100–300 ms when the output route wakes; this clip
+// opens the route inside the tap gesture so the real sentence isn't clipped.
+const WAKE_FRAME_BYTES = 96;
+const WAKE_FRAME_COUNT = 13;
+let wakeAudio = null;
+let wakeObjectUrl = null;
+
+function silentWakeFrames() {
+  const bytes = new Uint8Array(WAKE_FRAME_COUNT * WAKE_FRAME_BYTES);
+  for (let i = 0; i < WAKE_FRAME_COUNT; i += 1) {
+    const offset = i * WAKE_FRAME_BYTES;
+    bytes[offset] = 0xFF;
+    bytes[offset + 1] = 0xF3;
+    bytes[offset + 2] = 0x44;
+    bytes[offset + 3] = 0xC4;
+  }
+  return bytes;
+}
+
+function primeOutputRoute() {
+  try {
+    if (typeof Blob !== 'function' || typeof Audio !== 'function') return;
+    if (!globalThis.URL || typeof globalThis.URL.createObjectURL !== 'function') return;
+    if (!wakeAudio) {
+      const blob = new Blob([silentWakeFrames()], { type: 'audio/mpeg' });
+      wakeObjectUrl = URL.createObjectURL(blob);
+      wakeAudio = new Audio(wakeObjectUrl);
+    }
+    try { wakeAudio.currentTime = 0; } catch { /* not seekable yet */ }
+    const played = wakeAudio.play();
+    if (played && typeof played.catch === 'function') played.catch(() => {});
+  } catch { /* autoplay policy or missing media APIs */ }
+}
+
+/** Object URL of the silent route-wake clip, once primed. Test hook. */
+export function __wakeClipForTests() {
+  return wakeObjectUrl;
+}
+
 // Example sentences are generated live with the xAI key (Jian / Hao / Xia).
 // A saved Grok file is used when one exists. There is no browser-voice fallback.
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
   const { voice, rate = 1, wait = false, ...rest } = opts;
+  const resolvedVoice = voice || voiceForSentence(text);
+  // Sync, before any await, so the wake play() stays inside the tap gesture.
+  // Skip when this exact clip is already in memory — it can start immediately.
+  if (!ttsCache.has(clipCacheKey(resolvedVoice, rate, text))) primeOutputRoute();
   const manifest = await getSentenceManifest();
   const rel = manifest?.lines?.[text];
   if (rel) {
     const src = rel.startsWith('/') ? rel : `/audio/${rel}`;
     try {
-      await playFile(src, { wait, rate, key: recordingKey('sentence', text, rate) });
+      await playFile(src, {
+        wait,
+        rate,
+        key: recordingKey('sentence', text, rate),
+        sentence: true,
+      });
       return;
     } catch { /* missing file — generate below */ }
   }
   return speakYun(text, {
     ...rest,
-    voice: voice || voiceForSentence(text),
+    voice: resolvedVoice,
     rate,
     wait,
     fallback: false,
+    persist: true,
+    sentence: true,
   });
+}
+
+function sentenceManifestHas(text) {
+  if (sentenceManifest == null) return false;
+  const rel = sentenceManifest.lines && sentenceManifest.lines[text];
+  return !!rel;
+}
+
+// Warm one sentence clip into memory + Cache Storage. Never plays, never touches
+// the playback generation. At most one prefetch runs; a different key aborts the
+// previous prefetch unless a play is already waiting on that blob.
+export async function prefetchSentence(text, { rate = 1, voice } = {}) {
+  const seq = ++prefetchSeq;
+  const superseded = () => seq !== prefetchSeq;
+  try {
+    if (!text) return false;
+    const resolvedVoice = voice || voiceForSentence(text);
+    const cacheKey = clipCacheKey(resolvedVoice, rate, text);
+    if (ttsCache.has(cacheKey)) return false;
+    if (sentenceManifestHas(text)) return false;
+    if (pendingClips.has(cacheKey)) return false;
+    if (await ttsClipCache.has(cacheKey)) return false;
+    // A play may have filled the memory map while has() was awaiting.
+    if (ttsCache.has(cacheKey) || pendingClips.has(cacheKey)) return false;
+
+    const headers = await authHeaders();
+    if (!headers || !headers.Authorization) return false;
+    if (superseded()) return false;
+    if (ttsCache.has(cacheKey) || pendingClips.has(cacheKey)) return false;
+
+    if (activePrefetch) {
+      if (activePrefetch.cacheKey === cacheKey) return false;
+      // Leave a prefetch that speakYun is blocked on; don't start a second one.
+      if (playWaiters.has(activePrefetch.cacheKey)) return false;
+      try { activePrefetch.controller.abort(); } catch { /* already aborted */ }
+      if (pendingClips.get(activePrefetch.cacheKey) === activePrefetch.promise) {
+        pendingClips.delete(activePrefetch.cacheKey);
+      }
+      activePrefetch = null;
+    }
+
+    const controller = new AbortController();
+    const promise = fetchTtsBlob({
+      text,
+      rate,
+      voice: resolvedVoice,
+      signal: controller.signal,
+      headers,
+    });
+    const slot = { cacheKey, controller, promise };
+    activePrefetch = slot;
+    pendingClips.set(cacheKey, promise);
+    try {
+      const blob = await promise;
+      if (controller.signal.aborted) return false;
+      if (!adoptBlob(cacheKey, blob)) return false;
+      persistClip(cacheKey, blob);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (pendingClips.get(cacheKey) === promise) pendingClips.delete(cacheKey);
+      if (activePrefetch === slot) activePrefetch = null;
+    }
+  } catch {
+    return false;
+  }
+}
+
+// Drop the in-flight prefetch (session end). Does not stop audio that is already
+// playing — stopSpeaking owns that, and must not cancel a clip mid-utterance.
+export function cancelSentencePrefetch() {
+  prefetchSeq += 1;
+  if (!activePrefetch) return;
+  const slot = activePrefetch;
+  activePrefetch = null;
+  try { slot.controller.abort(); } catch { /* already aborted */ }
+  if (pendingClips.get(slot.cacheKey) === slot.promise) pendingClips.delete(slot.cacheKey);
 }
 
 // ── Tales — per-speaker voices + saved (prerecorded) line audio ──────────────
@@ -485,7 +733,7 @@ export async function speakTale(text, { rate = 1, voice, wait = false, fallback 
 
 // Play a static audio file with the same stop/overlap/await semantics as the
 // rest of this module.
-async function playFile(src, { wait = false, key = null, rate = 1 } = {}) {
+async function playFile(src, { wait = false, key = null, rate = 1, sentence = false } = {}) {
   const playKey = key || recordingKey('file', src, rate);
   const gen = claimPlayback(playKey);
   if (gen == null) {
@@ -496,7 +744,7 @@ async function playFile(src, { wait = false, key = null, rate = 1 } = {}) {
   audio.playbackRate = rate;
   // Assign synchronously — no await between the claim and here — so stop stays
   // exclusive (see claimPlayback).
-  currentAudio = audio;
+  setCurrentAudio(audio, sentence);
   bindPlaybackLifetime(audio, gen, playKey);
   await audio.play();
   if (gen !== playGeneration) { fadeOutAudio(audio); return; }
@@ -538,6 +786,40 @@ export function stopSpeaking() {
   currentPlayKey = null;
   stopCurrentAudio();
   playGeneration++;
+}
+
+// Run `fn` once the current sentence clip is no longer audibly playing.
+// Explicit taps still interrupt via speak/speakSentence — this only holds
+// autoplay back. Returns cancel(), which stops `fn` from running.
+// A pause from a newer claim bumps playGeneration *after* the element pauses,
+// so the pause path re-checks on a microtask and skips fn when superseded.
+export function whenSentenceIdle(fn) {
+  const audio = currentAudio;
+  const audible = !!(
+    audio
+    && currentIsSentence
+    && !fadingAudios.has(audio)
+    && !audio.paused
+    && !audio.ended
+  );
+  if (!audible) {
+    fn();
+    return () => {};
+  }
+  const gen = playGeneration;
+  let cancelled = false;
+  let ran = false;
+  const runIfCurrent = () => {
+    if (ran || cancelled) return;
+    if (playGeneration !== gen) return;
+    ran = true;
+    fn();
+  };
+  const onPause = () => { queueMicrotask(runIfCurrent); };
+  audio.addEventListener('ended', runIfCurrent, { once: true });
+  audio.addEventListener('error', runIfCurrent, { once: true });
+  audio.addEventListener('pause', onPause, { once: true });
+  return () => { cancelled = true; };
 }
 
 // Pre-warm voices on first user gesture so the fallback works on Safari
