@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
+  connectAuthEmulator,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
@@ -24,6 +25,7 @@ import {
   increment,
   serverTimestamp,
   runTransaction,
+  connectFirestoreEmulator,
 } from 'firebase/firestore';
 import {
   getDailyUsageDocId,
@@ -70,6 +72,13 @@ if (hasFirebaseConfig) {
     appInstance = initializeApp(firebaseConfig);
     authInstance = getAuth(appInstance);
     dbInstance = getFirestore(appInstance);
+    // Local-only: `npm run dev:emulator` points the app at the Firebase Auth +
+    // Firestore emulators (demo project, see .env.emulator). `import.meta.env.DEV`
+    // is false in `vite build`, so this branch is dropped from production bundles.
+    if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === '1') {
+      connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
+      connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080);
+    }
   } catch (error) {
     console.warn('Firebase boot disabled:', error);
   }
