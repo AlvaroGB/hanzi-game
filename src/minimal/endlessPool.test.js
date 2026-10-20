@@ -491,3 +491,77 @@ describe('selectEndlessWords', () => {
     expect(hidden[0].id).toBe('otherFresh');
   });
 });
+
+describe('skills scope', () => {
+  // Recall is scheduled ahead; writing carries the older debt. Unscoped ranking
+  // follows writing. A recall-only sitting must not.
+  const recallNext = NOW + 3 * DAY;
+  const writingNext = NOW - 50 * DAY;
+  const split = {
+    introduced: true,
+    lastSeen: NOW - DAY,
+    recall: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: recallNext, lastSeen: NOW - DAY },
+    writing: { repetitions: 3, interval: 10, easeFactor: 2.5, nextReview: writingNext, lastSeen: writingNext },
+  };
+
+  it('classifies from the named tracks and reports that track\'s due date', () => {
+    const ctx = { now: NOW, sessionStartMs: 0 };
+    expect(classifyEndlessWord(split, ctx)).toBe('overdue');
+    expect(classifyEndlessWord(split, { ...ctx, skills: ['recall'] })).toBe('later');
+    expect(endlessDueAt(split, ['recall'])).toBe(recallNext);
+  });
+
+  it('is met when none of the in-scope tracks were started', () => {
+    const writingOnly = {
+      introduced: true,
+      lastSeen: NOW - DAY,
+      writing: { repetitions: 2, interval: 4, easeFactor: 2.5, nextReview: NOW - DAY, lastSeen: NOW - DAY },
+    };
+    expect(classifyEndlessWord(writingOnly, {
+      now: NOW, sessionStartMs: 0, skills: ['recall'],
+    })).toBe('met');
+  });
+
+  it('picks recall debt ahead of an older writing-only word when scoped to recall', () => {
+    const srsMap = {
+      recallDue: learned(NOW - DAY),
+      writingDue: {
+        introduced: true,
+        lastSeen: NOW - DAY,
+        writing: { repetitions: 2, interval: 8, easeFactor: 2.5, nextReview: NOW - 50 * DAY, lastSeen: NOW - 50 * DAY },
+      },
+    };
+    // writingDue leads the candidate list so input order cannot fake the recall-first result.
+    const candidates = words(['writingDue', 'recallDue']);
+    const args = {
+      candidates, srsMap, now: NOW, sessionStartMs: 0, count: 2, allowNew: false,
+    };
+    expect(idsOf(selectEndlessWords({ ...args, skills: ['recall'] }))).toEqual(['recallDue', 'writingDue']);
+    expect(idsOf(selectEndlessWords(args))).toEqual(['writingDue', 'recallDue']);
+  });
+
+  it('falls back to every track when skills is empty or unknown', () => {
+    const ctx = { now: NOW, sessionStartMs: 0 };
+    expect(classifyEndlessWord(split, { ...ctx, skills: [] })).toBe('overdue');
+    expect(classifyEndlessWord(split, { ...ctx, skills: ['not-a-track'] })).toBe('overdue');
+    expect(endlessDueAt(split, [])).toBe(writingNext);
+    expect(endlessDueAt(split, ['not-a-track'])).toBe(endlessDueAt(split));
+
+    const srsMap = {
+      recallDue: learned(NOW - DAY),
+      writingDue: split,
+    };
+    const args = {
+      candidates: words(['writingDue', 'recallDue']),
+      srsMap,
+      now: NOW,
+      sessionStartMs: 0,
+      count: 1,
+      allowNew: false,
+    };
+    const open = idsOf(selectEndlessWords(args));
+    expect(idsOf(selectEndlessWords({ ...args, skills: [] }))).toEqual(open);
+    expect(idsOf(selectEndlessWords({ ...args, skills: ['not-a-track'] }))).toEqual(open);
+    expect(open).toEqual(['writingDue']);
+  });
+});

@@ -14,8 +14,24 @@
 // interval = 0, nextReview = Date.now() — that is a lapse, not an ungraded card.
 // Ungraded tracks keep nextReview at 0. Pass the sitting's real sessionStartMs
 // so a 0-date track is not mistaken for a lapse that happened this session.
+//
+// Optional `skills` limits due, lapse, overdue, and later to those tracks, so a
+// single-skill sitting does not keep ranking words by debt it never grades.
+// Unknown keys are ignored; omit it, or pass an empty/invalid list, for every
+// track. Default behaviour is unchanged.
 
 const SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+
+// Subset of SKILL_KEYS. Unknown keys are dropped. Missing, empty, or all-unknown
+// falls back to every track so callers that omit `skills` keep full ranking.
+function resolveSkillKeys(skills) {
+  if (!Array.isArray(skills) || skills.length === 0) return SKILL_KEYS;
+  const picked = [];
+  for (const key of skills) {
+    if (SKILL_KEYS.includes(key) && !picked.includes(key)) picked.push(key);
+  }
+  return picked.length > 0 ? picked : SKILL_KEYS;
+}
 
 // Turns before the same meaning may reappear.
 // About 1–2 minutes of other cards pushes the item out of working memory, so
@@ -31,12 +47,13 @@ export const ENDLESS_COOLDOWN = 8;
 export const ENDLESS_NEW_EVERY = 4;
 
 // Soonest scheduled review across started tracks: lowest nextReview among
-// skill tracks with repetitions > 0 and a truthy nextReview. Same rule as
-// pickPool's dueScore. Null when the word has never been graded.
-export function endlessDueAt(entry) {
+// the given skill tracks (default: all) with repetitions > 0 and a truthy
+// nextReview. Same rule as pickPool's dueScore. Null when none of those
+// tracks has been graded.
+export function endlessDueAt(entry, skills = SKILL_KEYS) {
   if (!entry || typeof entry !== 'object') return null;
   let minNext = Infinity;
-  for (const key of SKILL_KEYS) {
+  for (const key of resolveSkillKeys(skills)) {
     const sk = entry[key];
     if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview < minNext) {
       minNext = sk.nextReview;
@@ -47,11 +64,11 @@ export function endlessDueAt(entry) {
 
 // Earliest "again" this sitting, or null. A lapsed track is repetitions === 0,
 // interval === 0, and nextReview inside [sessionStartMs, now]. Checked across
-// every skill; the oldest lapse is the sort key.
-function lapseAt(entry, now, sessionStartMs) {
+// the given skills (default: all); the oldest lapse is the sort key.
+function lapseAt(entry, now, sessionStartMs, skills) {
   if (!entry || typeof entry !== 'object') return null;
   let minNext = Infinity;
-  for (const key of SKILL_KEYS) {
+  for (const key of resolveSkillKeys(skills)) {
     const sk = entry[key];
     if (!sk || typeof sk !== 'object') continue;
     if (sk.repetitions !== 0 || sk.interval !== 0) continue;
@@ -64,13 +81,15 @@ function lapseAt(entry, now, sessionStartMs) {
 
 // 'fresh' | 'missed' | 'overdue' | 'met' | 'later' | null.
 // 'missed' is checked before 'overdue': a lapse from this sitting jumps the
-// queue even when another track on the same word still carries older debt.
-// null means the entry exists but is not servable (no grade, never met).
-export function classifyEndlessWord(entry, { now, sessionStartMs } = {}) {
+// queue even when another in-scope track still carries older debt.
+// `skills` limits every check to those tracks. No started track among them,
+// but introduced or lastSeen > 0, is 'met' — the existing met-but-ungraded
+// rule, scoped. null means the entry exists but is not servable.
+export function classifyEndlessWord(entry, { now, sessionStartMs, skills } = {}) {
   if (entry == null) return 'fresh';
   if (typeof entry !== 'object') return null;
-  if (lapseAt(entry, now, sessionStartMs) !== null) return 'missed';
-  const due = endlessDueAt(entry);
+  if (lapseAt(entry, now, sessionStartMs, skills) !== null) return 'missed';
+  const due = endlessDueAt(entry, skills);
   if (due !== null && due <= now) return 'overdue';
   if (due === null && (entry.introduced === true || (entry.lastSeen || 0) > 0)) return 'met';
   if (due !== null && due > now) return 'later';
@@ -135,7 +154,8 @@ function freshRankValue(freshRank, word) {
 
 // Split candidates once per pick. srsMap is not modified during a call, but
 // history is, and a word's bucket does not depend on cooldown.
-function bucketWords(words, srsMap, now, sessionStartMs, freshRank) {
+function bucketWords(words, srsMap, now, sessionStartMs, freshRank, skills) {
+  const keys = resolveSkillKeys(skills);
   const missed = [];
   const overdue = [];
   const met = [];
@@ -144,7 +164,7 @@ function bucketWords(words, srsMap, now, sessionStartMs, freshRank) {
   for (let index = 0; index < words.length; index++) {
     const word = words[index];
     const entry = srsMap ? srsMap[word.id] : undefined;
-    const kind = classifyEndlessWord(entry, { now, sessionStartMs });
+    const kind = classifyEndlessWord(entry, { now, sessionStartMs, skills: keys });
     const row = { word, index, entry };
     if (kind === 'missed') missed.push(row);
     else if (kind === 'overdue') overdue.push(row);
@@ -152,10 +172,10 @@ function bucketWords(words, srsMap, now, sessionStartMs, freshRank) {
     else if (kind === 'later') later.push(row);
     else if (kind === 'fresh') fresh.push(row);
   }
-  missed.sort(byNumberThenIndex((row) => lapseAt(row.entry, now, sessionStartMs)));
-  overdue.sort(byNumberThenIndex((row) => endlessDueAt(row.entry)));
+  missed.sort(byNumberThenIndex((row) => lapseAt(row.entry, now, sessionStartMs, keys)));
+  overdue.sort(byNumberThenIndex((row) => endlessDueAt(row.entry, keys)));
   met.sort(byNumberThenIndex((row) => row.entry?.lastSeen || 0));
-  later.sort(byNumberThenIndex((row) => endlessDueAt(row.entry)));
+  later.sort(byNumberThenIndex((row) => endlessDueAt(row.entry, keys)));
   // Lower freshRank introduces first. Missing rank sorts after ranked words.
   // Equal ranks (and the no-rank default) keep candidate order.
   fresh.sort((a, b) => {
@@ -189,17 +209,19 @@ export function selectEndlessWords({
   newEvery = ENDLESS_NEW_EVERY,
   allowNew = true,
   freshRank = null,
+  skills,
 } = {}) {
   const words = dedupeCandidates(candidates);
   if (words.length === 0 || !(count > 0)) return [];
   const map = srsMap && typeof srsMap === 'object' ? srsMap : {};
   const hist = copyHistory(history);
+  const keys = resolveSkillKeys(skills);
   // k = 0 blocks nobody, which is what a one-word pool needs in order to repeat.
   const kStart = Math.max(0, Math.min(cooldown, words.length - 1));
   const picked = [];
 
   for (let n = 0; n < count; n++) {
-    const buckets = bucketWords(words, map, now, sessionStartMs, freshRank);
+    const buckets = bucketWords(words, map, now, sessionStartMs, freshRank, keys);
     let choice = null;
     for (let k = kStart; k >= 0; k--) {
       const blocked = blockedIds(hist, k);
