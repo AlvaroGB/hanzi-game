@@ -10,7 +10,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
 import TitleScreen from './TitleScreen.jsx';
-import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding } from './firstRun.js';
+import {
+  guestHasFirstStudy,
+  guestHasFinishedSession,
+  guestSkippedGateToday,
+  guestSeesTitleScreen,
+  appTourShellReady,
+  computeNeedsOnboarding,
+  localDateKey,
+} from './firstRun.js';
 
 let container;
 afterEach(() => {
@@ -32,6 +40,38 @@ describe('TitleScreen (hard sign-in gate)', () => {
     expect(c.textContent).toContain('多面');
     expect(c.textContent).toContain('Sign in to start learning.');
     expect(c.textContent).toContain('Sign in with Google');
+    expect(c.textContent).not.toContain('Continue as guest');
+    expect(c.querySelector('[data-testid="title-continue-guest"]')).toBeNull();
+  });
+
+  it('offers continue-as-guest copy and calls onContinueGuest once', () => {
+    const onContinueGuest = vi.fn();
+    const onSignIn = vi.fn();
+    const c = render({ onSignIn, signingIn: false, authError: null, isDesktop: false, onContinueGuest });
+    expect(c.textContent).toContain('Your progress is saved on this device.');
+    expect(c.textContent).toContain('Sign in to keep it safe across devices.');
+    expect(c.textContent).toContain('Sign in with Google');
+    expect(c.textContent).toContain('Continue as guest');
+    expect(c.textContent).not.toContain('Sign in to start learning.');
+    const progress = [...c.querySelectorAll('.mn-callout')].find((el) => el.textContent.includes('Your progress is saved'));
+    const cross = [...c.querySelectorAll('.mn-callout')].find((el) => el.textContent.includes('Sign in to keep it safe'));
+    expect(progress.style.color).toBe('var(--mn-text)');
+    expect(cross.style.color).toBe('var(--mn-text-2)');
+    const mark = c.querySelector('.mn-brand-mark');
+    expect(mark.style.getPropertyValue('--brand-size')).toBe('88px');
+    const btn = c.querySelector('[data-testid="title-continue-guest"]');
+    expect(btn).toBeTruthy();
+    expect(btn.getAttribute('type')).toBe('button');
+    expect(btn.className).toContain('mn-pressable');
+    expect(btn.style.minHeight).toBe('44px');
+    expect(btn.style.width).toBe('100%');
+    expect(btn.style.backgroundColor).toBe('transparent');
+    expect(btn.style.color).toBe('var(--mn-tint)');
+    const buttons = [...c.querySelectorAll('button')];
+    expect(buttons.indexOf(btn)).toBeGreaterThan(buttons.findIndex((b) => /Sign in with Google/.test(b.textContent)));
+    act(() => { btn.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    expect(onContinueGuest).toHaveBeenCalledTimes(1);
+    expect(onSignIn).not.toHaveBeenCalled();
   });
 
   it('fires onSignIn when the button is clicked', () => {
@@ -55,46 +95,67 @@ describe('guest first-run vs TitleScreen', () => {
     firebaseConfigured: true,
     user: null,
     needsOnboarding: false,
-    hasFirstStudy: false,
+    hasFinishedSession: false,
+    skippedToday: false,
+    suppressInSession: false,
     ...over,
   });
 
-  it('does not wall an onboarded guest before first study', () => {
-    expect(wall()).toBe(false);
+  it('does not wall a teach-card-only reload (SRS present, session not finished)', () => {
+    const save = { srsMap: { 'w:1': { easiness: 2.5 } }, stats: { gamesPlayed: 0 } };
+    expect(guestHasFirstStudy(save)).toBe(true);
+    expect(guestHasFinishedSession({ save, finishedFlag: false })).toBe(false);
+    expect(wall({ hasFinishedSession: false })).toBe(false);
     expect(guestHasFirstStudy({ srsMap: {} })).toBe(false);
     expect(guestHasFirstStudy({ hskLevels: [1], srsMap: {} })).toBe(false);
   });
 
-  it('walls a signed-out guest after they have SRS progress', () => {
-    expect(wall({ hasFirstStudy: true })).toBe(true);
-    expect(guestHasFirstStudy({ srsMap: { 'w:1': { easiness: 2.5 } } })).toBe(true);
+  it('walls after a finished session, including gamesPlayed > 0', () => {
+    expect(guestHasFinishedSession({ save: null, finishedFlag: true })).toBe(true);
+    expect(wall({ hasFinishedSession: true })).toBe(true);
+    const save = { stats: { gamesPlayed: 2 } };
+    expect(guestHasFinishedSession({ save, finishedFlag: false })).toBe(true);
+    expect(wall({ hasFinishedSession: guestHasFinishedSession({ save }) })).toBe(true);
+  });
+
+  it('skipped today hides the wall; a yesterday skip does not', () => {
+    expect(wall({ hasFinishedSession: true, skippedToday: true })).toBe(false);
+    expect(guestSkippedGateToday({ skippedOn: '2026-10-19', today: '2026-10-20' })).toBe(false);
+    expect(wall({
+      hasFinishedSession: true,
+      skippedToday: guestSkippedGateToday({ skippedOn: '2026-10-19', today: '2026-10-20' }),
+    })).toBe(true);
+    expect(localDateKey(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+
+  it('suppressInSession never walls', () => {
+    expect(wall({ hasFinishedSession: true, suppressInSession: true })).toBe(false);
   });
 
   it('never walls during onboarding or when signed in or without Firebase', () => {
-    expect(wall({ needsOnboarding: true })).toBe(false);
-    expect(wall({ needsOnboarding: true, hasFirstStudy: true })).toBe(false);
-    expect(wall({ user: { uid: 'u1' }, hasFirstStudy: true })).toBe(false);
-    expect(wall({ firebaseConfigured: false, hasFirstStudy: true })).toBe(false);
+    expect(wall({ needsOnboarding: true, hasFinishedSession: true })).toBe(false);
+    expect(wall({ user: { uid: 'u1' }, hasFinishedSession: true })).toBe(false);
+    expect(wall({ firebaseConfigured: false, hasFinishedSession: true })).toBe(false);
   });
 
   it('does not consume a pending tour while TitleScreen would unmount AppTour', () => {
-    expect(appTourShellReady({
+    const base = {
       needsOnboarding: false,
       firebaseConfigured: true,
       authResolved: true,
       finishingSignIn: false,
       user: null,
-      hasFirstStudy: true,
       sessionActive: false,
+    };
+    expect(appTourShellReady({
+      ...base,
+      hasFinishedSession: true,
+      skippedToday: false,
     })).toBe(false);
     expect(appTourShellReady({
-      needsOnboarding: false,
-      firebaseConfigured: true,
-      authResolved: true,
-      finishingSignIn: false,
-      user: null,
-      hasFirstStudy: false,
-      sessionActive: false,
+      ...base,
+      hasFinishedSession: true,
+      skippedToday: true,
     })).toBe(true);
   });
 });
