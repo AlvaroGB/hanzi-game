@@ -5,7 +5,7 @@
 // redrawing the same frozen top-N.
 import { describe, expect, it } from 'vitest';
 
-import { modeToSkill, pickPool } from './Study.jsx';
+import { canRenderStudyMode, modeToSkill, pickPool } from './Study.jsx';
 import { weakIds } from './data.js';
 import { ALL_VOCAB as vocab } from '../constants/vocabData.js';
 
@@ -123,11 +123,22 @@ describe('pickPool — aimed and weak Endless', () => {
       },
     });
     expect(batch.length).toBeGreaterThan(0);
-    const blocked = new Set(history.slice(-8).map((h) => h.id));
-    const dues = batch.map((c) => live[c.word.id].recall.nextReview);
-    for (const due of dues) expect(due).toBeLessThanOrEqual(now);
-    for (let i = 1; i < dues.length; i++) expect(dues[i]).toBeGreaterThanOrEqual(dues[i - 1]);
-    for (const card of batch) expect(blocked.has(card.word.id)).toBe(false);
+    // Every pick is recall-overdue, and outside the 8-card cooldown as it slides
+    // over the history plus the picks made before it in this same chunk.
+    const ids = history.map((h) => h.id);
+    batch.forEach((card, i) => {
+      expect(live[card.word.id].recall.nextReview).toBeLessThanOrEqual(now);
+      const windowIds = new Set([...ids, ...batch.slice(0, i).map((c) => c.word.id)].slice(-8));
+      expect(windowIds.has(card.word.id)).toBe(false);
+    });
+    // The first pick is the most recall-overdue word outside the cooldown.
+    const blocked = new Set(ids.slice(-8));
+    const byId = new Map(seededWords.map((w) => [w.id, w]));
+    const mostOverdue = Object.keys(live)
+      .filter((id) => !blocked.has(id) && live[id].recall.nextReview <= now)
+      .filter((id) => canRenderStudyMode(byId.get(id), 'recall-produce', new Set()))
+      .sort((a, b) => live[a].recall.nextReview - live[b].recall.nextReview)[0];
+    expect(live[batch[0].word.id].recall.nextReview).toBe(live[mostOverdue].recall.nextReview);
   });
 
   it('legacy aimed draws resample the same frozen top-N', () => {
