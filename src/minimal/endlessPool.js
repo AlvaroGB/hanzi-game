@@ -7,6 +7,21 @@
 // It does not touch SM-2. The scheduler still owns intervals; we only choose
 // which meaning to show next. Callers filter candidates (HSK, focus).
 //
+// Two windows, both in cards already queued (history entries):
+//   - Misses (lapsed this sitting) use `cooldown` (default ENDLESS_COOLDOWN).
+//     Once that many other cards have been queued they jump the queue, same
+//     as before. A miss has to come back inside the sitting.
+//   - Every other already-shown word — overdue, met, later, and a fresh word
+//     once it has been shown — uses the review window from
+//     endlessReviewCooldown. That grows with the eligible review pool, so one graded
+//     track does not recycle a multi-skill word while the rest of the pool
+//     waits. The word stays overdue (a card grades one track) but it still
+//     goes behind every other servable candidate.
+// If a window blocks every word the picker is allowed to take, both shrink
+// one card at a time down to 0. The miss window at each step is
+// min(miss, review), so it never outlasts the review window. A tiny pool
+// still cycles instead of stalling.
+//
 // Skill tracks mirror SKILLS in data.js:
 //   recall, reading, listening, production, phonetics, writing.
 // Each track is { repetitions, interval, easeFactor, nextReview, lastSeen }.
@@ -33,15 +48,26 @@ function resolveSkillKeys(skills) {
   return picked.length > 0 ? picked : SKILL_KEYS;
 }
 
-// Turns before the same meaning may reappear.
-// About 1–2 minutes of other cards pushes the item out of working memory, so
-// the re-show is a genuine retrieval (the lag effect) rather than recognition
-// of something still on the stack. 8 is also past the runner's 2–3 card
-// look-ahead, so a card still sitting in the queue is not drawn again
-// immediately, yet short enough that a just-missed card returns in the same
-// sitting. The window shrinks to (pool size − 1) automatically, so a tiny pool
-// still cycles instead of stalling with every candidate on cooldown.
+// Miss-window length, in cards. Also the floor of the review window
+// (endlessReviewCooldown). About 1–2 minutes of other cards pushes a
+// just-missed item out of working memory, so the re-show is a retrieval
+// rather than recognition of something still on the stack. 8 is past the
+// runner's 2–3 card look-ahead, yet short enough that a lapse returns in
+// the same sitting. Shown words that were not missed use the longer review
+// window, so grading one track does not recycle a multi-skill word every
+// 9 cards while the rest of the pool waits. Both windows shrink together
+// when that is the only way to keep a tiny pool moving.
 export const ENDLESS_COOLDOWN = 8;
+
+// Review window for an already-shown word that is not a this-sitting miss.
+// At least `cooldown` cards, and at least one full pass through the other
+// servable candidates (poolSize − 1) so the sitting round-robins. poolSize
+// is the distinct servable REVIEW set for the call: missed + overdue + met +
+// later. Unseen fresh words are excluded: in plain Endless they number in the
+// thousands and would make the window effectively infinite.
+export function endlessReviewCooldown(poolSize, cooldown = ENDLESS_COOLDOWN) {
+  return Math.max(cooldown, poolSize - 1);
+}
 
 // ~1 new card per 4 reviews (1/5 of picks when both queues stay stocked).
 export const ENDLESS_NEW_EVERY = 4;
@@ -216,38 +242,51 @@ export function selectEndlessWords({
   const map = srsMap && typeof srsMap === 'object' ? srsMap : {};
   const hist = copyHistory(history);
   const keys = resolveSkillKeys(skills);
+  // Buckets do not depend on history. Recomputing them per pick would not
+  // change membership; the review window is fixed for this call.
+  const buckets = bucketWords(words, map, now, sessionStartMs, freshRank, keys);
+  const reviewPoolSize = buckets.missed.length
+    + buckets.overdue.length
+    + buckets.met.length
+    + buckets.later.length;
   // k = 0 blocks nobody, which is what a one-word pool needs in order to repeat.
-  const kStart = Math.max(0, Math.min(cooldown, words.length - 1));
+  // Miss window stays <= the review window at every step (min below).
+  const missCd = Math.max(0, cooldown);
+  const kStart = Math.max(0, endlessReviewCooldown(reviewPoolSize, missCd));
   const picked = [];
 
   for (let n = 0; n < count; n++) {
-    const buckets = bucketWords(words, map, now, sessionStartMs, freshRank, keys);
     let choice = null;
     for (let k = kStart; k >= 0; k--) {
-      const blocked = blockedIds(hist, k);
-      const missed = unblocked(buckets.missed, blocked);
-      const overdue = unblocked(buckets.overdue, blocked);
-      const met = unblocked(buckets.met, blocked);
-      const later = unblocked(buckets.later, blocked);
-      const fresh = unblocked(buckets.fresh, blocked);
+      // k is the review window. Misses use a shorter one and never a longer one.
+      const reviewBlocked = blockedIds(hist, k);
+      const missBlocked = blockedIds(hist, Math.min(missCd, k));
+      const missed = unblocked(buckets.missed, missBlocked);
+      const overdue = unblocked(buckets.overdue, reviewBlocked);
+      const met = unblocked(buckets.met, reviewBlocked);
+      const later = unblocked(buckets.later, reviewBlocked);
+      const fresh = unblocked(buckets.fresh, reviewBlocked);
       // dueish is what is actually due (or met and waiting for a first grade).
       // 'later' is learned but not due yet — still a legal review, so an empty
       // dueish bucket must NOT dump every unseen word. New cards keep the
       // 1-per-`newEvery`-reviews trickle, and soonest-due learned cards fill
-      // the gaps. Fresh is forced only when the review queue itself is empty
-      // (the third branch below), which is the "nothing else to show" case.
+      // the gaps. On a large pool the review window is longer than the miss
+      // window; shrink it before treating fresh as "nothing else to show",
+      // or every learned word sits inside that window and the new-card ratio
+      // collapses into a fresh burst. Once k is down to the miss cooldown the
+      // fallback matches the old single window, including shrinking on to 0.
       const review = [...missed, ...overdue, ...met, ...later];
       const wantNew = allowNew && fresh.length > 0 && reviewsSinceNew(hist) >= newEvery;
       if (wantNew) {
         choice = { word: fresh[0].word, isNew: true };
       } else if (review.length > 0) {
         choice = { word: review[0].word, isNew: false };
-      } else if (allowNew && fresh.length > 0) {
+      } else if (allowNew && fresh.length > 0 && k <= missCd) {
         choice = { word: fresh[0].word, isNew: true };
       }
       if (choice) break;
-      // Everything servable is inside the cooldown window. Shrink it and try
-      // again, down to k = 0 (no block), before giving up on this pick.
+      // Everything the picker may take is inside this pair of windows.
+      // Shrink both one card (miss via min) and try again, down to k = 0.
     }
     if (!choice) break;
     picked.push(choice.word);

@@ -3,6 +3,7 @@ import {
   ENDLESS_COOLDOWN,
   classifyEndlessWord,
   endlessDueAt,
+  endlessReviewCooldown,
   selectEndlessWords,
 } from './endlessPool.js';
 
@@ -103,7 +104,85 @@ describe('endlessDueAt / classifyEndlessWord', () => {
   });
 });
 
+describe('endlessReviewCooldown', () => {
+  it('is at least the miss cooldown and at least one pass through the rest of the pool', () => {
+    expect(endlessReviewCooldown(40)).toBe(39);
+    expect(endlessReviewCooldown(3)).toBe(ENDLESS_COOLDOWN);
+    expect(endlessReviewCooldown(1)).toBe(ENDLESS_COOLDOWN);
+    expect(endlessReviewCooldown(40, 10)).toBe(39);
+    expect(endlessReviewCooldown(100, 4)).toBe(99);
+    expect(endlessReviewCooldown(5, 10)).toBe(10);
+  });
+});
+
 describe('selectEndlessWords', () => {
+  it('round-robins a large overdue pool instead of recycling after 8 cards', () => {
+    // One card grades one track, so these stay overdue. The old 8-card window
+    // brought w0 back at pick 9 while w9..w39 were still waiting.
+    const ids = Array.from({ length: 40 }, (_, i) => `w${i}`);
+    const srsMap = {};
+    ids.forEach((id, i) => {
+      srsMap[id] = learned(NOW - (ids.length - i) * DAY);
+    });
+    expect(endlessReviewCooldown(ids.length)).toBe(ids.length - 1);
+    const picked = selectEndlessWords({
+      candidates: words(ids),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      count: 36,
+      allowNew: false,
+    });
+    expect(idsOf(picked)).toEqual(ids.slice(0, 36));
+
+    const history = ids.slice(0, 9).map((id) => ({ id, isNew: false }));
+    const next = selectEndlessWords({
+      candidates: words(ids),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history,
+      count: 1,
+      allowNew: false,
+    });
+    expect(next[0].id).toBe('w9');
+  });
+
+  it('still returns a cooled-down miss ahead of the round-robin in a large pool', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `w${i}`);
+    const srsMap = { missed: lapsed(SESSION + 1000) };
+    ids.forEach((id, i) => {
+      srsMap[id] = learned(NOW - (ids.length - i) * DAY);
+    });
+    const cooled = selectEndlessWords({
+      candidates: words(['missed', ...ids]),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history: [
+        { id: 'missed', isNew: false },
+        ...ids.slice(0, 8).map((id) => ({ id, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(cooled[0].id).toBe('missed');
+
+    const held = selectEndlessWords({
+      candidates: words(['missed', ...ids]),
+      srsMap,
+      now: NOW,
+      sessionStartMs: SESSION,
+      history: [
+        { id: 'missed', isNew: false },
+        ...ids.slice(0, 7).map((id) => ({ id, isNew: false })),
+      ],
+      count: 1,
+      allowNew: false,
+    });
+    expect(held[0].id).toBe('w7');
+  });
+
   it('orders a run most-overdue first', () => {
     const ids = Array.from({ length: 12 }, (_, i) => `d${i}`);
     const srsMap = {};
