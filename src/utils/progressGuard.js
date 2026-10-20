@@ -1,13 +1,11 @@
 // ============================================================
 // PROGRESS GUARD — never let a blank slate overwrite a rich cloud save
 // ============================================================
-// saveToCloud is a `setDoc` without merge: it REPLACES saves/{uid} wholesale.
-// That is correct for a normal study session (the blob is the whole state) and
-// catastrophic for a browser that somehow booted with an empty slate — a failed
-// cloud load, a device whose localStorage was wiped, an automated session, a
-// half-initialised store. One saveGame() from that state uploads an empty
-// srsMap over an account's entire study history, and because saveGame always
-// stamps a fresh `timestamp` the loss survives every "newer wins" merge.
+// The manifest is written as a merge of cloud+local inside a transaction and
+// shard entries are merged per key, so a push can no longer drop another
+// device's entries. The guard still matters because a blank-slate push would
+// still stamp a fresh timestamp/high-water and is a wipe signal we refuse
+// outright.
 //
 // The epoch fence (progressEpoch.js) does NOT cover this: it only stops writes
 // stamped BELOW the account's epoch. An empty save stamped at the CURRENT epoch

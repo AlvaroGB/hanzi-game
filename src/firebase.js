@@ -23,7 +23,7 @@ import {
   onSnapshot,
   increment,
   serverTimestamp,
-  writeBatch,
+  runTransaction,
 } from 'firebase/firestore';
 import {
   getDailyUsageDocId,
@@ -38,9 +38,6 @@ import {
   hydrateSaveFromCloudShards,
   isShardedSaveManifest,
   shardId,
-  splitSaveForCloud,
-  computeShardEntryUpdates,
-  sanitizeForFirestore,
 } from './utils/cloudSaveShards.js';
 
 // On production, authDomain is this page's host so Auth iframes are first-party
@@ -186,10 +183,6 @@ export const onAuthChange = (callback) => {
 const cloudSaveCache = new Map();
 const cloudSaveQueues = new Map();
 
-const sameJson = (a, b) => {
-  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
-};
-
 const ensureAuthToken = async (force = false) => {
   const user = authInstance?.currentUser;
   if (!user) return null;
@@ -228,53 +221,38 @@ export const writeShardedSave = async (uid, data) => {
     return;
   }
   const saveRef = doc(dbInstance, 'saves', uid);
-  const next = splitSaveForCloud(sanitizeForFirestore(data) || {});
+  // Push is read-merge-write (per-shard transactions, then a manifest
+  // transaction) — see cloudPushMerge.js. Dynamic import avoids a
+  // firebase.js ↔ saveLoad.js import cycle.
+  const { pushMergedSave } = await import('./utils/cloudPushMerge.js');
   const cached = cloudSaveCache.get(uid);
-  const previous = cached?.sharded ? splitSaveForCloud(cached.save) : null;
-  const batch = writeBatch(dbInstance);
-
-  // The manifest is deliberately a full replace: it retains the epoch fence
-  // while never carrying srsMap/character/meaning maps close to 1 MiB.
-  batch.set(saveRef, next.manifest);
-  for (const descriptor of CLOUD_SAVE_SHARDS) {
-    const before = previous?.shards?.[descriptor.collection];
-    const after = next.shards[descriptor.collection];
-    for (let index = 0; index < descriptor.count; index += 1) {
-      // On migration (or after an uncertain failed push), write every shard.
-      // Afterwards a grade normally touches one deterministic document.
-      if (!before || !sameJson(before[index], after[index])) {
-        const targetRef = doc(saveRef, descriptor.collection, shardId(index));
-        // Additive merge: only write NEW/CHANGED keys; never delete.
-        const entriesToMerge = before
-          ? computeShardEntryUpdates(before[index], after[index])
-          : (after[index] || {});
-        if (Object.keys(entriesToMerge).length > 0) {
-          batch.set(
-            targetRef,
-            // Firestore note: merge:true applies a field mask of LEAF paths
-            // (e.g. "entries.x"), not the parent map ("entries"). This means
-            // sibling keys written by another device survive a partial merge.
-            // IMPORTANT: an EMPTY map ({ entries: {} }) would mask "entries"
-            // itself and wipe the whole nested map — never send an empty merge.
-            { entries: entriesToMerge },
-            { merge: true },
-          );
-        }
-      }
-    }
+  const store = {
+    manifestRef: saveRef,
+    shardRef: (c, id) => doc(saveRef, c, id),
+    runTransaction: (fn) => runTransaction(dbInstance, (tx) => fn({
+      get: async (ref) => {
+        const s = await tx.get(ref);
+        return s.exists() ? s.data() : null;
+      },
+      set: (ref, value, opts) => (opts ? tx.set(ref, value, opts) : tx.set(ref, value)),
+    })),
+  };
+  const previous = cached?.sharded ? cached.save : null;
+  const result = await pushMergedSave({ data, previous, store });
+  if (result.status === 'written') {
+    cloudSaveCache.set(uid, { save: result.merged, sharded: true });
   }
-  await batch.commit();
-  cloudSaveCache.set(uid, { save: data, sharded: true });
+  return result;
 };
 
 const writeShardedSaveWithRetry = async (uid, data) => {
   await ensureAuthToken();
   try {
-    await writeShardedSave(uid, data);
+    return await writeShardedSave(uid, data);
   } catch (err) {
     if (!isRetryableCloudError(err)) throw err;
     await ensureAuthToken(true);
-    await writeShardedSave(uid, data);
+    return await writeShardedSave(uid, data);
   }
 };
 

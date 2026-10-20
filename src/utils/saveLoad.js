@@ -24,7 +24,7 @@ import {
   stripMuseumFromSideProgress,
 } from './progressSideStores.js';
 import { srsMapHasMeaningEvidence, clearOrphanMuseumStores, scrubGhostSrsEntries } from './progressReset.js';
-import { guardCloudPush, readProgressMark } from './progressGuard.js';
+import { guardCloudPush, readProgressMark, writeProgressMark } from './progressGuard.js';
 import { backfillKnowledgeEvidence, mergeKnowledgeEvidence } from '../minimal/knowledgeState.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
@@ -420,9 +420,16 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     // but the sync. See src/utils/progressGuard.js.
     const verdict = guardCloudPush({ saveKey, studied: outgoingStudied, epoch: getSaveEpoch(data) });
     if (verdict.allowed) {
+      const pushUid = auth.currentUser.uid;
       _cloudSyncState.inFlight += 1;
-      saveToCloud(auth.currentUser.uid, stripUndefinedDeep(data))
-        .then(() => { _cloudSyncState.lastPushOk = true; _cloudSyncState.lastPushAt = Date.now(); })
+      saveToCloud(pushUid, stripUndefinedDeep(data))
+        .then((result) => {
+          _cloudSyncState.lastPushOk = true;
+          _cloudSyncState.lastPushAt = Date.now();
+          if (result?.status === 'written' && result.cloudContributed) {
+            foldCloudPushResult(pushUid, result.merged);
+          }
+        })
         .catch(e => {
           _cloudSyncState.lastPushOk = false;
           console.warn('Cloud save failed:', e);
@@ -432,6 +439,38 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     }
   }
   return data;
+};
+
+// Fold a merged cloud copy back into THIS device without a reload. Merge-only:
+// never calls saveGame (that would push again).
+export const foldCloudPushResult = (uid, merged) => {
+  try {
+    if (!uid || !merged || getActiveSaveKey() !== getUserSaveKey(uid) || isSaveStaleForEpoch(merged, getCachedProgressEpoch())) {
+      return false;
+    }
+    const fresh = readLocalSaveData();
+    if (!fresh || isForeignSave(fresh, uid)) return false;
+    const next = { ...fresh, ...mergeSaves(fresh, merged) };
+    writeLocalSaveData(next);
+    if (srsMapHasMeaningEvidence(next.srsMap)) {
+      if (merged.charLedger) {
+        try { hydrateCharLedgerFromSave(merged); } catch { /* ignore */ }
+      }
+      if (merged.meaningOverrides) {
+        try { hydrateMeaningOverridesFromSave(merged); } catch { /* ignore */ }
+      }
+      if (merged.sideProgress) {
+        try { hydrateSideProgress(merged.sideProgress); } catch { /* ignore */ }
+      }
+    }
+    writeProgressMark(getActiveSaveKey(), {
+      studied: countStudiedMeanings(next.srsMap),
+      epoch: getSaveEpoch(next),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), persistRecoveredFlag = false } = {}) => {
@@ -764,7 +803,7 @@ const pickSkillCard = (a, b) => {
   return (a.nextReview || 0) >= (b.nextReview || 0) ? a : b;
 };
 
-const mergeSrsEntry = (rawA, rawB) => {
+export const mergeSrsEntry = (rawA, rawB) => {
   if (!rawA) return toMultiEntry(rawB);
   if (!rawB) return toMultiEntry(rawA);
   // Legacy v6 flat entries are upgraded to the multi shape BEFORE merging rather
