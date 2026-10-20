@@ -9,7 +9,17 @@ import Onboarding from './Onboarding.jsx';
 import OverviewIntro from './OverviewIntro.jsx';
 import BootScreen from '../BootScreen.jsx';
 import TitleScreen from './TitleScreen.jsx';
-import { guestHasFirstStudy, guestSeesTitleScreen, appTourShellReady, computeNeedsOnboarding as needsOnboardingFromSave } from './firstRun.js';
+import {
+  guestHasFirstStudy,
+  guestSeesTitleScreen,
+  appTourShellReady,
+  computeNeedsOnboarding as needsOnboardingFromSave,
+  GUEST_FIRST_SESSION_DONE_KEY,
+  GUEST_GATE_SKIPPED_KEY,
+  localDateKey,
+  guestHasFinishedSession,
+  guestSkippedGateToday,
+} from './firstRun.js';
 import CommandPalette from './CommandPalette.jsx';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import AppTour from './AppTour.jsx';
@@ -271,6 +281,14 @@ export default function MinimalApp() {
   // First-run carve-out: suppress TitleScreen within this app session after onboarding
   // or after completing a study sitting. Resets on reload.
   const [suppressTitleScreen, setSuppressTitleScreen] = useState(false);
+  // Gentle wall: a finished sitting (not a teach card) is what walls the next
+  // cold start. "Continue as guest" skips the wall for the local calendar day.
+  const [finishedFlag, setFinishedFlag] = useState(() => {
+    try { return localStorage.getItem(GUEST_FIRST_SESSION_DONE_KEY) === '1'; } catch { return false; }
+  });
+  const [skippedOn, setSkippedOn] = useState(() => {
+    try { return localStorage.getItem(GUEST_GATE_SKIPPED_KEY); } catch { return null; }
+  });
   // Post-onboarding: short value overview before any first drills.
   const [showOverview, setShowOverview] = useState(false);
   // Guard to block any accidental study launch in the same tick as onboarding completion.
@@ -1854,19 +1872,26 @@ export default function MinimalApp() {
     setTourOpen(true);
   };
 
+  // Also require local SRS progress, so the wall's "Your progress is saved on
+  // this device." is always true (e.g. a signed-out account whose guest slate
+  // is empty keeps today's no-wall behaviour).
+  const hasFinishedSession = guestHasFirstStudy(snapshot)
+    && guestHasFinishedSession({ save: snapshot, finishedFlag });
+  const skippedToday = guestSkippedGateToday({ skippedOn });
+
   // After onboarding (and after any post-onboarding Tone Gym hand-off), open the
   // guided tour once the main shell is free so spotlight anchors can paint.
   // Do not consume the pending flag while TitleScreen / auth hold would unmount AppTour.
   useEffect(() => {
     const sessionActive = studying || blooming || toneGym || mockExam || notebookCopy;
-    const hasFirstStudy = guestHasFirstStudy(snapshot);
     if (!appTourShellReady({
       needsOnboarding,
       firebaseConfigured,
       authResolved,
       finishingSignIn,
       user,
-      hasFirstStudy,
+      hasFinishedSession,
+      skippedToday,
       sessionActive,
     })) return undefined;
     let pending = false;
@@ -1879,7 +1904,7 @@ export default function MinimalApp() {
       setTourOpen(true);
     }, 450);
     return () => clearTimeout(t);
-  }, [needsOnboarding, studying, blooming, toneGym, mockExam, notebookCopy, snapshot, user, authResolved, finishingSignIn]);
+  }, [needsOnboarding, studying, blooming, toneGym, mockExam, notebookCopy, snapshot, user, authResolved, finishingSignIn, hasFinishedSession, skippedToday]);
 
   // ── App-wide keyboard layer ────────────────────────────────────────────────
   // The shell stands down whenever a session (Study/Bloom swaps out the whole
@@ -1954,9 +1979,14 @@ export default function MinimalApp() {
   };
   // First-run carve-out: once any sitting reaches Results this session,
   // allow navigation back to Today/Home without TitleScreen for guests.
+  // For a guest, the persisted flag is what walls the next cold start.
   useEffect(() => {
-    if (studySessionComplete) setSuppressTitleScreen(true);
-  }, [studySessionComplete]);
+    if (!studySessionComplete) return;
+    setSuppressTitleScreen(true);
+    if (user) return; // signed-in learners never see the guest wall
+    try { localStorage.setItem(GUEST_FIRST_SESSION_DONE_KEY, '1'); } catch { /* private mode */ }
+    setFinishedFlag(true);
+  }, [studySessionComplete, user]);
   const handlePaletteWord = (word) => {
     setTab('library');
     setPendingWord(word);
@@ -2184,24 +2214,42 @@ export default function MinimalApp() {
     );
   }
 
-  // Hard sign-in gate. When Firebase is wired up we normally require sign-in,
-  // but FIRST-RUN must come before any wall: welcome word, Home tour, then a
-  // first card. Sign-in stays in Settings until that first study (SRS progress).
-  // We gate ONLY when `firebaseConfigured`, so local dev and the test suite
-  // (which run without Firebase) keep guest access as a fallback rather than
-  // being locked out with no way in. It sits AFTER the redirect "Finishing
-  // sign-in…" hold (so a returning redirect user still lands there first).
+  // Gentle sign-in wall. When Firebase is wired up, an unsigned guest who has
+  // finished a study session sees TitleScreen — unless they continued as guest
+  // today, or a drill is covering the shell. A teach card (SRS keys, no finished
+  // sitting) does not wall. We gate ONLY when `firebaseConfigured`, so local dev
+  // and the test suite (which run without Firebase) keep guest access. It sits
+  // AFTER the redirect "Finishing sign-in…" hold.
   if (firebaseConfigured && !authResolved) {
     // Branded hold until auth resolves — never a black void.
     return <BootScreen />;
   }
-  const hasFirstStudy = guestHasFirstStudy(snapshot);
   const sessionCoversShell = studying || blooming || toneGym || mockExam || notebookCopy;
-  if (guestSeesTitleScreen({ firebaseConfigured, user, needsOnboarding, hasFirstStudy, suppressInSession: suppressTitleScreen }) && !sessionCoversShell) {
+  const handleContinueAsGuest = () => {
+    const today = localDateKey();
+    try { localStorage.setItem(GUEST_GATE_SKIPPED_KEY, today); } catch { /* private mode */ }
+    setSkippedOn(today);
+    setSuppressTitleScreen(true);
+    setTab('home');
+  };
+  if (guestSeesTitleScreen({
+    firebaseConfigured,
+    user,
+    needsOnboarding,
+    hasFinishedSession,
+    skippedToday,
+    suppressInSession: suppressTitleScreen,
+  }) && !sessionCoversShell) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
-          <TitleScreen onSignIn={handleSignIn} signingIn={signingIn} authError={authError} isDesktop={isDesktop} />
+          <TitleScreen
+            onSignIn={handleSignIn}
+            signingIn={signingIn}
+            authError={authError}
+            isDesktop={isDesktop}
+            onContinueGuest={handleContinueAsGuest}
+          />
         </div>
       </div>
     );
