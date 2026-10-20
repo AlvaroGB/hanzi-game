@@ -1,44 +1,37 @@
-# Branch workflow
+# Duōmiàn — agent guide (package `duomian`, live https://duomian.app, trainer at `/app`)
 
-- ALL fixes and features go to `dev` first
-- `main` only receives changes via: `git checkout main && git merge dev && git push`
-- Never commit directly to main
-- Never commit directly to main from a worktree — always target dev
-- institutional features live in dev only, gated by user role — do not create separate branches for features
-- To deploy a fix to production: merge dev → main, Vercel auto-deploys
+## Stack
+- React 19 + Vite 7 + Tailwind 4, Zustand, Firebase 12 (Auth + Firestore), PWA (vite-plugin-pwa, SW scope `/app/`).
+- Vercel hosting (`vercel.json` rewrites, `api/*` serverless; 12-function cap — see `npm run check:api-budget`).
+- Firebase project `hanzi-samurai`; config comes from `VITE_FIREBASE_*` env vars (`src/firebase.js`).
 
-# Active UI shell
+## Where things live
+- Product UI = MinimalApp, `src/minimal/` only. Boot/auth flow: `src/minimal/MinimalApp.jsx`.
+- `src/HanziSamurai.jsx` and the `?ui=legacy` shell are DEPRECATED — never edit them.
+- Auth + cloud save helpers: `src/firebase.js`. Server: `api/`.
 
-- **Product UI = MinimalApp (`src/minimal/`) only.** New work goes there.
-- `HanziSamurai.jsx` / legacy `?ui=legacy` shell is deprecated — do not add features or drills to it.
+## Learner data is sacred (hard rules)
+- Never wipe, reset, seed or overwrite learner progress. Merge, never replace.
+- Never sign into the owner's Google account; never drive a signed-in production session.
+- Never call clear-progress / delete-data / `deleteCloudSave` / `clearAllProgress` on prod.
+- Playwright/QA only against localhost in isolated contexts.
+- Sacred files (additive changes only, no save/merge semantic changes without owner sign-off):
+  `src/utils/{saveLoad,progressEpoch,progressGuard,progressReset,saveSnapshots,clearProgressFlow}.js`,
+  `src/firebase.js` save/merge code, `api/account.js`, `api/_lib/saveBackups.js`, `firestore.rules`.
+- Never upload an empty/collapsed `srsMap` over richer cloud data (`saveToCloud` replaces the whole doc).
+- Keep the safety nets: progress-epoch fence, `progressGuard.js` shrink guard, Firestore anti-shrink rule,
+  server pre-clear backups, IndexedDB snapshots.
 
-# Learner data is sacred — HARD RULES (no exceptions, no "just this once")
+## Branches & PRs
+- Branch off `main` (`fix/...`, `feat/...`), open a PR to `main`. Sam reviews and merges.
+- No direct pushes to `main`; Vercel deploys production from `main`. Agents never merge.
+- PR body in plain English: problem, change, any human/console gate, how to verify.
+- Scope: HSK 1–3 only. Keep diffs minimal.
 
-A real account's entire study history was destroyed once by an agent driving a
-signed-in production session. These rules are absolute:
-
-- **NEVER sign into the owner's Google account.** Not to reproduce a bug, not to
-  "check what the user sees", not to verify a fix. If a task appears to need it,
-  stop and ask the owner to do it themselves.
-- **NEVER drive a browser against `chinese.alvaroga.com` or any production
-  `*.vercel.app` with a real signed-in session for anything destructive.**
-  Read-only, signed-out smoke checks are the only acceptable production browsing.
-- **NEVER call clear-progress, `deleteCloudSave`, `clearAllProgress`,
-  `deleteUserData`, or `/api/account/{clear-progress,delete-data}` against
-  production data** — not via the UI, not via `fetch` from a console, not via a
-  script, not "with a test account that happens to be signed in".
-- **Playwright / QA automation runs on `localhost` / `127.0.0.1` only**, in an
-  isolated browser context (its own profile, its own storage). Any harness whose
-  base URL is not local must hard-fail rather than proceed.
-- **Progress-persistence files are sacred.** `src/utils/saveLoad.js`,
-  `progressEpoch.js`, `progressGuard.js`, `progressReset.js`, `saveSnapshots.js`,
-  `clearProgressFlow.js`, `src/firebase.js`, `api/account.js`,
-  `api/_lib/saveBackups.js` and `firestore.rules`. When touching them: prefer
-  ADDITIVE merges over replacement, and **never ship code that can upload an
-  empty/collapsed `srsMap` over richer cloud data.** `saveToCloud` is a whole-doc
-  replace, so a single blank write is a total loss.
-- The safety net that already exists — keep it intact: the progress-epoch fence,
-  the client shrink guard (`progressGuard.js`), the Firestore anti-shrink rule,
-  the server pre-clear backup (`saveBackups/{uid}_{epoch}`), and the local
-  IndexedDB snapshots. Removing or weakening any of them needs the owner's
-  explicit sign-off.
+## Commands (mirror `.github/workflows/ci.yml`, Node 20)
+- `npm ci`
+- `npm run check:api-budget && npm run check:css`
+- `npm test` (Vitest, `src` + `api`)
+- `npm run build && npm run check:ear-chunks`
+- `npm run lint` (non-blocking in CI; large existing backlog — don't add new errors)
+- `npm run test:e2e` (Playwright, localhost only)
