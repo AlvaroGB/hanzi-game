@@ -31,10 +31,14 @@ const MPEG1_SAMPLE_RATES = [44100, 48000, 32000];
 const MPEG2_SAMPLE_RATES = [22050, 24000, 16000];
 const MPEG25_SAMPLE_RATES = [11025, 12000, 8000];
 
-// Raw Grok TTS ends right on the last syllable and phones/Bluetooth drop the last tens of ms of an <audio> clip,
-// so baked clips get a 120 ms end pad and this gives the live path the same.
-export function padMp3Tail(buf, ms = 150) {
-  if (!Buffer.isBuffer(buf) || buf.length < 4) return buf;
+// Live clips get a ~250 ms lead-in (phones/Bluetooth drop the first 100–300 ms
+// while the output route wakes; raw Grok clips start with only ~60–150 ms of
+// silence) and the 150 ms tail pad.
+// First Layer III frame after an optional ID3v2 tag, or null if buf isn't a
+// parseable MP3. `header` is a copy with the protection bit set (no CRC) and
+// the padding bit cleared — the silent-frame header both pads reuse.
+function parseFirstMp3Frame(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 4) return null;
 
   let start = 0;
   if (buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33 && buf.length >= 10) {
@@ -45,7 +49,7 @@ export function padMp3Tail(buf, ms = 150) {
     // ID3v2.4 footer is 10 bytes and is not included in the synchsafe size.
     const footer = buf[3] >= 4 && (buf[5] & 0x10) ? 10 : 0;
     start = 10 + tagSize + footer;
-    if (start > buf.length) return buf;
+    if (start > buf.length) return null;
   }
 
   let sync = -1;
@@ -55,38 +59,59 @@ export function padMp3Tail(buf, ms = 150) {
       break;
     }
   }
-  if (sync < 0) return buf;
+  if (sync < 0) return null;
 
   const b1 = buf[sync + 1];
   const b2 = buf[sync + 2];
   const version = (b1 >> 3) & 0x03; // 3 = MPEG-1, 2 = MPEG-2, 0 = MPEG-2.5, 1 = reserved
   const layer = (b1 >> 1) & 0x03;   // 1 = Layer III
-  if (layer !== 0x01 || version === 0x01) return buf;
+  if (layer !== 0x01 || version === 0x01) return null;
 
   const bitrateIndex = (b2 >> 4) & 0x0f;
   const sampleRateIndex = (b2 >> 2) & 0x03;
-  if (bitrateIndex === 0 || bitrateIndex === 0x0f || sampleRateIndex === 0x03) return buf;
+  if (bitrateIndex === 0 || bitrateIndex === 0x0f || sampleRateIndex === 0x03) return null;
 
   const mpeg1 = version === 0x03;
   const bitrate = (mpeg1 ? MPEG1_L3_BITRATE_KBPS : MPEG2_L3_BITRATE_KBPS)[bitrateIndex] * 1000;
   const sr = (mpeg1 ? MPEG1_SAMPLE_RATES : version === 0x02 ? MPEG2_SAMPLE_RATES : MPEG25_SAMPLE_RATES)[sampleRateIndex];
-  if (!bitrate || !sr) return buf;
+  if (!bitrate || !sr) return null;
 
   const frameLen = Math.floor((mpeg1 ? 144 : 72) * bitrate / sr);
-  if (frameLen < 4) return buf;
+  if (frameLen < 4) return null;
 
   const spf = mpeg1 ? 1152 : 576;
-  const frames = Math.ceil(ms / (spf * 1000 / sr));
-  if (!Number.isFinite(frames) || frames <= 0) return buf;
-
   const header = Buffer.alloc(4);
   buf.copy(header, 0, sync, sync + 4);
-  header[1] |= 0x01;
-  header[2] &= ~0x02;
+  header[1] |= 0x01; // protection bit set = no CRC
+  header[2] &= ~0x02; // padding bit cleared
 
-  const silence = Buffer.alloc(frameLen * frames);
-  for (let n = 0; n < frames; n++) header.copy(silence, n * frameLen);
-  return Buffer.concat([buf, silence]);
+  return { start, sync, frameLen, spf, sr, header };
+}
+
+function silentFrames(header, frameLen, count) {
+  const silence = Buffer.alloc(frameLen * count);
+  for (let n = 0; n < count; n++) header.copy(silence, n * frameLen);
+  return silence;
+}
+
+export function padMp3Tail(buf, ms = 150) {
+  const parsed = parseFirstMp3Frame(buf);
+  if (!parsed) return buf;
+  const { frameLen, spf, sr, header } = parsed;
+  const frames = Math.ceil(ms / (spf * 1000 / sr));
+  if (!Number.isFinite(frames) || frames <= 0) return buf;
+  return Buffer.concat([buf, silentFrames(header, frameLen, frames)]);
+}
+
+export function padMp3Head(buf, ms = 250) {
+  const parsed = parseFirstMp3Frame(buf);
+  if (!parsed) return buf;
+  const { start, sync, frameLen, spf, sr, header } = parsed;
+  const frames = Math.ceil(ms / (spf * 1000 / sr));
+  if (!Number.isFinite(frames) || frames <= 0) return buf;
+  const silence = silentFrames(header, frameLen, frames);
+  // [ID3 tag bytes][silence][original from the first frame sync].
+  return Buffer.concat([buf.subarray(0, start), silence, buf.subarray(sync)]);
 }
 
 export async function synthesizeYun(text, speed = 1.0, voice = DEFAULT_VOICE) {
@@ -112,5 +137,6 @@ export async function synthesizeYun(text, speed = 1.0, voice = DEFAULT_VOICE) {
     err.status = resp.status;
     throw err;
   }
-  return padMp3Tail(Buffer.from(await resp.arrayBuffer()));
+  const buf = Buffer.from(await resp.arrayBuffer());
+  return padMp3Head(padMp3Tail(buf), 250);
 }

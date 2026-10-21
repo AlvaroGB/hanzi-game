@@ -385,9 +385,11 @@ export async function openAllDrills(page) {
 
 /**
  * Launch one named study drill from All drills (mobile accordion or desktop rail).
- * Dismisses the intro curtain so the first card is interactive.
+ * Dismisses the intro curtain so the first card is interactive, unless
+ * `dismissIntro` is false — same opt-out as startSmartMix, so the caller can
+ * toggle Endless on the curtain before it goes away.
  */
-export async function launchFocusedDrill(page, { skill, label }) {
+export async function launchFocusedDrill(page, { skill, label, dismissIntro = true } = {}) {
   const skipTour = page.getByRole('button', { name: /^(Skip|Finish)$/ });
   if (await skipTour.isVisible({ timeout: 800 }).catch(() => false)) {
     await skipTour.click();
@@ -412,6 +414,8 @@ export async function launchFocusedDrill(page, { skill, label }) {
   await expect(tile).toBeVisible({ timeout: 8_000 });
   await expect(tile).toBeEnabled();
   await tile.click();
+
+  if (!dismissIntro) return;
 
   await dismissDrillIntroCurtain(page);
   await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 10_000 });

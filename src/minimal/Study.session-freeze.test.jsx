@@ -23,6 +23,9 @@ vi.mock('./audio.js', () => ({
   speakSentence: vi.fn(),
   assignStoryVoices: vi.fn(),
   voiceForSpeaker: vi.fn(),
+  whenSentenceIdle: (fn) => { fn(); return () => {}; },
+  prefetchSentence: vi.fn(),
+  cancelSentencePrefetch: vi.fn(),
 }));
 // markSeen / rateWord persist to localStorage; no-op them so a mount doesn't write.
 vi.mock('./data.js', async (importOriginal) => {
