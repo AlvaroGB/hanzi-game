@@ -78,13 +78,16 @@ function render(props) {
 }
 
 describe('Today phone header', () => {
-  it('shows a 44px Sign in with Google on the Today header', () => {
+  it('keeps Sign in with Google one tap away in the Today menu', () => {
     const onSignIn = vi.fn();
     const c = render({ isDesktop: false, onSignIn });
-    const btn = c.querySelector('[data-testid="home-google-signin"]');
+    // Header carries one menu icon, not a row of round controls.
+    expect(c.querySelector('[data-testid="home-google-signin"]')).toBeNull();
+    act(() => { c.querySelector('[data-testid="today-menu"]').click(); });
+    const btn = document.querySelector('[data-testid="home-google-signin"]');
     expect(btn).toBeTruthy();
     expect(btn.textContent).toMatch(/Sign in/);
-    expect(btn.style.minHeight === '44px' || btn.style.height === '44px').toBe(true);
+    expect(btn.classList.contains('mn-today-menu-row')).toBe(true); // 52px row
     act(() => { btn.click(); });
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
@@ -93,10 +96,13 @@ describe('Today phone header', () => {
     const c = render({ isDesktop: true, onOpenFeedback: vi.fn(), onStartTour: vi.fn() });
     const title = c.querySelector('h1');
     const saying = [...c.querySelectorAll('button')].find((b) => /Play sentence/i.test(b.getAttribute('aria-label') || ''));
-    const tour = c.querySelector('[data-tour="guided-tour-button"]');
+    const menu = c.querySelector('[data-testid="today-menu"]');
     expect(title?.parentElement).toBe(saying?.parentElement?.parentElement);
-    expect(tour?.parentElement).not.toBe(saying?.parentElement);
-    expect(saying?.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(menu?.parentElement).not.toBe(saying?.parentElement);
+    expect(saying?.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The guided tour moved into the menu.
+    act(() => { menu.click(); });
+    expect(document.querySelector('[data-tour="guided-tour-button"]')).toBeTruthy();
     expect(saying?.parentElement?.textContent).toMatch(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/);
     expect(saying?.parentElement?.querySelector('.mn-mono')?.textContent).toBeTruthy();
   });
@@ -111,7 +117,8 @@ describe('Today notifications empty', () => {
   it('offers Take today’s path instead of a dead caption', () => {
     const onStudy = vi.fn();
     const c = render({ onStudy, notifications: [] });
-    const bell = c.querySelector('button[aria-label="Notifications"]');
+    act(() => { c.querySelector('[data-testid="today-menu"]').click(); });
+    const bell = document.querySelector('button[aria-label="Notifications"]');
     expect(bell).toBeTruthy();
     act(() => { bell.click(); });
     const empty = document.querySelector('[data-testid="today-notif-empty"]');
@@ -130,7 +137,6 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     const c = render();
     expect(c.textContent).toContain('HSK 1');
     expect(c.textContent).not.toContain('Toward HSK');
-    expect(c.textContent).toContain('Your first session starts HSK 1');
     expect(c.textContent).not.toContain('Progress toward HSK 1');
     expect(c.textContent).not.toMatch(/Reach 90% to unlock HSK 2/);
     expect(c.querySelector('.mn-campaign-gate')).toBeNull();
@@ -140,23 +146,24 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('.mn-campaign-faces-label')).toBeNull();
     expect(c.querySelector('.mn-campaign-rank')).toBeNull();
     expect(c.querySelector('.mn-campaign-target-pct')).toBeNull();
-    expect(c.querySelector('.mn-campaign-target')).toBeTruthy();
+    expect(c.querySelector('.mn-today-progress-text')?.textContent).toMatch(/HSK 1/);
     expect(c.querySelector('.mn-campaign-level-pcts')).toBeNull();
     expect(c.querySelector('.mn-campaign-lens-chip')).toBeNull();
-    expect(c.querySelector('.mn-hero-rank-cluster')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-rank-empty')).toBeTruthy();
+    // Minimal Today: no flag circle, no rank badge (rank lives on Progress).
+    expect(c.querySelector('.mn-hero-rank-cluster')).toBeNull();
+    expect(c.querySelector('.mn-hero-rank-empty')).toBeNull();
     expect(c.textContent).not.toMatch(/Learned of \d+ HSK/);
     expect(c.textContent).not.toContain('HSK 1 only');
-    expect(c.textContent).toMatch(/Your goal today \(cards studied\)/);
+    expect(c.querySelector('.mn-today-progress-text')?.textContent).toMatch(/today/);
     expect(c.querySelector('.mn-today-effort-count')?.textContent).toMatch(/0\s*\/\s*20/);
-    expect(c.querySelector('.mn-today-effort-meter')).toBeTruthy();
+    expect(c.querySelector('.mn-today-progress-track')).toBeTruthy();
     expect(c.querySelector('.mn-today-effort-rank')).toBeNull();
     expect(c.querySelector('.mn-campaign-unlock-pct')).toBeNull();
     expect(c.textContent).not.toMatch(/lined up/);
     expect(c.querySelector('.mn-ring')).toBeNull();
-    expect(c.querySelector('.mn-hero-lang')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-rank')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-head')).toBeTruthy();
+    expect(c.querySelector('.mn-hero-lang')).toBeNull();
+    expect(c.querySelector('.mn-hero-rank')).toBeNull();
+    expect(c.querySelector('[data-tour="today-cta"]')?.textContent).toBe('Continue');
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
   });
 
@@ -203,7 +210,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
   it('highlights Smart Mix first; map/ear is at most one path step', () => {
     const c = render();
     // Coach model: prove meanings first (daily session CTA + Smart Mix path row).
-    expect(c.textContent).toContain("Take today's path");
+    expect(c.querySelector('[data-tour="today-cta"]')?.getAttribute('title')).toBe("Take today's path");
     expect(c.textContent).toContain('Study');
     expect(c.textContent).not.toContain('Smart Mix');
     expect(c.textContent).not.toContain('Start here');
@@ -237,9 +244,9 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     const onStudy = vi.fn();
     for (const step of getTodayPathSteps({ snapshot })) markPathStepDone(step.key);
     const c = render({ snapshot, onStudy });
-    expect(c.textContent).toContain('Keep studying');
+    expect(c.querySelector('[data-tour="today-cta"]')?.getAttribute('title')).toBe('Keep studying');
     expect(c.textContent).not.toContain('Long Smart Mix');
-    expect(c.textContent).not.toContain("Take today's path");
+    expect(c.querySelector('[data-tour="today-cta"]')?.getAttribute('title')).not.toBe("Take today's path");
     act(() => c.querySelector('.mn-cta').click());
     expect(onStudy).toHaveBeenCalledWith(null, { endless: true, postPathExtra: true });
   });
@@ -311,7 +318,7 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     const c = render();
     expect(c.textContent).toMatch(/Study|Smart Mix/);
     // Primary CTA is the composed daily session (not Tone Start here).
-    expect(c.textContent).toContain("Take today's path");
+    expect(c.querySelector('[data-tour="today-cta"]')?.getAttribute('title')).toBe("Take today's path");
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // Ear mastery ≠ meaning progress — four faces stay off until a word is Learned.
@@ -337,7 +344,7 @@ describe('Home hero swap — after Tone Gym warm-up round', () => {
     markToneWarmupDone();
     const c = render();
     // Primary is meaning path, not another forced Tone Gym start.
-    expect(c.textContent).toMatch(/Take today's path|Smart Mix/);
+    expect(c.querySelector('[data-tour="today-cta"]')?.getAttribute('title')).toMatch(/Take today's path|Smart Mix/);
     expect(c.textContent).not.toContain('Start here · Tone Gym');
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // With empty char ledger, the single map/ear step is still place-hanzi

@@ -32,7 +32,7 @@ async function firstRunToToday(page) {
 
 async function startDrill(page) {
   await page.getByRole('button', {
-    name: /Take today's path|Continue studying|Start today's session|Continue today's session|Start session|Smart Mix|Meet your first meanings|^Study\b/i,
+    name: /^Continue$|Take today's path|Continue studying|Start today's session|Continue today's session|Start session|Smart Mix|Meet your first meanings|^Study\b/i,
   }).first().click();
   await dismissDrillIntroCurtain(page).catch(() => {});
   await expect(page.getByLabel('Exit session')).toBeVisible({ timeout: 15_000 });
@@ -63,6 +63,8 @@ test('teach card only, exit mid-drill, reload: straight to Today (no wall)', asy
     await expectToday(page);
     await expectNoWall(page);
   }
+  // Sign in stays reachable from Today's top-right menu.
+  await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByTestId('home-google-signin')).toBeVisible();
 });
 

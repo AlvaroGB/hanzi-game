@@ -25,14 +25,16 @@
      interactive tint stays a considered blue (青) for system actions/links —
      it's semantically "action", and pairing 青 blue + 印 cinnabar + gold on
      paper is a classic scroll-painting triad, not a repaint. */
-  --mn-bg: #f1ece1;            /* rice paper */
-  --mn-surface: #fcf9f2;       /* paper white, a touch warmer/lighter than bg */
-  --mn-surface-2: #f5efe2;
-  --mn-divider: rgba(74, 62, 44, 0.14);
-  --mn-text: #2b2620;          /* warm ink */
-  --mn-text-2: rgba(58, 50, 38, 0.74);
-  /* Tertiary metadata — warm, still ≥3:1 on paper, clearly lighter than text-2. */
-  --mn-text-3: rgba(58, 50, 38, 0.58);
+  /* Minimal flat palette (2026-10): neutral surfaces, one accent (--mn-tint),
+     muted secondary text, hairline dividers. */
+  --mn-bg: #f6f6f4;
+  --mn-surface: #ffffff;
+  --mn-surface-2: #efefec;
+  --mn-divider: rgba(20, 22, 26, 0.09);
+  --mn-text: #1a1b1e;
+  --mn-text-2: rgba(26, 27, 30, 0.66);
+  /* Tertiary metadata — still ≥3:1 on the light bg, lighter than text-2. */
+  --mn-text-3: rgba(26, 27, 30, 0.52);
   --mn-tint: #0a6fd0;          /* 青 — a deeper ink-blue that sits on warm paper */
   --mn-success: #3a9d54;
   --mn-warn: #d9821f;
@@ -73,10 +75,10 @@
   --mn-teach:            #0fb5a6;
 
   /* Radii */
-  --mn-r-sm: 8px;
-  --mn-r-md: 12px;
-  --mn-r-lg: 18px;
-  --mn-r-xl: 28px;
+  --mn-r-sm: 6px;
+  --mn-r-md: 10px;
+  --mn-r-lg: 12px;
+  --mn-r-xl: 16px;
 
   /* Spacing scale — a single 4px-based rhythm so paddings/margins line up
      instead of drifting on per-component magic numbers. */
@@ -95,11 +97,11 @@
   --mn-section-gap: 16px;
 
   /* Shadows — soft, no glow */
-  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
-  --mn-shadow-2: 0 6px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
-  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.10), 0 6px 12px rgba(0,0,0,.04);
-  /* Lifted hover state — slightly deeper and longer so cards feel physical. */
-  --mn-shadow-lift: 0 10px 28px rgba(0,0,0,.08), 0 3px 8px rgba(0,0,0,.04);
+  /* Flat: cards carry no shadow; only floating layers (sheets, dialogs) lift. */
+  --mn-shadow-1: none;
+  --mn-shadow-2: 0 4px 16px rgba(0,0,0,.06);
+  --mn-shadow-3: 0 12px 32px rgba(0,0,0,.12);
+  --mn-shadow-lift: none;
 
   /* ── Motion language ───────────────────────────────────────────────────
      One timing system for the whole app so entrances, presses, and hovers
@@ -117,9 +119,9 @@
   --mn-dur-slow:    380ms;
   --mn-stagger:     48ms;   /* delay step between cascaded children */
 
-  /* Floating mobile tab bar */
-  --mn-tabbar-h: 56px;      /* floating pill height */
-  --mn-tabbar-gap: 12px;    /* inset from screen sides and bottom */
+  /* Flat full-width mobile tab bar */
+  --mn-tabbar-h: 56px;      /* bar height (above the safe-area inset) */
+  --mn-tabbar-gap: 0px;     /* no inset: the bar spans edge to edge */
   --mn-tabbar-clear: calc(var(--mn-tabbar-h) + var(--mn-tabbar-gap) + env(safe-area-inset-bottom, 0px) + 12px);
 
   font-family: var(--mn-font-ui);
@@ -139,13 +141,13 @@
   .mn-root:not([data-theme="light"]) {
     /* Deep ink (墨) — a warm near-black, not a dead #000, so surfaces read like
        ink pooled on dark paper. Text is a warm rice-white. */
-    --mn-bg: #14110c;
-    --mn-surface: #201c15;
-    --mn-surface-2: #2a251d;
-    --mn-divider: rgba(150, 132, 100, 0.28);
-    --mn-text: #f3ecde;
-    --mn-text-2: rgba(240, 232, 214, 0.66);
-    --mn-text-3: rgba(240, 232, 214, 0.42);
+    --mn-bg: #0e0f11;
+    --mn-surface: #16181b;
+    --mn-surface-2: #1d2024;
+    --mn-divider: rgba(255, 255, 255, 0.08);
+    --mn-text: #ececee;
+    --mn-text-2: rgba(236, 236, 238, 0.62);
+    --mn-text-3: rgba(236, 236, 238, 0.44);
     /* Kept a true systemBlue on ink: light enough to read as a link on warm
        black, dark enough that white CTA labels keep ≥3:1 on the tint fill. */
     --mn-tint: #0a84ff;
@@ -161,21 +163,21 @@
     --mn-rank-monk:      #38c491;
     --mn-rank-dragon:    var(--mn-success);
     --mn-seal: #e05a49;          /* cinnabar, brightened so the seal glows on ink */
-    --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
-    --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
-    --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
-    --mn-shadow-lift: 0 12px 32px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
-    --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
+    --mn-shadow-1: none;
+    --mn-shadow-2: 0 4px 16px rgba(0,0,0,.4);
+    --mn-shadow-3: 0 12px 32px rgba(0,0,0,.5);
+    --mn-shadow-lift: none;
+    --mn-tooltip-bg: rgba(29, 32, 36, 0.98);
   }
 }
 .mn-root[data-theme="dark"] {
-  --mn-bg: #14110c;
-  --mn-surface: #201c15;
-  --mn-surface-2: #2a251d;
-  --mn-divider: rgba(150, 132, 100, 0.28);
-  --mn-text: #f3ecde;
-  --mn-text-2: rgba(240, 232, 214, 0.66);
-  --mn-text-3: rgba(240, 232, 214, 0.42);
+  --mn-bg: #0e0f11;
+  --mn-surface: #16181b;
+  --mn-surface-2: #1d2024;
+  --mn-divider: rgba(255, 255, 255, 0.08);
+  --mn-text: #ececee;
+  --mn-text-2: rgba(236, 236, 238, 0.62);
+  --mn-text-3: rgba(236, 236, 238, 0.44);
   --mn-tint: #0a84ff;
   --mn-success: #4bb768;
   --mn-warn: #e8973a;
@@ -189,11 +191,11 @@
   --mn-rank-monk:      #38c491;
   --mn-rank-dragon:    var(--mn-success);
   --mn-seal: #e05a49;
-  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.36);
-  --mn-shadow-2: 0 8px 24px rgba(0,0,0,.46);
-  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.66);
-  --mn-shadow-lift: 0 12px 32px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
-  --mn-tooltip-bg: rgba(48, 42, 32, 0.97);
+  --mn-shadow-1: none;
+  --mn-shadow-2: 0 4px 16px rgba(0,0,0,.4);
+  --mn-shadow-3: 0 12px 32px rgba(0,0,0,.5);
+  --mn-shadow-lift: none;
+  --mn-tooltip-bg: rgba(29, 32, 36, 0.98);
 }
 
 /* Base reset within mn-root */
@@ -255,12 +257,7 @@
      scroller), so it costs nothing during scroll. Works in light and dark:
      the sheen lifts, the fiber uses the ink/paper text colour. */
   background-color: var(--mn-bg);
-  background-image:
-    radial-gradient(130% 78% at 50% -8%,
-      color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%),
-    repeating-linear-gradient(115deg,
-      color-mix(in oklab, var(--mn-text) 2%, transparent) 0 1px,
-      transparent 1px 6px);
+  background-image: none;      /* flat: no sheen, no fibre texture */
   display: flex;
   flex-direction: column;
   overflow: hidden;            /* the column never scrolls; only .mn-scroll does */
@@ -272,9 +269,7 @@
    skill-coloured glow, which carries the whole backdrop on its own (see
    .mn-stage::before). The top sheen stays. */
 .mn-app.is-session {
-  background-image:
-    radial-gradient(130% 78% at 50% -8%,
-      color-mix(in oklab, #fff 5%, transparent) 0%, transparent 52%);
+  background-image: none;
 }
 /* The tab bar is a flex SIBLING of the scroll area (see .mn-tabbar), not an
  * absolutely-positioned overlay. That is what actually keeps it pinned: it
@@ -517,22 +512,14 @@
   justify-content: center;
   width: 100%;
   height: 50px;
-  border-radius: 14px;
+  border-radius: var(--mn-r-lg);
   background: var(--mn-tint);
   color: #ffffff;
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  /* Depth (roadmap #13): a crisp tinted drop-shadow lifts the pill off the
-     surface, and a 1px inner top-highlight + faint bottom inner-shadow give it a
-     tactile, slightly-domed edge — the colour/size read identically at a glance,
-     just more physical. The inset light edge is white at low alpha so it works
-     over the system-blue fill in both light and dark. */
-  box-shadow:
-    inset 0 1px 0 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 0 rgba(0,0,0,.10),
-    0 2px 5px rgba(10,132,255,.28),
-    0 1px 2px rgba(10,132,255,.20);
+  /* Flat: one solid accent fill, no glow or inset bevel. */
+  box-shadow: none;
   transition:
     transform var(--mn-dur-fast) var(--mn-ease-spring),
     opacity var(--mn-dur-fast) ease,
@@ -546,10 +533,7 @@
 .mn-cta:active {
   transform: scale(0.97);
   opacity: 0.94;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255,255,255,.18),
-    inset 0 1px 3px 0 rgba(0,0,0,.16),
-    0 1px 2px rgba(10,132,255,.20);
+  box-shadow: none;
 }
 /* The tonal (ghost) variant has no fill to dome — it stays flat (box-shadow:
    none is set on its base rule below) but honours the same press sink. */
@@ -601,15 +585,15 @@
  * (MinimalApp) and on desktop (.is-desktop). */
 .mn-tabbar {
   position: absolute;
-  left: var(--mn-tabbar-gap);
-  right: var(--mn-tabbar-gap);
-  bottom: calc(var(--mn-tabbar-gap) + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   justify-content: center;
-  pointer-events: none;
   z-index: 10;
-  background: transparent;
-  border-top: none;
+  background: var(--mn-bg);
+  border-top: 1px solid var(--mn-divider);
 }
 /* Floating pill container */
 .mn-tabbar-pill {
@@ -625,14 +609,9 @@
   margin: 0;
   box-sizing: border-box;
   border: none;
-  border-radius: 24px;
-  background: color-mix(in oklab, var(--mn-surface) 76%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.14);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mn-tabbar-pill { background: var(--mn-surface); }
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 /* Hide the old gliding indicator in the floating style */
 .mn-tab-indicator { display: none; }
@@ -677,7 +656,7 @@
   transition: background-color var(--mn-dur-fast) var(--mn-ease-out), color var(--mn-dur-fast) var(--mn-ease-out);
 }
 .mn-tabbar-pill .mn-tab.is-active .mn-tab-icon {
-  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  background: transparent;
   color: var(--mn-tint);
 }
 
@@ -7126,3 +7105,201 @@
   text-decoration-color: color-mix(in oklab, var(--mn-warn) 75%, transparent);
   background: color-mix(in oklab, var(--mn-warn) 7%, transparent);
 }
+
+/* ── Minimal Today (2026-10) ───────────────────────────────────────────────
+ * Flat, content-first Today: small title + one muted saying line, one menu
+ * icon, a single thin progress line, one primary action, and the path as a
+ * plain hairline list. No cards-in-cards, no rail, no badges. */
+.mn-today-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mn-today-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 44px;           /* aligns with the 44px menu button */
+  letter-spacing: 0;
+  color: var(--mn-text);
+}
+.mn-today-saying {
+  margin-top: -6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mn-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-today-saying button {
+  font-size: 13px;
+  line-height: inherit;
+  color: var(--mn-text-2);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: inline;
+}
+.mn-today-saying .mn-mono { font-size: 11px; }
+.mn-today-menu-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;         /* optical: glyph sits on the content edge */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mn-r-md);
+  color: var(--mn-text-2);
+  background: transparent;
+}
+.mn-today-menu-dot {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mn-tint);
+}
+.mn-section.mn-today-main { margin-top: 20px; }
+.mn-today-progress-text {
+  font-size: 13px;
+  color: var(--mn-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.mn-today-progress-text strong { color: var(--mn-text); font-weight: 600; }
+.mn-today-progress-track {
+  margin-top: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mn-divider);
+  overflow: hidden;
+}
+.mn-today-progress-fill {
+  height: 100%;
+  background: var(--mn-tint);
+  transition: width var(--mn-dur-slow) var(--mn-ease-out);
+}
+.mn-cta.mn-today-cta { margin-top: 20px; height: 48px; }
+
+.mn-app .mn-home-path-section { margin-top: 32px; }
+.mn-today-path { gap: 0 !important; }
+.mn-today-path-item { border-bottom: 1px solid var(--mn-divider); }
+.mn-today-path-item:first-child { border-top: 1px solid var(--mn-divider); }
+.mn-today-path-row {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: transparent;
+  color: var(--mn-text);
+}
+.mn-today-path-glyph {
+  flex: 0 0 22px;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.9;
+}
+.mn-today-path-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mn-today-path-row .mn-path-title { font-size: 15px; font-weight: 500; }
+.mn-today-path-blurb {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--mn-text-3);
+}
+.mn-today-path-row.is-now .mn-path-title { color: var(--mn-tint); }
+.mn-today-path-item.is-done .mn-today-path-text { opacity: 0.5; }
+.mn-today-path-check { flex-shrink: 0; color: var(--mn-success); }
+.mn-today-path-row > svg:last-child:not(.mn-today-path-check) { color: var(--mn-text-3); flex-shrink: 0; }
+
+/* Today menu sheet */
+.mn-today-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: mn-fade-up 160ms ease-out;
+}
+.mn-today-menu {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: var(--mn-bg);
+  border-top: 1px solid var(--mn-divider);
+  border-radius: var(--mn-r-xl) var(--mn-r-xl) 0 0;
+  padding: 8px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  color: var(--mn-text);
+}
+.mn-today-menu.is-desktop {
+  align-self: center;
+  border: 1px solid var(--mn-divider);
+  border-radius: var(--mn-r-xl);
+  box-shadow: var(--mn-shadow-3);
+}
+.mn-today-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+}
+.mn-today-menu-close {
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-text-2);
+}
+.mn-today-menu-list { list-style: none; margin: 0; padding: 0; }
+.mn-today-menu-list li { border-bottom: 1px solid var(--mn-divider); }
+.mn-today-menu-list li:first-child { border-top: 1px solid var(--mn-divider); }
+.mn-today-menu-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--mn-text);
+  background: transparent;
+}
+.mn-today-menu-row[disabled] { opacity: 0.6; }
+.mn-today-menu-meta { font-size: 12px; color: var(--mn-text-3); }
+.mn-today-menu-help { margin-top: 16px; font-size: 12.5px; line-height: 1.5; color: var(--mn-text-3); }
+.mn-today-menu-help summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--mn-text-2);
+  font-size: 13px;
+}
+.mn-today-menu-help p { margin: 0 0 8px; }
+
+/* Today's drill band: same tiles as the picker, but flat — hairline outline,
+   no tinted fill, no glyph chip. Pinning lives in All drills; a tile that is
+   already pinned still shows its pin here so it can be unpinned in place. */
+.mn-home-drills-section .mn-drill-tile {
+  background: transparent;
+  border-color: var(--mn-divider);
+}
+.mn-home-drills-section .mn-drill-tile-glyph { background: transparent; }
+.mn-home-drills-section .mn-drill-pin:not(.is-on) { display: none; }
+.mn-home-drills-section .mn-drill-tile.is-locked .mn-drill-tile-glyph { background: transparent; }

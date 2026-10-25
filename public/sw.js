@@ -32,10 +32,18 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names
-      .filter((n) => (n.startsWith(PREFIX) && !OWN.has(n)) || LEGACY(n))
-      .map((n) => caches.delete(n)));
+    const stale = names.filter((n) => (n.startsWith(PREFIX) && !OWN.has(n)) || LEGACY(n));
+    await Promise.all(stale.map((n) => caches.delete(n)));
     await self.clients.claim();
+    // Replacing an older worker (its caches were just dropped): reload open
+    // tabs once so they pick up the new shell instead of stale chunks. A first
+    // install has no stale caches, and the next activation of this same
+    // version finds none either, so this cannot loop. navigate() is a plain
+    // page load — localStorage/IndexedDB (learner progress) are untouched.
+    if (stale.length > 0) {
+      const wins = await self.clients.matchAll({ type: 'window' });
+      await Promise.all(wins.map((c) => c.navigate(c.url).catch(() => {})));
+    }
   })());
 });
 
