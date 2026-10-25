@@ -471,13 +471,14 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       <div className="mn-home-col">
       {/* One context line (cards today · HSK level), one thin bar, one action. */}
       <div className="mn-section mn-today-main" data-tour="today-hero" style={{ padding: isDesktop ? 0 : undefined }}>
+        <h2 className="mn-section-head mn-today-label">{t('Progress')}</h2>
         <div
           className="mn-today-progress"
-          aria-label={`${todayEffort.current}/${todayEffort.goal} ${t('today')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : ''}`}
+          aria-label={`${todayEffort.current}/${todayEffort.goal} ${t('todayProgressSuffix')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : ''}`}
         >
           <div className="mn-today-progress-text">
             <span className="mn-today-effort-count"><strong>{todayEffort.current}</strong>/{todayEffort.goal}</span>
-            {` ${t('today')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : '—'}`}
+            {` ${t('todayProgressSuffix')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : '—'}`}
           </div>
           <div
             className="mn-today-progress-track"
@@ -529,7 +530,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         {/* flex, not inline-flex: an inline box sits in a line box, and the
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
-        <div className="mn-section-head">{t('Today’s path')}</div>
+        <h2 className="mn-section-head mn-today-label">{t('Today’s path')}</h2>
         {/* The path is the primary daily plan: every row keeps enough room for
             its full explanation instead of being compressed to hero height. */}
         {(() => {
@@ -595,8 +596,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
       {/* Your drills — full-width band under hero + path (2-over-1). */}
       <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>{t('Your drills')}</span>
+        <div className="mn-section-head mn-today-label-row">
+          <h2 className="mn-today-label">{t('Your drills')}</h2>
           <button
             type="button"
             onClick={() => { setHighlightDrill(null); setPickerOpen(true); }}
@@ -789,7 +790,7 @@ function TodayMenuSheet({ isDesktop, user, onSignIn, signingIn, unreadCount, onC
           )}
           <MenuRow
             label={t('Notifications')}
-            meta={unreadCount > 0 ? `${unreadCount > 9 ? '9+' : unreadCount} ${t('new')}` : null}
+            meta={unreadCount > 0 ? `${unreadCount > 9 ? '9+' : unreadCount} ${t('notifNewCount')}` : null}
             onClick={onNotifications}
             aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
           />

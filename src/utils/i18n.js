@@ -481,8 +481,8 @@ const UI_STRINGS = {
     'Begin Session': 'Empezar sesión',
     'Continue': 'Continuar',
     'Menu': 'Menú',
-    'today': 'hoy',
-    'new': 'nuevas',
+    'todayProgressSuffix': 'hoy',
+    'notifNewCount': 'nuevas',
     'How Today works': 'Cómo funciona Hoy',
     'Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.': 'Cuenta cada tarjeta que terminas hoy: repasos y palabras nuevas. Alcanza la meta para un buen día; sube de rango de 蛇 a 龙. Se reinicia cada mañana.',
     'Continue opens the first unfinished row of today’s path. Tapping a row opens that exact item, even if it is already ticked.': 'Continuar abre la primera fila sin terminar de la ruta de hoy. Al tocar una fila se abre ese elemento, aunque ya esté marcado.',
@@ -871,7 +871,7 @@ const UI_STRINGS = {
     'The six skills': 'Las seis destrezas',
     'Your drills': 'Tus ejercicios',
     'All drills': 'Todos los ejercicios',
-    'Today’s path': 'La ruta de hoy',
+    'Today’s path': 'Camino de hoy',
     'Today\'s cards': 'Las tarjetas de hoy',
     'Notifications': 'Notificaciones',
     'Mark all read': 'Marcar todo como leído',
@@ -1368,6 +1368,11 @@ const UI_STRINGS = {
     'Synced {when}': 'Sincronizado {when}',
     'Uploaded {when}': 'Subido {when}',
     'Nothing new to save yet': 'Nada nuevo que guardar todavía',
+  },
+  // English text for id-style keys (most English strings are their own key).
+  en: {
+    'todayProgressSuffix': 'today',
+    'notifNewCount': 'new',
   },
 };
 

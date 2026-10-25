@@ -7118,14 +7118,14 @@
 }
 .mn-today-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 26px;
   font-weight: 600;
   line-height: 44px;           /* aligns with the 44px menu button */
   letter-spacing: 0;
   color: var(--mn-text);
 }
 .mn-today-saying {
-  margin-top: -6px;
+  margin-top: -2px;
   font-size: 12px;
   line-height: 1.4;
   color: var(--mn-text-3);
@@ -7173,10 +7173,10 @@
 }
 .mn-today-progress-text strong { color: var(--mn-text); font-weight: 600; }
 .mn-today-progress-track {
-  margin-top: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--mn-divider);
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 12%, transparent);
   overflow: hidden;
 }
 .mn-today-progress-fill {
@@ -7187,6 +7187,24 @@
 .mn-cta.mn-today-cta { margin-top: 20px; height: 48px; }
 
 .mn-app .mn-home-path-section { margin-top: 32px; }
+/* Orientation: one heading style for every Today block (Progress, path, drills). */
+.mn-app .mn-today-label {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+}
+.mn-section-head.mn-today-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.mn-today-label-row > .mn-today-label { margin: 0; }
+.mn-app:not(.is-desktop) .mn-home-drills-section { margin-top: 32px; }
 .mn-today-path { gap: 0 !important; }
 .mn-today-path-item { border-bottom: 1px solid var(--mn-divider); }
 .mn-today-path-item:first-child { border-top: 1px solid var(--mn-divider); }
