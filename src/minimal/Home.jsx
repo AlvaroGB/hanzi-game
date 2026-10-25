@@ -531,8 +531,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
         <h2 className="mn-section-head mn-today-label">{t('Today’s path')}</h2>
-        {/* The path is the primary daily plan: every row keeps enough room for
-            its full explanation instead of being compressed to hero height. */}
+        {/* Path rows are single-line: glyph, name, state, chevron. The step
+            blurbs are not shown here (the name is the row's accessible label). */}
         {(() => {
           // Every step is the SAME row shape — no hero card. What marks "do this
           // now" is the highlight, not a different size, so the list reads as one
@@ -575,7 +575,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                       <span className="mn-today-path-glyph mn-hanzi" style={{ color: s.color }} aria-hidden="true">{s.glyph}</span>
                       <span className="mn-today-path-text">
                         <span className="mn-path-title">{t(s.title, s.titleParams)}</span>
-                        {s.blurb && <span className="mn-today-path-blurb">{t(s.blurb, s.blurbParams)}</span>}
                       </span>
                       {done ? (
                         <svg className="mn-today-path-check" width="16" height="16" viewBox="0 0 14 14" fill="none" aria-label={t('Done')}>

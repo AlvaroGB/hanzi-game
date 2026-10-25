@@ -323,7 +323,8 @@ describe('Home hero swap — all units passed (ear trained)', () => {
     expect(c.textContent).not.toContain('Then: Smart Mix');
     // Ear mastery ≠ meaning progress — four faces stay off until a word is Learned.
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
-    expect(c.textContent).toContain('Meet your first meanings');
+    // Path rows are single-line now: the step name shows, its blurb does not.
+    expect(c.textContent).not.toContain('Meet your first meanings');
     // The old "More practice" disclosure is gone; featured drills sit on the path.
     expect(c.textContent).not.toContain('More practice');
     // Two unlocked baseline drills of different skills are always available at 0
@@ -366,11 +367,9 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
     // With a suggestion present, either Reinforce or Tone Gym (always a candidate)
     // fills the ear step — never a blank sounds slot.
     expect(c.textContent).toMatch(/Reinforce: zh vs z|Tone gym/);
-    // The blurb is a plain sentence addressed to the learner. It deliberately no
-    // longer names the source word ("from 中学生"): path captions are one short
-    // human sentence each, with no bare ids, counts or "·" separators.
+    // Path rows are single-line: no blurb, and never the bare source word.
     if (c.textContent.includes('Reinforce: zh vs z')) {
-      expect(c.textContent).toContain('Practise the sound that tripped you up');
+      expect(c.textContent).not.toContain('Practise the sound that tripped you up');
       expect(c.textContent).not.toContain('中学生');
     }
   });
