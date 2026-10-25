@@ -39,21 +39,21 @@ const bootstrapStandaloneLaunch = () => {
 
 bootstrapStandaloneLaunch();
 
-// Proactively recover legacy root-scope service workers (pre split).
-// If a registration still exists at scope "/", force an update so it fetches
-// the shipped /sw.js self-destroying worker which unregisters and clears caches.
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  (async () => {
-    try {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for (const reg of regs) {
-        const scope = reg?.scope || '';
-        if (scope === window.location.origin + '/' && !scope.endsWith('/app/')) {
-          try { await reg.update(); } catch { /* ignore */ }
-        }
-      }
-    } catch { /* ignore */ }
-  })();
+// PWA service worker (public/sw.js, scope "/"): network-first HTML, cached
+// hashed assets only, never touches non-GET, cross-origin, /api or saves.
+// Production builds only, so `vite dev` and the dev-server e2e gate are clean.
+// Also drops the old vite-plugin-pwa registration scoped to /app/.
+if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => Promise.all(regs
+        .filter((reg) => reg.scope !== window.location.origin + '/')
+        .map((reg) => reg.unregister().catch(() => {}))))
+      .catch(() => {})
+      .finally(() => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+  });
 }
 
 // StrictMode removed — it double-mounts effects which breaks
