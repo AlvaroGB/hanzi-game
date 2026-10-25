@@ -30,23 +30,31 @@
   --mn-bg: #f6f6f4;
   --mn-surface: #ffffff;
   --mn-surface-2: #efefec;
-  --mn-divider: rgba(20, 22, 26, 0.09);
+  --mn-divider: rgba(70, 52, 34, 0.11);   /* warm rice-paper hairline */
   --mn-text: #1a1b1e;
+  --mn-ink: #1c1a17;                      /* soft ink for the 今天 title */
   --mn-text-2: rgba(26, 27, 30, 0.66);
   /* Tertiary metadata — still ≥3:1 on the light bg, lighter than text-2. */
-  --mn-text-3: rgba(26, 27, 30, 0.52);
-  --mn-tint: #0a6fd0;          /* 青 — a deeper ink-blue that sits on warm paper */
+  --mn-text-3: rgba(26, 27, 30, 0.62);   /* ≥4.5:1 on --mn-bg */
+  /* 印章 vermilion — the single UI accent (links, current step, CTA, bar).
+     #c23a26 on #f6f6f4 = 4.9:1; white on it = 5.4:1. */
+  --mn-tint: #c23a26;
+  --mn-tint-fill: #c23a26;
+  /* The old 青 blue keeps its meaning where it encodes 'learning' progress
+     (rating 'Got it', Stats stages, rank ladder) and answer selection, so
+     those never turn red next to 'Missed'/wrong. */
+  --mn-learning: #0a6fd0;
   --mn-success: #3a9d54;
   --mn-warn: #d9821f;
   --mn-danger: #d0402f;
   --mn-gold: #b8862e;          /* imperial gold — celebratory accent */
-  --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 13%, var(--mn-surface));
+  --mn-selection-bg: color-mix(in oklab, var(--mn-learning) 13%, var(--mn-surface));
   --mn-selection-border: #108dff;
   /* Daily animal ranks (蛇→龙). Dedicated tokens so Progress / Home / heatmap
      stay aligned in light + dark. The ladder follows the same progress language
      as the rest of the app: blank/grey → warm/yellow → blue → green apex. */
   --mn-rank-snake:     var(--mn-warn);
-  --mn-rank-alligator: var(--mn-tint);
+  --mn-rank-alligator: var(--mn-learning);
   --mn-rank-panda:     #2595d1;
   --mn-rank-monk:      #2f9f7a;
   --mn-rank-dragon:    var(--mn-success);
@@ -144,21 +152,24 @@
     --mn-bg: #0e0f11;
     --mn-surface: #16181b;
     --mn-surface-2: #1d2024;
-    --mn-divider: rgba(255, 255, 255, 0.08);
+    --mn-divider: rgba(240, 226, 204, 0.09);
     --mn-text: #ececee;
+    --mn-ink: #efe8dc;
     --mn-text-2: rgba(236, 236, 238, 0.62);
-    --mn-text-3: rgba(236, 236, 238, 0.44);
-    /* Kept a true systemBlue on ink: light enough to read as a link on warm
-       black, dark enough that white CTA labels keep ≥3:1 on the tint fill. */
-    --mn-tint: #0a84ff;
+    --mn-text-3: rgba(236, 236, 238, 0.54);
+    /* Vermilion on ink: #e5503d text = 5.1:1 on --mn-bg; the CTA fill is
+       darker (#c8321f) so its white label keeps 5.3:1. */
+    --mn-tint: #e5503d;
+    --mn-tint-fill: #c8321f;
+    --mn-learning: #0a84ff;
     --mn-success: #4bb768;
     --mn-warn: #e8973a;
     --mn-danger: #e8574a;
     --mn-gold: #e0b84d;          /* brighter on ink */
-    --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 17%, var(--mn-surface));
+    --mn-selection-bg: color-mix(in oklab, var(--mn-learning) 17%, var(--mn-surface));
     --mn-selection-border: #46a8ff;
     --mn-rank-snake:     var(--mn-warn);
-    --mn-rank-alligator: var(--mn-tint);
+    --mn-rank-alligator: var(--mn-learning);
     --mn-rank-panda:     #2aa9e8;
     --mn-rank-monk:      #38c491;
     --mn-rank-dragon:    var(--mn-success);
@@ -174,19 +185,22 @@
   --mn-bg: #0e0f11;
   --mn-surface: #16181b;
   --mn-surface-2: #1d2024;
-  --mn-divider: rgba(255, 255, 255, 0.08);
+  --mn-divider: rgba(240, 226, 204, 0.09);
   --mn-text: #ececee;
+  --mn-ink: #efe8dc;
   --mn-text-2: rgba(236, 236, 238, 0.62);
-  --mn-text-3: rgba(236, 236, 238, 0.44);
-  --mn-tint: #0a84ff;
+  --mn-text-3: rgba(236, 236, 238, 0.54);
+  --mn-tint: #e5503d;
+  --mn-tint-fill: #c8321f;
+  --mn-learning: #0a84ff;
   --mn-success: #4bb768;
   --mn-warn: #e8973a;
   --mn-danger: #e8574a;
   --mn-gold: #e0b84d;
-  --mn-selection-bg: color-mix(in oklab, var(--mn-tint) 17%, var(--mn-surface));
+  --mn-selection-bg: color-mix(in oklab, var(--mn-learning) 17%, var(--mn-surface));
   --mn-selection-border: #46a8ff;
   --mn-rank-snake:     var(--mn-warn);
-  --mn-rank-alligator: var(--mn-tint);
+  --mn-rank-alligator: var(--mn-learning);
   --mn-rank-panda:     #2aa9e8;
   --mn-rank-monk:      #38c491;
   --mn-rank-dragon:    var(--mn-success);
@@ -513,7 +527,7 @@
   width: 100%;
   height: 50px;
   border-radius: var(--mn-r-lg);
-  background: var(--mn-tint);
+  background: var(--mn-tint-fill, var(--mn-tint));
   color: #ffffff;
   font-size: 17px;
   font-weight: 600;
@@ -7118,11 +7132,24 @@
 }
 .mn-today-title {
   margin: 0;
-  font-size: 26px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  letter-spacing: 0;
+}
+.mn-today-title-zh {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong",
+    "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", serif;
+  font-size: 32px;
   font-weight: 600;
   line-height: 44px;           /* aligns with the 44px menu button */
-  letter-spacing: 0;
-  color: var(--mn-text);
+  color: var(--mn-ink, var(--mn-text));
+}
+.mn-today-title-sub {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--mn-text-3);
 }
 .mn-today-saying {
   margin-top: -2px;
@@ -7315,3 +7342,50 @@
 .mn-home-drills-section .mn-drill-tile-glyph { background: transparent; }
 .mn-home-drills-section .mn-drill-pin:not(.is-on) { display: none; }
 .mn-home-drills-section .mn-drill-tile.is-locked .mn-drill-tile-glyph { background: transparent; }
+
+/* Today drills: one compact horizontal row of unlocked drills. The right edge
+   peeks the next chip so the row reads as scrollable without a scrollbar. */
+.mn-drill-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.mn-drill-strip::-webkit-scrollbar { display: none; }
+.mn-app:not(.is-desktop) .mn-drill-strip {
+  margin: 0 -20px;
+  padding-left: 20px;
+  padding-right: 20px;
+  scroll-padding-inline: 20px;
+}
+.mn-drill-chip {
+  flex: 0 0 80px;
+  min-height: 72px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;   /* glyphs share one baseline across chips */
+  gap: 6px;
+  padding: 12px 4px 8px;
+  border: 1px solid var(--mn-divider);
+  border-radius: var(--mn-r-md);
+  background: transparent;
+  color: var(--mn-text);
+}
+.mn-drill-chip-glyph { font-size: 22px; line-height: 1; color: var(--mn-tile, var(--mn-text)); }
+.mn-drill-chip-label {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 13px;
+  min-height: 26px;              /* room for two lines, so one-line names don't shift */
+  text-align: center;
+  color: var(--mn-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -483,6 +483,7 @@ const UI_STRINGS = {
     'Menu': 'Menú',
     'todayProgressSuffix': 'hoy',
     'notifNewCount': 'nuevas',
+    'allDrillsLink': 'Todos',
     'How Today works': 'Cómo funciona Hoy',
     'Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.': 'Cuenta cada tarjeta que terminas hoy: repasos y palabras nuevas. Alcanza la meta para un buen día; sube de rango de 蛇 a 龙. Se reinicia cada mañana.',
     'Continue opens the first unfinished row of today’s path. Tapping a row opens that exact item, even if it is already ticked.': 'Continuar abre la primera fila sin terminar de la ruta de hoy. Al tocar una fila se abre ese elemento, aunque ya esté marcado.',
@@ -1372,7 +1373,7 @@ const UI_STRINGS = {
   // English text for id-style keys (most English strings are their own key).
   en: {
     'todayProgressSuffix': 'today',
-    'notifNewCount': 'new',
+    'notifNewCount': 'new', 'allDrillsLink': 'All',
   },
 };
 

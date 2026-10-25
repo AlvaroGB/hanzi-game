@@ -207,7 +207,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             totalLabel={t('HSK 1–3 Learned')}
             progress={progressReady && hskBankTotal ? earnedLearnedCount / hskBankTotal : 0}
             stages={progressReady ? [
-              { n: funnelSlices.learningN, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: funnelSlices.learningN, label: t('Learning'), color: 'var(--mn-learning)' },
               { n: funnelSlices.forgottenN, label: t('To refresh'), color: 'var(--mn-warn)' },
               { n: funnelSlices.masteredN, label: t('Learned'), color: 'var(--mn-success)' },
             ] : []}
@@ -226,7 +226,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             totalLabel={t('frequency-ranked hanzi')}
             progress={charCounts.learned / Math.max(1, CHAR_TOTAL)}
             stages={[
-              { n: charCounts.learning, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: charCounts.learning, label: t('Learning'), color: 'var(--mn-learning)' },
               { n: charCounts.learned, label: t('Learned'), color: 'var(--mn-success)' },
             ]}
             insight={t('~{pct}% of everyday writing — Learning + Learned glyphs, by real Chinese frequency', {
@@ -246,7 +246,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             progress={ear.mastered ? 1 : soundElementPct}
             stages={[
               { n: ear.passed, label: t('units'), color: 'var(--mn-skill-phonetics)', of: ear.total },
-              { n: ear.syllablesPassed ?? 0, label: t('syllables'), color: 'var(--mn-tint)', of: ear.syllablesTotal ?? 0 },
+              { n: ear.syllablesPassed ?? 0, label: t('syllables'), color: 'var(--mn-learning)', of: ear.syllablesTotal ?? 0 },
             ]}
             insight={ear.mastered
               ? t('Full Mandarin sound system — tones, initials, finals, pairs')
@@ -264,7 +264,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             totalLabel={t('patterns unlocked')}
             progress={grammarKnow.unlocked ? grammarKnow.solid / grammarKnow.unlocked : 0}
             stages={[
-              { n: grammarKnow.learning, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: grammarKnow.learning, label: t('Learning'), color: 'var(--mn-learning)' },
               { n: grammarKnow.solid, label: t('Learned'), color: 'var(--mn-success)' },
               { n: grammarKnow.due, label: t('To refresh'), color: 'var(--mn-warn)' },
             ]}

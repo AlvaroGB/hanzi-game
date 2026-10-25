@@ -13,11 +13,9 @@ import {
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import DrillPicker from './DrillPicker.jsx';
-import DrillTile from './DrillTile.jsx';
-import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
+import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
-import { getBeltWins } from './belts.js';
 import { getDailyTier } from './dailyTiers.js';
 import { GoogleMark } from './AuthUI.jsx';
 import { getClassLevel } from './classCap.js';
@@ -339,9 +337,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     [itemsStudied, shelfSeed, pinnedIds],
   );
   const onTogglePin = (id) => setPinnedIds(togglePinnedDrill(id));
-  // Correct-answer counts, read fresh each render (cheap localStorage parse) so a
-  // drill just finished shows its new level on return. Same pattern as pathDone.
-  const beltWins = getBeltWins();
 
   const launchFeaturedDrill = (drill) => {
     if (!drill) return;
@@ -425,7 +420,10 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           feedback and Settings all live in the menu sheet (TodayMenuSheet). */}
       <div className="mn-today-head" style={{ padding: isDesktop ? '4px 0 12px' : '8px 20px 0' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-          <h1 className="mn-today-title">{t('Today')}</h1>
+          <h1 className="mn-today-title">
+            <span className="mn-today-title-zh mn-hanzi" lang="zh-Hans" aria-hidden="true">今天</span>
+            <span className="mn-today-title-sub">{t('Today')}</span>
+          </h1>
           <div className="mn-today-saying">
             <button
               type="button"
@@ -601,6 +599,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             type="button"
             onClick={() => { setHighlightDrill(null); setPickerOpen(true); }}
             className="mn-pressable mn-tap-slop"
+            aria-label={t('All drills')}
             // No negative margin here (the pattern the notification header used):
             // pulling the button up by 8px made this whole heading box start
             // higher than "Skills" opposite it, so the two column headings sat on
@@ -612,29 +611,24 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               background: 'transparent',
               padding: '0 2px', borderRadius: 8,
             }}
-          >{t('All drills')}</button>
+          >{t('allDrillsLink')}</button>
         </div>
-        <div className="mn-drill-grid">
-          {/* Skill colour owns the tile (what it trains). The level under the name
-              is how far you've taken that drill, in the same ink. Same component
-              the All-drills picker uses, so the catalogue looks like the thing
-              it catalogues. */}
-          {homeDrills.map(({ drill: d, locked }) => {
-            const need = drillFocusAt(d);
-            return (
-              <DrillTile
-                key={d.id}
-                drill={d}
-                color={drillSkillColor(d)}
-                wins={beltWins[d.mode || d.id] || 0}
-                locked={locked}
-                lockHint={locked ? `Unlocks at ${need} words studied` : null}
-                pinned={pinnedIds.includes(d.id)}
-                onTogglePin={onTogglePin}
-                onClick={() => launchFeaturedDrill(d)}
-              />
-            );
-          })}
+        {/* One compact, horizontally scrolling row of the drills you can open
+            now (unlocked only). The full catalogue, locks and pinning live in
+            the All-drills picker behind the link above. */}
+        <div className="mn-drill-strip">
+          {homeDrills.filter(({ locked }) => !locked).map(({ drill: d }) => (
+            <button
+              key={d.id}
+              type="button"
+              className="mn-drill-chip mn-pressable"
+              style={{ '--mn-tile': drillSkillColor(d) }}
+              onClick={() => launchFeaturedDrill(d)}
+            >
+              <span className="mn-hanzi mn-drill-chip-glyph" aria-hidden="true">{d.glyph || '练'}</span>
+              <span className="mn-drill-chip-label">{t(d.label)}</span>
+            </button>
+          ))}
         </div>
       </div>
 

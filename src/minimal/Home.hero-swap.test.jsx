@@ -196,13 +196,14 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('[data-tour="today-path"]')).toBeTruthy();
   });
 
-  it('keeps an 18-tile drill shelf with locked teasers', () => {
+  it('shows a compact row of unlocked drills only (locks live in the picker)', () => {
     const c = render();
-    const tiles = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile');
-    expect(tiles.length).toBe(18);
-    const locked = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile.is-locked');
-    expect(locked.length).toBeGreaterThan(0);
-    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeTruthy();
+    const chips = c.querySelectorAll('.mn-home-drills-section .mn-drill-strip .mn-drill-chip');
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.length).toBeLessThanOrEqual(18);
+    // No locked teasers or grid tiles on Today any more.
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile')).toBeNull();
+    expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeNull();
     expect(c.querySelector('.mn-home-drills-section .mn-drill-unlock')).toBeNull();
     expect(c.textContent).toMatch(/Tone gym|Word listening|Say it out loud|Handwriting|Next characters/);
   });
