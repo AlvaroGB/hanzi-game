@@ -4,7 +4,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { VitePWA } from 'vite-plugin-pwa'
 
 let gitHash = 'dev';
 try { gitHash = execSync('git rev-parse --short HEAD').toString().trim(); } catch (_) {}
@@ -206,111 +205,8 @@ export default defineConfig({
     teaHouseDevApi(),
     tailwindcss(),
     react(),
-    VitePWA({
-      // Constrain the PWA to /app so the root (/) static landing is never
-      // intercepted by the service worker. The SPA itself starts at /app.
-      scope: '/app/',
-      registerType: 'autoUpdate',
-      manifest: {
-        name: 'DuōMiàn 多面',
-        short_name: 'DuōMiàn',
-        description: 'Study Chinese from every angle with spaced repetition, native audio, and six-skill drills covering HSK 1–3',
-        theme_color: '#08080A',
-        background_color: '#08080A',
-        display: 'fullscreen',
-        display_override: ['fullscreen', 'standalone', 'minimal-ui'],
-        orientation: 'any',
-        id: '/app',
-        start_url: '/app',
-        scope: '/app/',
-        lang: 'en',
-        categories: ['education', 'reference'],
-        icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-        screenshots: [
-          { src: '/screenshots/mobile-1.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Main menu' },
-          { src: '/screenshots/mobile-2.jpg', sizes: '3168x1440', type: 'image/jpeg', form_factor: 'wide', label: 'Smart flashcard review' },
-          { src: '/screenshots/mobile-3.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Vocabulary detail' },
-          { src: '/screenshots/mobile-4.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Library browser' },
-        ],
-        prefer_related_applications: false,
-      },
-      workbox: {
-        skipWaiting: true,
-        clientsClaim: true,
-        // Shell + code only. Audio and tale art load on demand (runtimeCaching).
-        // Previously globbed all PNGs and precached ~75MB including tales/_incoming WIP.
-        // index-*.js is the SPA shell (~4.7 MB). 4 MiB used to fail CI/Vercel
-        // with "assets exceeding the limit" on every origin/dev push.
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        // Install shell only: entry + Today chrome + icons/legal. Route chunks
-        // (Study, Library, Tea House, …) and media load on demand.
-        globPatterns: [
-          'index.html',
-          'app/index.html',
-          'manifest.webmanifest',
-          'registerSW.js',
-          'assets/index-*.{js,css}',
-          'assets/MinimalApp-*.{js,css}',
-          'assets/vendor-react-*.js',
-          'assets/vendor-firebase-*.js',
-          'assets/vocab-hsk1-*.js',
-          'icons/*.{png,svg}',
-          'privacy.html',
-          'terms.html',
-          'privacy-policy.html',
-        ],
-        globIgnores: [
-          '**/tales/**',
-          '**/audio/**',
-          '**/screenshots/**',
-          '**/*.{mp3,wav,ogg}',
-          '**/HanziSamurai-*.js',
-          '**/teacherAnalytics-*.js',
-          '**/TeacherMode-*.js',
-          '**/Admin-*.js',
-          '**/_incoming/**',
-        ],
-        // Offline navigation should land inside the app, not the marketing page.
-        navigateFallback: '/app/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: { cacheName: 'google-fonts-css', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: { cacheName: 'google-fonts-webfonts', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
-          // Drill / word audio — cache as used, not at install
-          {
-            urlPattern: /\/audio\/.*\.mp3$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'audio-cache',
-              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 90 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          // Published tale covers (webp) — on demand
-          {
-            urlPattern: /\/tales\/.*\.(webp|png|jpe?g)$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'tales-art',
-              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
-      },
-    }),
+    // PWA: static public/manifest.webmanifest + hand-written public/sw.js
+    // (root scope, network-first HTML). Registered from src/main.jsx.
     // Drop WIP tale sources from the deploy artifact (not used by the app at runtime).
     {
       name: 'strip-tales-incoming',
