@@ -7194,10 +7194,18 @@
 }
 .mn-section.mn-today-main { margin-top: 20px; }
 .mn-today-progress-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
   color: var(--mn-text-2);
   font-variant-numeric: tabular-nums;
 }
+.mn-today-progress-text .mn-today-effort-count { font-weight: 400; text-align: left; }
+.mn-today-hsk { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.mn-today-hsk-level { font-weight: 600; color: var(--mn-text); }
+.mn-today-hsk-sep { color: var(--mn-text-3); }
 .mn-today-progress-text strong { color: var(--mn-text); font-weight: 600; }
 .mn-today-progress-track {
   margin-top: 10px;
@@ -7389,3 +7397,57 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Skill filter chips above the drills row (UI-only state). */
+.mn-skill-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 8px;
+}
+.mn-skill-chips::-webkit-scrollbar { display: none; }
+.mn-app:not(.is-desktop) .mn-skill-chips { margin-left: -20px; margin-right: -20px; padding: 0 20px; }
+.mn-skill-chip {
+  flex: 0 0 auto;
+  min-height: 44px;              /* tap target; the visible pill is the inner box-shadow */
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  position: relative;
+}
+.mn-skill-chip::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  border: 1px solid var(--mn-divider);
+  border-radius: 999px;
+}
+.mn-skill-chip.is-on { color: var(--mn-tint); }
+.mn-skill-chip.is-on::before {
+  border-color: color-mix(in oklab, var(--mn-tint) 55%, transparent);
+  background: color-mix(in oklab, var(--mn-tint) 8%, transparent);
+}
+
+/* Phones: Today fills the space between the top and the tab bar. The body
+   grows and spreads its three blocks (progress, path, drills) evenly, so tall
+   phones don't leave a hole above the nav and short phones just scroll. */
+.mn-app:not(.is-desktop) .mn-stagger.mn-today-screen {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;                /* grow past the viewport on short phones (page scrolls) */
+  min-height: calc(100dvh - var(--mn-tabbar-clear) - var(--mn-today-top-offset, 16px));
+}
+.mn-app:not(.is-desktop) .mn-today-screen > .mn-home-body {
+  flex: 1 0 auto;
+  min-height: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.mn-app:not(.is-desktop) .mn-today-screen .mn-section.mn-today-main { margin-top: clamp(16px, 2.6vh, 28px); }
+.mn-app:not(.is-desktop) .mn-today-screen .mn-today-cta { margin-top: clamp(16px, 2.4vh, 24px); }
+.mn-app:not(.is-desktop) .mn-today-screen .mn-today-path-row { min-height: clamp(52px, 6.2vh, 58px); padding: 8px 0; }

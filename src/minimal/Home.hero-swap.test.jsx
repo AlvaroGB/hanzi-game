@@ -196,11 +196,14 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('[data-tour="today-path"]')).toBeTruthy();
   });
 
-  it('shows a compact row of unlocked drills only (locks live in the picker)', () => {
+  it('shows a compact row of unlocked drills not on the path (locks live in the picker)', () => {
     const c = render();
     const chips = c.querySelectorAll('.mn-home-drills-section .mn-drill-strip .mn-drill-chip');
-    expect(chips.length).toBeGreaterThan(0);
     expect(chips.length).toBeLessThanOrEqual(18);
+    // Never offers a drill that is already a step on today's path.
+    const pathTitles = [...c.querySelectorAll('.mn-today-path .mn-path-title')].map(e => e.textContent);
+    const chipLabels = [...chips].map(e => e.querySelector('.mn-drill-chip-label')?.textContent);
+    expect(chipLabels.filter(l => pathTitles.includes(l))).toEqual([]);
     // No locked teasers or grid tiles on Today any more.
     expect(c.querySelector('.mn-home-drills-section .mn-drill-tile')).toBeNull();
     expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeNull();

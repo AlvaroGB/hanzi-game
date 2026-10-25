@@ -27,6 +27,7 @@ import {
 } from './phoneticsLedger.js';
 import { ALL_VOCAB, VOCAB_BY_ID, ensureHskLevels } from '../constants/vocabData.js';
 import { getTodayPathSteps } from './todayPath.js';
+import { pathStepDrillIds, todayRowDrills, rowSkills, filterBySkill } from './todayDrillsRow.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import {
   hskCampaignFromBreakdown,
@@ -337,6 +338,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     [itemsStudied, shelfSeed, pinnedIds],
   );
   const onTogglePin = (id) => setPinnedIds(togglePinnedDrill(id));
+  // Today's drills row: unlocked shelf drills minus what today's path already
+  // offers, optionally narrowed to one skill. The filter is UI-only state.
+  const rowDrills = useMemo(
+    () => todayRowDrills(homeDrills, pathStepDrillIds(getTodayPathSteps({ snapshot, daySeed }))),
+    [homeDrills, snapshot, daySeed],
+  );
+  const rowSkillList = useMemo(() => rowSkills(rowDrills), [rowDrills]);
+  const [drillSkill, setDrillSkill] = useState('all');
+  const activeSkill = rowSkillList.some(sk => sk.key === drillSkill) ? drillSkill : 'all';
+  const shownDrills = filterBySkill(rowDrills, activeSkill);
 
   const launchFeaturedDrill = (drill) => {
     if (!drill) return;
@@ -414,7 +425,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const showBar = ringSwept && progressReady;
 
   return (
-    <div className="mn-stagger">
+    <div className="mn-stagger mn-today-screen">
       {/* Header: a small "Today" label, the day's saying as one muted line, and a
           single discreet menu button. Account / Sign in, notifications, tour,
           feedback and Settings all live in the menu sheet (TodayMenuSheet). */}
@@ -472,11 +483,15 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         <h2 className="mn-section-head mn-today-label">{t('Progress')}</h2>
         <div
           className="mn-today-progress"
-          aria-label={`${todayEffort.current}/${todayEffort.goal} ${t('todayProgressSuffix')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : ''}`}
+          aria-label={`${todayEffort.current}/${todayEffort.goal} ${t('todayProgressSuffix')}. ${t('HSK {n}', { n: hsk.level })}: ${progressReady ? `${campaign.weightedPct || 0}%` : '—'}`}
         >
           <div className="mn-today-progress-text">
-            <span className="mn-today-effort-count"><strong>{todayEffort.current}</strong>/{todayEffort.goal}</span>
-            {` ${t('todayProgressSuffix')} · ${t('HSK {n}', { n: hsk.level })} ${progressReady ? `${campaign.weightedPct || 0}%` : '—'}`}
+            <span className="mn-today-effort-count"><strong>{todayEffort.current}</strong>/{todayEffort.goal} {t('todayProgressSuffix')}</span>
+            <span className="mn-today-hsk">
+              <span className="mn-today-hsk-level">{t('HSK {n}', { n: hsk.level })}</span>
+              <span className="mn-today-hsk-sep" aria-hidden="true">·</span>
+              <span className="mn-today-hsk-pct">{progressReady ? `${campaign.weightedPct || 0}%` : '—'}</span>
+            </span>
           </div>
           <div
             className="mn-today-progress-track"
@@ -611,25 +626,42 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               background: 'transparent',
               padding: '0 2px', borderRadius: 8,
             }}
-          >{t('allDrillsLink')}</button>
+          >{rowDrills.length ? t('allDrillsLink') : t('All drills')}</button>
         </div>
-        {/* One compact, horizontally scrolling row of the drills you can open
-            now (unlocked only). The full catalogue, locks and pinning live in
-            the All-drills picker behind the link above. */}
-        <div className="mn-drill-strip">
-          {homeDrills.filter(({ locked }) => !locked).map(({ drill: d }) => (
-            <button
-              key={d.id}
-              type="button"
-              className="mn-drill-chip mn-pressable"
-              style={{ '--mn-tile': drillSkillColor(d) }}
-              onClick={() => launchFeaturedDrill(d)}
-            >
-              <span className="mn-hanzi mn-drill-chip-glyph" aria-hidden="true">{d.glyph || '练'}</span>
-              <span className="mn-drill-chip-label">{t(d.label)}</span>
-            </button>
-          ))}
-        </div>
+        {/* Skill filter chips (existing SKILLS groups, only those left in the
+            row). Hidden when one skill or none remains. */}
+        {rowSkillList.length > 1 && (
+          <div className="mn-skill-chips" role="group" aria-label={t('Filter by skill')}>
+            {[{ key: 'all', label: 'allDrillsLink' }, ...rowSkillList].map(sk => (
+              <button
+                key={sk.key}
+                type="button"
+                className={`mn-skill-chip mn-pressable${activeSkill === sk.key ? ' is-on' : ''}`}
+                aria-pressed={activeSkill === sk.key}
+                onClick={() => setDrillSkill(sk.key)}
+              >{t(sk.label)}</button>
+            ))}
+          </div>
+        )}
+        {/* One compact, horizontally scrolling row of unlocked drills that are
+            not already on today's path. The full catalogue, locks and pinning
+            live in the All-drills picker behind the link above. */}
+        {shownDrills.length > 0 && (
+          <div className="mn-drill-strip">
+            {shownDrills.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className="mn-drill-chip mn-pressable"
+                style={{ '--mn-tile': drillSkillColor(d) }}
+                onClick={() => launchFeaturedDrill(d)}
+              >
+                <span className="mn-hanzi mn-drill-chip-glyph" aria-hidden="true">{d.glyph || '练'}</span>
+                <span className="mn-drill-chip-label">{t(d.label)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Notifications now live in a sheet behind the header bell — see
