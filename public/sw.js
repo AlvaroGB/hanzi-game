@@ -35,10 +35,11 @@ self.addEventListener('activate', (event) => {
     const stale = names.filter((n) => (n.startsWith(PREFIX) && !OWN.has(n)) || LEGACY(n));
     await Promise.all(stale.map((n) => caches.delete(n)));
     await self.clients.claim();
-    // No client.navigate() reload here on purpose. The trainer keeps drills
-    // in React state at /app/ (no per-drill URL), so the SW cannot tell Today
-    // from a mid-drill sitting, and a reload could cut a sitting short. Open
-    // tabs pick up the new shell on their next navigation (network-first).
+    // No client.navigate() reload here on purpose: the SW cannot tell Today
+    // from a mid-drill sitting (drills live in React state at /app/). The page
+    // decides instead: src/utils/swReloadGuard.js reloads on controllerchange
+    // only when idle on Today/landing, and defers mid-sitting until the app
+    // is back on Today. Otherwise tabs pick up the new shell on next navigation.
   })());
 });
 

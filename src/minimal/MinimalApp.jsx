@@ -105,6 +105,7 @@ import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 import { markPathStepDone, getPathDone } from './pathProgress.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { SidebarAccount } from './AuthUI.jsx';
+import { swReloadGuard } from '../utils/swReloadGuard.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -373,6 +374,12 @@ export default function MinimalApp() {
   // shell (which mount/unmount the bars). rAF avoids reading a stale layout;
   // a setTimeout fallback covers backgrounded/throttled tabs where rAF is
   // paused, so the indicator is always positioned even off-screen.
+  // SW update guard: idle only on Today with no sitting open (drill, results,
+  // bloom, tone gym, notebook, mock exam). Other tabs (tales audio, etc.) defer.
+  const swIdle = tab === 'home' && !studying && !blooming && !toneGym && !notebookCopy
+    && !mockExam && !wordPractice && !drillIn;
+  useEffect(() => { swReloadGuard.setIdle(swIdle); }, [swIdle]);
+
   useEffect(() => {
     const raf = requestAnimationFrame(measureIndicators);
     const t = setTimeout(measureIndicators, 60);
