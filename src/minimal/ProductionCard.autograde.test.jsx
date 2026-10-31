@@ -18,11 +18,9 @@ import { createRoot } from 'react-dom/client';
 
 vi.mock('./audio.js', () => ({ speak: vi.fn() }));
 
-// SR_CLASS / SR_SUPPORTED in ProductionCard are captured at module-import time.
-// ES imports are hoisted above top-level statements, so the mock must be installed
-// in a vi.hoisted block (which runs before the imports) to be visible to the module.
-// A minimal SpeechRecognition stand-in: the component wires `onresult`/`onend` onto
-// the instance; `getLiveRec()` hands the test the live instance to drive them.
+// The card constructs SpeechRecognition when the mic is tapped. Install the fake
+// before the suite (vi.hoisted runs before imports) so that tap receives it.
+// `getLiveRec()` hands the test the live instance to drive onresult.
 const { getLiveRec } = vi.hoisted(() => {
   let liveRec = null;
   class FakeRecognition {
