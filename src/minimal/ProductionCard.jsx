@@ -3,23 +3,28 @@ import { speak } from './audio.js';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import DrillHeading from './DrillHeading.jsx';
 import RevealBlock from './RevealBlock.jsx';
+import { useUiLanguage } from './useUiLanguage.js';
+import {
+  MIC_UNAVAILABLE,
+  speechRecognitionCtor,
+  startMicSession,
+} from './micSession.js';
 
 // Speech-recognition-backed Production card.
 //
 // Flow:
 //   1. Show only the meaning (English).
 //   2. User taps mic and speaks the Chinese word.
-//   3. If SpeechRecognition is available (Chrome / Edge / Safari with
-//      webkit prefix), we transcribe via zh-CN and compare. On match
-//      we auto-grade as "good"; on mismatch we still show the answer
-//      and let the user self-rate via the standard buttons (parent
+//   3. If SpeechRecognition is available (Chrome / Edge / Android Chrome,
+//      Safari via the webkit prefix), we transcribe via zh-CN and compare.
+//      On match we auto-grade as "good"; on mismatch we still show the
+//      answer and let the user self-rate via the standard buttons (parent
 //      keeps showing those when `revealed` is true).
-//   4. If recognition is unavailable, the same UI works as a self-
-//      paced speak-then-rate exercise.
-
-const SR_CLASS =
-  typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
-const SR_SUPPORTED = !!SR_CLASS;
+//   4. Tap starts listening; tap again stops. The engine is restarted if
+//      it ends before any speech (Chrome pause, Safari onend). Brave's
+//      `network` error, a missing mic, or a blocked permission show a
+//      message. Firefox has no API — the message is shown immediately
+//      and the learner rates themselves. No paid speech-to-text.
 
 // Best-effort match for ASR auto-grade: strip whitespace and Chinese/ASCII
 // punctuation, then accept exact match OR a longer utterance that contains the
@@ -46,13 +51,23 @@ export function looseMatches(transcript, target) {
 }
 
 export default function ProductionCard({ word, revealed, onAutoGrade, sample = null }) {
+  const { t } = useUiLanguage();
   const [status, setStatus] = useState('idle'); // 'idle' | 'listening' | 'heard' | 'error'
   const [transcript, setTranscript] = useState('');
   const [matched, setMatched] = useState(null); // boolean once we've evaluated
-  const recRef = useRef(null);
+  const [message, setMessage] = useState('');
+  const sessionRef = useRef(null);
+  const listeningRef = useRef(false);
+  const mountedRef = useRef(true);
   const autoGradedRef = useRef(false);
-  const fakeTimerRef = useRef(null);
   const autoGradeTimerRef = useRef(null);
+  const supported = !!speechRecognitionCtor();
+
+  function stopRecognition() {
+    listeningRef.current = false;
+    sessionRef.current?.stop();
+    sessionRef.current = null;
+  }
 
   // If the parent reveals (= user pressed Show answer), stop recognition AND cancel any
   // pending auto-grade. Revealing means the learner is about to self-rate (or already is);
@@ -67,34 +82,33 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
     }
   }, [revealed]);
 
-  function stopRecognition() {
-    try { recRef.current?.stop(); } catch {}
-    recRef.current = null;
-  }
-
-  function start() {
-    if (!SR_SUPPORTED || autoGradedRef.current) {
-      setStatus('listening'); // fake state so the UI reflects intent even without SR
-      fakeTimerRef.current = setTimeout(() => setStatus('idle'), 1500);
+  function begin() {
+    if (autoGradedRef.current) return;
+    if (!speechRecognitionCtor()) {
+      setMessage(MIC_UNAVAILABLE);
+      setStatus('error');
       return;
     }
-    try {
-      const rec = new SR_CLASS();
-      rec.lang = 'zh-CN';
-      rec.interimResults = false;
-      rec.maxAlternatives = 3;
-      rec.continuous = false;
-      rec.onresult = (e) => {
-        let any = '';
-        for (let i = 0; i < e.results.length; i++) {
-          const r = e.results[i];
-          for (let j = 0; j < r.length; j++) {
-            any = any || r[j].transcript;
-          }
-        }
-        setTranscript(any);
-        const ok = looseMatches(any, word.hanzi);
+    sessionRef.current?.stop();
+    setTranscript('');
+    setMatched(null);
+    setMessage('');
+    sessionRef.current = startMicSession({
+      onListening: (on) => {
+        listeningRef.current = on;
+        if (!mountedRef.current || !on) return;
+        setStatus('listening');
+        setMessage('');
+      },
+      onTranscript: (parsed) => {
+        if (!mountedRef.current) return;
+        const pieces = parsed.alternatives.length ? parsed.alternatives : [parsed.text];
+        const ok = pieces.some((piece) => looseMatches(piece, word.hanzi));
+        setTranscript(parsed.text);
         setMatched(ok);
+        // Interim text means they have started speaking — keep the mic open
+        // until a final utterance so a mid-word pause doesn't grade early.
+        if (!parsed.isFinal) return;
         setStatus('heard');
         if (ok && !autoGradedRef.current) {
           autoGradedRef.current = true;
@@ -103,25 +117,43 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
           // window lets this fire too and the card gets graded twice.
           autoGradeTimerRef.current = setTimeout(() => onAutoGrade?.('good'), 800);
         }
-      };
-      rec.onerror = () => { setStatus('error'); };
-      // Functional updater only — the bare `status` closure here is the one
-      // captured when the handler was created and goes stale, leaving the card
-      // stuck on "Listening…" after recognition ends.
-      rec.onend = () => setStatus(s => (s === 'listening' ? 'idle' : s));
-      recRef.current = rec;
-      setStatus('listening');
-      setTranscript('');
-      setMatched(null);
-      rec.start();
-    } catch {
-      setStatus('error');
+        sessionRef.current?.stop('speech');
+      },
+      onMessage: (msg) => {
+        if (!mountedRef.current) return;
+        setMessage(msg);
+        setStatus('error');
+      },
+      onEnd: ({ reason }) => {
+        listeningRef.current = false;
+        if (!mountedRef.current) return;
+        if (reason === 'error' || reason === 'unavailable') {
+          setStatus('error');
+          return;
+        }
+        if (reason === 'speech') {
+          setStatus((s) => (s === 'error' ? s : 'heard'));
+          return;
+        }
+        setStatus((s) => (s === 'heard' || s === 'error' ? s : 'idle'));
+      },
+    });
+  }
+
+  function onMicClick() {
+    if (listeningRef.current) {
+      stopRecognition();
+      setStatus((s) => (s === 'heard' || s === 'error' ? s : 'idle'));
+      return;
     }
+    begin();
   }
 
   useEffect(() => () => {
-    stopRecognition();
-    clearTimeout(fakeTimerRef.current);
+    mountedRef.current = false;
+    listeningRef.current = false;
+    sessionRef.current?.stop();
+    sessionRef.current = null;
     clearTimeout(autoGradeTimerRef.current);
   }, []);
 
@@ -138,9 +170,9 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
 
       {/* Mic button */}
       <button
-        onClick={start}
-        aria-label={status === 'listening' ? 'Listening' : 'Tap to speak'}
-        disabled={status === 'listening'}
+        type="button"
+        onClick={onMicClick}
+        aria-label={status === 'listening' ? 'Listening… tap to stop' : 'Tap to speak'}
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: status === 'listening'
@@ -168,7 +200,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
 
       {/* Status / transcript feedback */}
       {status === 'listening' && (
-        <div className="mn-caption" style={{ color: 'var(--mn-skill-production)' }}>Listening…</div>
+        <div className="mn-caption" style={{ color: 'var(--mn-skill-production)' }}>{t('Listening… tap to stop')}</div>
       )}
       {status === 'heard' && (
         <div style={{
@@ -186,9 +218,9 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
           )}
         </div>
       )}
-      {!SR_SUPPORTED && status === 'idle' && (
-        <div className="mn-caption" style={{ textAlign: 'center', maxWidth: 260 }}>
-          Mic recognition isn't available in this browser — tap above to practice, then rate yourself.
+      {status !== 'listening' && (message || !supported) && (
+        <div className="mn-caption" role="status" style={{ textAlign: 'center', maxWidth: 320 }}>
+          {t(message || MIC_UNAVAILABLE)}
         </div>
       )}
 

@@ -3,7 +3,7 @@ import { ALL_VOCAB as vocab, ensureHskLevels, isHskLevelLoaded } from '../consta
 
 import sentences from '../example-sentences.json';
 import { rateWord, markSeen } from './data.js';
-import { speak, speakSentence, SLOW_RATE, whenSentenceIdle, prefetchSentence, cancelSentencePrefetch } from './audio.js';
+import { speak, speakSentence, stopSpeaking, SLOW_RATE, whenSentenceIdle, prefetchSentence, cancelSentencePrefetch } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones, splitPinyinSyllables, parseSyllable } from './pinyinTone.js';
 import { elementStatus, recordSuggestion } from './phoneticsLedger.js';
@@ -4128,7 +4128,7 @@ const readSpeedPinyinPref = () => {
   try { return localStorage.getItem(SPEED_PINYIN_KEY) === '1'; } catch { return false; }
 };
 
-export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal, onAudioBusy }) {
+export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal }) {
   const { t } = useUiLanguage();
   const sample = useMemo(
     () => speedReadingSample(word, studiedIds),
@@ -4173,36 +4173,24 @@ export function SpeedReadingCard({ word, revealed, studiedIds = null, onReveal, 
     return () => cancelAnimationFrame(raf);
   }, [sample?.zh, durationSec, revealed, onReveal, word.id]);
 
-  // After feedback is visible: play the sentence once so they can check their reading.
-  // Hold next-card / rating until that recording actually ends (and while a
-  // tap-to-replay is still sounding) so the previous sentence never leaks.
+  // After feedback is visible: play the sentence once so they can check their
+  // reading. Grading is not locked to that playback — the runner ignores a
+  // second tap on this card and stops the clip when the grade lands, so the
+  // sentence doesn't leak onto the next card.
   const heardAfterReveal = useRef(false);
-  const [awaitingCheckAudio, setAwaitingCheckAudio] = useState(false);
   useEffect(() => {
     if (!revealed || !sample?.zh) {
       heardAfterReveal.current = false;
-      setAwaitingCheckAudio(false);
       return undefined;
     }
     if (heardAfterReveal.current) return undefined;
     heardAfterReveal.current = true;
-    setAwaitingCheckAudio(true);
-    const t = setTimeout(() => {
-      const p = audio.ref.current.playSentence?.();
-      Promise.resolve(p).finally(() => setAwaitingCheckAudio(false));
+    const timer = setTimeout(() => {
+      audio.ref.current.playSentence?.();
     }, SPEED_READING_FEEDBACK_AUDIO_DELAY_MS);
-    return () => {
-      clearTimeout(t);
-      setAwaitingCheckAudio(false);
-    };
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, sample?.zh, word.id]);
-
-  const audioBusy = awaitingCheckAudio || !!audio.playing;
-  useEffect(() => {
-    onAudioBusy?.(audioBusy);
-    return () => onAudioBusy?.(false);
-  }, [audioBusy, onAudioBusy]);
 
   if (!sample) return <ReadingCard word={word} revealed={revealed} studiedIds={studiedIds} />;
 
@@ -4879,11 +4867,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // slowTarget } via CardReplayContext (through useCardAudio), else Q/W fall back
   // to the headword and E/R no-op when there's no example.
   const replayRef = useRef(null);
-  // Speed-reading: block rate / next-card while the check sentence is still
-  // playing (or about to play after the reveal delay).
-  const [audioHoldsAdvance, setAudioHoldsAdvance] = useState(false);
-  const audioHoldsAdvanceRef = useRef(false);
-  audioHoldsAdvanceRef.current = audioHoldsAdvance;
+  // One grade per card index. A second tap (or 1–4 key) on the same card is
+  // ignored so a double-click can't write the SRS row twice. Replaces the old
+  // speed-reading lock that disabled the buttons until sentence audio ended.
+  const gradedIdxRef = useRef(-1);
 
   // Hint-bar press flash — shared with Sentence Discovery / any standalone drill.
   const { pressedKey, flashKey } = usePressedKeyFlash();
@@ -5212,10 +5199,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         return;
       }
       if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
-        if (audioHoldsAdvanceRef.current) return;
         e.preventDefault();
         const key = RATINGS[parseInt(e.key, 10) - 1]?.key;
         if (key) {
+          if (gradedIdxRef.current === idx) return;
+          gradedIdxRef.current = idx;
+          if (pool[idx]?.mode === 'speed-reading') {
+            try { stopSpeaking(); } catch { /* clip already finished */ }
+          }
           const skill = modeToSkill(mode);
           if (mode === 'grammar') {
             try {
@@ -5467,10 +5458,18 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
 
   const rate = (ratingKey, options) => {
-    // Rate the card on screen (displayIdx). Blocked during transition, and
-    // while speed-reading's check sentence is still sounding.
+    // Rate the card on screen (displayIdx). Blocked during the leave/hold
+    // transition. A second tap on this same card is ignored (ref, so it holds
+    // even before React re-renders). Speed-reading used to wait out the
+    // check-sentence clip; the buttons are live immediately and the clip stops
+    // here so it doesn't play over the next card. The grade write itself is
+    // unchanged.
     if (chromeHidden) return;
-    if (audioHoldsAdvance) return;
+    if (gradedIdxRef.current === idx) return;
+    gradedIdxRef.current = idx;
+    if (mode === 'speed-reading') {
+      try { stopSpeaking(); } catch { /* clip already finished */ }
+    }
     if (mode === 'bloom-taste') {
       leaveSnapRef.current = { revealed: viewRevealed, isIntro };
       setRevealed(false);
@@ -5624,7 +5623,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'sentence-builder') cardBody = <SentenceBuilderCard key={word.id} word={word} studiedIds={studiedIds} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'word-chain') cardBody = <WordChainCard key={viewCard.chainId || word.id} word={word} chainId={viewCard.chainId} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
-    else if (mode === 'speed-reading') cardBody = <SpeedReadingCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} onReveal={doReveal} onAudioBusy={setAudioHoldsAdvance} />;
+    else if (mode === 'speed-reading') cardBody = <SpeedReadingCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} onReveal={doReveal} />;
     else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
     else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={viewRevealed}
       related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
@@ -5959,13 +5958,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 )}
                 <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
                   {/* Quiet context line — names the dimension being rated for THIS card. */}
-                  {audioHoldsAdvance && (
-                    <div className="mn-caption" style={{
-                      textAlign: 'center', margin: '0 0 8px', color: 'var(--mn-text-3)',
-                    }}>
-                      {t('Wait for the sentence')}
-                    </div>
-                  )}
                   <div style={{
                     textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
                     lineHeight: 1.25, margin: '0 0 10px',
@@ -5993,16 +5985,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       // any CSS transform — which is why the desktop hover lift
                       // could never take effect here.
                       className="mn-cta mn-cta-tonal mn-rate-btn"
-                      disabled={audioHoldsAdvance}
-                      aria-disabled={audioHoldsAdvance || undefined}
                       onClick={() => rate(r.key)}
                       // Height lives in CSS (`.mn-cta.mn-rate-btn`), not inline,
                       // so the short-viewport rule can compress it — an inline
                       // height would outrank any media query.
-                      style={{
-                        '--mn-rate': r.color,
-                        ...(audioHoldsAdvance ? { opacity: 0.45, pointerEvents: 'none' } : null),
-                      }}
+                      style={{ '--mn-rate': r.color }}
                     >
                       <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
                     </button>

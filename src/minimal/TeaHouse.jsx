@@ -13,6 +13,11 @@ import HelpTip from './HelpTip.jsx';
 import { buildSessionPersona, saveYunPrefs, loadYunSoul, saveYunSoul, clearYunSoulOverride, getCanonSoul, YUN_ATTITUDES, YUN_INTERESTS, YUN_MOODS, resolveAttitude } from './yunPrefs.js';
 import { normalizeCorrection } from '../../api/_ai/yunPersona.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import {
+  MIC_UNAVAILABLE_TYPE,
+  speechRecognitionCtor,
+  startMicSession,
+} from './micSession.js';
 
 // How long to wait for Yun before giving up and offering a retry. Without this the
 // fetch can hang forever on a stalled serverless cold-start and the typing dots
@@ -293,6 +298,9 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const [showEn, setShowEn] = useState(() => readBoolPref(ENGLISH_KEY, true));
   const [voiceOn, setVoiceOn] = useState(() => readBoolPref(VOICE_KEY, true));
   const [listening, setListening] = useState(false);
+  const [micMessage, setMicMessage] = useState(() => (
+    speechRecognitionCtor() ? '' : MIC_UNAVAILABLE_TYPE
+  ));
   const [facts, setFacts] = useState(loadFacts);
   const [showMemory, setShowMemory] = useState(false);
   const [showWords, setShowWords] = useState(false);
@@ -309,6 +317,7 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   const inputRef = useRef(null);
   const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
   const recognitionRef = useRef(null);
+  const micBaseRef = useRef('');
   // True while this instance is mounted. requestReply's fetch + retry chain can
   // resolve after the learner leaves the Tea House; once we're unmounted we must
   // not setState (React warning), append a stray reply, or speak over another tab.
@@ -531,30 +540,32 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
 
   // ── Mic dictation (Web Speech Recognition, zh-CN) ──────────────────────────
   // Talk to Yun instead of typing: speech is transcribed into the composer, which
-  // the learner can edit before sending. Best-effort — the API is Chrome/Safari
-  // only, so the button is simply hidden where it's unavailable.
+  // the learner can edit before sending. Same session as the pronunciation card
+  // (tap to stop, restart until speech, a real error shows a message). Firefox
+  // has no API — the caption says so and the learner types. No paid STT.
   const startListening = () => {
-    const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
-    if (!SR) return;
+    if (!speechRecognitionCtor()) {
+      setMicMessage(MIC_UNAVAILABLE_TYPE);
+      setListening(false);
+      return;
+    }
     stopSpeaking(); // don't let Yun talk over the learner
-    const rec = new SR();
-    rec.lang = 'zh-CN';
-    rec.interimResults = true;
-    rec.continuous = false;
-    const base = input ? input + ' ' : '';
-    rec.onresult = (e) => {
-      let transcript = '';
-      for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
-      setInput(base + transcript);
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => { setListening(false); recognitionRef.current = null; inputRef.current?.focus(); };
-    recognitionRef.current = rec;
-    setListening(true);
-    try { rec.start(); } catch { setListening(false); }
+    micBaseRef.current = input ? `${input} ` : '';
+    setMicMessage('');
+    recognitionRef.current?.stop();
+    recognitionRef.current = startMicSession({
+      unavailableMessage: MIC_UNAVAILABLE_TYPE,
+      onListening: (on) => setListening(on),
+      onTranscript: ({ text }) => setInput(micBaseRef.current + text),
+      onMessage: (msg) => setMicMessage(msg),
+      onEnd: ({ reason }) => {
+        if (reason === 'speech' || reason === 'user') inputRef.current?.focus();
+      },
+    });
   };
   const stopListening = () => {
-    try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
     setListening(false);
   };
   const toggleMic = () => (listening ? stopListening() : startListening());
@@ -630,10 +641,10 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
   };
 
   const attitude = resolveAttitude(persona.attitude);
-  const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const micSupported = !!speechRecognitionCtor();
 
   // Tear down any live recognition when leaving the Tea House.
-  useEffect(() => () => { try { recognitionRef.current?.abort(); } catch { /* ignore */ } }, []);
+  useEffect(() => () => { recognitionRef.current?.stop(); }, []);
 
   const soulEditor = showSoul ? (
     <div
@@ -1163,14 +1174,15 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={listening ? 'Listening… speak in Chinese' : 'Say something to Yun…'}
+            placeholder={listening ? t('Listening… tap to stop') : t('Say something to Yun…')}
             style={{ flex: 1, height: 36, fontSize: 16 }}
           />
           {micSupported && (
             <button
+              type="button"
               onClick={toggleMic}
-              aria-label={listening ? 'Stop dictation' : 'Speak to Yun'}
-              title={listening ? 'Stop' : 'Speak instead of typing'}
+              aria-label={listening ? t('Listening… tap to stop') : t('Speak to Yun')}
+              title={listening ? t('Listening… tap to stop') : t('Speak instead of typing')}
               style={{
                 height: 36, width: 36, borderRadius: 18, fontSize: 17,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1192,8 +1204,10 @@ export default function TeaHouse({ isDesktop, onUpgrade }) {
             }}
           >{t('Send')}</button>
         </div>
-        <div className="mn-caption" style={{ marginTop: 6, fontSize: 12, textAlign: 'center' }}>
-          {micSupported ? 'Type or tap 🎤 to speak — Yun adapts to your level' : 'Try in Chinese — Yun adapts to your level'}
+        <div className="mn-caption" role={micMessage ? 'status' : undefined} style={{ marginTop: 6, fontSize: 12, textAlign: 'center' }}>
+          {micMessage
+            ? t(micMessage)
+            : (micSupported ? t('Type or tap 🎤 to speak — Yun adapts to your level') : t('Try in Chinese — Yun adapts to your level'))}
         </div>
       </div>
     </div>
