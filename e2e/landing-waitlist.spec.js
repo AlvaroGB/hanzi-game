@@ -24,6 +24,20 @@ test.describe('landing waitlist', () => {
       expect(href).toBe('#waitlist');
     }
 
+    // Trial / founding-price promises are hidden while the app is closed.
+    const body = await page.locator('body').innerText();
+    for (const gone of [
+      'Founding-member pricing closes',
+      'lock in your rate',
+      'No credit card',
+      'Cancel anytime',
+      'Try everything. Decide later.',
+      '7 days of full access, no card required',
+      "Founding-member pricing won't last",
+    ]) {
+      expect(body).not.toContain(gone);
+    }
+
     const section = page.locator('section#waitlist');
     await expect(section).toBeVisible();
     await expect(section).toContainText('hello@duomian.app');
