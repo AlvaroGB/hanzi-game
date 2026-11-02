@@ -38,6 +38,7 @@
       "permanent": true
     },
     { "source": "/app", "destination": "/", "statusCode": 307 },
+    { "source": "/app/", "destination": "/", "statusCode": 307 },
     { "source": "/app/:path*", "destination": "/", "statusCode": 307 },
     { "source": "/duomian-landing.html", "destination": "/", "statusCode": 307 },
     { "source": "/api/ai", "destination": "/", "statusCode": 307 },
