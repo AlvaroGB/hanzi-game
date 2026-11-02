@@ -15,7 +15,7 @@
  *   caches (e.g. duomian-tts-v1). It only manages caches it names itself
  *   plus the caches left behind by the previous Workbox worker.
  */
-// v2: app closed (landing CTAs →  v1 page caches so no cached /app shell survives offline.
+// v2: app closed (landing CTAs → #waitlist) — drops v1 page caches so no cached /app shell survives offline.
 const VERSION = 'v2';
 const PREFIX = 'duomian-sw-';
 const PAGES = `${PREFIX}pages-${VERSION}`;
