@@ -19,7 +19,7 @@ test.describe('landing waitlist', () => {
     const appLinks = await page.locator('a[href^="/app"], link[href^="/app"], a[href*="sign"], a[href*="login"]').count();
     expect(appLinks).toBe(0);
     const ctas = page.locator('a.cta, a.pcta');
-    expect(await ctas.count()).toBeGreaterThanOrEqual(4);
+    expect(await ctas.count()).toBeGreaterThanOrEqual(2);
     for (const href of await ctas.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) {
       expect(href).toBe('#waitlist');
     }
@@ -36,6 +36,11 @@ test.describe('landing waitlist', () => {
       "Founding-member pricing won't last",
     ]) {
       expect(body).not.toContain(gone);
+    }
+    // Pricing section is gone entirely, with nothing linking to it.
+    expect(await page.locator('#pricing, [href="#pricing"], .pcard').count()).toBe(0);
+    for (const gone of [/founding/i, /free trial/i, /no card/i]) {
+      expect(body).not.toMatch(gone);
     }
 
     const section = page.locator('section#waitlist');
