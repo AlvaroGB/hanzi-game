@@ -13,7 +13,7 @@ test.describe('waitlist page', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
     });
     await page.goto('/waitlist.html');
-    await expect(page.locator('h1')).toContainText('Learn Chinese');
+    await expect(page.locator('h1')).toContainText('Start reading them');
     await expect(page.locator('#follow a[href="https://www.youtube.com/@duomian"]')).toBeVisible();
     await expect(page.locator('#follow a[href="https://www.linkedin.com/company/146927234/"]')).toBeVisible();
     await expect(page.locator('#shorts')).toHaveAttribute('src', /videoseries\?list=UUSHy61UXXrm-0nYnDPBxiD5hw/);
