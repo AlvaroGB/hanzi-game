@@ -1,4 +1,5 @@
 /* eslint-env node */
+/* global Buffer */
 // Waitlist signup (duomian.app while the app is closed). Pure validation +
 // a handler factory so tests can inject a fake Firestore — no real writes.
 export const MAX_BODY_BYTES = 2048;
