@@ -196,25 +196,6 @@
     .cr-logos{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
     .cr-logo{font-size:11px;color:var(--td);font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:5px 10px;background:rgba(255,255,255,.03);border-radius:6px}
 
-    /* PRICING */
-    .pricing{text-align:center}
-    .pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:48px;max-width:720px;margin-left:auto;margin-right:auto}
-    .pcard{background:var(--bg2);border-radius:20px;padding:36px 26px;border:1px solid rgba(255,255,255,.05);text-align:left;position:relative}
-    .pcard.feat{border-color:var(--a);box-shadow:0 0 80px rgba(212,168,75,.05)}
-    .pbadge{position:absolute;top:-12px;right:20px;background:var(--a);color:var(--bg);font-size:10px;font-weight:800;padding:5px 14px;border-radius:100px;text-transform:uppercase;letter-spacing:.06em}
-    .pname{font-size:12px;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.12em}
-    .pamt{font-size:46px;font-weight:800;margin:10px 0 2px}
-    .pamt span{font-size:16px;font-weight:500;color:var(--tm)}
-    .pper{font-size:13px;color:var(--td);margin-bottom:20px}
-    .pf{list-style:none}
-    .pf li{padding:6px 0;font-size:13px;color:var(--tm);border-bottom:1px solid rgba(255,255,255,.03)}
-    .pf li::before{content:'\2713 ';color:var(--grn);font-weight:800}
-    .pf li.no::before{content:'\2014 ';color:var(--td)}.pf li.no{color:var(--td)}
-    .pcta{display:block;text-align:center;margin-top:20px;padding:14px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;transition:transform .2s}
-    .pcta:hover{transform:translateY(-2px)}
-    .pcta.p1{background:var(--a);color:var(--bg)}.pcta.p2{background:rgba(255,255,255,.05);color:var(--t)}
-    .pnote{margin-top:24px;font-size:13px;color:var(--td);display:flex;align-items:center;justify-content:center;gap:8px}
-    .pdot{width:8px;height:8px;border-radius:50%;background:var(--grn);animation:bk 2s infinite}
     @keyframes bk{0%,100%{opacity:1}50%{opacity:.2}}
 
     /* FINAL */
@@ -260,7 +241,6 @@
       .cr-logos{justify-content:center}
       .compare{grid-template-columns:1fr}
       .dg{grid-template-columns:repeat(3,1fr)}
-      .pc{grid-template-columns:1fr}
       .cube-container{width:200px;height:200px}
       .cube-face{width:200px;height:200px;padding:16px}
       .cube-face .cf-icon{font-size:40px}
@@ -530,47 +510,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- PRICING -->
-  <section id="pricing">
-    <div class="c pricing">
-      <div class="rv ctr">
-        <span class="sl">Pricing</span>
-        <p class="sd">If DuōMiàn isn't for you, walk away with zero friction.</p>
-      </div>
-      <div class="pc rv">
-        <div class="pcard">
-          <div class="pname">Free Trial</div>
-          <div class="pamt">$0</div>
-          <div class="pper">7 days · full access · no card</div>
-          <ul class="pf">
-            <li>All 30+ drill types</li>
-            <li>Smart Mix & SRS engine</li>
-            <li>Today's Path</li>
-            <li>Yun (Tea House)</li>
-            <li>Full HSK 1–3 content</li>
-          </ul>
-          <a href="#waitlist" class="pcta p2">Join the waitlist</a>
-        </div>
-        <div class="pcard feat">
-          <div class="pbadge">Founding Rate</div>
-          <div class="pname">Pro</div>
-          <div class="pamt">$12.99<span>/mo</span></div>
-          <div class="pper">or $99/year — save 36%</div>
-          <ul class="pf">
-            <li>Full HSK 1–3 · 997 meanings</li>
-            <li>All 30+ drills & belt progression</li>
-            <li>Yun — AI conversation partner</li>
-            <li>Sentence Bloom (AI sentences)</li>
-            <li>Cloud sync across devices</li>
-            <li>Priority access to HSK 4–6</li>
-          </ul>
-          <a href="#waitlist" class="pcta p1">Join the waitlist</a>
-        </div>
-      </div>
-      <div class="pnote rv"><span class="pdot"></span>Founding-member rate — price increases when HSK 4 launches</div>
     </div>
   </section>
 
