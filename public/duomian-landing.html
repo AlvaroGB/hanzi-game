@@ -24,7 +24,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=optional" rel="stylesheet">
-  <link rel="prefetch" href="/app" as="document">
   <style>
     :root{
       --bg:#08080A;--bg2:#111114;--bg3:#19191E;--bgS:#0E0E12;
@@ -222,6 +221,26 @@
     .fcta{text-align:center;padding:clamp(88px,16vh,168px) 0}
     .fcta .st{font-size:clamp(32px,6vw,56px)}
     .furg{margin-top:16px;font-size:14px;color:var(--urg);font-weight:700}
+
+    /* WAITLIST (app closed while we finish it) */
+    #waitlist{background:var(--bgS)}
+    .wl{margin:32px auto 0;max-width:480px;text-align:left}
+    .wl-row{display:flex;gap:10px;flex-wrap:wrap}
+    .wl input[type=email]{flex:1 1 220px;min-height:52px;padding:0 18px;border-radius:100px;border:1px solid rgba(255,255,255,.12);background:var(--bg2);color:var(--t);font:500 16px var(--ui)}
+    .wl input[type=email]:focus{outline:2px solid var(--a);outline-offset:2px}
+    .wl .cta{flex:0 0 auto;min-height:52px;padding:0 32px;border:0;cursor:pointer;font-family:var(--ui)}
+    .wl .cta[disabled]{opacity:.6;cursor:wait;transform:none}
+    .wl-consent{display:flex;gap:12px;align-items:flex-start;margin-top:14px;font-size:14px;color:var(--tm);cursor:pointer;min-height:44px}
+    .wl-consent input{width:24px;height:24px;flex:0 0 24px;margin-top:1px;accent-color:var(--a)}
+    .wl-msg{min-height:22px;margin-top:10px;font-size:14px;font-weight:600}
+    .wl-msg.err{color:var(--red)}.wl-msg.ok{color:var(--grn)}
+    .wl.done .wl-row,.wl.done .wl-consent{display:none}
+    .wl-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+    .wl-priv{margin:20px auto 0;max-width:520px;font-size:12.5px;color:var(--td);line-height:1.7}
+    .wl-priv a,.wl-follow a{color:var(--tm)}
+    .wl-follow{margin-top:20px;font-size:14px;color:var(--td)}
+    .wl-follow a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:600}
+    @media (max-width:480px){.wl .cta{width:100%}}
     footer{border-top:1px solid rgba(255,255,255,.04);padding:32px 0;text-align:center;font-size:12px;color:var(--td)}
     footer a{color:var(--tm);text-decoration:none}
 
@@ -260,7 +279,7 @@
       <div class="hero-meaning">"many-sided" — because Chinese isn't one skill</div>
       <h1 class="h1">Every angle of Chinese,<br><em>mastered</em>.</h1>
       <p class="hero-sub">The complete system from absolute zero to HSK&nbsp;3. Six skill dimensions. 30+ drill types. And Yun&thinsp;&mdash;&thinsp;an AI partner who speaks back at exactly your level.</p>
-      <div class="cta-w"><a href="/app" class="cta">Start Your 7-Day Free Trial</a><span class="cta-n">Full access &middot; No credit card &middot; <strong>Cancel anytime</strong></span></div>
+      <div class="cta-w"><a href="#waitlist" class="cta">Join the waitlist</a><span class="cta-n">Full access &middot; No credit card &middot; <strong>Cancel anytime</strong></span></div>
     </div>
   </section>
 
@@ -535,7 +554,7 @@
             <li>Yun (Tea House)</li>
             <li>Full HSK 1–3 content</li>
           </ul>
-          <a href="/app" class="pcta p2">Start Free Trial</a>
+          <a href="#waitlist" class="pcta p2">Join the waitlist</a>
         </div>
         <div class="pcard feat">
           <div class="pbadge">Founding Rate</div>
@@ -550,7 +569,7 @@
             <li>Cloud sync across devices</li>
             <li>Priority access to HSK 4–6</li>
           </ul>
-          <a href="/app" class="pcta p1">Start 7-Day Free Trial</a>
+          <a href="#waitlist" class="pcta p1">Join the waitlist</a>
         </div>
       </div>
       <div class="pnote rv"><span class="pdot"></span>Founding-member rate — price increases when HSK 4 launches</div>
@@ -561,14 +580,56 @@
   <section class="fcta">
     <div class="c rv">
       <h2 class="st">Stop learning Chinese in pieces.<br>Master it <em style="font-style:normal;color:var(--ab)">from every angle</em>.</h2>
-      <div class="cta-w" style="margin-top:36px"><a href="/app" class="cta">Start Your Free Trial</a><span class="cta-n">7 days full access · No credit card</span></div>
+      <div class="cta-w" style="margin-top:36px"><a href="#waitlist" class="cta">Join the waitlist</a><span class="cta-n">7 days full access · No credit card</span></div>
       <p class="furg">Founding-member pricing won't last</p>
+    </div>
+  </section>
+
+  <!-- WAITLIST — the app is closed while we finish it; signups go to POST /api/waitlist -->
+  <section id="waitlist">
+    <div class="c ctr">
+      <h2 class="st">Join the waitlist</h2>
+      <p class="sd">We&rsquo;re putting the finishing touches on Duōmiàn. Be first in.</p>
+      <form class="wl" id="wl-form" novalidate>
+        <div class="wl-row">
+          <input type="email" name="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@email.com" aria-label="Email address">
+          <button type="submit" class="cta">Join the waitlist</button>
+        </div>
+        <label class="wl-consent"><input type="checkbox" name="consent"><span>Email me when Duōmiàn opens. I can unsubscribe anytime.</span></label>
+        <div class="wl-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+        <p class="wl-msg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="wl-priv">We&rsquo;ll use your email only to tell you when Duōmiàn launches and to share launch news. Unsubscribe or ask us to delete it anytime at <a href="mailto:hello@duomian.app">hello@duomian.app</a>.</p>
+      <p class="wl-follow">Follow us: <a href="https://www.youtube.com/@duomian" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.linkedin.com/company/146927234/" target="_blank" rel="noopener">LinkedIn</a></p>
     </div>
   </section>
 
   <footer><div class="c"><p>&copy; 2026 DuōMiàn&ensp;·&ensp;<a href="https://duomian.app">duomian.app</a>&ensp;·&ensp;<a href="https://alvaroga.com">alvaroga.com</a>&ensp;·&ensp;<a href="/privacy.html">Privacy</a>&ensp;·&ensp;<a href="/terms.html">Terms</a></p></div></footer>
 
   <script>
+    // Waitlist form → POST /api/waitlist (create-only server write; no reads).
+    (function(){
+      var form=document.getElementById('wl-form');if(!form)return;
+      var M={btn:'Join the waitlist',busy:'Joining…',ok:'You\u2019re on the list. We\u2019ll email you when Duōmiàn opens.',
+        email:'That email doesn\u2019t look right. Check it and try again.',consent:'Tick the box so we can email you when Duōmiàn opens.',
+        net:'Something went wrong. Please try again in a moment.'};
+      var RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/,email=form.email,consent=form.consent,btn=form.querySelector('button'),msg=form.querySelector('.wl-msg');
+      function show(t,k){msg.textContent=t;msg.className='wl-msg '+k}
+      form.addEventListener('submit',function(ev){
+        ev.preventDefault();
+        var v=email.value.trim().toLowerCase();
+        if(!v||v.length>254||!RE.test(v)){show(M.email,'err');email.focus();return}
+        if(!consent.checked){show(M.consent,'err');consent.focus();return}
+        btn.disabled=true;btn.textContent=M.busy;show('','');
+        fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({email:v,consent:true,lang:(navigator.language||'en').slice(0,16),website:form.website.value})})
+          .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return r.ok&&j.ok})})
+          .then(function(ok){if(ok){form.classList.add('done');show(M.ok,'ok')}else show(M.net,'err')})
+          .catch(function(){show(M.net,'err')})
+          .then(function(){btn.disabled=false;btn.textContent=M.btn});
+      });
+    })();
+
     // Reveal
     const obs=new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('v')})},{threshold:.08});
     document.querySelectorAll('.rv').forEach(el=>obs.observe(el));

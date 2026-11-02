@@ -229,10 +229,8 @@ export default defineConfig({
         const spaIndex = path.join(distDir, 'index.html');
         const appDir = path.join(distDir, 'app');
         const appIndex = path.join(appDir, 'index.html');
-        // App closed publicly (Nov 2026): root is the waitlist page. To reopen,
-        // point these back at duomian-landing.html (see PR "Close public app").
-        const landingSrcPublic = path.join(cwd, 'public', 'waitlist.html');
-        const landingSrcDist = path.join(distDir, 'waitlist.html');
+        const landingSrcPublic = path.join(cwd, 'public', 'duomian-landing.html');
+        const landingSrcDist = path.join(distDir, 'duomian-landing.html');
         try {
           if (!fs.existsSync(spaIndex)) {
             console.warn('[duomian-split-root-and-app] dist/index.html not found; skipping');

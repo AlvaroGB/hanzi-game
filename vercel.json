@@ -37,10 +37,9 @@
       "destination": "https://duomian.app/:path*",
       "permanent": true
     },
-    { "source": "/app", "destination": "/", "statusCode": 307 },
-    { "source": "/app/", "destination": "/", "statusCode": 307 },
-    { "source": "/app/:path*", "destination": "/", "statusCode": 307 },
-    { "source": "/duomian-landing.html", "destination": "/", "statusCode": 307 },
+    { "source": "/app", "destination": "/#waitlist", "statusCode": 307 },
+    { "source": "/app/", "destination": "/#waitlist", "statusCode": 307 },
+    { "source": "/app/:path*", "destination": "/#waitlist", "statusCode": 307 },
     { "source": "/api/ai", "destination": "/", "statusCode": 307 },
     { "source": "/api/chat", "destination": "/", "statusCode": 307 },
     { "source": "/api/expand", "destination": "/", "statusCode": 307 },
@@ -55,7 +54,7 @@
   ],
   "rewrites": [
     { "source": "/__/auth/:path*", "destination": "https://hanzi-samurai.firebaseapp.com/__/auth/:path*" },
-    { "source": "/", "destination": "/waitlist.html" },
+    { "source": "/", "destination": "/duomian-landing.html" },
     { "source": "/app", "destination": "/app/index.html" },
     { "source": "/app/(.*)", "destination": "/app/index.html" },
     { "source": "/api/chat", "destination": "/api/ai?op=chat" },
