@@ -84,6 +84,8 @@ describe('Today phone header', () => {
     const btn = c.querySelector('[data-testid="home-google-signin"]');
     expect(btn).toBeTruthy();
     expect(btn.textContent).toMatch(/Sign in/);
+    expect(btn.getAttribute('aria-label')).toMatch(/Sign in/);
+    expect(btn.getAttribute('title')).toMatch(/Sign in/);
     expect(btn.style.minHeight === '44px' || btn.style.height === '44px').toBe(true);
     act(() => { btn.click(); });
     expect(onSignIn).toHaveBeenCalledTimes(1);

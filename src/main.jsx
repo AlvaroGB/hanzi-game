@@ -3,14 +3,14 @@ import './index.css'
 import App from './App.jsx'
 import { isStandaloneShell, scheduleFullscreenRecovery } from './utils/screenFade'
 import { initSentry } from './sentry.js'
+import { applyDocumentTheme, readThemePreference } from './minimal/themePreference.js'
 
 initSentry();
 
 const bootstrapStandaloneLaunch = () => {
   if (typeof window === 'undefined') return;
 
-  document.documentElement.style.backgroundColor = '#08080A';
-  document.body.style.backgroundColor = '#08080A';
+  applyDocumentTheme(readThemePreference());
 
   if (!isStandaloneShell()) return;
 

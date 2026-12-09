@@ -29,6 +29,8 @@ import {
   prefetchDrillScreens,
 } from './drillScreens.js';
 import FeedbackFab, { FeedbackIcon } from './FeedbackFab.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
+import { applyDocumentTheme, readThemePreference, THEME_STORAGE_KEY } from './themePreference.js';
 import { useGlobalKeys } from './keyboard/useGlobalKeys.js';
 import { planPaletteAction } from './paletteActions.js';
 import RankUpCelebration from './RankUpCelebration.jsx';
@@ -336,6 +338,35 @@ export default function MinimalApp() {
     () => isHskLevelLoaded(2) && isHskLevelLoaded(3),
   );
   const { isDesktop } = useViewport();
+
+  // Keep the pre-paint colour (index.html, keyed on hanzi_theme) in step with
+  // Settings and the day/night button. Does not read or write learner progress.
+  useEffect(() => {
+    applyDocumentTheme(theme);
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    const onScheme = () => {
+      if (readThemePreference() === 'auto') applyDocumentTheme('auto');
+    };
+    const onStorage = (event) => {
+      if (event.key !== THEME_STORAGE_KEY) return;
+      const next = readThemePreference();
+      setTheme(next);
+      applyDocumentTheme(next);
+    };
+    mq?.addEventListener?.('change', onScheme);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      mq?.removeEventListener?.('change', onScheme);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [theme]);
+
+  const onThemeChange = (next) => {
+    const value = next === 'light' || next === 'dark' || next === 'auto' ? next : 'auto';
+    setTheme(value);
+    try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* private mode */ }
+    applyDocumentTheme(value);
+  };
 
   // ── Gliding tab indicators ────────────────────────────────────────────────
   // A single indicator element per nav (mobile bottom bar + desktop sidebar)
@@ -2026,7 +2057,8 @@ export default function MinimalApp() {
     body = <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onDailySession={startDailySession} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
                  onNotebookCopy={goNotebookCopy}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
-                 user={user} onSignIn={handleSignIn} onSignOut={handleSignOut} signingIn={signingIn}
+                 user={user} onSignIn={handleSignIn} signingIn={signingIn}
+                 theme={theme} onThemeChange={onThemeChange}
                  onStartTour={startAppTour}
                  onOpenFeedback={() => { setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
                  notifications={notifLog}
@@ -2129,7 +2161,8 @@ export default function MinimalApp() {
       : <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
               onNotebookCopy={goNotebookCopy}
               onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
-              user={user} onSignIn={handleSignIn} onSignOut={handleSignOut} signingIn={signingIn}
+              user={user} onSignIn={handleSignIn} signingIn={signingIn}
+              theme={theme} onThemeChange={onThemeChange}
               notifications={notifLog}
               onOpenNotification={openNotification}
               onMarkAllRead={markAllNotificationsReadNow}
@@ -2328,6 +2361,7 @@ export default function MinimalApp() {
             <div className="mn-sidebar-brand">
               <span className="mn-sidebar-brand-hanzi" lang="zh-Hans">多面</span>
               <span className="mn-sidebar-brand-label">DuōMiàn</span>
+              <ThemeToggle theme={theme} onThemeChange={onThemeChange} variant="sidebar" />
             </div>
 
             <button
@@ -2339,8 +2373,8 @@ export default function MinimalApp() {
                 marginBottom: 10,
               }}
             >
-              <span className="mn-sidebar-item-icon" style={{ color: 'var(--mn-text-3)' }}>⌕</span>
-              <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>{t('Quick find')}</span>
+              <span className="mn-sidebar-item-icon" aria-hidden="true"><TabIcon name="search" /></span>
+              <span style={{ color: 'var(--mn-text-2)', fontSize: 13 }}>{t('Quick find')}</span>
               <span style={{
                 marginLeft: 'auto',
                 display: 'flex', gap: 2,
@@ -2349,7 +2383,7 @@ export default function MinimalApp() {
                   fontFamily: 'var(--mn-font-mono)', fontSize: 11,
                   padding: '1px 5px', borderRadius: 4,
                   background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                  color: 'var(--mn-text-3)',
+                  color: 'var(--mn-text-2)',
                 }}>⌘K</kbd>
               </span>
             </button>
@@ -2381,7 +2415,7 @@ export default function MinimalApp() {
                       onClick={() => setTab(navTab.key)}
                     >
                       <span className="mn-sidebar-item-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                        {navTab.glyph}
+                        <TabIcon name={navTab.key} />
                         {navTab.key === 'tales' && <TabBadge count={unseenTales.length} />}
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -2409,8 +2443,8 @@ export default function MinimalApp() {
                 style={{
                   padding: '0 12px 6px',
                   fontSize: 11,
-                  color: 'var(--mn-text-3)',
-                  opacity: 0.55,
+                  color: 'var(--mn-text-2)',
+                  opacity: 1,
                   userSelect: 'text',
                 }}
               >
@@ -2429,7 +2463,7 @@ export default function MinimalApp() {
                 onClick={openSettings}
                 aria-label={t('Settings')}
               >
-                <span className="mn-sidebar-item-icon">⚙</span>
+                <span className="mn-sidebar-item-icon" aria-hidden="true"><TabIcon name="settings" /></span>
                 <span>{t('Settings')}</span>
               </button>
               <SidebarAccount
@@ -2472,10 +2506,7 @@ export default function MinimalApp() {
             onClose={() => { setSettingsOpen(false); refresh(); }}
             onChanged={refresh}
             theme={theme}
-            onThemeChange={(t) => {
-              setTheme(t);
-              try { localStorage.setItem('hanzi_theme', t); } catch {}
-            }}
+            onThemeChange={onThemeChange}
             user={user}
             authError={authError}
             onSignIn={handleSignIn}
@@ -2840,113 +2871,97 @@ export default function MinimalApp() {
 // Quiet unseen-unlock marker on a nav tab. A plain dot for one, a tiny numeric
 // pill for several. The ring (box-shadow in the tab's surface colour) keeps it
 // legible against the glyph behind it.
-// Mobile tab-bar icons. The old set mixed two geometric glyphs (◐/◔) with three
-// hanzi (字/书/茶), which read as inconsistent tiny text rather than icons. These
-// are a single coherent line-icon set (24px, 1.6 stroke, currentColor) so the
-// active tint cascades in via `.mn-tab.is-active`. Desktop keeps its hanzi
-// glyphs in the sidebar — there the bilingual mark is on-brand; a bottom tab bar
-// wants real icons.
+// One outline set for the phone tab bar and the desktop sidebar. Paths are the
+// local v7 drawings (lucide-style, authored for this app), stroke currentColor
+// so the ink active state cascades in.
 function TabIcon({ name }) {
   const common = {
     width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none',
-    stroke: 'currentColor', strokeWidth: 1.7,
+    stroke: 'currentColor', strokeWidth: 1.75,
     strokeLinecap: 'round', strokeLinejoin: 'round',
     'aria-hidden': true,
   };
   switch (name) {
-    case 'home': // sun — the daily "Today" rhythm
+    case 'home':
       return (
         <svg {...common}>
-          <circle cx="12" cy="12" r="3.6" />
-          <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5" />
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
         </svg>
       );
-    case 'knowledge': // stacked maps — meanings / characters / sounds / grammar
+    case 'knowledge':
       return (
         <svg {...common}>
-          <rect x="5" y="5.5" width="14" height="4" rx="1.2" />
-          <rect x="5" y="10" width="14" height="4" rx="1.2" />
-          <rect x="5" y="14.5" width="14" height="4" rx="1.2" />
+          <path d="m12 2 10 5-10 5L2 7z" />
+          <path d="m2 12 10 5 10-5M2 17l10 5 10-5" />
         </svg>
       );
-    case 'practice': // open book — tales and tea house
+    case 'practice':
+    case 'tales':
       return (
         <svg {...common}>
-          <path d="M12 6.6C10.3 5.4 8 4.7 5.6 4.7c-.9 0-1.8.1-2.6.3v12.6c.8-.2 1.7-.3 2.6-.3 2.4 0 4.7.7 6.4 1.9 1.7-1.2 4-1.9 6.4-1.9.9 0 1.8.1 2.6.3V5c-.8-.2-1.7-.3-2.6-.3-2.4 0-4.7.7-6.4 1.9z" />
-          <path d="M12 6.6v11.3" />
+          <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
         </svg>
       );
-    case 'library': // closed book with spine + ribbon — Meanings
+    case 'library':
       return (
         <svg {...common}>
-          {/* Book cover */}
-          <rect x="6.2" y="5.8" width="11.8" height="12.4" rx="2.2" />
-          {/* Spine */}
-          <path d="M8.6 5.8v12.4" />
-          {/* Ribbon bookmark */}
-          <path d="M14 8v4.1l1.9-1.3 1.9 1.3V8" />
+          <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" />
         </svg>
       );
-    case 'characters': // readable hanzi glyph — 字
-      return (
-        <span
-          aria-hidden="true"
-          style={{
-            width: 20, height: 20,
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--mn-font-hanzi, serif)', fontSize: 18, lineHeight: 1,
-          }}
-        >
-          字
-        </span>
-      );
-    case 'sounds': // ear / sound waves
+    case 'characters':
       return (
         <svg {...common}>
-          <path d="M4 10v4" />
-          <path d="M8 7.5v9" />
-          <path d="M12 5v14" />
-          <path d="M16 7.5v9" />
-          <path d="M20 10v4" />
+          <rect x="3" y="3" width="18" height="18" rx="2.5" />
+          <path d="M12 3v18M3 12h18" strokeDasharray="2.2 2.2" strokeWidth="1.4" />
         </svg>
       );
-    case 'grammar': // lines of a rule / pattern
+    case 'sounds':
       return (
         <svg {...common}>
-          <path d="M5 6.5h14" />
-          <path d="M5 12h10" />
-          <path d="M5 17.5h12" />
-          <path d="M17 10.5l2.5 2.5L17 15.5" />
+          <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" />
         </svg>
       );
-    case 'tales': // open book — stories to read
+    case 'grammar':
       return (
         <svg {...common}>
-          <path d="M12 6.6C10.3 5.4 8 4.7 5.6 4.7c-.9 0-1.8.1-2.6.3v12.6c.8-.2 1.7-.3 2.6-.3 2.4 0 4.7.7 6.4 1.9 1.7-1.2 4-1.9 6.4-1.9.9 0 1.8.1 2.6.3V5c-.8-.2-1.7-.3-2.6-.3-2.4 0-4.7.7-6.4 1.9z" />
-          <path d="M12 6.6v11.3" />
+          <path d="M21 12h-8M21 6H8M21 18h-8M3 6v4a2 2 0 0 0 2 2h3M3 10v6a2 2 0 0 0 2 2h3" />
         </svg>
       );
-    case 'teahouse': // teacup — conversation with Yun
+    case 'teahouse':
       return (
         <svg {...common}>
-          <path d="M5 9.5h11.5V13a4.75 4.75 0 0 1-4.75 4.75h-2A4.75 4.75 0 0 1 5 13V9.5z" />
-          <path d="M16.5 10.5h1.4a2.1 2.1 0 0 1 0 4.2h-1.1" />
-          <path d="M8.5 3.6c-.5.8-.5 1.7 0 2.5M12 3.6c-.5.8-.5 1.7 0 2.5" />
-          <path d="M4.5 20.4h12.5" />
+          <path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM7 2v3M11 2v3" />
         </svg>
       );
-    case 'stats': // ascending bars — progress over time
-      return (
-        <svg {...common} strokeWidth="2.2">
-          <path d="M5.5 19v-5.5M12 19V9M18.5 19V5.5" />
-        </svg>
-      );
-    case 'more': // three dots — overflow menu
+    case 'stats':
       return (
         <svg {...common}>
-          <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-          <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="m7 14 4-4 4 4 5-5" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg {...common}>
+          <path d="M20 7h-9M14 17H5" />
+          <circle cx="17" cy="17" r="3" />
+          <circle cx="7" cy="7" r="3" />
+        </svg>
+      );
+    case 'more':
+      return (
+        <svg {...common}>
+          <circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none" />
         </svg>
       );
     default:
@@ -2961,13 +2976,13 @@ function TabBadge({ count }) {
     <span
       aria-label={`${count} new`}
       style={{
-        position: 'absolute', top: -3, right: -7,
-        minWidth: many ? 15 : 8, height: many ? 15 : 8,
-        padding: many ? '0 3px' : 0, boxSizing: 'border-box',
-        borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
+        position: 'absolute', top: -4, right: -6,
+        minWidth: many ? 16 : 8, height: many ? 16 : 8,
+        padding: many ? '0 4px' : 0, boxSizing: 'border-box',
+        borderRadius: 999, background: 'var(--mn-badge)', color: '#fff',
         fontSize: 10, fontWeight: 700, lineHeight: 1,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: '0 0 0 2px var(--mn-surface)',
+        boxShadow: '0 0 0 2px var(--mn-bg)',
       }}
     >
       {many ? count : ''}
