@@ -124,6 +124,21 @@
   --mn-tabbar-gap: 0px;
   --mn-tabbar-clear: calc(var(--mn-tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px);
 
+  /* Page frame — one left/right gutter, one top inset and one content cap for
+     every top-level screen. Desktop: the shell applies all three on
+     `.mn-scroll` / `.mn-scroll-inner`, so screens inherit them. Phones: the
+     shell has no side padding; screen chrome (PageHeader, Today) pads itself
+     with --mn-page-gutter. Desktop values are set on `.mn-app.is-desktop`. */
+  --mn-page-gutter: 20px;
+  --mn-page-top: 8px;
+  --mn-page-max: 1200px;
+
+  /* Primary action — the ONE fill for primary buttons (.mn-cta). Points at
+     the system tint today; change the hue here and every primary CTA follows.
+     --mn-on-primary is the label colour on that fill. */
+  --mn-primary: var(--mn-tint);
+  --mn-on-primary: #ffffff;
+
   font-family: var(--mn-font-ui);
   color: var(--mn-text);
   background: var(--mn-bg);
@@ -506,8 +521,8 @@
   width: 100%;
   height: 50px;
   border-radius: 14px;
-  background: var(--mn-tint);
-  color: #ffffff;
+  background: var(--mn-primary);
+  color: var(--mn-on-primary);
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -515,12 +530,13 @@
      surface, and a 1px inner top-highlight + faint bottom inner-shadow give it a
      tactile, slightly-domed edge — the colour/size read identically at a glance,
      just more physical. The inset light edge is white at low alpha so it works
-     over the system-blue fill in both light and dark. */
+     over the primary fill in both light and dark; the drop shadow is tinted
+     from --mn-primary so it follows any hue change. */
   box-shadow:
     inset 0 1px 0 0 rgba(255,255,255,.22),
     inset 0 -1px 0 0 rgba(0,0,0,.10),
-    0 2px 5px rgba(10,132,255,.28),
-    0 1px 2px rgba(10,132,255,.20);
+    0 2px 5px color-mix(in oklab, var(--mn-primary) 28%, transparent),
+    0 1px 2px color-mix(in oklab, var(--mn-primary) 20%, transparent);
   transition:
     transform var(--mn-dur-fast) var(--mn-ease-spring),
     opacity var(--mn-dur-fast) ease,
@@ -537,7 +553,7 @@
   box-shadow:
     inset 0 1px 0 0 rgba(255,255,255,.18),
     inset 0 1px 3px 0 rgba(0,0,0,.16),
-    0 1px 2px rgba(10,132,255,.20);
+    0 1px 2px color-mix(in oklab, var(--mn-primary) 20%, transparent);
 }
 /* The tonal (ghost) variant has no fill to dome — it stays flat (box-shadow:
    none is set on its base rule below) but honours the same press sink. */
@@ -635,7 +651,7 @@
   transition: color var(--mn-dur-fast) var(--mn-ease-out);
 }
 .mn-tab-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -3074,37 +3090,29 @@
 }
 .mn-sidebar-indicator:not(.is-ready) { opacity: 0; transition: none; }
 
-/* On desktop the scroll region grows to fill remaining space and is given
- * a comfortable max content width so lines don't sprawl across a 1440px+
- * monitor.  Bottom-tab padding is removed since the bar is hidden. */
+/* Desktop page frame: every top-level screen shares one gutter, one top inset
+ * and one content cap (tokens in :root), so titles and content start at the
+ * same x on Today, Progress, Library and the inventories. Bottom-tab padding
+ * is removed since the bar is hidden. */
+.mn-app.is-desktop {
+  --mn-page-gutter: 32px;
+  --mn-page-top: 28px;
+}
 .mn-app.is-desktop .mn-scroll {
-  padding: 32px 40px 48px;
+  padding: var(--mn-page-top) var(--mn-page-gutter) 48px;
   max-width: none;
 }
 .mn-app.is-desktop .mn-scroll-inner {
-  max-width: 1080px;
+  max-width: var(--mn-page-max);
   margin: 0 auto;
-}
-/* Today is a two-column dashboard, not a reading column. Give it the extra
-   width a 15" landscape actually has so the gutters between Hero/Path and
-   Skills/Drills can breathe instead of packing into 1080. The cap scales up
-   with viewport width so wide monitors (1440, 1600, 1920) fill the
-   content area instead of leaving a dead band to the right of the grid —
-   previously capped at a flat 1000px, which left ~400px of empty space on
-   a 1680px monitor once the 232px sidebar and 80px of padding were
-   subtracted. clamp bottoms out at 1000 for small desktops and tops out
-   at 1280 so lines in the hero card never sprawl past a comfortable
-   reading column. Inventory panes keep their own 1200 cap above. */
-.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner {
-  max-width: clamp(1000px, 92vw, 1280px);
 }
 /* Inventory tabs — landscape but not edge-to-edge sprawl.
    Comfortable reading column (~1200) with height-filling panes. */
 .mn-app.is-desktop .mn-scroll.is-inventory {
-  padding: 20px 32px 24px;
+  padding: var(--mn-page-top) var(--mn-page-gutter) 24px;
 }
 .mn-app.is-desktop .mn-scroll.is-inventory .mn-scroll-inner {
-  max-width: 1200px;
+  max-width: var(--mn-page-max);
   margin: 0 auto;
   height: 100%;
 }
@@ -3144,8 +3152,8 @@
   box-shadow:
     inset 0 1px 0 0 rgba(255,255,255,.26),
     inset 0 -1px 0 0 rgba(0,0,0,.10),
-    0 4px 12px rgba(10,132,255,.34),
-    0 2px 4px rgba(10,132,255,.22);
+    0 4px 12px color-mix(in oklab, var(--mn-primary) 34%, transparent),
+    0 2px 4px color-mix(in oklab, var(--mn-primary) 22%, transparent);
 }
 .mn-app.is-desktop .mn-cta.mn-cta-tonal:hover {
   background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 22%, transparent);
