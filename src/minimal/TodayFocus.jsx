@@ -1,3 +1,5 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SKILLS } from './data.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import {
@@ -81,18 +83,37 @@ function CheckMark() {
   );
 }
 
+function Caret() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+/**
+ * Today's focus — a compact secondary control that sits in the path header
+ * ("Focus: Balanced ▾"). The choices live in a small popover so the numbered
+ * steps, not the configuration, are the first thing the learner sees.
+ */
 export default function TodayFocus({ snapshot, pathDone, steps, onApplied }) {
   const { t } = useUiLanguage();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState(null);
+  const triggerRef = useRef(null);
+  const popRef = useRef(null);
   const skills = readFocusSkills();
   const lock = focusLocked(steps, pathDone);
   const names = skills
     .map((key) => t(SKILLS.find((s) => s.key === key)?.label || key))
     .join(' + ');
-  let caption;
-  if (lock.finished) caption = t('Focus locked for today · path done');
-  else if (lock.locked) caption = t('Focus locked for today · path mostly done');
-  else if (skills.length) caption = `${t("Today's focus")} · ${names} — ${t('other skills rest today')}`;
-  else caption = `${t("Today's focus")} · ${t('Every skill, the normal path')}`;
+  const current = skills.length ? names : t('Balanced');
+  let note;
+  if (lock.finished) note = t('Focus locked for today · path done');
+  else if (lock.locked) note = t('Focus locked for today · path mostly done');
+  else if (skills.length) note = t('Other skills rest today.');
+  else note = t('Every skill, the normal path.');
 
   const choose = (key) => {
     if (lock.locked) return;
@@ -100,45 +121,114 @@ export default function TodayFocus({ snapshot, pathDone, steps, onApplied }) {
     if (applyTodayFocus(next, snapshot)) onApplied?.();
   };
 
+  // Anchor the portalled popover under the trigger, right-aligned and clamped
+  // to the viewport. Portalled to .mn-root (tokens live there) so it never gets
+  // trapped under a later section's stacking context.
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current) return;
+    const place = () => {
+      const r = triggerRef.current.getBoundingClientRect();
+      const width = Math.min(280, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(r.right - width, window.innerWidth - width - 12));
+      setPos({ top: r.bottom + 6, left, width });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (popRef.current?.contains(e.target) || triggerRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+
+  const portalRoot = typeof document !== 'undefined'
+    ? (document.querySelector('.mn-root') || document.body)
+    : null;
+
   return (
-    <div className="mn-today-focus">
-      <p className="mn-caption mn-today-focus-caption">{caption}</p>
-      <div className="mn-today-focus-grid" role="group" aria-label={t("Today's focus")}>
-        <button
-          type="button"
-          data-focus="balanced"
-          className="mn-focus-btn mn-focus-balanced"
-          aria-pressed={skills.length === 0}
-          disabled={lock.locked}
-          onClick={() => choose('balanced')}
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="mn-focus-trigger"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={lock.locked ? note : undefined}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="mn-focus-trigger-k">{t('Focus')}</span>
+        <span className="mn-focus-trigger-v">{current}</span>
+        <Caret />
+      </button>
+      {open && portalRoot && createPortal(
+        <div
+          ref={popRef}
+          className="mn-focus-pop"
+          role="dialog"
+          aria-label={t("Today's focus")}
+          style={pos ? { top: pos.top, left: pos.left, width: pos.width } : { visibility: 'hidden' }}
         >
-          {skills.length === 0 ? <CheckMark /> : <ResetMark />}
-          {t('Balanced')}
-        </button>
-        {SKILLS.map((skill) => {
-          const on = skills.includes(skill.key);
-          return (
+          <p className="mn-focus-pop-note">{note}</p>
+          <div className="mn-focus-pop-list" role="group" aria-label={t("Today's focus")}>
             <button
-              key={skill.key}
               type="button"
-              data-focus={skill.key}
-              className="mn-focus-btn"
-              aria-pressed={on}
+              data-focus="balanced"
+              className="mn-focus-opt"
+              aria-pressed={skills.length === 0}
               disabled={lock.locked}
-              onClick={() => choose(skill.key)}
+              onClick={() => choose('balanced')}
             >
-              <StrokeIcon>{ICONS[skill.key]}</StrokeIcon>
-              <span className="mn-focus-label">{t(skill.label)}</span>
-              <span className={`mn-focus-box${on ? ' is-on' : ''}`} aria-hidden="true">
-                {on ? <CheckMark /> : null}
-              </span>
+              <span className="mn-focus-opt-icon"><ResetMark /></span>
+              <span className="mn-focus-opt-label">{t('Balanced')}</span>
+              {skills.length === 0 && <span className="mn-focus-opt-check"><CheckMark /></span>}
             </button>
-          );
-        })}
-      </div>
-      {!lock.locked && (
-        <p className="mn-today-focus-help">{t('Pick 1–2 skills · Balanced resets')}</p>
+            {SKILLS.map((skill) => {
+              const on = skills.includes(skill.key);
+              return (
+                <button
+                  key={skill.key}
+                  type="button"
+                  data-focus={skill.key}
+                  className="mn-focus-opt"
+                  aria-pressed={on}
+                  disabled={lock.locked}
+                  onClick={() => choose(skill.key)}
+                  style={{ '--mn-focus-skill': skill.color }}
+                >
+                  <span className="mn-focus-opt-icon"><StrokeIcon>{ICONS[skill.key]}</StrokeIcon></span>
+                  <span className="mn-focus-opt-label">{t(skill.label)}</span>
+                  {on && <span className="mn-focus-opt-check"><CheckMark /></span>}
+                </button>
+              );
+            })}
+          </div>
+          {!lock.locked && (
+            <p className="mn-focus-pop-help">{t('Pick 1–2 skills · Balanced resets')}</p>
+          )}
+        </div>,
+        portalRoot,
       )}
-    </div>
+    </>
   );
 }

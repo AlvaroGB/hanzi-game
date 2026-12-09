@@ -4812,134 +4812,22 @@
    need position:sticky on mobile — the list scrolls under a fixed filter bar
    by structure, not by sticky stacking. */
 
-/* Home wide layout. Both columns stretch to the same row height so the screen
-   reads as one balanced composition: the taller column (usually Hero + Skills)
-   sets the height, and the two columns' rows stay aligned via grid-auto-flow
-   dense below. There is no more Notifications log to absorb leftover height —
-   it moved into a sheet behind the header bell — so centring now happens one
-   level up, on the whole header+grid column (see the .mn-stagger rule below):
-   that keeps the "Today" header hugging the grid at a fixed gap instead of
-   sitting pinned to the top while the grid floats away from it on a monitor
-   taller than the content. */
-.mn-app.is-desktop .mn-home-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: clamp(20px, 2.4vw, 36px);
-  row-gap: var(--mn-section-gap);
-  align-items: start;
-}
-/* The two .mn-home-col wrappers dissolve on desktop (display:contents) so their
-   sections become direct children of the grid above. As independent flex columns
-   each side started its second section wherever its first happened to end — the
-   rank card and Today's path differ by ~11px, so "Skills" and "Your drills" sat
-   on visibly different baselines. As real grid items they share rows, so those
-   headings always align no matter how the content above them grows.
-   Sections keep their DOM order and are assigned only a column. `dense` is
-   required, not cosmetic: the default placement cursor only moves forward, so
-   after the left column's two sections filled rows 1–2 the right column's first
-   section landed in row 2 beside Skills. Dense lets it backtrack into row 1. */
-.mn-app.is-desktop .mn-home-grid { grid-auto-flow: row dense; }
-.mn-app.is-desktop .mn-home-col { display: contents; }
-.mn-app.is-desktop .mn-home-col:first-of-type > .mn-section { grid-column: 1; }
-.mn-app.is-desktop .mn-home-col:last-of-type > .mn-section { grid-column: 2; }
-.mn-app.is-desktop .mn-home-grid > .mn-home-drills-section {
-  grid-column: 1 / -1;
-}
 /* On desktop the cards have a touch more interior room. */
 .mn-app.is-desktop { --mn-card-pad: 24px; }
 
-/* Desktop's Today hero and path share one measured row. The path keeps its
-   natural, fully readable height; the hero card fills that same height and
-   distributes its three groups instead of packing them at the top. */
-.mn-app.is-desktop .mn-home-hero-section {
-  align-self: stretch;
-  display: flex;
-}
-.mn-app.is-desktop .mn-home-hero-card {
-  flex: 1 1 auto;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-}
-/* The path keeps its NATURAL height (never stretched — stretching would spread
-   five list rows apart), but it centres in the shared row rather than pinning
-   to the top. Whichever surface is shorter used to hang from the top edge and
-   leave a ragged gap at the bottom; with `center` the two blocks read as one
-   balanced row no matter which of them is currently taller. */
-.mn-app.is-desktop .mn-home-path-section {
-  align-self: center;
-}
-
-/* On desktop the columns dissolve into the grid above (see .mn-home-col
-   display:contents there) so both sides share real grid rows. They used to be
-   flex columns, which stacked each side independently — that is what let the
-   second-row headings drift apart. Row rhythm now comes from the grid's
-   row-gap, so the per-section top margin (a single-column phone default) is
-   zeroed here as before. */
-.mn-app.is-desktop .mn-home-col > .mn-section { margin-top: 0; }
-
-/* Notifications = the right column's flexible section. The section soaks up
-   exactly the height left over after Practice, so the right column always ends
-   flush with the left column's bottom edge — a long log scrolls INSIDE the
-   card instead of spreading the page downward, on any monitor height. The rail
-   itself shrinks to fit that space but never grows past its content (no empty
-   card tail); a min-height keeps it card-shaped when there are only a few rows. */
-/* Skills shares row 2 with "Your drills". Skills' radar is the height-setter;
-   the drills shelf stretches to that same row (see .mn-home-drills-section). */
-.mn-app.is-desktop .mn-home-skills-section {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-}
-.mn-app.is-desktop .mn-home-skills-section > .mn-card {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mn-app.is-desktop .mn-home-notif-section {
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mn-app.is-desktop .mn-home-notif-rail {
-  flex: 0 1 auto;
-  min-height: 220px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ── Today (Home) fixed frame ────────────────────────────────────────────────
-   The Today screen fits the viewport as a fixed frame instead of a page that
-   scrolls: the shared page scroller (.mn-scroll) stops scrolling and becomes a
-   flex column, and the Notifications log is the one flex-growing region that
-   scrolls INTERNALLY to absorb the leftover height. Scoped to `.mn-scroll.is-fixed`
-   (MinimalApp `scrollFixed` for Home, Library, and Tea House). Library adds `.is-lib`
-   and its own dual-pane rules above; Tea House adds `.is-teahouse` (conversation
-   thread scrolls). Stats / Tales keep ordinary page scroll.
+/* ── Fixed viewport frame (Library, inventories, Tea House) ─────────────────
+   `.mn-scroll.is-fixed` (MinimalApp `scrollFixed`) turns the shared page
+   scroller into a flex column whose child panes scroll internally. Library
+   adds `.is-lib`, inventories `.is-inventory`, Tea House `.is-teahouse`, each
+   with their own pane rules. Today is an ordinary scrolling page and does not
+   use this frame.
 
    Height chain (must stay unbroken, top → bottom):
      .mn-app (position:fixed; height:100dvh; flex column; overflow:hidden)
-       └ .mn-scroll.is-fixed      flex:1; min-height:0 → fills viewport, no scroll
+       └ .mn-scroll.is-fixed      flex:1; min-height:0 → fills viewport
            └ .mn-scroll-inner     flex:1; min-height:0 → fills the scroller
-               └ .mn-enter (Home) flex:1; min-height:0 → fills the inner
-                   ├ header            natural height (flex:0 0 auto)
-                   ├ TrialBanner       natural height
-                   ├ .mn-home-body     flex:1; min-height:0 → the growable region
-                   │    └ notifications rail  flex:1; min-height:0; overflow:auto
-                   └ build watermark   natural height, pinned to the bottom
-   Because only the growable regions carry flex:1 + min-height:0, compression on
-   a short viewport shrinks the notifications rail FIRST (it can collapse toward
-   zero and keep scrolling); the header + hero/progress ring keep their natural
-   height and are never clipped. */
+               └ screen root      flex:1; min-height:0 → panes scroll inside */
 .mn-scroll.is-fixed {
-  /* Keep horizontal overflow clipped; allow vertical scrolling when content
-     exceeds the viewport so nothing is ever unreachable. Library/Tea House
-     explicitly override this back to hidden below. */
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
@@ -4952,57 +4840,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* As a flex item the inner would shrink-to-fit and collapse the desktop grid's
-     fr-based columns; width:100% restores the block-like full-width fill so the
-     inner keeps its max-width:1080 + margin:0 auto centering (desktop) and the
-     grid resolves its column widths as before. */
-  width: 100%;
-}
-/* On phones the Today inner box is a flex:1 child whose content overflows it,
-   so the scroller's padding-bottom lands behind the inner box instead of after
-   the last tile. This spacer adds the floating tab bar clearance after the real
-   content, so the last drill tiles and the version line scroll clear of the bar. */
-.mn-app:not(.is-desktop):not(.is-session) .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner::after {
-  content: "";
-  display: block;
-  flex: 0 0 var(--mn-tabbar-clear);
-}
-/* Home's actual root has only ever been `.mn-stagger` (its per-child cascade-in
-   marker) — it never carried `.mn-enter`, so the rule above never matched it.
-   That left Home's root at the flex default (0 1 auto, sized to content) inside
-   a column-flex `.mn-scroll-inner`, with whatever height it didn't claim just
-   sitting empty below it — the whole Today screen reading "shoved to the top"
-   on a monitor taller than the content.
-   Desktop-only: on mobile, `.mn-home-body` already carries its own
-   `flex:1 1 auto; min-height:0` (below) — harmlessly inert while `.mn-stagger`
-   was `display:block`. Matching `.mn-stagger` here on mobile too made that rule
-   suddenly ACTIVE: with a real min-height:0 flex ancestor, `.mn-home-body` (and
-   the watermark after it) got squeezed to whatever space was left rather than
-   growing to content, and the watermark rendered overlapping the Skills card
-   instead of trailing below it. Desktop needs the fill (to centre inside it —
-   see `justify-content: center` below); mobile just needs ordinary block flow
-   with the page scrolling once content overflows, which `display:block` already
-   gave it — so leave mobile alone.
-   `justify-content: center` centres the header + trial banner + grid as ONE
-   group on a monitor taller than the content, instead of centring the grid
-   alone inside a full-height body (see the .mn-home-body override below) —
-   that old split let the grid float away downward while the header stayed
-   pinned to the top, opening a dead gap between "Today" and the cards under
-   it. Centring the whole column keeps that gap fixed at its natural size and
-   moves the group up/down together. */
-/* Today only — inventory tabs (.mn-inv / .mn-lib) fill edge-to-edge, not centred. */
-.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) {
-  justify-content: center;
-  justify-content: safe center;
-}
-.mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner,
-.mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger:not(.mn-inv):not(.mn-lib) {
-  flex: 0 1 auto;
-  min-height: 0;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
+  /* As a flex item the inner would shrink-to-fit; width:100% keeps the
+     block-like full-width fill so max-width + margin:auto centring holds. */
   width: 100%;
 }
 .mn-app.is-desktop .mn-scroll.is-fixed .mn-stagger.mn-inv,
@@ -5016,85 +4855,10 @@
   /* Layout comes from .mn-inv / .mn-lib rules — do not vertically centre. */
   justify-content: flex-start;
 }
-/* The grid/body wrapper (desktop: .mn-home-grid two-column grid; mobile: a plain
-   stacked column) soaks up the height left over after the header + trial banner
-   on mobile, where there's no flex ancestor centring it as a group. */
-.mn-scroll.is-fixed .mn-home-body {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-/* Desktop: don't force-fill the remaining space here — that's what pushed the
-   grid away from the header (see the .mn-stagger rule above, which now does
-   the centring for the header+grid group as a whole). Size to the grid's own
-   content instead. */
-.mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
-  flex: 0 1 auto;
-}
-
-/* Desktop Today: ensure bottom breathing room so last row isn't flush to chrome. */
-.mn-app.is-desktop .mn-scroll.is-fixed .mn-home-body {
-  padding-bottom: 16px;
-}
-/* The notifications rail is the flex-growing internal scroller on BOTH layouts.
-   flex:1 1 0 lets it fill the column's leftover height on tall screens (reads as
-   a full card) and shrink toward zero on short ones (min-height:0 — so the hero
-   never clips); a long log always scrolls within. This overrides the desktop
-   rail's fixed 220px min above (same specificity, later in the source). */
-.mn-scroll.is-fixed .mn-home-notif-rail {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ── Short-viewport degradation for the Today fixed frame ────────────────────
-   Today is now a short pair (hero + path) plus the drill shelf. Tall monitors
-   centre that group (see `.mn-stagger` `safe center` above). Pinning to the
-   top used to kick in at 1120px because Skills + drills made the column taller
-   than a 15" laptop chrome — that left a huge empty band under the shorter
-   dashboard. Keep padding/gap tightening at 1120px; only pin to the top when
-   the remaining stack would actually overflow.
-
-   1) Height < 1120px — tighter cards. Still centred if it fits.
-   2) Height < 820px — pin to the top so the drill shelf is not clipped.
-   3) Height < 700px — yield to page scroll. */
 @media (max-height: 1120px) {
   .mn-app.is-desktop .mn-scroll.is-fixed { --mn-card-pad: 16px; --mn-section-gap: 18px; }
-  .mn-app.is-desktop .mn-scroll.is-fixed {
-    padding-top: 24px;
-    padding-bottom: 48px;
-  }
-  .mn-app.is-desktop .mn-scroll.is-fixed .mn-radar > svg { width: min(168px, 20vh); height: auto; }
-  .mn-app.is-desktop .mn-drill-tile { min-height: 82px; }
-  .mn-app.is-desktop .mn-path { gap: 6px; }
-  .mn-app.is-desktop .mn-path-title { font-size: 15px; }
 }
-@media (max-height: 820px) {
-  .mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) {
-    justify-content: flex-start;
-  }
-}
-@media (max-height: 699px) {
-  .mn-scroll.is-fixed .mn-home-notif-rail {
-    flex: 0 1 auto;
-    min-height: 220px;
-    max-height: 60vh;
-  }
-}
-
-/* Mobile: the fixed frame CLIPPED whenever Today's stack outgrew the phone
-   viewport — .mn-scroll kept overflow:hidden while the zero-basis rail
-   collapsed to 0px, leaving the notifications (and anything below the fold)
-   unreachable. Phones always yield to page scroll instead, with the rail at
-   its content-capped size. A short stack still fits without scrolling. */
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed { overflow-y: auto; }
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-rail {
-  flex: 0 1 auto;
-  min-height: 220px;
-  max-height: 70vh;
-}
-/* Library / Tea House must never re-open page scroll (panes own it). Placed after
-   every Home short-viewport / mobile yield so cascade order cannot undo it. */
+/* Library / Tea House never re-open page scroll (panes own it). */
 .mn-scroll.is-fixed.is-lib,
 .mn-app.is-desktop .mn-scroll.is-fixed.is-lib,
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-lib,
@@ -5102,36 +4866,6 @@
 .mn-app.is-desktop .mn-scroll.is-fixed.is-teahouse,
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-teahouse {
   overflow: hidden;
-}
-
-/* Mobile-only wiring (desktop's two-column grid already stretches its columns and
-   makes .mn-home-notif-section the flex-growing child — see the is-desktop rules
-   above). On mobile the body stacks two .mn-home-col blocks; make it a flex
-   column, let the SECOND column (Practice + Notifications) grow, and make the
-   notifications section the growable child so its rail becomes the scroller. */
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body {
-  display: flex;
-  flex-direction: column;
-}
-/* The Hero + Skills column keeps its natural height and never shrinks — so the
-   progress ring / hero are never squished. Any compression is taken by the
-   notifications rail below; if even that hits zero on a very short phone, the
-   bottom of Skills is what clips (the page frame's overflow:hidden), never the
-   hero at the top. */
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:first-child {
-  flex: 0 0 auto;
-}
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-body > .mn-home-col:last-child {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mn-app:not(.is-desktop) .mn-scroll.is-fixed .mn-home-notif-section {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 /* ── Practice: primary "Smart Mix" hero card ─────────────────────────────────
@@ -5585,43 +5319,63 @@
   .mn-practice-due { min-width: 0; }
 }
 
-/* ── Today's path: a numbered stepper ────────────────────────────────────────
-   The path is a sequence ("do this, then that"), but it used to render as a
-   stack of equal-weight cards with nothing to say they were ordered. A numeral
-   per step plus a rail joining them makes the order explicit at a glance.
-   It's an <ol>, so the order is carried in the markup for assistive tech too and
-   the numerals are decorative (the rail is aria-hidden). */
-.mn-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mn-sp-2); }
-.mn-path-step { display: flex; gap: var(--mn-sp-3); align-items: flex-start; }
-.mn-path-body { flex: 1; min-width: 0; display: flex; align-items: center; }
-/* A path row is a standalone CHIP, not one line of a stacked list — each is the
-   only child of its own .mn-path-body. That broke the inherited `.mn-row`
-   treatment two ways at once: `.mn-row:last-child { border-bottom: none }` (meant
-   to drop the last hairline inside a shared card) matched EVERY row, and
-   `.mn-row-tap`'s `border` shorthand painted the other three sides transparent.
-   The result was a chip with three invisible edges and no bottom at all, so only
-   the current step — which sets its own ring — looked bordered. Give the chip a
-   real, even border on all four sides; .mn-path-row-now still overrides it. */
-.mn-path-body > .mn-row {
+/* ── Today's path: a numbered checklist on one surface ─────────────────────
+   The panel (.mn-today-path) is the single surface; rows inside it are plain
+   (no per-row border), divided by hairlines. The current step carries a tint
+   wash, a tinted numeral and an "Up next" tag, so the next action is obvious
+   without a second button competing with the hero CTA. It's an <ol>, so the
+   order is in the markup; the numerals are decorative. */
+.mn-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mn-path-step + .mn-path-step { border-top: 0.5px solid var(--mn-divider); }
+.mn-path-row {
   width: 100%;
-  border: 0.5px solid var(--mn-divider);
-  border-radius: var(--mn-r-md);
+  display: flex;
+  align-items: center;
+  gap: var(--mn-sp-3);
+  min-height: 60px;
+  padding: var(--mn-sp-3) var(--mn-sp-4);
+  text-align: left;
+  color: var(--mn-text);
+  transition: background-color var(--mn-dur-fast) var(--mn-ease-out);
 }
-/* Preserve the explanation under each proposal. A path item should read as a
-   complete invitation, not a truncated label that requires guessing. */
-.mn-path-title {
-  font-size: 16px;
-  font-weight: 500;
+.mn-path-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mn-path-title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.mn-path-blurb { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--mn-text-2); }
+.mn-path-num {
+  flex: none;
+  width: 22px; height: 22px;
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  color: var(--mn-text-2);
 }
-.mn-path-blurb {
-  margin-top: 2px;
-  line-height: 1.35;
+.mn-path-num.is-now { background: var(--mn-primary); color: var(--mn-on-primary); }
+.mn-path-num.is-done {
+  background: color-mix(in oklab, var(--mn-success) 16%, transparent);
+  color: var(--mn-success);
 }
-/* Mobile: a touch more air between path steps now that territory moved out. */
-.mn-app:not(.is-desktop) .mn-path { gap: var(--mn-sp-3); }
-.mn-app:not(.is-desktop) .mn-path-step:not(:last-child) .mn-path-rail::after {
-  bottom: calc(-1 * (var(--mn-sp-3) + 14px));
+.mn-path-step.is-now .mn-path-row {
+  background: color-mix(in oklab, var(--mn-primary) 9%, transparent);
 }
+.mn-path-next {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mn-primary);
+  white-space: nowrap;
+}
+/* Finished today: a success tick and the row recedes so the eye skips to the
+   live step. Still tappable — a done drill can always be run again. */
+.mn-path-step.is-done .mn-path-row { opacity: 0.6; }
+.mn-path-step.is-done .mn-path-row:hover,
+.mn-path-step.is-done .mn-path-row:focus-visible { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .mn-path-row:hover { background: color-mix(in oklab, var(--mn-text) 4%, transparent); }
+  .mn-path-step.is-now .mn-path-row:hover { background: color-mix(in oklab, var(--mn-primary) 14%, transparent); }
+}
+.mn-path-row:focus-visible { outline-offset: -2px; border-radius: 0; }
 
 /* Territory chips under Start today's session — a small level-scoped roadmap. */
 .mn-territory-heading {
@@ -5709,30 +5463,9 @@
   gap: 2px;
   min-width: 0;
 }
-/* ── Today hero — flag + titles, full-width domain funnels underneath ─────── */
-.mn-hero-head {
-  display: flex;
-  align-items: center; /* language flag · titles · rank icon */
-  gap: 12px;
-}
-.mn-hero-lang,
-.mn-hero-rank {
-  flex: 0 0 auto;
-  line-height: 0;
-}
 /* Earned daily-rank seal — open ring + full silhouette (no circular crop). */
 .mn-tier-seal {
   overflow: visible;
-}
-/* Daily-rank stamp sits opposite the HSK title. */
-.mn-hero-rank-cluster {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: row;
-  align-items: center; /* % block and seal share one mid-line */
-  justify-content: flex-end;
-  gap: 16px; /* room between Learned/Learning % and the rank seal */
-  min-width: 0;
 }
 /* Empty daily-rank seal — dashed slot + ghost next creature + progress arc. */
 .mn-hero-rank-empty {
@@ -5759,128 +5492,6 @@
   transform: translate(-50%, -50%);
   opacity: 0.85;
   pointer-events: none;
-}
-.mn-campaign-titles {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-}
-.mn-campaign-title {
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--mn-text);
-  line-height: 1.2;
-  min-width: 0;
-}
-.mn-campaign-rank {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--mn-text);
-  line-height: 1.3;
-}
-.mn-campaign-gate {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--mn-text-2);
-  line-height: 1.3;
-}
-/* Funnels sit under the flag row so bars get the full card width. */
-.mn-campaign {
-  margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.mn-campaign-target {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.mn-campaign-target-copy {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  /* Match .mn-campaign-faces-label ("HSK n · four faces") */
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.35;
-  color: var(--mn-text-3);
-}
-.mn-campaign-target-meter {
-  display: grid;
-  grid-template-columns: 1fr 3.2em;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.mn-campaign-target-track-wrap {
-  position: relative;
-  min-width: 0;
-  /* Room for the unlock notch to sit slightly taller than the track */
-  padding: 3px 0;
-}
-.mn-campaign-target-track {
-  height: 12px;
-  border-radius: 99px;
-  background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
-  overflow: hidden;
-}
-.mn-campaign-target-fill {
-  height: 100%;
-  border-radius: 99px;
-  background: var(--mn-success);
-  transition: width 600ms cubic-bezier(.2,.7,.2,1);
-}
-/* 90% beat-gate notch — next HSK unlocks when Learned meanings hit this mark */
-.mn-campaign-unlock-mark {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 2px;
-  height: 18px;
-  border-radius: 1px;
-  background: color-mix(in oklab, var(--mn-text) 55%, transparent);
-  box-shadow:
-    0 0 0 1.5px color-mix(in oklab, var(--mn-surface) 90%, transparent),
-    0 0 0 0.5px color-mix(in oklab, var(--mn-text) 20%, transparent);
-  pointer-events: auto;
-  z-index: 1;
-}
-.mn-campaign-unlock-mark.is-met {
-  background: var(--mn-gold, #c9a227);
-  box-shadow:
-    0 0 0 1.5px color-mix(in oklab, var(--mn-surface) 90%, transparent),
-    0 0 4px color-mix(in oklab, var(--mn-gold, #c9a227) 45%, transparent);
-}
-.mn-campaign-target-pct {
-  font-size: 13px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  color: var(--mn-success);
-  text-align: right;
-}
-.mn-campaign-faces-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--mn-text-3);
 }
 .mn-domain-funnels {
   display: flex;
@@ -5968,62 +5579,6 @@
   .mn-domain-funnel-label { font-size: 11px; }
 }
 
-.mn-today-effort {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  /* Same extra air as .mn-campaign-faces-label above the four faces */
-  margin-top: 14px;
-}
-.mn-today-effort-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  /* Match .mn-campaign-faces-label / .mn-campaign-target-copy */
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.35;
-  color: var(--mn-text-3);
-}
-.mn-today-effort-rank {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--mn-text-2);
-}
-/* Same meter grid as .mn-campaign-target-meter so bars end on one vertical line. */
-.mn-today-effort-meter {
-  display: grid;
-  grid-template-columns: 1fr 3.2em;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.mn-today-effort-track {
-  height: 10px; /* match .mn-domain-funnel-track */
-  border-radius: 99px;
-  background: color-mix(in oklab, var(--mn-text) 8%, var(--mn-surface-2));
-  overflow: hidden;
-  min-width: 0;
-}
-.mn-today-effort-fill {
-  height: 100%;
-  border-radius: 99px;
-  transition: width 500ms cubic-bezier(.2,.7,.2,1);
-  background: var(--mn-today-effort-color, var(--mn-tint));
-}
-.mn-today-effort-count {
-  font-size: 13px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  color: var(--mn-text-2);
-  text-align: right;
-}
-.mn-today-effort-count strong {
-  color: var(--mn-text);
-  font-weight: 750;
-}
 
 .mn-inventory-links {
   display: flex;
@@ -6064,8 +5619,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mn-domain-funnel-layer,
-  .mn-campaign-target-fill,
-  .mn-today-effort-fill { transition: none !important; }
+  .mn-today-fill { transition: none !important; }
 }
 
 .mn-hsk-milestone {
@@ -6106,72 +5660,6 @@
   .mn-territory-scope { font-size: 9px; }
   .mn-territory-summary-value { font-size: 13px; }
   .mn-territory-card-link { display: none; }
-}
-/* The rail column. position:relative so the connector can hang off the numeral;
-   the top padding drops the numeral onto the first line of its row's title. */
-.mn-path-rail {
-  position: relative;
-  flex: 0 0 24px;
-  align-self: stretch;
-  display: flex;
-  justify-content: center;
-  padding-top: 14px;
-}
-.mn-path-num {
-  position: relative;
-  z-index: 1;
-  width: 24px; height: 24px;
-  border-radius: 999px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
-  color: var(--mn-text-3);
-}
-/* The current step — the one thing to do now. Tinted numeral plus a tinted row
-   wash; every row is the same SIZE, so "now" is carried by emphasis alone and the
-   list still reads as one checklist rather than a headline plus leftovers. */
-.mn-path-num.is-now {
-  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
-  color: var(--mn-tint);
-}
-/* Current path chip: tinted wash + the same blue stroke on all four sides.
-   Higher specificity beats `.mn-row` / `.mn-row-tap` border rules. 1px (not
-   0.5px) so the ring stays visible on dark surfaces and retina. */
-.mn-path-body > .mn-row.mn-path-row-now,
-.mn-path-row-now {
-  background: var(--mn-selection-bg);
-  border: 1px solid var(--mn-selection-border);
-  box-shadow: none;
-}
-/* Finished today: a success tick in place of the numeral, and the row recedes so
-   the eye skips past it to the live step. Kept tappable — a done drill can always
-   be run again. */
-.mn-path-num.is-done {
-  background: color-mix(in oklab, var(--mn-success) 16%, transparent);
-  color: var(--mn-success);
-}
-.mn-path-step.is-done .mn-path-body { opacity: 0.55; }
-.mn-path-step.is-done .mn-path-body:hover,
-.mn-path-step.is-done .mn-path-body:focus-within { opacity: 1; }
-.mn-path-step.is-done:not(:last-child) .mn-path-rail::after {
-  background: color-mix(in oklab, var(--mn-success) 30%, transparent);
-}
-/* Connector: from under this numeral to the next one. Runs past the row's bottom
-   by the flex gap so the line is continuous rather than dashed by the gaps.
-   Skipped on the last step so the rail doesn't trail into empty space. */
-.mn-path-step:not(:last-child) .mn-path-rail::after {
-  content: "";
-  position: absolute;
-  top: 42px;
-  /* Reach the NEXT numeral, not just this row's edge: clear the flex gap plus the
-     rail's own 14px top padding, so the rail reads as one continuous line. */
-  bottom: calc(-1 * (var(--mn-sp-2) + 14px));
-  left: 50%;
-  width: 2px;
-  transform: translateX(-50%);
-  border-radius: 1px;
-  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
 }
 
 /* ── Your drills: the unlocked-drill grid ────────────────────────────────────
@@ -6413,30 +5901,6 @@
   gap: var(--mn-sp-2);
 }
 .mn-app.is-desktop .mn-drill-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Desktop: Your drills shares a row with Skills. Skills' radar sets the row
-   height (`height: 0; min-height: 100%` stops this column's 12 tiles from
-   inflating the row). The grid then fills that height with three equal rows
-   so every tile is the same size and the two columns end flush. */
-.mn-app.is-desktop .mn-home-drills-section {
-  grid-column: 1 / -1;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  height: auto;
-  min-height: 0;
-  margin-top: 4px;
-}
-.mn-app.is-desktop .mn-home-drills-section .mn-drill-grid {
-  flex: none;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(88px, auto);
-  align-items: stretch;
-}
-.mn-app.is-desktop .mn-home-drills-section .mn-drill-tile {
-  height: 100%;
-  min-height: 0;
-}
-
 /* Desktop: let drill titles wrap fully (no clamp/ellipsis) for readability. */
 .mn-app.is-desktop .mn-drill-tile-label {
   display: block;
@@ -6473,16 +5937,12 @@
   background: color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 20%, transparent);
   color: var(--mn-tile, var(--mn-tint));
 }
-.mn-home-drills-section .mn-drill-tile-label {
-  margin-top: 4px;
-}
 .mn-drill-tile-slot {
   position: relative;
   min-width: 0;
   display: flex;
 }
 .mn-drill-tile-slot > .mn-drill-tile { width: 100%; height: 100%; }
-.mn-app.is-desktop .mn-home-drills-section .mn-drill-tile-slot { height: 100%; }
 .mn-drill-pin {
   position: absolute;
   top: 4px;
@@ -7163,59 +6623,64 @@
   background: color-mix(in oklab, var(--mn-warn) 7%, transparent);
 }
 
-/* ── v7 visual: Today header, day/night, spacing tokens ─────────────────── */
-.mn-home-header {
+/* ── Shared page header (PageHeader.jsx) ───────────────────────────────────
+   Title, optional one-line subtitle, right-side actions. On desktop the shell
+   supplies the gutter (`.mn-scroll` padding), so the header adds none; on
+   phones the shell has no side padding and the header pads itself with the
+   same token. */
+.mn-page-header {
+  /* Title and actions share the first row; the subtitle runs full width
+     beneath them, so header buttons never squeeze the subtitle. */
   display: grid;
-  /* Title keeps its own width. The tool row takes the rest and wraps, so a
-     guest Sign in pill cannot paint the day/night button under the word Today. */
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "title tools" "saying saying";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title actions" "sub sub";
   align-items: center;
-  column-gap: 8px;
-  row-gap: 8px;
-  padding: 12px 16px 0;
+  column-gap: var(--mn-sp-3);
+  padding: var(--mn-sp-2) var(--mn-page-gutter) 0;
+  margin-bottom: var(--mn-sp-5);
 }
-.mn-app.is-desktop .mn-home-header { padding: 4px 0 16px; }
-@media (min-width: 600px) {
-  .mn-app:not(.is-desktop) .mn-home-header { padding-left: 24px; padding-right: 24px; }
-}
-.mn-home-header-copy { display: contents; }
-.mn-home-header h1.mn-display {
+.mn-app.is-desktop .mn-page-header { padding: 0; margin-bottom: var(--mn-sp-6); }
+.mn-page-header-copy { display: contents; }
+.mn-page-title {
   grid-area: title;
+  min-width: 0;
   margin: 0;
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.1;
-  white-space: nowrap;
+  line-height: 1.15;
 }
-@media (max-width: 380px) {
-  .mn-home-header h1.mn-display { font-size: 26px; }
-}
-.mn-home-saying {
-  grid-area: saying;
-  margin: 0;
+.mn-app.is-desktop .mn-page-title { font-size: 34px; letter-spacing: -0.022em; }
+.mn-page-subtitle {
+  grid-area: sub;
+  margin-top: var(--mn-sp-1);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--mn-text-2);
-  white-space: normal;
-  overflow: visible;
   text-wrap: pretty;
 }
-.mn-app.is-desktop .mn-home-saying { font-size: 15px; }
-.mn-home-saying .mn-hanzi { color: var(--mn-text); font-weight: 500; }
-.mn-home-saying .mn-mono { color: var(--mn-text-2); font-size: 0.92em; }
-.mn-home-tools {
-  grid-area: tools;
+.mn-app.is-desktop .mn-page-subtitle { font-size: 15px; }
+.mn-page-subtitle .mn-mono { font-size: 0.92em; }
+.mn-page-header-actions {
+  grid-area: actions;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  align-content: center;
-  gap: 0;
-  row-gap: 0;
-  flex-wrap: wrap;
-  min-width: 0;
+  flex: none;
+  /* Optical: icon buttons carry 12px of internal air; pull them to the edge. */
+  margin-right: -10px;
 }
+.mn-today-saying-zh {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  color: var(--mn-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Header icon buttons (Today's bell, phone Sign in) and the day/night toggle. */
 .mn-header-icon,
 .mn-theme-toggle {
   appearance: none;
@@ -7237,15 +6702,8 @@
   touch-action: manipulation;
   transition: background-color .15s, color .15s;
 }
-.mn-home-tools .mn-feedback-trigger {
-  background: transparent;
-  color: var(--mn-text-2);
-  border-radius: 12px;
-  box-shadow: none;
-}
 .mn-header-icon:hover,
-.mn-theme-toggle:hover,
-.mn-home-tools .mn-feedback-trigger:hover {
+.mn-theme-toggle:hover {
   background: color-mix(in oklab, var(--mn-text) 5%, transparent);
   color: var(--mn-text);
 }
@@ -7285,93 +6743,275 @@
   justify-content: center;
   box-shadow: 0 0 0 2px var(--mn-bg);
 }
-@media (max-width: 380px) {
-  .mn-home-tools .mn-header-icon,
-  .mn-home-tools .mn-theme-toggle,
-  .mn-home-tools .mn-feedback-trigger { width: 40px; }
-}
-/* Phones: Sign in is an outline icon so the header tools stay on one row.
-   The label stays in the DOM for the accessible name's visible text and tests. */
-.mn-home-tools .mn-home-signin {
+/* Phone Sign in (shown only while signed out): a quiet pill with the Google
+   mark; icon-only on narrow phones (label stays for assistive tech). */
+.mn-header-icon.mn-home-signin {
   width: auto;
   padding: 0 12px;
-  gap: 8;
+  gap: 8px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
   color: var(--mn-text);
   font-size: 13px;
   font-weight: 600;
 }
-.mn-home-signin-outline { display: none; }
-@media (max-width: 480px) {
-  .mn-home-tools .mn-home-signin {
-    width: 44px;
-    padding: 0;
-    gap: 0;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--mn-text-2);
-  }
-  .mn-home-signin-outline { display: block; }
-  .mn-home-tools .mn-home-signin > svg:not(.mn-home-signin-outline) { display: none; }
+@media (max-width: 340px) {
+  .mn-header-icon.mn-home-signin { width: 44px; padding: 0; border-radius: 12px; }
   .mn-home-signin-label {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     margin: -1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
-    border: 0;
   }
-}
-@media (max-width: 380px) {
-  .mn-home-tools .mn-home-signin { width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-theme-toggle,
   .mn-header-icon { transition: none; }
 }
 
-/* Today spacing scale: 16px phone / 24px tablet gutters, 24px between sections,
-   14px card radius, one heading. Path and drill layout stay as they are. */
-.mn-app:not(.is-desktop) [data-tour="screen-home"] .mn-section {
-  padding-left: 16px;
-  padding-right: 16px;
-  margin-top: 24px;
-}
-.mn-app:not(.is-desktop) [data-tour="screen-home"] .mn-home-hero-section { margin-top: 12px; }
-@media (min-width: 600px) {
-  .mn-app:not(.is-desktop) [data-tour="screen-home"] .mn-section {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-}
-.mn-app [data-tour="screen-home"] .mn-section-head {
-  margin: 0 0 12px;
-  padding: 0;
-  min-height: 20px;
-  line-height: 20px;
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--mn-text);
-}
-.mn-home-hero-card,
-.mn-home-drills-section .mn-drill-tile,
-.mn-path-body > .mn-row { border-radius: 14px; }
-
 /* Tablet: keep the dock from stretching edge to edge under a narrow column. */
 .mn-app:not(.is-desktop) .mn-tabbar-pill { max-width: 560px; margin-inline: auto; }
 
-/* Today's path and Your drills collapse. Open state is sessionStorage dm_open. */
+/* ── Today (Home) ──────────────────────────────────────────────────────────
+   An ordinary scrolling page:
+     PageHeader
+     .mn-today-grid   hero (level · daily goal · CTA) | Today's path
+     .mn-today-drills the drill catalogue (tile grid)
+   One surface level per region: the hero and the path are each a single
+   card; nothing inside them is a bordered card. Two columns whenever the page
+   is ≥720px wide (container query), so tablets get the dashboard too. */
+.mn-today { container-type: inline-size; }
+.mn-app:not(.is-desktop) .mn-today-grid,
+.mn-app:not(.is-desktop) .mn-today-drills,
+.mn-app:not(.is-desktop) .mn-today-trial { padding-inline: var(--mn-page-gutter); }
+.mn-today-trial { margin-bottom: var(--mn-sp-4); }
+.mn-today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-sp-4);
+  align-items: start;
+}
+@container (min-width: 720px) {
+  .mn-today-grid {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: var(--mn-sp-6);
+  }
+}
+.mn-today-hero,
+.mn-today-path {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-lg);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px var(--mn-divider);
+}
+
+/* Hero: sized to its content (never stretched to the path's height). */
+.mn-today-hero {
+  padding: var(--mn-card-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mn-sp-4);
+}
+.mn-today-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-sp-3);
+  min-height: 36px;
+}
+.mn-today-level {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+}
+.mn-today-rank { flex: none; line-height: 0; }
+.mn-today-lede {
+  margin: calc(-1 * var(--mn-sp-2)) 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mn-text-2);
+  text-wrap: pretty;
+}
+.mn-today-meter { display: flex; flex-direction: column; gap: var(--mn-sp-2); }
+.mn-today-meter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-sp-2);
+}
+.mn-today-meter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-sp-1);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+}
+.mn-today-meter-value {
+  font-size: 13px;
+  color: var(--mn-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mn-today-meter-value strong { font-size: 15px; font-weight: 700; color: var(--mn-text); }
+.mn-today-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-today-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 600ms var(--mn-ease-out);
+}
+.mn-today-fill.is-level { background: var(--mn-success); }
+.mn-today-fill.is-daily { background: var(--mn-today-effort-color, var(--mn-tint)); }
+/* Next-level notch: the level opens at this share of Learned meanings. */
+.mn-today-unlock-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: color-mix(in oklab, var(--mn-text) 45%, transparent);
+}
+.mn-today-unlock-mark.is-met { background: var(--mn-success); }
+.mn-today-meter-note { font-size: 12px; color: var(--mn-text-3); }
+.mn-today-cta { margin-top: var(--mn-sp-1); }
+
+/* Section heads (Today's path, Your drills). */
+.mn-today-sec-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mn-sp-2);
+  min-height: 44px;
+}
+.mn-today-sec-title,
+.mn-today-drills .mn-collapse-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-sp-1);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--mn-text);
+}
+.mn-today-sec-title { white-space: nowrap; }
+.mn-today-sec-meta { font-size: 13px; color: var(--mn-text-3); white-space: nowrap; }
+/* Narrow pages: the focus control matters more than the step count. */
+@container (max-width: 480px) {
+  .mn-today-sec-meta { display: none; }
+}
+
+/* Path panel: its header sits inside the card, over a hairline. */
+.mn-today-path { overflow: hidden; }
+.mn-today-path > .mn-today-sec-head {
+  padding: var(--mn-sp-1) var(--mn-sp-3) var(--mn-sp-1) var(--mn-sp-4);
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+
+/* Today's focus: a compact trigger in the path header + a portalled popover. */
+.mn-focus-trigger {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 60%;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  position: relative;
+}
+/* 44px touch target without growing the pill. */
+.mn-focus-trigger::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.mn-focus-trigger:hover,
+.mn-focus-trigger[aria-expanded="true"] {
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+  color: var(--mn-text);
+}
+.mn-focus-trigger-k { font-weight: 500; }
+.mn-focus-trigger-v {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--mn-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-focus-pop {
+  position: fixed;
+  z-index: 70;
+  padding: 6px;
+  border-radius: var(--mn-r-md);
+  background: var(--mn-surface);
+  box-shadow: var(--mn-shadow-3), inset 0 0 0 0.5px var(--mn-divider);
+  animation: mn-fade-up 160ms var(--mn-ease-out);
+}
+.mn-focus-pop-note,
+.mn-focus-pop-help {
+  margin: 6px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--mn-text-3);
+}
+.mn-focus-pop-list { display: flex; flex-direction: column; }
+.mn-focus-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mn-text);
+}
+.mn-focus-opt[data-focus="balanced"] {
+  margin-bottom: 4px;
+  box-shadow: 0 0.5px 0 var(--mn-divider);
+  border-radius: 8px 8px 0 0;
+}
+.mn-focus-opt:hover:not(:disabled) { background: color-mix(in oklab, var(--mn-text) 6%, transparent); }
+.mn-focus-opt[aria-pressed="true"] { font-weight: 600; }
+.mn-focus-opt:disabled { opacity: 0.5; cursor: default; }
+.mn-focus-opt-icon { display: inline-flex; color: var(--mn-focus-skill, var(--mn-text-2)); }
+.mn-focus-opt-label { flex: 1; }
+.mn-focus-opt-check { display: inline-flex; color: var(--mn-primary); }
+
+/* Your drills. */
+.mn-today-drills { margin-top: var(--mn-sp-7); }
+.mn-today-drills > .mn-today-sec-head { margin-bottom: var(--mn-sp-2); }
+.mn-today-watermark {
+  margin-top: var(--mn-sp-7);
+  padding: 0 var(--mn-page-gutter) var(--mn-sp-2);
+  text-align: center;
+  font-size: 12px;
+  color: var(--mn-text-3);
+  opacity: 0.7;
+  user-select: text;
+}
+
+/* Phone-only collapse for Your drills. Open state is sessionStorage dm_open. */
 .mn-collapse-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
-  margin-bottom: 0;
+  margin: 0;
 }
 .mn-collapse-lead {
   display: inline-flex;
@@ -7389,26 +7029,24 @@
   min-height: 44px;
   padding: 0;
 }
-.mn-collapse-title {
-  font-weight: 650;
-  text-align: left;
-}
+.mn-collapse-title { font-weight: 650; text-align: left; }
 .mn-collapse-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: none;
   padding: 0 10px;
+  margin-right: -10px;
   border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
+  color: var(--mn-text-2);
 }
 .mn-collapse-btn svg { transition: transform .2s ease; }
 .mn-collapse-btn svg.is-open { transform: rotate(180deg); }
 .mn-collapse-btn:focus-visible,
 .mn-collapse-title:focus-visible,
-.mn-focus-btn:focus-visible,
 .mn-skill-chips > button:focus-visible {
   outline: 2px solid var(--mn-tint);
   outline-offset: 2px;
@@ -7417,98 +7055,58 @@
   .mn-collapse-btn svg { transition: none; }
 }
 
-.mn-today-focus { margin: 12px 0 14px; }
-.mn-today-focus-caption { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
-.mn-today-focus-grid {
+/* Inline catalogue: whole-session launchers, then skill chips + drill tiles. */
+.mn-catalogue-start {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--mn-sp-3);
 }
-.mn-focus-btn {
+.mn-catalogue-tile {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--mn-text-2);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mn-text) 16%, transparent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--mn-sp-3);
+  min-height: 64px;
+  padding: var(--mn-sp-3) var(--mn-sp-4);
+  border-radius: var(--mn-r-md);
+  background: var(--mn-surface);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px var(--mn-divider);
   text-align: left;
-  cursor: pointer;
+  color: var(--mn-text);
+  transition: background-color var(--mn-dur-fast) var(--mn-ease-out);
 }
-.mn-focus-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  line-height: 1.15;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+@media (hover: hover) and (pointer: fine) {
+  .mn-catalogue-tile:hover { background: color-mix(in oklab, var(--mn-text) 4%, var(--mn-surface)); }
 }
-.mn-focus-box {
+.mn-catalogue-tile-glyph {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  opacity: 0.55;
-  display: grid;
-  place-items: center;
-}
-.mn-focus-box.is-on { opacity: 1; box-shadow: none; }
-.mn-focus-btn[aria-pressed="true"] {
-  background: var(--mn-text);
-  color: var(--mn-bg);
-  box-shadow: none;
-}
-.mn-focus-balanced {
-  grid-column: 1 / -1;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  min-height: 40px;
-  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--mn-tile);
+  background: color-mix(in oklab, var(--mn-tile) 16%, transparent);
 }
-.mn-focus-btn:disabled { opacity: 0.5; cursor: default; }
-@media (max-width: 520px) {
-  .mn-focus-btn:not(.mn-focus-balanced) {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    min-height: 72px;
-    padding: 20px 4px 8px;
-    position: relative;
-  }
-  .mn-focus-btn:not(.mn-focus-balanced) .mn-focus-box {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-  }
-  .mn-focus-btn:not(.mn-focus-balanced) .mn-focus-label {
-    display: block;
-    text-align: center;
-    font-size: 12px;
-    line-height: 1.15;
-    -webkit-line-clamp: unset;
-  }
+.mn-catalogue-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mn-catalogue-tile-title { font-size: 15px; font-weight: 600; }
+.mn-catalogue-tile-sub { font-size: 12px; line-height: 1.35; color: var(--mn-text-2); }
+.mn-catalogue-skills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mn-sp-2) var(--mn-sp-3);
+  margin: var(--mn-sp-6) 0 var(--mn-sp-3);
 }
-.mn-today-focus-help {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--mn-text-2);
-}
+.mn-catalogue-label { font-size: 13px; font-weight: 600; color: var(--mn-text-2); }
 
 .mn-skill-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0 10px;
+  margin: 0;
 }
 .mn-skill-chips > button {
   min-height: 36px;
@@ -7527,17 +7125,18 @@
   color: var(--mn-bg);
   border-color: transparent;
 }
-.mn-inline-catalogue .mn-drill-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.mn-inline-catalogue .mn-drill-grid,
+.mn-app.is-desktop .mn-inline-catalogue .mn-drill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--mn-sp-2);
 }
 .mn-inline-catalogue .mn-drill-tile-slot { width: 100%; }
 .mn-inline-catalogue .mn-drill-tile {
   flex-direction: row;
   justify-content: flex-start;
   align-items: center;
-  min-height: 52px;
+  min-height: 56px;
   width: 100%;
   padding: 8px 44px 8px 12px;
   text-align: left;

@@ -115,58 +115,45 @@ export default function DrillPicker({
     const skill = SKILLS.find((s) => s.key === selected) || SKILLS[0];
     return (
       <div className="mn-inline-catalogue" role="region" aria-label={t('Choose a drill')}>
-        <button
-          type="button"
-          className="mn-row mn-row-tap mn-pressable"
-          style={{ width: '100%', marginTop: 2, borderRadius: 16 }}
-          onClick={() => { window.dispatchEvent(new CustomEvent('hanzi-open-mock-exam')); }}
-        >
-          <div
-            className="mn-hanzi"
-            style={{
-              width: 34, height: 34, borderRadius: 9, flexShrink: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'color-mix(in oklab, var(--mn-tint) 20%, transparent)',
-              color: 'var(--mn-tint)', fontSize: 19, fontWeight: 500,
-            }}
-          >考</div>
-          <div style={{ flex: 1, textAlign: 'left' }}>
-            <div style={{ fontSize: 16, fontWeight: 600 }}>{t('Mock exam')}</div>
-            <div className="mn-caption" style={{ marginTop: 2 }}>{t('A full HSK sitting — sections, a clock, one shot each')}</div>
-          </div>
-          <Chevron />
-        </button>
-
-        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>{t('Adaptive')}</div>
-        <div className="mn-list">
-          <Row
-            glyph="◐" color="var(--mn-tint)" hanzi={false}
+        {/* Start: whole-session launchers as one row of equal tiles. */}
+        <div className="mn-catalogue-start">
+          <StartTile
+            glyph="学" hanzi color="var(--mn-tint)"
             title="Smart Mix"
-            sub={totalDue > 0 ? `${totalDue} due · adaptive blend of all six skills` : 'Adaptive blend of all six skills'}
+            sub={totalDue > 0 ? `${totalDue} due · ${t('adaptive blend of all six skills')}` : t('Adaptive blend of all six skills')}
             onClick={() => onPick('study', null)}
           />
           {weak > 0 && (
-            <Row
-              glyph="!" color="var(--mn-danger)" hanzi={false}
+            <StartTile
+              glyph="!" color="var(--mn-danger)"
               title={t('Weak words')}
               sub={`${weak} ${weak === 1 ? 'word needs' : 'words need'} work`}
               onClick={() => onPick('weak')}
             />
           )}
+          <StartTile
+            glyph="考" hanzi color="var(--mn-tint)"
+            title={t('Mock exam')}
+            sub={t('A full HSK sitting — sections, a clock, one shot each')}
+            onClick={() => { window.dispatchEvent(new CustomEvent('hanzi-open-mock-exam')); }}
+          />
         </div>
 
-        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>{t('By skill')}</div>
-        <div className="mn-skill-chips" role="group" aria-label={t('By skill')}>
-          {SKILLS.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-pressed={s.key === skill?.key}
-              onClick={() => setSelected(s.key)}
-            >
-              {t(s.label)}
-            </button>
-          ))}
+        <div className="mn-catalogue-skills">
+          <div className="mn-catalogue-label">{t('By skill')}</div>
+          <div className="mn-skill-chips" role="group" aria-label={t('By skill')}>
+            {SKILLS.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                aria-pressed={s.key === skill?.key}
+                onClick={() => setSelected(s.key)}
+                style={{ '--mn-chip-skill': s.color }}
+              >
+                {t(s.label)}
+              </button>
+            ))}
+          </div>
         </div>
         {skill && <SkillDrillGrid skill={skill} {...shared} pinFirst />}
       </div>
@@ -622,6 +609,24 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
           }}>{lockCount}</span>
         ) : null
       ) : <Chevron />}
+    </button>
+  );
+}
+
+/** One whole-session launcher in Today's inline catalogue (Smart Mix, Weak words, Mock exam). */
+function StartTile({ glyph, color, hanzi = false, title, sub, onClick }) {
+  return (
+    <button type="button" className="mn-catalogue-tile mn-pressable" onClick={onClick}>
+      <span
+        className={hanzi ? 'mn-hanzi mn-catalogue-tile-glyph' : 'mn-catalogue-tile-glyph'}
+        style={{ '--mn-tile': color }}
+        aria-hidden="true"
+      >{glyph}</span>
+      <span className="mn-catalogue-tile-text">
+        <span className="mn-catalogue-tile-title">{title}</span>
+        <span className="mn-catalogue-tile-sub">{sub}</span>
+      </span>
+      <Chevron />
     </button>
   );
 }

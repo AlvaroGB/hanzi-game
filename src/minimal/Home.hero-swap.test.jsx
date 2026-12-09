@@ -97,16 +97,27 @@ describe('Today phone header', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the saying under Today, not beside the round controls', () => {
-    const c = render({ isDesktop: true, onOpenFeedback: vi.fn(), onStartTour: vi.fn() });
+  it('keeps the saying under Today, not beside the header actions', () => {
+    const c = render({ isDesktop: true });
     const title = c.querySelector('h1');
     const saying = [...c.querySelectorAll('button')].find((b) => /Play sentence/i.test(b.getAttribute('aria-label') || ''));
-    const tour = c.querySelector('[data-tour="guided-tour-button"]');
+    const bell = c.querySelector('button[aria-label^="Notifications"]');
     expect(title?.parentElement).toBe(saying?.parentElement?.parentElement);
-    expect(tour?.parentElement).not.toBe(saying?.parentElement);
-    expect(saying?.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bell?.parentElement).not.toBe(saying?.parentElement);
+    expect(saying?.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(saying?.parentElement?.textContent).toMatch(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/);
     expect(saying?.parentElement?.querySelector('.mn-mono')?.textContent).toBeTruthy();
+  });
+
+  it('keeps the phone header to Sign in + notifications (rest lives under More)', () => {
+    const c = render({ isDesktop: false, onSignIn: vi.fn() });
+    const actions = c.querySelector('.mn-page-header-actions');
+    const buttons = actions ? [...actions.querySelectorAll('button')] : [];
+    expect(buttons.length).toBe(2);
+    expect(c.querySelector('[data-tour="guided-tour-button"]')).toBeNull();
+    expect(c.querySelector('button[aria-label="Settings"]')).toBeNull();
+    const bell = c.querySelector('button[aria-label="Notifications"]');
+    expect(bell?.getAttribute('title')).toBe('Notifications');
   });
 
   it('hides the header Sign in on desktop (sidebar owns it)', () => {
@@ -134,38 +145,73 @@ describe('Today notifications empty', () => {
 });
 
 describe('Home hero swap — empty ledger (meanings first, ear as side step)', () => {
-  it('shows rank flag, HSK target, and today effort — no empty museum faces', () => {
+  it('zero state: one line on today’s session, the daily goal, no empty bars or badges', () => {
     const c = render();
-    expect(c.textContent).toContain('HSK 1');
+    const hero = c.querySelector('[data-tour="today-hero"]');
+    expect(hero).toBeTruthy();
+    expect(hero.textContent).toContain('HSK 1');
     expect(c.textContent).not.toContain('Toward HSK');
-    expect(c.textContent).toContain('Your first session starts HSK 1');
+    expect(c.textContent).not.toContain('Your first session starts HSK 1');
     expect(c.textContent).not.toContain('Progress toward HSK 1');
-    expect(c.textContent).not.toMatch(/Reach 90% to unlock HSK 2/);
-    expect(c.querySelector('.mn-campaign-gate')).toBeNull();
-    expect(c.querySelector('.mn-campaign-unlock-mark')).toBeNull();
-    expect(c.textContent).not.toMatch(/\d+\s*\/\s*\d+\s*Learned/);
-    expect(c.textContent).not.toMatch(/HSK 1 · four faces/);
-    expect(c.querySelector('.mn-campaign-faces-label')).toBeNull();
-    expect(c.querySelector('.mn-campaign-rank')).toBeNull();
-    expect(c.querySelector('.mn-campaign-target-pct')).toBeNull();
-    expect(c.querySelector('.mn-campaign-target')).toBeTruthy();
-    expect(c.querySelector('.mn-campaign-level-pcts')).toBeNull();
-    expect(c.querySelector('.mn-campaign-lens-chip')).toBeNull();
-    expect(c.querySelector('.mn-hero-rank-cluster')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-rank-empty')).toBeTruthy();
-    expect(c.textContent).not.toMatch(/Learned of \d+ HSK/);
-    expect(c.textContent).not.toContain('HSK 1 only');
-    expect(c.textContent).toMatch(/Your goal today \(cards studied\)/);
+    expect(hero.querySelector('.mn-today-lede')?.textContent)
+      .toMatch(/^\d+ short steps today, starting with your first HSK 1 words\.$/);
+    // No progress yet → no progress bars, no unlock notch, no ghost rank badge.
+    expect(hero.querySelectorAll('.mn-today-track').length).toBe(0);
+    expect(hero.querySelector('.mn-today-unlock-mark')).toBeNull();
+    expect(hero.querySelector('.mn-today-rank')).toBeNull();
+    expect(c.querySelector('.mn-hero-rank-empty')).toBeNull();
+    // The daily goal stays visible as text.
+    expect(hero.textContent).toMatch(/Daily goal/);
     expect(c.querySelector('.mn-today-effort-count')?.textContent).toMatch(/0\s*\/\s*20/);
-    expect(c.querySelector('.mn-today-effort-meter')).toBeTruthy();
-    expect(c.querySelector('.mn-today-effort-rank')).toBeNull();
-    expect(c.querySelector('.mn-campaign-unlock-pct')).toBeNull();
-    expect(c.textContent).not.toMatch(/lined up/);
+    expect(c.textContent).not.toMatch(/HSK 1 · four faces/);
     expect(c.querySelector('.mn-ring')).toBeNull();
-    expect(c.querySelector('.mn-hero-lang')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-rank')).toBeTruthy();
-    expect(c.querySelector('.mn-hero-head')).toBeTruthy();
     expect(c.querySelectorAll('.mn-domain-funnel').length).toBe(0);
+  });
+
+  it('shows the level and daily bars once there is progress', () => {
+    const id = Object.keys(VOCAB_BY_ID).find((k) => VOCAB_BY_ID[k].hsk === 1);
+    const now = Date.now();
+    const track = { repetitions: 8, lastSeen: now, interval: 21, easeFactor: 2.5, nextReview: now + 1e9 };
+    const c = render({
+      snapshot: {
+        ...freshSnapshot(),
+        itemsStudied: 1,
+        studiedEverCount: 1,
+        daily: { current: 12, goal: 20, percentage: 60, remaining: 8 },
+        srsMap: {
+          [id]: {
+            everCorrect: true, introduced: true, lastSeen: now,
+            knowledgeEvidence: { learnedAt: now },
+            recall: track, reading: track, listening: track,
+          },
+        },
+      },
+    });
+    const hero = c.querySelector('[data-tour="today-hero"]');
+    expect(hero.querySelector('.mn-today-lede')).toBeNull();
+    expect(hero.textContent).toMatch(/Level progress/);
+    expect(hero.querySelectorAll('.mn-today-track').length).toBe(2);
+    expect(hero.querySelector('.mn-today-unlock-mark')).toBeTruthy();
+    expect(c.querySelector('.mn-today-effort-count')?.textContent).toMatch(/12\s*\/\s*20/);
+  });
+
+  it('opens Today’s path with the steps, focus behind a compact control', () => {
+    const c = render();
+    const path = c.querySelector('[data-tour="today-path"]');
+    // No collapse chrome on the path, on any width.
+    expect(path.querySelector('.mn-collapse-btn')).toBeNull();
+    expect(path.querySelectorAll('.mn-path-step').length).toBeGreaterThan(0);
+    // Focus is one trigger, not a grid of toggles before the steps.
+    const trigger = path.querySelector('.mn-focus-trigger');
+    expect(trigger?.textContent).toMatch(/Focus\s*Balanced/);
+    expect(document.querySelector('.mn-focus-opt')).toBeNull();
+    expect(trigger.compareDocumentPosition(path.querySelector('.mn-path')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    act(() => trigger.click());
+    expect(document.querySelectorAll('.mn-focus-opt').length).toBe(7);
+    // Step 1 is the obvious next action.
+    const first = path.querySelector('.mn-path-step');
+    expect(first.classList.contains('is-now')).toBe(true);
+    expect(first.querySelector('[aria-current="step"]')).toBeTruthy();
   });
 
   it('keeps four faces and the skill radar off Today once a meaning is Learned', () => {
@@ -213,7 +259,6 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
 
   it('highlights Smart Mix first; map/ear is at most one path step', () => {
     const c = render();
-    expand(c, '.mn-home-path-section');
     // Coach model: prove meanings first (daily session CTA + Smart Mix path row).
     expect(c.textContent).toContain("Take today's path");
     expect(c.textContent).toContain('Study');
@@ -270,7 +315,6 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     markPathStepDone('smart-mix');
 
     const c = render({ snapshot, onStudy, onDailySession });
-    expand(c, '.mn-home-path-section');
     const smartMixRow = [...c.querySelectorAll('.mn-path button')]
       .find((button) => button.textContent.includes('Smart Mix'));
     expect(smartMixRow).toBeTruthy();
@@ -322,7 +366,6 @@ describe('Home hero swap — all units passed (ear trained)', () => {
   it('restores the Smart Mix hero and features two drills (no More disclosure)', () => {
     seedMasteredLedger();
     const c = render();
-    expand(c, '.mn-home-path-section');
     expect(c.textContent).toMatch(/Study|Smart Mix/);
     // Primary CTA is the composed daily session (not Tone Start here).
     expect(c.textContent).toContain("Take today's path");
@@ -350,7 +393,6 @@ describe('Home hero swap — after Tone Gym warm-up round', () => {
   it('hands the primary CTA to Smart Mix while ear is still learning', () => {
     markToneWarmupDone();
     const c = render();
-    expand(c, '.mn-home-path-section');
     // Primary is meaning path, not another forced Tone Gym start.
     expect(c.textContent).toMatch(/Take today's path|Smart Mix/);
     expect(c.textContent).not.toContain('Start here · Tone Gym');
@@ -370,7 +412,6 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
       suggestions: [{ key: 'c:zh-z', wordId: '中学生', at: Date.now() }],
     }));
     const c = render();
-    expand(c, '.mn-home-path-section');
     // Sounds pillar rotates by day seed among Reinforce / Tone Gym / listen drills.
     // With a suggestion present, either Reinforce or Tone Gym (always a candidate)
     // fills the ear step — never a blank sounds slot.

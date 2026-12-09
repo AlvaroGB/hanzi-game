@@ -1867,7 +1867,6 @@ export default function MinimalApp() {
 
     exitStudy();
   };
-  const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
   const prefetchTourScreens = () => {
     // Warm lazy chunks so tour tab hops don't flash the Suspense spinner.
@@ -2053,14 +2052,11 @@ export default function MinimalApp() {
     body = <MockExam onExit={exitMockExam} isDesktop={isDesktop}
                      onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
   } else if (tab === 'home') {
-    scrollFixed = true;
-    body = <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onDailySession={startDailySession} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
+    // Today is an ordinary scrolling page: header, hero + path, drill grid.
+    body = <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onDailySession={startDailySession} onBloom={goBloom} onToneGym={goToneGym}
                  onNotebookCopy={goNotebookCopy}
-                 onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+                 isDesktop={isDesktop}
                  user={user} onSignIn={handleSignIn} signingIn={signingIn}
-                 theme={theme} onThemeChange={onThemeChange}
-                 onStartTour={startAppTour}
-                 onOpenFeedback={() => { setFeedbackCardCtx(null); setFeedbackKick((n) => n + 1); }}
                  notifications={notifLog}
                  onOpenNotification={openNotification}
                  onMarkAllRead={markAllNotificationsReadNow}
@@ -2070,8 +2066,6 @@ export default function MinimalApp() {
                    setPendingCharFocus(opts?.focus || null);
                    setTab('characters');
                  }}
-                 onOpenSounds={() => setTab('sounds')}
-                 onOpenGrammar={() => setTab('grammar')}
                  onOpenTale={(opts) => {
                    setPendingTaleId(opts?.taleId || null);
                    try { markPathStepDone('tales-today'); } catch { /* */ }
@@ -2155,14 +2149,12 @@ export default function MinimalApp() {
   } else if (tab === 'admin') {
     // Owner-only. isAdmin also gates the entry points; if a non-admin ever lands
     // on this tab (stale state), fall back to home rather than render the screen.
-    scrollFixed = !admin; // the non-admin fallback renders <Home>, which is a fixed frame
     body = admin
       ? <Admin user={user} onClose={() => setTab('home')} />
-      : <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom} onToneGym={goToneGym}
+      : <Home snapshot={snapshot} progressReady={progressReady} onStudy={goStudy} onBloom={goBloom} onToneGym={goToneGym}
               onNotebookCopy={goNotebookCopy}
-              onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+              isDesktop={isDesktop}
               user={user} onSignIn={handleSignIn} signingIn={signingIn}
-              theme={theme} onThemeChange={onThemeChange}
               notifications={notifLog}
               onOpenNotification={openNotification}
               onMarkAllRead={markAllNotificationsReadNow}
@@ -2171,8 +2163,6 @@ export default function MinimalApp() {
                 setPendingCharFocus(opts?.focus || null);
                 setTab('characters');
               }}
-              onOpenSounds={() => setTab('sounds')}
-              onOpenGrammar={() => setTab('grammar')}
               overlayOpen={anyModalOpen} />;
   } else {
     body = <Stats
