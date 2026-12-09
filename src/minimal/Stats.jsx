@@ -11,6 +11,7 @@ import { masterySummary } from './phoneticsLedger.js';
 import { grammarKnowledgeSummary } from './grammarTruth.js';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
+import PageHeader from './PageHeader.jsx';
 import TierEmblem from './TierEmblem.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 import { ALL_VOCAB, ensureHskLevels } from '../constants/vocabData.js';
@@ -167,41 +168,46 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
     [pipelineShape, t],
   );
 
+  const meaningsStarted = progressReady && (
+    earnedLearnedCount + funnelSlices.learningN + funnelSlices.forgottenN > 0
+  );
+  const charsStarted = (charCounts.learned || 0) + (charCounts.learning || 0) > 0;
+  const earStarted = !!ear.mastered || (ear.passed || 0) + (ear.syllablesPassed || 0) + (ear.elementsPassed || 0) > 0;
+  const grammarStarted = (grammarKnow.solid || 0) + (grammarKnow.learning || 0) + (grammarKnow.due || 0) > 0;
+  const anyStarted = meaningsStarted || charsStarted || earStarted || grammarStarted;
+
+  // Weekday labels for the heatmap rows — the builder starts each column on
+  // Sunday (utils/streak.js), so rows are Sun…Sat. Label Mon / Wed / Fri.
+  const WEEKDAY_ROWS = ['', t('Mon'), '', t('Wed'), '', t('Fri'), ''];
+
   return (
-    <div className="mn-stagger">
-      <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
-        <div className="mn-display">{t('Progress')}</div>
-      </div>
+    <div className="mn-stagger mn-progress">
+      <PageHeader
+        title={t('Progress')}
+        subtitle={progressReady && anyStarted
+          ? t('{n} meanings Learned · these characters cover ~{pct}% of everyday writing', {
+            n: earnedLearnedCount,
+            pct: Math.round(textReachPct * 100),
+          })
+          : progressReady
+            ? t('Everything you learn — meanings, characters, sounds, grammar — adds up here.')
+            : t('Where you stand in Chinese — not just today’s cards.')}
+      />
 
       {/* ── 1. WHAT YOU KNOW — capability across four faces ─────────────── */}
-      <div className="mn-section" style={isDesktop ? { paddingTop: 8 } : undefined}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+      <section className="mn-progress-section">
+        <h2 className="mn-progress-h">
           {t('What you know')}
           <HelpTip title={t('What you know')}>
             Your Chinese across four faces — meanings, characters, sounds, and grammar. The big number is what you’ve earned, not what you still owe.
           </HelpTip>
-        </div>
-        <div className="mn-caption" style={{ marginBottom: 10, maxWidth: 52 * 8 }}>
-          {progressReady
-            ? t('{n} meanings Learned · these characters cover ~{pct}% of everyday writing', {
-              n: earnedLearnedCount,
-              pct: Math.round(textReachPct * 100),
-            })
-            : t('Where you stand in Chinese — not just today’s cards.')}
-        </div>
-        <div
-          className="mn-card-lg mn-knowledge-grid"
-          style={{
-            padding: isDesktop ? '6px 4px' : 4,
-            display: 'grid',
-            gridTemplateColumns: isDesktop ? 'repeat(4, minmax(0, 1fr))' : '1fr',
-            gap: 0,
-            marginBottom: 12,
-          }}
-        >
+        </h2>
+        <div className="mn-card-lg mn-knowledge-grid mn-progress-pillars">
           <KnowledgePillar
             domain={t('Meanings')}
             color="var(--mn-rank-dragon)"
+            started={meaningsStarted || !progressReady}
+            next={t('Get a word right across a few spaced reviews and it lands here as Learned.')}
             value={progressReady ? earnedLearnedCount : '—'}
             total={progressReady ? hskBankTotal : null}
             totalLabel={t('HSK 1–3 Learned')}
@@ -216,11 +222,12 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 pct: hskBankTotal ? Math.round((earnedLearnedCount / hskBankTotal) * 100) : 0,
               })
               : t('Loading…')}
-            isDesktop={isDesktop}
           />
           <KnowledgePillar
             domain={t('Characters')}
             color="var(--mn-skill-writing)"
+            started={charsStarted}
+            next={t('Characters light up as you study words that use them — and so does your share of everyday writing.')}
             value={charCounts.learned}
             total={CHAR_TOTAL}
             totalLabel={t('frequency-ranked hanzi')}
@@ -235,11 +242,12 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             accentNote={charCov.tokenPct > 0
               ? t('{pct}% solid (Learned only)', { pct: Math.round(charCov.tokenPct * 100) })
               : null}
-            isDesktop={isDesktop}
           />
           <KnowledgePillar
             domain={t('Sounds')}
             color="var(--mn-skill-phonetics)"
+            started={earStarted}
+            next={t('Pass your first Tone gym unit — tones come first — to start mapping your ear.')}
             value={ear.mastered ? t('Done') : (ear.elementsPassed ?? 0)}
             total={ear.mastered ? null : (ear.elementsTotal ?? 0)}
             totalLabel={ear.mastered ? t('sound system mastered') : t('Sound Map elements')}
@@ -254,11 +262,16 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 n: ear.passed,
                 total: ear.total,
               })}
-            isDesktop={isDesktop}
           />
           <KnowledgePillar
             domain={t('Grammar')}
             color={grammarKnow.due > 0 ? 'var(--mn-warn)' : 'var(--mn-skill-reading)'}
+            started={grammarStarted}
+            next={grammarKnow.unlocked > 1
+              ? t('{n} patterns open — practise one and it starts counting here.', { n: grammarKnow.unlocked })
+              : grammarKnow.unlocked === 1
+                ? t('Your first pattern is open — practise it and it starts counting here.')
+                : t('Patterns open as you study words — the first comes early.')}
             value={grammarKnow.solid}
             total={grammarKnow.unlocked}
             totalLabel={t('patterns unlocked')}
@@ -271,155 +284,149 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             insight={grammarKnow.due > 0
               ? t('{n} need review · patterns that make sentences work in Chinese', { n: grammarKnow.due })
               : t('Review queue clear · sentence patterns for clear Chinese')}
-            isDesktop={isDesktop}
           />
         </div>
-        {pipelineLine ? (
-          <div
-            className="mn-caption"
-            style={{
-              marginBottom: 16,
-              color: pipelineShape.level === 'overload' ? 'var(--mn-warn)' : 'var(--mn-text-2)',
-              lineHeight: 1.45,
-              maxWidth: 52 * 8,
-            }}
+        {pipelineLine && anyStarted ? (
+          <p
+            className="mn-progress-note"
+            style={pipelineShape.level === 'overload' ? { color: 'var(--mn-warn)' } : undefined}
           >
             {pipelineLine}
-          </div>
+          </p>
         ) : null}
-      </div>
+      </section>
 
       {/* By HSK level */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <section className="mn-progress-section">
+        <h2 className="mn-progress-h">
           {t('By HSK level')}
           <HelpTip title={t('HSK levels')}>
             HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level is officially learned through spaced Study.
           </HelpTip>
-        </div>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: isDesktop ? 'repeat(3, minmax(0, 1fr))' : '1fr',
-          gap: 10,
-        }}>
+        </h2>
+        <div className="mn-progress-hsk">
           {[1, 2, 3].map(level => {
             const total = progressReady ? (HSK_TOTALS[level] || 0) : 0;
             const done = progressReady ? (hskLearned[level] || 0) : 0;
             const pct = total ? done / total : 0;
             const color = HSK_PALETTE[level];
             return (
-              <div key={level} className="mn-card" style={{ padding: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>HSK {level}</span>
-                  <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
-                    {progressReady ? done : '—'}
-                    <span style={{ color: 'var(--mn-text-3)' }}>
-                      {' / '}{progressReady ? total : '—'}
+              <div key={level} className="mn-card mn-progress-hsk-card">
+                <div className="mn-progress-hsk-top">
+                  <span className="mn-progress-hsk-name">HSK {level}</span>
+                  {progressReady && done > 0 ? (
+                    <span className="mn-mono mn-progress-hsk-count">
+                      {done}<span>{' / '}{total}</span>
                     </span>
-                  </span>
+                  ) : null}
                 </div>
-                <div className="mn-skillbar" style={{ marginTop: 10 }}>
-                  <span style={{ width: `${pct * 100}%`, background: color }} />
-                </div>
-                <div className="mn-caption" style={{ marginTop: 6, fontSize: 12 }}>
-                  {progressReady ? `${Math.round(pct * 100)}% learned` : 'Loading…'}
-                </div>
+                {progressReady && done > 0 ? (
+                  <>
+                    <div className="mn-skillbar" style={{ marginTop: 10 }}>
+                      <span style={{ width: `${pct * 100}%`, background: color }} />
+                    </div>
+                    <div className="mn-caption mn-progress-hsk-sub">
+                      {Math.round(pct * 100)}% {t('learned')}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mn-caption mn-progress-hsk-sub">
+                    {progressReady
+                      ? t('{n} words · not started', { n: total.toLocaleString() })
+                      : t('Loading…')}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
       {/* ── 2. YOUR DAYS — habit, not a second Today dashboard ───────────── */}
-      <div className="mn-section" style={isDesktop ? { marginTop: 24, padding: 0 } : undefined}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+      <section className="mn-progress-section">
+        <h2 className="mn-progress-h">
           {t('Your days')}
           <HelpTip title={t('Your days')}>
             Streak, cards toward today’s goal, and the animal form each day became — 蛇 to 龙.
           </HelpTip>
-        </div>
-        <div className="mn-card-lg" style={{ padding: isDesktop ? 18 : 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-            <Big label={t('Day streak')} value={streak.count}
-              emphasis accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
+        </h2>
+        <div className="mn-card mn-days">
+          <div className="mn-days-stats">
+            <DayStat
+              label={t('Day streak')}
+              help="Consecutive days studied. A little every day beats a lot once a week."
+              value={streakCount > 0 ? streakCount : null}
+              accent={streakCount > 0 ? 'var(--mn-warn)' : undefined}
               flameLevel={flameLevel}
-              help="Consecutive days studied. A little every day beats a lot once a week." />
-            <Big label={t('Today')} value={`${daily.current} / ${daily.goal}`}
-              sub={todayTier ? `${todayTier.hanzi} ${todayTier.en}` : t('Not started')}
-              emphasis accent={todayTier?.color || undefined}
-              help="Cards done today against your daily goal, and the animal form you’ve reached." />
+              sub={streakCount > 0 ? (streakCount === 1 ? t('day') : t('days')) : null}
+              empty={t('Study today to start one.')}
+            />
+            <DayStat
+              label={t('Today')}
+              help="Cards done today against your daily goal, and the animal form you’ve reached."
+              value={daily.current > 0 ? `${daily.current} / ${daily.goal}` : null}
+              accent={todayTier?.color || undefined}
+              sub={todayTier ? `${todayTier.hanzi} ${todayTier.en}` : null}
+              empty={t('{n} cards is today’s goal. Not started yet.', { n: daily.goal })}
+            />
           </div>
-            <div className="mn-eyebrow" style={{ marginBottom: 10 }}>
-              Last {WEEKS} weeks
+
+          <div className="mn-days-map">
+            <div className="mn-eyebrow">{t('Last {n} weeks', { n: WEEKS })}</div>
+            <div className="mn-days-heat-wrap">
+              <div className="mn-days-weekdays" aria-hidden="true">
+                {WEEKDAY_ROWS.map((d, i) => <span key={i}>{d}</span>)}
+              </div>
+              <div className="mn-days-heat" role="grid" aria-label={t('Study days, last {n} weeks', { n: WEEKS })}>
+                {grid.map((col, w) => col.map((cell, d) => {
+                  const isToday = cell.date === todayStr;
+                  const isFuture = cell.date > todayStr;
+                  const rank = isFuture ? null : dayRank(cell.count);
+                  const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${rank ? ` · ${rank.hanzi} ${rank.en}` : ''}${isToday ? ' · today' : ''}`;
+                  const edge = w >= WEEKS - 3 ? 'mn-heat-tip-end' : w <= 1 ? 'mn-heat-tip-start' : '';
+                  return (
+                    <div
+                      key={`${w}-${d}`}
+                      role="gridcell"
+                      className={[
+                        'mn-heat-cell',
+                        isToday ? 'mn-heat-today' : '',
+                        edge,
+                      ].filter(Boolean).join(' ')}
+                      aria-label={label}
+                      tabIndex={isFuture ? -1 : 0}
+                      data-tip={isFuture ? undefined : label}
+                      style={{
+                        ...(rank ? { background: rank.color } : null),
+                        ...(isFuture ? { opacity: 0.3 } : null),
+                      }}
+                    />
+                  );
+                }))}
+              </div>
             </div>
-            <div className="mn-heat-rankgrid mn-heat-animals">
-              {grid.map((col, w) => (
-                <div key={w}>
-                  {col.map((cell, d) => {
-                    const isToday = cell.date === todayStr;
-                    const isFuture = cell.date > todayStr;
-                    const rank = isFuture ? null : dayRank(cell.count);
-                    const label = `${heatLabel(cell.date)} · ${cell.count} ${cell.count === 1 ? 'rep' : 'reps'}${rank ? ` · ${rank.hanzi} ${rank.en}` : ''}${isToday ? ' · today' : ''}`;
-                    const edge = w >= WEEKS - 2 ? 'mn-heat-tip-end' : w === 0 ? 'mn-heat-tip-start' : '';
-                    const icon = rank?.hanzi || '';
-                    return (
-                      <div
-                        key={d}
-                        className={[
-                          'mn-heat-cell',
-                          'mn-heat-animal',
-                          isToday ? 'mn-heat-today' : '',
-                          edge,
-                        ].filter(Boolean).join(' ')}
-                        title={label}
-                        aria-label={label}
-                        tabIndex={isFuture ? -1 : 0}
-                        data-tip={isFuture ? undefined : label}
-                        style={{
-                          ...(rank ? {
-                            background: `color-mix(in oklab, ${rank.color} 22%, var(--mn-surface))`,
-                            color: rank.color,
-                            borderColor: `color-mix(in oklab, ${rank.color} 40%, transparent)`,
-                          } : null),
-                          ...(isFuture ? { opacity: 0.28 } : null),
-                        }}
-                      >
-                        {!isFuture && icon ? (
-                          <span
-                            className="mn-hanzi"
-                            aria-hidden="true"
-                            style={{ fontSize: icon.length > 1 ? '0.72em' : '1em' }}
-                          >
-                            {icon}
-                          </span>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+            <div className="mn-caption mn-days-caption">
+              {totalDaysActive > 0 ? (
+                <>
+                  {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
+                  {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en}` : ''}
+                </>
+              ) : t('Each day you study fills a square, coloured by the form it reached.')}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center', marginTop: 12 }}>
-              {DAILY_TIERS.map((t) => (
-                <span key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--mn-text-2)' }}>
-                  <TierEmblem id={t.id} size={22} />
-                  <span style={{ color: t.color, fontWeight: 560 }}>{t.en}</span>
-                  {rankDist[t.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>·{rankDist[t.id]}</span> : null}
+          </div>
+
+          {totalDaysActive > 0 && (
+            <div className="mn-days-tiers">
+              {DAILY_TIERS.map((tier) => (
+                <span key={tier.id} className="mn-days-tier">
+                  <span className="mn-inv-key-dot" style={{ background: tier.color }} aria-hidden="true" />
+                  <span style={{ color: 'var(--mn-text-2)' }}>{tier.hanzi} {tier.en}</span>
+                  {rankDist[tier.id] ? <span className="mn-mono" style={{ color: 'var(--mn-text-3)' }}>{rankDist[tier.id]}</span> : null}
                 </span>
               ))}
-            </div>
-            <div className="mn-caption" style={{ marginTop: 10 }}>
-              {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
-              {topRank ? ` · most often ${topRank.tier.hanzi} ${topRank.tier.en}` : ''}
-            </div>
-            {(bestTier || rankRecords.dragonDays > 0) && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 10, marginTop: 10,
-                padding: '8px 10px', borderRadius: 12,
-                background: 'var(--mn-surface-2)',
-              }}>
-                {bestTier && <TierEmblem id={bestTier.id} size={28} />}
-                <div className="mn-caption" style={{ color: 'var(--mn-text-2)', flex: 1 }}>
+              {(bestTier || rankRecords.dragonDays > 0) && (
+                <span className="mn-days-best">
+                  {bestTier && <TierEmblem id={bestTier.id} size={20} />}
                   {bestTier && (
                     <>{t('Best form:')} <strong style={{ color: bestTier.color || 'var(--mn-text)' }}>{bestTier.hanzi} {bestTier.en}</strong></>
                   )}
@@ -427,21 +434,22 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                   {rankRecords.dragonDays > 0 && (
                     <>龙 days: <strong className="mn-mono" style={{ color: DAILY_TIERS.find((tier) => tier.id === 'dragon')?.color }}>{rankRecords.dragonDays}</strong></>
                   )}
-                </div>
-              </div>
-            )}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+      </section>
 
       {/* Look-alike confusions the learner has actually logged in drills. */}
       {confusionPairs.length > 0 && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-          <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        <section className="mn-progress-section">
+          <h2 className="mn-progress-h">
             {t('Mixed-up pairs')}
             <HelpTip title={t('Mixed-up pairs')}>
               Characters or words you&apos;ve confused in Look-alikes and similar drills. The count is how often you mixed each pair — drill the hard ones until they stick.
             </HelpTip>
-          </div>
+          </h2>
           <div className="mn-card" style={{ padding: 16 }}>
             <div style={{
               display: 'grid',
@@ -483,31 +491,30 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               </button>
             )}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Skill strength — the radar. Average maturity of each skill's spaced
-          scheduling (partial credit, continuous). Distinct from skill mastery
-          below, which counts only fully-mastered words. */}
-      <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          scheduling (partial credit, continuous). */}
+      <section className="mn-progress-section">
+        <h2 className="mn-progress-h">
           {t('Skill strength')}
           <HelpTip title={t('Skill strength')}>
             How mature each skill's spacing is — the average gap your reviews have earned, as a share of the 14-day “locked in” interval. It rises gradually with every correct review, so a skill you've half-learned still shows real progress here. The same word can be strong in one skill and weak in another; tap a skill to drill only that.
           </HelpTip>
-        </div>
-        <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
-          Average scheduling maturity per skill — partial credit, grows with every review.
-        </div>
+        </h2>
+        <p className="mn-progress-note" style={{ marginTop: -4, marginBottom: 10 }}>
+          {anyStarted
+            ? 'Average scheduling maturity per skill — partial credit, grows with every review.'
+            : 'Six skills — recall, reading, listening, speaking, tones, writing. Each review grows the one it trains.'}
+        </p>
         <div className="mn-card" style={{ padding: '18px 16px 16px' }}>
           <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} onSelectSkill={onStudy} />
         </div>
-      </div>
+      </section>
 
-      {/* Your journey — the unlock roadmap. Shows where the learner stands on
-          the distinct-words-studied ladder and exactly what each upcoming
-          milestone buys them, so there's always a concrete next thing to chase. */}
-      <Journey itemsStudied={itemsStudied} isDesktop={isDesktop} onStudy={onStudy} />
+      {/* Your journey — the unlock roadmap. */}
+      <Journey itemsStudied={itemsStudied} onStudy={onStudy} />
     </div>
   );
 }
@@ -517,7 +524,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
 // the milestones beyond it — ending at full mastery (every drill at LAST_UNLOCK).
 // Meter is itemsStudied (monotonic high-water), same as unlock notifications —
 // NOT studiedCount, which can shrink after lapses.
-function Journey({ itemsStudied, isDesktop, onStudy }) {
+function Journey({ itemsStudied, onStudy }) {
   const { t } = useUiLanguage();
   const live = useMemo(
     () => DRILLS.filter(d => d.status === 'live').sort((a, b) => drillFocusAt(a) - drillFocusAt(b) || a.unlockAt - b.unlockAt),
@@ -537,16 +544,16 @@ function Journey({ itemsStudied, isDesktop, onStudy }) {
   const nextPct = next ? Math.min(1, Math.max(0, (itemsStudied - prevMilestone) / span)) : 1;
 
   return (
-    <div className="mn-section" style={{ marginBottom: 28, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-      <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+    <section className="mn-progress-section" style={{ marginBottom: 28 }}>
+      <h2 className="mn-progress-h">
         {t('Your journey')}
         <HelpTip title={t('Your journey')}>
           Every drill unlocks at a milestone of distinct words studied. This is the road ahead — what you've already earned and exactly what each next milestone buys you, so a session always moves you toward something.
         </HelpTip>
-      </div>
-      <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
+      </h2>
+      <p className="mn-progress-note" style={{ marginTop: -4, marginBottom: 10 }}>
         {unlocked.length} of {live.length} drills unlocked · {itemsStudied} words practiced
-      </div>
+      </p>
 
       <div className="mn-card" style={{ padding: 18 }}>
         {next ? (
@@ -604,7 +611,7 @@ function Journey({ itemsStudied, isDesktop, onStudy }) {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -647,9 +654,15 @@ function JourneyRow({ glyph, color, label, target, last }) {
   );
 }
 
+// One face of "What you know". Once there's anything to count it shows the
+// earned number, a bar, the stage breakdown and one insight line. Before
+// that (`started` false) it shows a single "what happens next" sentence —
+// no "0 / 2504", no empty bar, no row of zero stages.
 function KnowledgePillar({
   domain,
   color,
+  started = true,
+  next = '',
   value,
   total = null,
   totalLabel = '',
@@ -657,137 +670,79 @@ function KnowledgePillar({
   stages = [],
   insight = '',
   accentNote = null,
-  isDesktop = false,
 }) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const liveStages = stages.filter((s) => (s.n || 0) > 0 || s.of != null);
   return (
-    <div
-      className="mn-knowledge-pillar"
-      style={{
-        minWidth: 0,
-        padding: isDesktop ? '16px 14px 18px' : '16px 14px',
-        borderTop: isDesktop ? 'none' : '0.5px solid var(--mn-divider)',
-      }}
-    >
-      {/* Color rail — shared identity without competing tinted cards */}
-      <div
-        aria-hidden="true"
-        style={{
-          height: 3,
-          width: 28,
-          borderRadius: 99,
-          background: color,
-          marginBottom: 12,
-          opacity: 0.9,
-        }}
-      />
-      <div className="mn-eyebrow" style={{ color, letterSpacing: '0.06em' }}>{domain}</div>
-
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-        <span
-          className="mn-mono"
-          style={{
-            fontSize: isDesktop ? 28 : 26,
-            lineHeight: 1,
-            fontWeight: 750,
-            color: 'var(--mn-text)',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {value}
-        </span>
-        {total != null && total !== '' && (
-          <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-3)', fontWeight: 500 }}>
-            / {total}
-          </span>
-        )}
-      </div>
-      {totalLabel ? (
-        <div className="mn-caption" style={{ marginTop: 4, fontSize: 12, color: 'var(--mn-text-3)' }}>
-          {totalLabel}
-        </div>
-      ) : null}
-
-      <div className="mn-skillbar" style={{ marginTop: 12, height: 6 }}>
-        <span style={{ width: `${pct * 100}%`, background: color }} />
+    <div className={`mn-knowledge-pillar${started ? '' : ' is-empty'}`}>
+      <div className="mn-eyebrow mn-pillar-domain" style={{ color }}>
+        <span className="mn-pillar-rail" aria-hidden="true" style={{ background: color }} />
+        {domain}
       </div>
 
-      {liveStages.length > 0 && (
-        <div style={{
-          display: 'flex', flexWrap: 'wrap', gap: '6px 10px',
-          marginTop: 12,
-        }}>
-          {liveStages.map((s) => (
-            <span key={s.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 7, height: 7, borderRadius: 2, flexShrink: 0,
-                  background: s.color || color,
-                }}
-              />
-              <span className="mn-mono" style={{ fontSize: 12, fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
-                {s.of != null ? `${s.n}/${s.of}` : s.n}
-              </span>
-              <span className="mn-caption" style={{ fontSize: 11, color: 'var(--mn-text-3)' }}>
-                {s.label}
-              </span>
-            </span>
-          ))}
-        </div>
+      {started ? (
+        <>
+          <div className="mn-pillar-figure">
+            <span className="mn-mono mn-pillar-value">{value}</span>
+            {total != null && total !== '' && (
+              <span className="mn-mono mn-pillar-total">/ {total}</span>
+            )}
+          </div>
+          {totalLabel ? <div className="mn-pillar-label">{totalLabel}</div> : null}
+
+          <div className="mn-skillbar" style={{ marginTop: 12, height: 6 }}>
+            <span style={{ width: `${pct * 100}%`, background: color }} />
+          </div>
+
+          {liveStages.length > 0 && (
+            <div className="mn-pillar-stages">
+              {liveStages.map((s) => (
+                <span key={s.label} className="mn-pillar-stage">
+                  <span className="mn-inv-key-dot" aria-hidden="true" style={{ background: s.color || color }} />
+                  <span className="mn-mono mn-pillar-stage-n">
+                    {s.of != null ? `${s.n}/${s.of}` : s.n}
+                  </span>
+                  {s.label}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mn-pillar-insight">{insight}</div>
+          {accentNote ? <div className="mn-pillar-note">{accentNote}</div> : null}
+        </>
+      ) : (
+        <p className="mn-pillar-next">{next}</p>
       )}
-
-      <div
-        className="mn-caption"
-        style={{
-          marginTop: 12,
-          fontSize: 12,
-          lineHeight: 1.4,
-          color: 'var(--mn-text-2)',
-          maxWidth: '32ch',
-        }}
-      >
-        {insight}
-      </div>
-      {accentNote ? (
-        <div className="mn-caption" style={{ marginTop: 4, fontSize: 11, color: 'var(--mn-text-3)' }}>
-          {accentNote}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-// One headline stat. `emphasis` steps the numeral up and tints it with
-// `accent` so the one or two numbers that ARE the story (streak, mastery)
-// carry more weight than the quiet supporting figures — same grid, no reflow.
-// `flameLevel` reuses Home's living-flame treatment for a real streak (7+).
-function Big({ label, value, sub, help, emphasis = false, accent, flameLevel = 0 }) {
-  const flameClass = emphasis && flameLevel > 0
+// One "Your days" figure. With a value it's a tinted number; without one it's
+// a single plain sentence telling the learner what starts it.
+function DayStat({ label, value, sub, help, accent, flameLevel = 0, empty }) {
+  const flameClass = value != null && flameLevel > 0
     ? ['mn-streak-flame', `mn-streak-flame-${flameLevel}`].join(' ')
     : '';
   return (
-    <div style={{ minWidth: 0 }}>
+    <div className="mn-day-stat">
       <div className="mn-eyebrow mn-stat-label" style={{ display: 'inline-flex', gap: 4 }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>
-      <div
-        className={['mn-mono', flameClass].filter(Boolean).join(' ')}
-        style={{
-          fontSize: emphasis ? 34 : 26,
-          fontWeight: 700,
-          letterSpacing: '-0.02em',
-          marginTop: 2,
-          lineHeight: 1.05,
-          color: emphasis && accent ? accent : 'var(--mn-text)',
-        }}
-      >
-        {value}
-      </div>
-      {sub && <div className="mn-caption" style={{ fontSize: 12, marginTop: 1 }}>{sub}</div>}
+      {value != null ? (
+        <>
+          <div
+            className={['mn-mono', 'mn-day-stat-value', flameClass].filter(Boolean).join(' ')}
+            style={accent ? { color: accent } : undefined}
+          >
+            {value}
+          </div>
+          {sub && <div className="mn-caption" style={{ marginTop: 2 }}>{sub}</div>}
+        </>
+      ) : (
+        <p className="mn-day-stat-empty">{empty}</p>
+      )}
     </div>
   );
 }
-

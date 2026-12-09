@@ -761,22 +761,270 @@
   transition: width 600ms cubic-bezier(.2,.7,.2,1);
 }
 
-/* Progress · Knowledge overview — four equal pillars in one shell */
+/* ── Progress screen ───────────────────────────────────────────────────────
+   One left edge for everything: PageHeader, section headings and cards all
+   start at the shell gutter (desktop) or --mn-pg-gutter (phones). Screen-
+   scoped custom properties:
+     --mn-pg-gutter    phone side padding; follows the shell's page gutter
+     --mn-pg-gap       vertical space between sections
+     --mn-heat-cell    heatmap square size
+     --mn-heat-gap     heatmap gutter */
+.mn-progress {
+  --mn-pg-gutter: var(--mn-page-gutter, 20px);
+  --mn-pg-gap: 28px;
+  --mn-heat-cell: 13px;
+  --mn-heat-gap: 3px;
+}
+.mn-progress-section {
+  margin-top: var(--mn-pg-gap);
+}
+.mn-progress > .mn-page-header + .mn-progress-section {
+  margin-top: 0;
+}
+.mn-app:not(.is-desktop) .mn-progress-section {
+  padding: 0 var(--mn-pg-gutter);
+}
+.mn-progress-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: var(--mn-text);
+}
+.mn-progress-note {
+  margin: 10px 0 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mn-text-2);
+}
+
+/* What you know — four equal pillars in one card. */
 .mn-knowledge-grid {
   overflow: hidden;
-}
-.mn-knowledge-pillar:first-child {
-  border-top: none !important;
+  display: grid;
+  grid-template-columns: 1fr;
 }
 .mn-app.is-desktop .mn-knowledge-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
 }
+.mn-knowledge-pillar {
+  min-width: 0;
+  padding: 18px 18px 20px;
+  border-top: 0.5px solid var(--mn-divider);
+}
+.mn-knowledge-pillar:first-child {
+  border-top: none;
+}
 .mn-app.is-desktop .mn-knowledge-pillar {
-  border-top: none !important;
+  border-top: none;
   border-left: 0.5px solid var(--mn-divider);
 }
 .mn-app.is-desktop .mn-knowledge-pillar:first-child {
   border-left: none;
+}
+.mn-pillar-domain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mn-pillar-rail {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.mn-pillar-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.mn-pillar-value {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 750;
+  color: var(--mn-text);
+  font-variant-numeric: tabular-nums;
+}
+.mn-pillar-total {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+}
+.mn-pillar-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mn-text-3);
+}
+.mn-pillar-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+.mn-pillar-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--mn-text-3);
+}
+.mn-pillar-stage-n {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--mn-text);
+  font-variant-numeric: tabular-nums;
+}
+.mn-pillar-insight {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mn-text-2);
+  max-width: 34ch;
+}
+.mn-pillar-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mn-text-3);
+}
+.mn-pillar-next {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mn-text-2);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+/* By HSK level */
+.mn-progress-hsk {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.mn-app.is-desktop .mn-progress-hsk {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mn-progress-hsk-card {
+  padding: 14px 16px;
+}
+.mn-progress-hsk-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mn-progress-hsk-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mn-progress-hsk-count {
+  font-size: 12px;
+  color: var(--mn-text-2);
+}
+.mn-progress-hsk-count > span { color: var(--mn-text-3); }
+.mn-progress-hsk-sub {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* Your days — one short card: two figures + a compact contribution grid. */
+.mn-days {
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 40px;
+}
+.mn-days-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 180px));
+  gap: 16px 28px;
+  flex: 0 1 auto;
+}
+.mn-day-stat { min-width: 0; }
+.mn-day-stat-value {
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--mn-text);
+}
+.mn-day-stat-empty {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mn-text-2);
+  max-width: 24ch;
+}
+.mn-days-map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.mn-days-heat-wrap {
+  display: flex;
+  gap: 6px;
+}
+.mn-days-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, var(--mn-heat-cell));
+  gap: var(--mn-heat-gap);
+  font-size: 12px;
+  line-height: var(--mn-heat-cell);
+  color: var(--mn-text-3);
+}
+.mn-days-heat {
+  display: grid;
+  grid-template-rows: repeat(7, var(--mn-heat-cell));
+  grid-auto-flow: column;
+  grid-auto-columns: var(--mn-heat-cell);
+  gap: var(--mn-heat-gap);
+}
+.mn-days-heat .mn-heat-cell {
+  width: var(--mn-heat-cell);
+  height: var(--mn-heat-cell);
+  border-radius: 3px;
+}
+.mn-days-heat .mn-heat-today {
+  box-shadow:
+    0 0 0 1px var(--mn-surface),
+    0 0 0 2.5px color-mix(in oklab, var(--mn-text) 55%, transparent);
+}
+.mn-days-caption {
+  font-size: 12px;
+  color: var(--mn-text-3);
+  max-width: 40ch;
+}
+.mn-days-tiers {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--mn-divider);
+  font-size: 12px;
+}
+.mn-days-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mn-days-best {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mn-text-2);
 }
 
 /* ── Brand signature: the "brush ink" fill ─────────────────────────────
