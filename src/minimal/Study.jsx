@@ -1038,6 +1038,11 @@ function charPickGlossFamily(english) {
   return -1;
 }
 
+/** Family index for a gloss, or -1 when it sits in none. */
+export function glossFamilyId(english) {
+  return charPickGlossFamily(english);
+}
+
 /** True when two English glosses sit in the same near-synonym family. */
 export function isNearSynonymGloss(a, b) {
   if (!a || !b) return false;
@@ -3330,51 +3335,86 @@ function blockedMeaningState(word) {
 }
 
 export function meaningFoilAllowed(word, english, used, usedMeanings, norm) {
-  return !!english
-    && !used.has(norm(english))
-    && !blockedMeaningState(word).norms.has(norm(english))
-    && !blockedMeaningState(word).overlaps(english)
-    && !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english));
+  if (!english || used.has(norm(english))) return false;
+  const blocked = blockedMeaningState(word);
+  if (blocked.norms.has(norm(english))) return false;
+  if (blocked.overlaps(english)) return false;
+  return !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english));
+}
+
+function walkShuffled(pool, visit) {
+  const n = pool.length;
+  const order = new Array(n);
+  for (let i = 0; i < n; i++) order[i] = i;
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(Math.random() * (n - i));
+    const pick = order[j];
+    order[j] = order[i];
+    if (visit(pool[pick])) return;
+  }
+}
+
+/**
+ * English foils for a meaning multiple-choice. Bank distractors first, then a
+ * random walk that stops once `count` glosses pass the meaning filter.
+ * The filter is the expensive part — it must not run on the whole vocabulary
+ * before the first keepers are known.
+ */
+export function fillMeaningDistractors(word, {
+  count = 2,
+  excludeComponents = false,
+  sameHsk = false,
+  pool = vocab,
+} = {}) {
+  if (!word?.english || count <= 0) return [];
+  const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+  const used = new Set([norm(word.english)]);
+  const usedMeanings = [word.english];
+  const distractors = [];
+  const accept = (english) => {
+    if (!meaningFoilAllowed(word, english, used, usedMeanings, norm)) return false;
+    used.add(norm(english));
+    usedMeanings.push(english);
+    distractors.push(english);
+    return true;
+  };
+
+  for (const d of bankDistractors(word.id, {
+    count,
+    exclude: new Set([word.id]),
+    resolve: (id) => VOCAB_BY_ID[id],
+    excludeComponentsOf: excludeComponents ? word.hanzi : null,
+  })) {
+    accept(d.english);
+    if (distractors.length >= count) return distractors;
+  }
+
+  const sameType = [];
+  const rest = [];
+  for (const v of pool) {
+    if (!v?.english || v.id === word.id) continue;
+    if (sameHsk && v.hsk != null && word.hsk != null && v.hsk !== word.hsk) continue;
+    if (excludeComponents && isComponentOverlap(word.hanzi, v.hanzi)) continue;
+    if (v.type === word.type) sameType.push(v);
+    else rest.push(v);
+  }
+  const consider = (v) => {
+    accept(v.english);
+    return distractors.length >= count;
+  };
+  walkShuffled(sameType, consider);
+  if (distractors.length < count) walkShuffled(rest, consider);
+  return distractors;
 }
 
 /** English-meaning options for Word listening (not hanzi — that's Which word). */
 export function listeningMeaningOptions(word) {
   if (!word?.english) return null;
-  const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
-  const used = new Set([norm(word.english)]);
-  const usedMeanings = [word.english];
-  const usable = (english) => meaningFoilAllowed(word, english, used, usedMeanings, norm);
-  const distractors = [];
-  for (const d of bankDistractors(word.id, {
+  const distractors = fillMeaningDistractors(word, {
     count: 2,
-    exclude: new Set([word.id]),
-    resolve: (id) => VOCAB_BY_ID[id],
-    excludeComponentsOf: word.hanzi,
-  })) {
-    if (!usable(d.english)) continue;
-    used.add(norm(d.english));
-    usedMeanings.push(d.english);
-    distractors.push(d.english);
-    if (distractors.length >= 2) break;
-  }
-  if (distractors.length < 2) {
-    const ok = (v) => v.id !== word.id
-      && usable(v.english)
-      && !isComponentOverlap(word.hanzi, v.hanzi)
-      && (v.hsk == null || word.hsk == null || v.hsk === word.hsk);
-    const starters = STARTER_WORD_IDS
-      .map((id) => VOCAB_BY_ID[id])
-      .filter((v) => v && ok(v));
-    const sameType = vocab.filter((v) => ok(v) && v.type === word.type);
-    const pool = [...starters, ...sameType, ...vocab.filter(ok)];
-    for (const v of [...pool].sort(() => Math.random() - 0.5)) {
-      if (!usable(v.english)) continue;
-      used.add(norm(v.english));
-      usedMeanings.push(v.english);
-      distractors.push(v.english);
-      if (distractors.length >= 2) break;
-    }
-  }
+    excludeComponents: true,
+    sameHsk: true,
+  });
   if (distractors.length < 2) return null;
   const options = [
     { text: word.english, correct: true },

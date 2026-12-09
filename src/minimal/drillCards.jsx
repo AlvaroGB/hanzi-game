@@ -20,7 +20,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { MW_DEFS } from '../constants/measureWords.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
-import { bankDistractors, bankReasonFor, isComponentOverlap } from '../utils/srs.js';
+import { bankDistractors, bankReasonFor } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
@@ -28,7 +28,8 @@ import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
-  lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss, meaningFoilAllowed,
+  lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
+  fillMeaningDistractors, glossFamilyId,
   measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, isNearSynonymGloss, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
@@ -124,19 +125,21 @@ export function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
 
 /** Pre-tokenise a block list so each candidate gloss is tokenised once. */
 export function compileGlossBlock(glosses) {
-  const prepared = (glosses || []).map((gloss) => ({
-    gloss,
-    tokens: glossTokens(gloss),
-  }));
+  const prepared = [];
+  const families = new Set();
+  for (const gloss of glosses || []) {
+    prepared.push(glossTokens(gloss));
+    const fam = glossFamilyId(gloss);
+    if (fam >= 0) families.add(fam);
+  }
   return (english) => {
+    const fam = glossFamilyId(english);
+    if (fam >= 0 && families.has(fam)) return true;
     const tokens = glossTokens(english);
-    for (const item of prepared) {
-      if (!tokens.length || !item.tokens.length) {
-        if (isNearSynonymGloss(item.gloss, english)) return true;
-        continue;
-      }
-      if (tokenSubset(item.tokens, tokens) || tokenSubset(tokens, item.tokens)) return true;
-      if (isNearSynonymGloss(item.gloss, english)) return true;
+    if (!tokens.length) return false;
+    for (const itemTokens of prepared) {
+      if (!itemTokens.length) continue;
+      if (tokenSubset(itemTokens, tokens) || tokenSubset(tokens, itemTokens)) return true;
     }
     return false;
   };
@@ -1148,43 +1151,15 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
   const built = useMemo(() => {
     const sample = clozeSample(word, studiedIds);
     if (!sample) return null;
-    const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
-    const used = new Set([norm(word.english)]);
-    const usedMeanings = [word.english];
-    const usableMeaningFoil = (english) => meaningFoilAllowed(word, english, used, usedMeanings, norm);
-    const distractors = [];
-    // Bank-first: pedagogically confusable meanings for this exact word. Each
-    // resolves to a real vocab; keep its english as the foil option. Anything
-    // sharing the answer's meaning is dropped so no "wrong" option is secretly
-    // right; unresolved/absent entries just leave the shortfall to the fallback.
-    // `excludeComponentsOf` drops nested-hanzi foils (什么 / 干 against 干什么):
-    // this card asks "what does it MEAN here", and a component's gloss is a piece
-    // of the compound's own meaning, so it can't be a meaningfully wrong option.
-    // (PickCharacterCard below deliberately does NOT pass this — see the helper.)
-    for (const d of bankDistractors(word.id, {
-      count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id],
-      excludeComponentsOf: word.hanzi,
-    })) {
-      const k = norm(d.english);
-      if (!usableMeaningFoil(d.english)) continue;
-      used.add(k); distractors.push(d.english);
-      usedMeanings.push(d.english);
-      if (distractors.length >= 2) break;
-    }
-    // Fallback fill: same word-type, then any word — original behaviour, plus the
-    // same nested-hanzi guard so a random draw can't reintroduce a component foil.
-    if (distractors.length < 2) {
-      const ok = v => v.id !== word.id && usableMeaningFoil(v.english) && !isComponentOverlap(word.hanzi, v.hanzi);
-      const sameType = vocab.filter(v => ok(v) && v.type === word.type);
-      const pool = sameType.length >= 2 ? sameType : vocab.filter(ok);
-      for (const v of [...pool].sort(() => Math.random() - 0.5)) {
-        const k = norm(v.english);
-        if (!usableMeaningFoil(v.english)) continue;
-        used.add(k); distractors.push(v.english);
-        usedMeanings.push(v.english);
-        if (distractors.length >= 2) break;
-      }
-    }
+    // Bank-first, then same word-type, then any in-level word. Component hanzi
+    // (什么 / 干 against 干什么) and near-synonym glosses are dropped so a "wrong"
+    // option is not secretly the answer. The walk stops at two keepers — checking
+    // every gloss up front is what made this card stall on common words like 不.
+    const distractors = fillMeaningDistractors(word, {
+      count: 2,
+      excludeComponents: true,
+      pool: vocab,
+    });
     if (distractors.length < 2) return null;
     const options = [{ text: word.english, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]
       .sort(() => Math.random() - 0.5);
