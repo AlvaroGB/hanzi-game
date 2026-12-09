@@ -707,6 +707,21 @@ export function getTodayPathSteps(input) {
   return steps;
 }
 
+/**
+ * Replace today's frozen checklist. Local plan only — not the cloud save.
+ * Used when Today's focus swaps the remaining steps.
+ */
+export function writeTodayPathSteps(steps) {
+  if (!isStoredPath(steps)) return false;
+  const key = dailyPlanKey();
+  try {
+    localStorage.setItem(key, JSON.stringify(steps));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** First step not in pathDone (after optionally treating some keys as done). */
 export function nextOpenPathStep(steps, pathDone, assumeDoneKeys = []) {
   if (!Array.isArray(steps) || !steps.length) return null;

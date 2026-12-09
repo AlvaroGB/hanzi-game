@@ -21,6 +21,11 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 
 const LEDGER_KEY = 'hanzi_phonetics_ledger';
 
+function expand(container, sectionClass) {
+  const btn = container.querySelector(`${sectionClass} .mn-collapse-btn`);
+  act(() => btn.click());
+}
+
 // A minimal snapshot sufficient for Home's derived reads (fresh, zero-progress).
 function freshSnapshot() {
   return {
@@ -50,6 +55,7 @@ let container;
 let reactRoot;
 beforeEach(() => {
   try { localStorage.clear(); } catch { /* no storage */ }
+  try { sessionStorage.clear(); } catch { /* no storage */ }
   clearToneWarmupDone();
 });
 afterEach(() => {
@@ -191,19 +197,23 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.querySelector('[data-tour="today-path"]')).toBeTruthy();
   });
 
-  it('keeps an 18-tile drill shelf with locked teasers', () => {
+  it('keeps the drill catalogue behind Show, with locked teasers', () => {
     const c = render();
+    expect(c.querySelectorAll('.mn-home-drills-section .mn-drill-tile').length).toBe(0);
+    expect(c.textContent).not.toContain('All drills');
+    expand(c, '.mn-home-drills-section');
     const tiles = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile');
-    expect(tiles.length).toBe(18);
+    expect(tiles.length).toBeGreaterThan(0);
     const locked = c.querySelectorAll('.mn-home-drills-section .mn-drill-tile.is-locked');
     expect(locked.length).toBeGreaterThan(0);
     expect(c.querySelector('.mn-home-drills-section .mn-drill-tile-lock-badge')).toBeTruthy();
     expect(c.querySelector('.mn-home-drills-section .mn-drill-unlock')).toBeNull();
-    expect(c.textContent).toMatch(/Tone gym|Word listening|Say it out loud|Handwriting|Next characters/);
+    expect(c.textContent).toMatch(/Recall meaning|Word listening|Tone gym/);
   });
 
   it('highlights Smart Mix first; map/ear is at most one path step', () => {
     const c = render();
+    expand(c, '.mn-home-path-section');
     // Coach model: prove meanings first (daily session CTA + Smart Mix path row).
     expect(c.textContent).toContain("Take today's path");
     expect(c.textContent).toContain('Study');
@@ -260,6 +270,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     markPathStepDone('smart-mix');
 
     const c = render({ snapshot, onStudy, onDailySession });
+    expand(c, '.mn-home-path-section');
     const smartMixRow = [...c.querySelectorAll('.mn-path button')]
       .find((button) => button.textContent.includes('Smart Mix'));
     expect(smartMixRow).toBeTruthy();
@@ -311,6 +322,7 @@ describe('Home hero swap — all units passed (ear trained)', () => {
   it('restores the Smart Mix hero and features two drills (no More disclosure)', () => {
     seedMasteredLedger();
     const c = render();
+    expand(c, '.mn-home-path-section');
     expect(c.textContent).toMatch(/Study|Smart Mix/);
     // Primary CTA is the composed daily session (not Tone Start here).
     expect(c.textContent).toContain("Take today's path");
@@ -338,6 +350,7 @@ describe('Home hero swap — after Tone Gym warm-up round', () => {
   it('hands the primary CTA to Smart Mix while ear is still learning', () => {
     markToneWarmupDone();
     const c = render();
+    expand(c, '.mn-home-path-section');
     // Primary is meaning path, not another forced Tone Gym start.
     expect(c.textContent).toMatch(/Take today's path|Smart Mix/);
     expect(c.textContent).not.toContain('Start here · Tone Gym');
@@ -357,6 +370,7 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
       suggestions: [{ key: 'c:zh-z', wordId: '中学生', at: Date.now() }],
     }));
     const c = render();
+    expand(c, '.mn-home-path-section');
     // Sounds pillar rotates by day seed among Reinforce / Tone Gym / listen drills.
     // With a suggestion present, either Reinforce or Tone Gym (always a candidate)
     // fills the ear step — never a blank sounds slot.

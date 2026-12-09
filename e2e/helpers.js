@@ -340,16 +340,19 @@ export async function dismissDrillIntroCurtain(page) {
 }
 
 export async function startSmartMix(page, { dismissIntro = true } = {}) {
-  // Hero CTA on Today card (daily session or free practice)
+  // Hero CTA on Today card (daily session or free practice).
+  // Continue learning is the digesting-stock label. Apostrophe may be curly.
   const heroCta = page.getByRole('button', {
-    name: /Take today's path|Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
+    name: /Take today.s path|Continue learning|Continue studying|Review|Free practice|Start today.s session|Continue today.s session|Start session/i,
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
     if (dismissIntro) await dismissDrillIntroCurtain(page);
     return;
   }
-  // Path hero: Smart Mix Continue
+  // Path rows are collapsed until Show. Open them, then take Smart Mix / Study.
+  const showPath = page.locator('.mn-home-path-section').getByRole('button', { name: /^Show$/ });
+  if (await showPath.isVisible().catch(() => false)) await showPath.click();
   const pathMix = page.getByRole('button', { name: /Smart Mix|^Study\b|Meet your first meanings/i }).first();
   if (await pathMix.isVisible().catch(() => false)) {
     await pathMix.click();
@@ -367,20 +370,13 @@ export async function startSmartMix(page, { dismissIntro = true } = {}) {
 }
 
 export async function openAllDrills(page) {
-  const allDrills = page.getByRole('button', { name: /All drills/i }).first();
-  if (!(await allDrills.isVisible().catch(() => false))) {
-    const more = page.getByRole('button', { name: /More practice/i }).first();
-    if (await more.isVisible().catch(() => false)) await more.click();
+  const region = page.getByRole('region', { name: 'Choose a drill' });
+  if (!(await region.isVisible().catch(() => false))) {
+    const show = page.locator('.mn-home-drills-section').getByRole('button', { name: /^Show$/ });
+    await show.scrollIntoViewIfNeeded().catch(() => {});
+    if (await show.isVisible().catch(() => false)) await show.click();
   }
-  const drills = page.getByRole('button', { name: /All drills/i }).first();
-  if (!(await drills.isVisible().catch(() => false))) {
-    await drills.scrollIntoViewIfNeeded().catch(() => {});
-  }
-  if (!(await drills.isVisible().catch(() => false))) {
-    test.skip(true, 'All drills entry not visible on this layout');
-  }
-  await drills.click();
-  await expect(page.getByRole('dialog', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole('region', { name: 'Choose a drill' })).toBeVisible({ timeout: 8_000 });
 }
 
 /**
@@ -396,21 +392,13 @@ export async function launchFocusedDrill(page, { skill, label, dismissIntro = tr
   }
 
   await openAllDrills(page);
-  const dialog = page.getByRole('dialog', { name: 'Choose a drill' });
+  const catalogue = page.getByRole('region', { name: 'Choose a drill' });
 
-  const skillToggle = dialog.locator('button[aria-expanded]').filter({ hasText: skill }).first();
-  if (await skillToggle.count()) {
-    await skillToggle.scrollIntoViewIfNeeded();
-    if ((await skillToggle.getAttribute('aria-expanded')) !== 'true') {
-      await skillToggle.click();
-    }
-  } else {
-    const rail = dialog.locator('.mn-drill-picker-rail-item').filter({ hasText: skill }).first();
-    await expect(rail).toBeVisible({ timeout: 8_000 });
-    await rail.click();
-  }
+  const chip = catalogue.getByRole('button', { name: skill, exact: true }).first();
+  await chip.scrollIntoViewIfNeeded();
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
 
-  const tile = dialog.locator('button.mn-drill-tile').filter({ hasText: label }).first();
+  const tile = catalogue.locator('button.mn-drill-tile').filter({ hasText: label }).first();
   await expect(tile).toBeVisible({ timeout: 8_000 });
   await expect(tile).toBeEnabled();
   await tile.click();

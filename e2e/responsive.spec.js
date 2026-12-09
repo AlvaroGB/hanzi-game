@@ -25,6 +25,6 @@ test.describe('responsive layouts', () => {
       page.locator('.mn-section-head', { hasText: /Today.?s path|Practice/i }),
     ).toBeVisible();
     // Path entry always present on desktop Today
-    await expect(page.getByRole('button', { name: /Smart Mix|Tone Gym|Continue studying/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Smart Mix|Tone Gym|Continue studying|Take today.s path|Continue learning/i }).first()).toBeVisible();
   });
 });

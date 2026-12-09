@@ -100,9 +100,9 @@ test.describe('Smart Mix study', () => {
     await expectToday(page);
 
     await openAllDrills(page);
-    const dialog = page.getByRole('dialog', { name: 'Choose a drill' });
-    await dialog.getByRole('button', { name: /Listening \d+/i }).first().click();
-    const drill = dialog.getByRole('button', { name: /Sentence listening|Spoken sentences/i }).first();
+    const catalogue = page.getByRole('region', { name: 'Choose a drill' });
+    await catalogue.getByRole('button', { name: 'Listening', exact: true }).click();
+    const drill = catalogue.getByRole('button', { name: /Sentence listening|Spoken sentences/i }).first();
     await expect(drill).toBeVisible({ timeout: 8_000 });
     await expect(drill).toBeEnabled();
     const before = await readDailyCardCount(page);

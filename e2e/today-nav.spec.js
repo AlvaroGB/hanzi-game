@@ -19,6 +19,8 @@ test.describe('Today + navigation', () => {
   });
 
   test('Today path offers Tone Gym and/or Smart Mix', async ({ page }) => {
+    const show = page.locator('.mn-home-path-section').getByRole('button', { name: /^Show$/ });
+    if (await show.isVisible().catch(() => false)) await show.click();
     const tone = page.getByRole('button', { name: /Tone Gym/i });
     const mix = page.getByRole('button', { name: /Smart Mix|^Study\b|Meet your first meanings/i });
     const hasTone = await tone.first().isVisible().catch(() => false);
