@@ -3087,10 +3087,16 @@
 }
 /* Today is a two-column dashboard, not a reading column. Give it the extra
    width a 15" landscape actually has so the gutters between Hero/Path and
-   Skills/Drills can breathe instead of packing into 1080. Inventory panes
-   keep their own 1200 cap above. */
+   Skills/Drills can breathe instead of packing into 1080. The cap scales up
+   with viewport width so wide monitors (1440, 1600, 1920) fill the
+   content area instead of leaving a dead band to the right of the grid —
+   previously capped at a flat 1000px, which left ~400px of empty space on
+   a 1680px monitor once the 232px sidebar and 80px of padding were
+   subtracted. clamp bottoms out at 1000 for small desktops and tops out
+   at 1280 so lines in the hero card never sprawl past a comfortable
+   reading column. Inventory panes keep their own 1200 cap above. */
 .mn-app.is-desktop .mn-scroll.is-fixed:not(.is-lib):not(.is-inventory):not(.is-teahouse) .mn-scroll-inner {
-  max-width: 1000px;
+  max-width: clamp(1000px, 92vw, 1280px);
 }
 /* Inventory tabs — landscape but not edge-to-edge sprawl.
    Comfortable reading column (~1200) with height-filling panes. */

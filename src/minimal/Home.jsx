@@ -330,8 +330,13 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const [highlightDrill, setHighlightDrill] = useState(null);
   // Bumped when Today's focus rewrites the local path plan.
   const [pathRev, setPathRev] = useState(0);
-  const [pathOpen, setPathOpen] = useState(() => sectionIsOpen('path'));
-  const [drillsOpen, setDrillsOpen] = useState(() => sectionIsOpen('drills'));
+  // Desktop defaults: sections are OPEN on first visit, because the two-column
+  // grid is designed to show both at once — a closed "Today's path" leaves the
+  // right column empty and a closed "Your drills" leaves the full-width row
+  // below the hero empty. On phones the collapsed default saves scroll height.
+  // Either way, the user's explicit choice (session-scoped) wins.
+  const [pathOpen, setPathOpen] = useState(() => sectionIsOpen('path', isDesktop));
+  const [drillsOpen, setDrillsOpen] = useState(() => sectionIsOpen('drills', isDesktop));
 
   // Primary CTA delegates to MinimalApp, which launches the first unchecked item
   // from the frozen Today's Path. CTA does not restate the due count — the Due
@@ -981,12 +986,18 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 // `.mn-root` rather than <body>: the design tokens are scoped to .mn-root, and
 // .mn-root carries no transform, so a position:fixed child anchors to the
 // viewport instead of to an animated page wrapper.
-function sectionIsOpen(key) {
+function sectionIsOpen(key, defaultOpen = false) {
   try {
     const raw = JSON.parse(sessionStorage.getItem('dm_open') || '{}');
-    return raw[key] === 1;
+    // Tri-state: 1 → open, 0 → closed, undefined → fall back to the caller's
+    // viewport-aware default. This lets desktop default to open without losing
+    // the learner's explicit collapse (session-scoped).
+    const stored = raw[key];
+    if (stored === 1) return true;
+    if (stored === 0) return false;
+    return !!defaultOpen;
   } catch {
-    return false;
+    return !!defaultOpen;
   }
 }
 
