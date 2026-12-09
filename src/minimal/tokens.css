@@ -7391,7 +7391,9 @@
 }
 @container (min-width: 720px) {
   .mn-today-grid {
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    /* The path's rows carry more text than the hero, so it always gets the
+       larger share; 2:3 on wide pages (below). */
+    grid-template-columns: minmax(280px, 5fr) minmax(0, 6fr);
     gap: var(--mn-sp-6);
   }
 }
@@ -7465,12 +7467,13 @@
 }
 .mn-today-rank { flex: none; line-height: 0; }
 .mn-today-lede {
-  margin: calc(-1 * var(--mn-sp-2)) 0 0;
+  margin: 0;
   font-size: 15px;
   line-height: 1.45;
   color: var(--mn-text-2);
   text-wrap: pretty;
 }
+.mn-today-hero-body { display: flex; flex-direction: column; gap: var(--mn-sp-4); }
 .mn-today-meter { display: flex; flex-direction: column; gap: var(--mn-sp-2); }
 .mn-today-meter-row {
   display: flex;
@@ -7630,6 +7633,46 @@
 /* Your drills. */
 .mn-today-drills { margin-top: var(--mn-sp-7); }
 .mn-today-drills > .mn-today-sec-head { margin-bottom: var(--mn-sp-2); }
+
+/* ── Desktop rhythm ─────────────────────────────────────────────────────────
+   Big monitors get a wider column and more air rather than a fixed 1200px
+   strip with tight gaps floating in dark space. Everything scales between a
+   1440px laptop (unchanged floor values) and a 2560px monitor (ceilings). */
+.mn-app.is-desktop {
+  --mn-page-max: clamp(1200px, 64vw, 1480px);
+  --mn-page-gutter: clamp(32px, 2.6vw, 56px);
+  --mn-page-top: clamp(28px, 3.4vh, 52px);
+  --mn-today-gap: clamp(24px, 1.7vw, 40px);
+}
+.mn-app.is-desktop .mn-page-header { margin-bottom: clamp(24px, 2.2vw, 40px); }
+/* Hero and path share one height; the hero spreads its blocks evenly down
+   that height instead of leaving one empty band above the button. */
+@container (min-width: 720px) {
+  .mn-today-grid { align-items: stretch; }
+  .mn-today-hero { justify-content: space-between; gap: var(--mn-sp-5); }
+  .mn-today-hero-body { gap: var(--mn-sp-5); }
+  .mn-app.is-desktop .mn-today-grid { gap: var(--mn-today-gap); }
+  .mn-app.is-desktop .mn-today-hero { padding: clamp(20px, 1.5vw, 28px); }
+}
+/* Wide pages: a 2:3 split instead of a fixed 360px hero beside a sprawling
+   path, so neither card reads as a sliver. */
+@container (min-width: 960px) {
+  .mn-app.is-desktop .mn-today-grid {
+    grid-template-columns: minmax(340px, 2fr) minmax(0, 3fr);
+  }
+}
+.mn-app.is-desktop .mn-path-row { min-height: 68px; padding-inline: var(--mn-sp-5); }
+.mn-app.is-desktop .mn-today-path > .mn-today-sec-head {
+  min-height: 52px;
+  padding-left: var(--mn-sp-5);
+}
+.mn-app.is-desktop .mn-today-drills { margin-top: clamp(40px, 3.4vw, 72px); }
+.mn-app.is-desktop .mn-today-drills > .mn-today-sec-head { margin-bottom: var(--mn-sp-3); }
+.mn-app.is-desktop .mn-today .mn-catalogue-start { gap: var(--mn-today-gap); }
+.mn-app.is-desktop .mn-today .mn-catalogue-tile { min-height: 76px; }
+.mn-app.is-desktop .mn-today .mn-catalogue-skills { margin-top: clamp(28px, 2.2vw, 40px); margin-bottom: var(--mn-sp-4); }
+.mn-app.is-desktop .mn-today .mn-drill-grid { gap: clamp(10px, 0.8vw, 16px); }
+.mn-app.is-desktop .mn-today .mn-drill-tile { min-height: 64px; }
 .mn-today-watermark {
   margin-top: var(--mn-sp-7);
   padding: 0 var(--mn-page-gutter) var(--mn-sp-2);

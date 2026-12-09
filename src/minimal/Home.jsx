@@ -571,6 +571,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             )}
           </div>
 
+          {/* Body: the line and meters stay together as one block, centred
+              between the header and the button when the card is stretched. */}
+          <div className="mn-today-hero-body">
           {heroLine && <p className="mn-today-lede">{heroLine}</p>}
 
           {showLevelBar && (
@@ -627,6 +630,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 {rankNote && <div className="mn-today-meter-note">{rankNote}</div>}
               </>
             )}
+          </div>
+
           </div>
 
           <button
