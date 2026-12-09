@@ -30,6 +30,14 @@ function errorResponse(err, fallback) {
   return { status: status >= 400 && status < 600 ? status : 500, msg };
 }
 
+// The owner host beta.duomian.app serves the trainer and TTS while the public
+// site is closed behind the waitlist (see vercel.json redirects).
+function isBetaOwnerHost(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+  return host === 'beta.duomian.app';
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -44,6 +52,12 @@ export default async function handler(req, res) {
   const limit = op === 'tts' ? 40 : op === 'coach' ? 30 : 20;
   const guard = await applyGuards(req, res, { limit });
   if (!guard.ok) return;
+
+  // beta.duomian.app is a public URL that reaches TTS (other AI ops still
+  // redirect there), so TTS always needs a verified Firebase user on that host.
+  if (op === 'tts' && !guard.uid && isBetaOwnerHost(req)) {
+    return res.status(401).json({ error: 'Please sign in to use this feature.' });
+  }
 
   // Pro/trial entitlement + per-user daily cap. No-op unless AI_REQUIRE_PRO is
   // set, so the dormant (free-for-all) deploy is unaffected.

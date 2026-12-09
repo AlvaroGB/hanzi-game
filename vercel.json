@@ -48,7 +48,7 @@
     { "source": "/api/ai", "destination": "/", "statusCode": 307 },
     { "source": "/api/chat", "destination": "/", "statusCode": 307 },
     { "source": "/api/expand", "destination": "/", "statusCode": 307 },
-    { "source": "/api/tts", "destination": "/", "statusCode": 307 },
+    { "source": "/api/tts", "destination": "/", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
     { "source": "/api/coach", "destination": "/", "statusCode": 307 },
     { "source": "/api/account", "destination": "/", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
     { "source": "/api/account/:path*", "destination": "/", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
