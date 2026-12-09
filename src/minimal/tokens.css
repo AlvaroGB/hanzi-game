@@ -7377,10 +7377,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -7396,13 +7396,15 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .mn-focus-box {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 4px;
   box-shadow: inset 0 0 0 1.5px currentColor;
   opacity: 0.55;
@@ -7422,6 +7424,28 @@
   margin-bottom: 4px;
 }
 .mn-focus-btn:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 520px) {
+  .mn-focus-btn:not(.mn-focus-balanced) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 72px;
+    padding: 20px 4px 8px;
+    position: relative;
+  }
+  .mn-focus-btn:not(.mn-focus-balanced) .mn-focus-box {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+  .mn-focus-btn:not(.mn-focus-balanced) .mn-focus-label {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.15;
+    -webkit-line-clamp: unset;
+  }
+}
 .mn-today-focus-help {
   margin: 8px 0 0;
   font-size: 12px;
