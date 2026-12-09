@@ -441,6 +441,12 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     }
     return null;
   })();
+  // Under the level title: the size of the level, then how much of it is Learned.
+  const levelSub = hsk.total > 0
+    ? ((campaign.learned || 0) > 0
+      ? t('{n} of {total} words learned', { n: campaign.learned, total: hsk.total })
+      : t('{total} words in this level', { total: hsk.total }))
+    : null;
   // One quiet line under the daily bar: how far to the next daily rank.
   const rankNote = tier.atApex
     ? t('Top rank for today: {rank}', { rank: '龙 Dragon' })
@@ -536,7 +542,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
             content; it never stretches to the path's height. */}
         <section className="mn-today-hero" data-tour="today-hero" aria-label={t('Today')}>
           <div className="mn-today-hero-head">
-            <h2 className="mn-today-level">{campaignCopy.title}</h2>
+            {/* A cinnabar seal with the level numeral — the card's identity, in
+                the same red as the 多面 mark. */}
+            <span className="mn-today-seal" aria-hidden="true">
+              <span>{['一', '二', '三'][hsk.level - 1] || hsk.level}</span>
+              <span>级</span>
+            </span>
+            <div className="mn-today-level-text">
+              <h2 className="mn-today-level">{campaignCopy.title}</h2>
+              {levelSub && <p className="mn-today-level-sub">{levelSub}</p>}
+            </div>
             {tier.current && (
               <span
                 className="mn-today-rank"

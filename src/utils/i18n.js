@@ -877,6 +877,8 @@ const UI_STRINGS = {
     'Focus locked for today · path done': 'Foco bloqueado por hoy · ruta terminada',
     'Every skill, the normal path': 'Todas las destrezas, la ruta normal',
     'Every skill, the normal path.': 'Todas las destrezas, la ruta normal.',
+    '{n} of {total} words learned': '{n} de {total} palabras aprendidas',
+    '{total} words in this level': '{total} palabras en este nivel',
     'Other skills rest today.': 'Las demás destrezas descansan hoy.',
     'Today’s path is done. Keep going if you like, or stop here.': 'Has terminado la ruta de hoy. Sigue si te apetece o déjalo aquí.',
     '{n} short steps today, starting with your first HSK {lvl} words.': 'Hoy, {n} pasos cortos, empezando por tus primeras palabras de HSK {lvl}.',

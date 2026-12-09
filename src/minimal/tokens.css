@@ -7402,26 +7402,66 @@
   box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px var(--mn-divider);
 }
 
-/* Hero: sized to its content (never stretched to the path's height). */
+/* Hero: sized to its content (never stretched to the path's height).
+   A soft cinnabar wash from the seal's corner gives the card its identity
+   without a second surface or border. */
 .mn-today-hero {
+  position: relative;
+  overflow: hidden;
   padding: var(--mn-card-pad);
   display: flex;
   flex-direction: column;
   gap: var(--mn-sp-4);
+  background:
+    radial-gradient(130% 70% at 0% 0%,
+      color-mix(in oklab, var(--mn-seal) 11%, transparent) 0%,
+      transparent 62%),
+    var(--mn-surface);
 }
 .mn-today-hero-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--mn-sp-3);
-  min-height: 36px;
+  min-height: 48px;
+  padding-bottom: var(--mn-sp-4);
+  border-bottom: 1px solid var(--mn-divider);
 }
+/* Seal stamp: 一级 / 二级 / 三级 (HSK level N) carved in white on cinnabar,
+   read top to bottom like a chop, set a touch off-square as if hand-pressed. */
+.mn-today-seal {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--mn-seal);
+  color: #fff;
+  font-family: var(--mn-font-kai), var(--mn-font-hanzi);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  transform: rotate(-3deg);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklab, #fff 22%, transparent),
+    0 2px 6px color-mix(in oklab, var(--mn-seal) 30%, transparent);
+}
+.mn-today-level-text { flex: 1; min-width: 0; }
 .mn-today-level {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.018em;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.mn-today-level-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--mn-text-3);
+  font-variant-numeric: tabular-nums;
 }
 .mn-today-rank { flex: none; line-height: 0; }
 .mn-today-lede {
@@ -7452,10 +7492,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.mn-today-meter-value strong { font-size: 15px; font-weight: 700; color: var(--mn-text); }
+.mn-today-meter-value strong { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--mn-text); }
 .mn-today-track {
   position: relative;
-  height: 6px;
+  height: 8px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--mn-text) 10%, transparent);
 }
