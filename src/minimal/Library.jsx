@@ -1040,7 +1040,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                                   color: 'var(--mn-text-3)',
                                   fontVariantNumeric: 'tabular-nums',
                                 }}>
-                                  HSK {w.hsk}
+                                  {w.hsk === 0 ? t('Extra') : `HSK ${w.hsk}`}
                                   {undiscovered
                                     ? <span style={{ color: 'var(--mn-tint)' }}>{t('Mark')}</span>
                                     : <MasteryDot value={m} />}
@@ -1581,7 +1581,7 @@ function WordDetail({
   const metaPills = (
     <>
       <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>
-        HSK {word.hsk}
+        {word.hsk === 0 ? t('Extra') : `HSK ${word.hsk}`}
       </span>
       {word.type && (
         <span className="mn-pill" style={compact ? { padding: '4px 10px', fontSize: 12 } : undefined}>

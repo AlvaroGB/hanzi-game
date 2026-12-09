@@ -692,14 +692,26 @@ function sweepOldDailyPlans(keepKey) {
  * (Home and Results) until tomorrow. New lapses or ear suggestions therefore
  * belong to tomorrow's proposal instead of inserting themselves mid-path.
  */
+const HIDDEN_PATH_DRILLS = new Set(['radical-recall', 'spot-radical', 'familias']);
+
+function withoutHiddenExercises(steps) {
+  if (!Array.isArray(steps)) return steps;
+  return steps.filter((step) => {
+    const drillId = step?.launch?.opts?.focusDrill || step?.drillId;
+    if (HIDDEN_PATH_DRILLS.has(step?.key) || HIDDEN_PATH_DRILLS.has(drillId)) return false;
+    if (String(step?.key || '').startsWith('drill-') && HIDDEN_PATH_DRILLS.has(String(step.key).slice(6))) return false;
+    return true;
+  });
+}
+
 export function getTodayPathSteps(input) {
   const key = dailyPlanKey();
   try {
     const stored = JSON.parse(localStorage.getItem(key) || 'null');
-    if (isStoredPath(stored)) return stored;
+    if (isStoredPath(stored)) return withoutHiddenExercises(stored);
   } catch { /* build a non-persistent fallback below */ }
 
-  const steps = buildTodayPathSteps(input);
+  const steps = withoutHiddenExercises(buildTodayPathSteps(input));
   try {
     localStorage.setItem(key, JSON.stringify(steps));
     sweepOldDailyPlans(key);

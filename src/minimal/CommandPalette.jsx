@@ -246,7 +246,7 @@ export default function CommandPalette({
                         style={{ fontSize: 12, padding: '1px 9px', height: 22 }}
                         aria-label={`Play ${w.hanzi}`}
                       >
-                        HSK {w.hsk}
+                        {w.hsk === 0 ? 'Extra' : `HSK ${w.hsk}`}
                       </button>
                     }
                   />
