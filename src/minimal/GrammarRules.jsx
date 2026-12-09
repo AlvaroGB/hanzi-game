@@ -12,6 +12,8 @@ import {
 import { getItemsStudied } from './data.js';
 import HelpTip from './HelpTip.jsx';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
+import FilterSelect from './FilterSelect.jsx';
+import PageHeader from './PageHeader.jsx';
 import { speakSentence } from './audio.js';
 import {
   getUiLanguage,
@@ -65,11 +67,12 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
   const labels = useMemo(() => grammarUiLabels(lang), [lang]);
 
   const hskOptions = useMemo(() => [
-    { value: 'all', label: labels.filterAll },
+    // No caption above the select any more — the option must name its axis.
+    { value: 'all', label: lang === 'spanish' ? 'Todos los niveles' : 'All levels' },
     { value: '1', label: labels.filterHsk(1) },
     { value: '2', label: labels.filterHsk(2) },
     { value: '3', label: labels.filterHsk(3) },
-  ], [labels]);
+  ], [labels, lang]);
 
   const topicOptions = useMemo(() => {
     const present = new Set(HSK_GRAMMAR.map((r) => r.group).filter(Boolean));
@@ -131,6 +134,24 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     [studied, allowedHsk],
   );
 
+  // One result summary for the toolbar's right end (was a caption beside
+  // the tabs on desktop only).
+  const summaryLine = (
+    <>
+      {labels.openCount(unlockedCount, planRuleCount, studied)}
+      {duePatterns > 0 ? (
+        <>
+          {' · '}
+          <span style={{ color: 'var(--mn-warn)' }}>
+            {lang === 'spanish'
+              ? `${duePatterns} patrón${duePatterns === 1 ? '' : 'es'} pendiente${duePatterns === 1 ? '' : 's'}`
+              : `${duePatterns} pattern${duePatterns === 1 ? '' : 's'} due`}
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+
   const resetGrammarFilters = () => {
     setHskFilter('all');
     setGroupFilter('all');
@@ -158,101 +179,58 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
         height: isDesktop ? '100%' : undefined,
       }}
     >
-      <div className="mn-inv-chrome" style={{ padding: isDesktop ? 0 : '12px 20px 0' }}>
-        <div style={{
-          display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 14px',
-          marginBottom: 8,
-        }}>
-          {onSelectLens ? (
-            <KnowledgeLenses
-              active="grammar"
-              onSelect={onSelectLens}
-              trailing={(
-                <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
+      <div className="mn-inv-chrome mn-kn-head">
+        <PageHeader
+          title={onSelectLens
+            ? (lang === 'spanish' ? 'Conocimiento' : 'Knowledge')
+            : (lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules')}
+          actions={(
+            <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
                   {lang === 'spanish'
                     ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
                     : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
-                </HelpTip>
-              )}
-            />
-          ) : (
-            <div className="mn-display" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              fontSize: isDesktop ? 28 : undefined,
-            }}>
-              {lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}
-              <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
-                {lang === 'spanish'
-                  ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
-                  : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
-              </HelpTip>
-            </div>
+            </HelpTip>
           )}
-          <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>
-            {labels.openCount(unlockedCount, planRuleCount, studied)}
-            {duePatterns > 0 ? (
-              <>
-                {' · '}
-                <span style={{ color: 'var(--mn-warn)' }}>
-                  {lang === 'spanish'
-                    ? `${duePatterns} patrón${duePatterns === 1 ? '' : 'es'} pendiente${duePatterns === 1 ? '' : 's'}`
-                    : `${duePatterns} pattern${duePatterns === 1 ? '' : 's'} due`}
-                </span>
-              </>
-            ) : null}
-          </span>
-        </div>
-        <div
-          className="mn-grammar-filters"
-          style={{ marginBottom: isDesktop ? 4 : 10 }}
-        >
-          <div className="mn-grammar-filter-field">
-            <label className="mn-caption" htmlFor="mn-grammar-hsk-filter">
-              {lang === 'spanish' ? 'Nivel' : 'Level'}
-            </label>
-            <select
-              id="mn-grammar-hsk-filter"
-              className="mn-grammar-filter"
-              value={String(hskFilter)}
-              onChange={(e) => {
-                const v = e.target.value;
-                setHskFilter(v === 'all' ? 'all' : Number(v));
-              }}
-            >
-              {hskOptions.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+        />
+        {onSelectLens ? (
+          <div className="mn-inv-title-row">
+            <KnowledgeLenses active="grammar" onSelect={onSelectLens} />
           </div>
-          <div className="mn-grammar-filter-field">
-            <label className="mn-caption" htmlFor="mn-grammar-topic-filter">
-              {lang === 'spanish' ? 'Tema' : 'Topic'}
-            </label>
-            <select
-              id="mn-grammar-topic-filter"
-              className="mn-grammar-filter"
-              value={groupFilter}
-              onChange={(e) => setGroupFilter(e.target.value)}
-            >
-              {topicOptions.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
+        ) : null}
+        {/* Two independent axes (ui-filters): Level + Topic, AND-composed.
+            Same toolbar strip + control height as the other lenses. */}
+        <div className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}>
+          <FilterSelect
+            id="mn-grammar-hsk-filter"
+            ariaLabel={lang === 'spanish' ? 'Nivel' : 'Level'}
+            value={String(hskFilter)}
+            onChange={(v) => setHskFilter(v === 'all' ? 'all' : Number(v))}
+            options={hskOptions}
+            style={isDesktop ? undefined : { flex: '1 1 0', maxWidth: 'none' }}
+          />
+          <FilterSelect
+            id="mn-grammar-topic-filter"
+            ariaLabel={lang === 'spanish' ? 'Tema' : 'Topic'}
+            value={groupFilter}
+            onChange={setGroupFilter}
+            options={topicOptions}
+            style={isDesktop ? undefined : { flex: '1 1 0', maxWidth: 'none' }}
+          />
+          {isDesktop && <span className="mn-inv-count">{summaryLine}</span>}
         </div>
+        {!isDesktop && (
+          <div className="mn-inv-count" style={{ marginTop: 8 }}>{summaryLine}</div>
+        )}
       </div>
 
       <div className="mn-inv-body mn-grammar-body">
         <div className="mn-grammar-list">
           {rows.length === 0 ? (
-            <div
-              data-testid="grammar-empty"
-              style={{ padding: '28px 16px 8px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
-            >
-              <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
+            <div className="mn-inv-empty" data-testid="grammar-empty">
+              <div className="mn-inv-empty-title">
                 {lang === 'spanish' ? 'Nada en este recorte' : 'Nothing in this slice'}
               </div>
-              <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+              <p className="mn-inv-empty-body">
                 {lang === 'spanish'
                   ? 'Estos filtros ocultan todas las reglas ahora mismo. Amplía Nivel y Tema para ver el mapa.'
                   : 'These filters hide every rule right now. Widen Level and Topic to see the map again.'}
@@ -262,7 +240,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                 className="mn-cta"
                 data-testid="grammar-show-all"
                 onClick={resetGrammarFilters}
-                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+                style={{ height: 40 }}
               >
                 {lang === 'spanish' ? 'Mostrar todas las reglas' : 'Show all rules'}
               </button>
@@ -273,7 +251,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                 const collapsed = showSectionHeads && collapsedGroups.has(sec.id);
                 const bodyId = `mn-grammar-section-body-${sec.id}`;
                 return (
-                <div key={sec.id} className="mn-grammar-section">
+                <section key={sec.id} className="mn-grammar-section">
                   {showSectionHeads && (
                     <button
                       type="button"
@@ -290,22 +268,23 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                         <span className="mn-grammar-section-title">{sec.label}</span>
                         <span className="mn-grammar-section-blurb">{sec.blurb}</span>
                       </span>
+                      <span className="mn-grammar-section-count">{sec.rules.length}</span>
                     </button>
                   )}
                   {!collapsed && (
                   <div className="mn-grammar-section-body" id={bodyId}>
                   {sec.rules.map((r) => {
                     const active = selected?.id === r.id;
+                    const state = ruleState(r);
                     return (
                       <button
                         key={r.id}
                         type="button"
-                        className={`mn-grammar-chip mn-pressable${active ? ' is-active' : ''}${r.unlocked ? '' : ' is-locked'}`}
+                        className={`mn-grammar-chip${active ? ' is-active' : ''}${r.unlocked ? '' : ' is-locked'}`}
+                        aria-current={active ? 'true' : undefined}
                         onClick={() => setSelectedId(r.id)}
                       >
-                        <span className="mn-grammar-chip-badge" aria-hidden="true">
-                          {r.unlocked ? r.hsk : '·'}
-                        </span>
+                        <RuleStatusIcon state={state} />
                         <span className="mn-grammar-chip-text">
                           <span className="mn-grammar-chip-title">{r.title}</span>
                           <span className="mn-grammar-chip-sub">
@@ -321,16 +300,19 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
                                     ? (lang === 'spanish' ? 'En progreso · ' : 'Learning · ') + r.pattern
                                     : r.pattern)
                               : r.lockedByLevel
-                                ? labels.hskLevelShort(r.hsk)
-                                : labels.wordsPlus(r.wordsRequired)}
+                                ? labels.opensAtHsk(r.hsk)
+                                : labels.opensAfter(r.wordsRequired)}
                           </span>
                         </span>
+                        {hskFilter === 'all' && (
+                          <span className="mn-grammar-chip-hsk">HSK {r.hsk}</span>
+                        )}
                       </button>
                     );
                   })}
                   </div>
                   )}
-                </div>
+                </section>
                 );
               })}
             </div>
@@ -362,44 +344,77 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
   );
 }
 
+// locked → lock · open but never practised → hollow ring · seen/learning →
+// tint ring with a centre dot · learned → green check · refresh → amber ring.
+function ruleState(r) {
+  if (!r.unlocked) return 'locked';
+  if (r.strength === 'learned') return 'learned';
+  if (r.strength === 'refresh') return 'refresh';
+  if (r.strength === 'learning' || r.strength === 'seen') return 'learning';
+  return 'open';
+}
+
+const RULE_STATE_LABEL = {
+  locked: 'Locked',
+  open: 'Not started',
+  learning: 'Learning',
+  refresh: 'To refresh',
+  learned: 'Learned',
+};
+
+function RuleStatusIcon({ state }) {
+  const label = RULE_STATE_LABEL[state];
+  return (
+    <span className={`mn-grammar-status is-${state}`} role="img" aria-label={label} title={label}>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        {state === 'locked' ? (
+          <>
+            <rect x="4.5" y="8" width="9" height="6.5" rx="1.6" fill="currentColor" />
+            <path d="M6.5 8V6.2a2.5 2.5 0 0 1 5 0V8" stroke="currentColor" strokeWidth="1.5" />
+          </>
+        ) : state === 'learned' ? (
+          <>
+            <circle cx="9" cy="9" r="7.5" fill="currentColor" />
+            <path d="M5.6 9.2l2.2 2.2 4.4-4.6" stroke="var(--mn-surface)" strokeWidth="1.8"
+                  strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="9" cy="9" r="6.75" stroke="currentColor" strokeWidth="1.5" />
+            {state !== 'open' && <circle cx="9" cy="9" r="3" fill="currentColor" />}
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
   if (!rule) return null;
   const locked = !rule.unlocked;
   return (
-    <div className="mn-card-lg" style={{
-      padding: '18px 18px 20px',
-      opacity: locked ? 0.9 : 1,
-    }}>
-      <div className="mn-eyebrow" style={{ marginBottom: 6 }}>
+    <div className="mn-card-lg mn-grammar-detail-card">
+      <div className="mn-eyebrow">
         {rule.groupLabel ? `${rule.groupLabel} · ` : ''}HSK {rule.hsk}
         {locked ? ` · ${labels.locked}` : ''}
       </div>
-      <div style={{
-        fontSize: 18, fontWeight: 700, lineHeight: 1.3, color: 'var(--mn-text)',
-        marginBottom: 10,
-      }}>
-        {rule.title}
-      </div>
+      <h2 className="mn-grammar-detail-title">{rule.title}</h2>
 
       {locked ? (
-        <div style={{
-          padding: '12px 14px', borderRadius: 12, marginBottom: 14,
-          background: 'var(--mn-surface-2)',
-          border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-        }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+        <div className="mn-grammar-detail-locked">
+          <div className="mn-grammar-detail-locked-head">
             {rule.lockedByLevel
               ? labels.opensAtHsk(rule.hsk)
               : labels.opensAfter(rule.wordsRequired)}
           </div>
-          <div className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 13, lineHeight: 1.4 }}>
+          <p className="mn-grammar-detail-prose is-quiet">
             {rule.lockedByLevel ? labels.lockedByLevelBody : labels.lockedBody}
-          </div>
+          </p>
           {!rule.lockedByLevel && onStudy && (
             <button
               type="button"
               className="mn-cta"
-              style={{ width: '100%', height: 40, fontSize: 14, marginTop: 12 }}
+              style={{ width: 'auto', height: 40, fontSize: 14, padding: '0 18px', marginTop: 4 }}
               onClick={() => onStudy()}
             >
               {labels.studyNow}
@@ -408,61 +423,32 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
         </div>
       ) : (
         <>
-          <div style={{
-            padding: '10px 12px', borderRadius: 12, marginBottom: 12,
-            background: 'color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface-2))',
-            border: '0.5px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
-          }}>
-            <div className="mn-eyebrow" style={{ marginBottom: 4, color: 'var(--mn-tint)' }}>
-              {labels.pattern}
-            </div>
-            <div style={{
-              fontFamily: 'var(--mn-font-mono)', fontSize: 14, fontWeight: 600,
-              color: 'var(--mn-text)', lineHeight: 1.4,
-            }}>
-              {rule.pattern}
-            </div>
+          <div className="mn-grammar-pattern">
+            <span className="mn-eyebrow">{labels.pattern}</span>
+            <span className="mn-grammar-pattern-text">{rule.pattern}</span>
           </div>
 
-          <div className="mn-section-head" style={{ padding: 0, marginBottom: 6, fontSize: 12 }}>
-            {labels.whatItDoes}
-          </div>
-          <div style={{ fontSize: 14, color: 'var(--mn-text-2)', lineHeight: 1.45, marginBottom: 14 }}>
-            {rule.function}
-          </div>
+          <div className="mn-grammar-detail-label">{labels.whatItDoes}</div>
+          <p className="mn-grammar-detail-prose is-quiet">{rule.function}</p>
 
-          <div className="mn-section-head" style={{ padding: 0, marginBottom: 6, fontSize: 12 }}>
-            {labels.tip}
-          </div>
-          <div style={{ fontSize: 14, color: 'var(--mn-text)', lineHeight: 1.5, marginBottom: 16 }}>
-            {rule.tip}
-          </div>
+          <div className="mn-grammar-detail-label">{labels.tip}</div>
+          <p className="mn-grammar-detail-prose">{rule.tip}</p>
 
           {Array.isArray(rule.examples) && rule.examples.length > 0 && (
             <>
-              <div className="mn-section-head" style={{ padding: 0, marginBottom: 8, fontSize: 12 }}>
-                {labels.examples}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="mn-grammar-detail-label">{labels.examples}</div>
+              <div className="mn-grammar-examples">
                 {rule.examples.map((ex, i) => (
                   <button
                     key={i}
                     type="button"
-                    className="mn-pressable"
+                    className="mn-grammar-example mn-pressable"
                     onClick={() => ex.zh && speakSentence(ex.zh)}
                     aria-label={ex.zh ? `Play: ${ex.zh}` : undefined}
-                    style={{
-                      display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
-                      gap: 3, width: '100%', textAlign: 'left',
-                      padding: '10px 12px', borderRadius: 12,
-                      background: 'var(--mn-surface-2)',
-                      border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
-                      cursor: 'pointer', color: 'inherit',
-                    }}
                   >
                     <span className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.35 }}>{ex.zh}</span>
                     {ex.py && (
-                      <span className="mn-mono mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+                      <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
                         {ex.py}
                       </span>
                     )}
@@ -481,7 +467,7 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
             <button
               type="button"
               className="mn-cta"
-              style={{ width: '100%', height: 44, fontSize: 15, marginTop: 16 }}
+              style={{ width: '100%', height: 44, fontSize: 15, marginTop: 20 }}
               onClick={() => onPracticeGrammar()}
             >
               {labels.practicePatterns}

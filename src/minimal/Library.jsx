@@ -39,6 +39,7 @@ import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPri
 import { useUiLanguage } from './useUiLanguage.js';
 import FilterSelect from './FilterSelect.jsx';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
+import PageHeader from './PageHeader.jsx';
 
 
 /** Chip / filter accent for a Meanings status key — shared inventory colours. */
@@ -616,6 +617,18 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   );
   const gridHasMore = density === 'grid' && gridShown < allMatches.length;
 
+  // Toolbar control height: phones keep the 44px tap target.
+  const ctlH = isDesktop ? 36 : 44;
+  // One result summary (replaces the old top-right "Empty" tag + list header).
+  const resultCountLabel = (() => {
+    const n = allMatches.length;
+    const noun = n === 1 ? t('meaning') : t('meanings');
+    if (truncated && density !== 'grid') {
+      return `${t('first')} ${filtered.length.toLocaleString()} ${t('of')} ${n.toLocaleString()} ${noun}`;
+    }
+    return `${n.toLocaleString()} ${noun}`;
+  })();
+
   return (
     <div
       className="mn-stagger mn-lib"
@@ -625,60 +638,31 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       {/* Fixed chrome: title and filters stay put. Only the body panes below
           scroll — so the shelf never forces whole-page scroll. Sound Map lives
           on the Sounds tab now (first-class ear inventory). */}
-      <div className="mn-lib-chrome" ref={controlsRef}>
-        {/* Desktop: full toolbar. Mobile: title + one search/Filters/density row. */}
-        <div
-          className="mn-inv-title-row"
-          style={isDesktop ? undefined : {
-            display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8,
-            padding: '10px 16px 0',
-          }}
-        >
+      <div className="mn-lib-chrome mn-kn-head" ref={controlsRef}>
+        {/* Same header recipe on all four Knowledge lenses: PageHeader →
+            lens tabs (key on the right, desktop) → one toolbar strip. */}
+        <PageHeader
+          title={onSelectLens ? t('Knowledge') : t('Meanings')}
+          actions={(
+            <HelpTip title={t('Meanings')} size={16}>
+              Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
+            </HelpTip>
+          )}
+        />
+        <div className="mn-inv-title-row">
           {onSelectLens ? (
             <KnowledgeLenses
               active="library"
               onSelect={onSelectLens}
-              trailing={(
-                <HelpTip title={t('Meanings')} size={16}>
-                  Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
-                </HelpTip>
-              )}
+              end={isDesktop ? <InventoryLegend domain="meanings" /> : null}
             />
           ) : (
-            <div className="mn-display" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-              fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
-            }}>
-              {t('Meanings')}
-              <HelpTip title={t('Meanings')} size={16}>
-                Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
-              </HelpTip>
-            </div>
-          )}
-          {isDesktop && (
-            <>
-              <div className="mn-inv-legend" style={{ padding: 0 }}>
-                <InventoryLegend domain="meanings" style={{ padding: 0 }} />
-              </div>
-              <span className="mn-caption" style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 'auto' }}>
-                {studiedTotal === 0 && status !== 'undiscovered'
-                  ? 'Empty'
-                  : status === 'undiscovered'
-                    ? `${statusCounts.undiscovered.toLocaleString()} left`
-                    : `${studiedTotal.toLocaleString()}`}
-              </span>
-            </>
+            isDesktop ? <InventoryLegend domain="meanings" /> : null
           )}
         </div>
 
-        <div
-          className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}
-          style={isDesktop ? undefined : {
-            display: 'flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center',
-            padding: '8px 16px 0',
-          }}
-        >
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0, height: 44, minHeight: 44 }}>
+        <div className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}>
+          <div className="mn-search">
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
               <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
               <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -730,62 +714,45 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             </>
           )}
 
+          {/* View toggle: shows the current view; neutral (it's not a filter). */}
           <button
             type="button"
             onClick={() => setDensity((d) => (d === 'grid' ? 'list' : 'grid'))}
-            className="mn-pressable"
-            aria-pressed={density === 'grid'}
+            className="mn-inv-btn mn-pressable"
             aria-label={density === 'grid' ? 'Switch to list view' : 'Switch to compact grid'}
-            title={density === 'grid' ? 'List view' : 'Compact grid'}
-            style={{
-              flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-              fontSize: 13, fontWeight: 600,
-              background: density === 'grid'
-                ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                : 'var(--mn-surface-2)',
-              color: density === 'grid' ? 'var(--mn-tint)' : 'var(--mn-text)',
-              border: '0.5px solid var(--mn-divider)',
-            }}
+            title={density === 'grid' ? 'Switch to list view' : 'Switch to compact grid'}
+            style={{ height: ctlH, minHeight: ctlH }}
           >
+            <ViewGlyph mode={density} size={13} />
             {density === 'grid' ? 'Grid' : 'List'}
           </button>
 
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="mn-pressable"
+            className={`mn-inv-btn mn-pressable${filterActiveCount > 0 ? ' is-on' : ''}`}
             aria-expanded={filtersOpen}
             aria-haspopup="dialog"
             data-testid="lib-filters-btn"
-            style={{
-              flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              fontSize: 13, fontWeight: 600,
-              background: filterActiveCount > 0
-                ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                : 'var(--mn-surface-2)',
-              color: filterActiveCount > 0 ? 'var(--mn-tint)' : 'var(--mn-text)',
-              border: '0.5px solid var(--mn-divider)',
-            }}
+            style={{ height: ctlH, minHeight: ctlH }}
           >
             <FilterGlyph size={13} />
             {isDesktop ? 'More' : 'Filters'}
             {filterActiveCount > 0 && (
-              <span style={{
-                fontVariantNumeric: 'tabular-nums', fontSize: 11, fontWeight: 700,
-                minWidth: 16, height: 16, borderRadius: 999,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                background: 'var(--mn-tint)', color: '#fff', padding: '0 4px',
-              }}>{filterActiveCount}</span>
+              <span className="mn-inv-btn-badge">{filterActiveCount}</span>
             )}
           </button>
+
+          {isDesktop && (
+            <span className="mn-inv-count" data-testid="lib-count">{resultCountLabel}</span>
+          )}
         </div>
 
         {/* Active filter chips — desktop only (mobile uses badge + sheet). */}
         {isDesktop && activeFilterChips.length > 0 && (
           <div style={{
             display: 'flex', flexWrap: 'wrap', gap: 6,
-            padding: '8px 0 0',
+            padding: '10px 0 0',
           }}>
             {activeFilterChips.map(chip => (
               <button
@@ -834,26 +801,21 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       <div className={`mn-lib-body${isDesktop && detailWord ? ' mn-lib-split' : ''}`}>
           {/* List pane */}
           <div className="mn-lib-list" ref={listRef}>
-            <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
-              <div className="mn-section-head" style={{ fontSize: 12, opacity: 0.9 }}>
-                {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
-                {(status === 'undiscovered' || status === 'new' || density === 'grid') && (
-                  <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
-                    · tap detail · hold cycles status → Learned
-                  </span>
-                )}
-                {truncated && (
-                  <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
-                    · first {LIST_CAP}
-                  </span>
-                )}
-              </div>
+            <div
+              className="mn-section"
+              style={{ padding: isDesktop ? 0 : '0 var(--mn-kn-gutter)', marginTop: 0 }}
+            >
+              {/* Phones have no room for the count in the toolbar strip. */}
+              {!isDesktop && filtered.length > 0 && (
+                <div className="mn-inv-count" style={{ margin: '0 0 8px' }}>
+                  {resultCountLabel}
+                </div>
+              )}
 
               {filtered.length === 0 ? (
                 <div
-                  className="mn-list"
+                  className="mn-inv-empty"
                   data-testid="lib-empty"
-                  style={{ padding: '28px 16px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
                 >
                   {(() => {
                     const empty = q
@@ -921,16 +883,14 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                         };
                     return (
                       <>
-                        <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>{empty.title}</div>
-                        <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
-                          {empty.body}
-                        </p>
+                        <div className="mn-inv-empty-title">{empty.title}</div>
+                        <p className="mn-inv-empty-body">{empty.body}</p>
                         <button
                           type="button"
                           className="mn-cta"
                           data-testid={empty.testid}
                           onClick={empty.onClick}
-                          style={{ height: 40, minWidth: 160, fontSize: 14 }}
+                          style={{ height: 40 }}
                         >
                           {empty.cta}
                         </button>
@@ -1094,6 +1054,25 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         />
       )}
     </div>
+  );
+}
+
+function ViewGlyph({ mode = 'grid', size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none"
+         stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+         aria-hidden="true">
+      {mode === 'grid' ? (
+        <>
+          <rect x="2" y="2" width="5" height="5" rx="1.2" />
+          <rect x="9" y="2" width="5" height="5" rx="1.2" />
+          <rect x="2" y="9" width="5" height="5" rx="1.2" />
+          <rect x="9" y="9" width="5" height="5" rx="1.2" />
+        </>
+      ) : (
+        <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+      )}
+    </svg>
   );
 }
 

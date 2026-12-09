@@ -35,6 +35,7 @@ import { currentHskTarget } from './data.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import FilterSelect from './FilterSelect.jsx';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
+import PageHeader from './PageHeader.jsx';
 import { markPathStepDone } from './pathProgress.js';
 import { PATH_CHARACTERS_TODAY } from './todayPath.js';
 
@@ -347,6 +348,9 @@ export default function Characters({
     }
   };
 
+  // Toolbar control height: phones keep the 44px tap target.
+  const ctlH = isDesktop ? 36 : 44;
+
   const filterActiveCount = useMemo(() => {
     let n = 0;
     if (filter !== 'all') n += 1;
@@ -450,8 +454,7 @@ export default function Characters({
 
   const rail = (
     <>
-      <ProgressCard counts={counts} />
-      <CoverageCard coverage={coverage} />
+      <OverviewCard counts={counts} coverage={coverage} />
       <StudyNextCard
         suggestions={suggestions}
         learningCount={counts.learning || 0}
@@ -480,49 +483,38 @@ export default function Characters({
       className="mn-stagger mn-inv"
       data-tour="characters-map"
       style={{
-        padding: isDesktop ? 0 : '12px 16px 8px',
+        padding: isDesktop ? 0 : '0 0 8px',
         minWidth: 0,
         width: '100%',
         height: isDesktop ? '100%' : undefined,
         boxSizing: 'border-box',
       }}
     >
-      <div className="mn-inv-chrome">
-        <div className="mn-inv-title-row" style={isDesktop ? undefined : {
-          display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8,
-        }}>
+      <div className="mn-inv-chrome mn-kn-head">
+        <PageHeader
+          title={onSelectLens ? t('Knowledge') : t('Characters')}
+          actions={(
+            <HelpTip title={t('Characters')}>
+              Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
+            </HelpTip>
+          )}
+        />
+        <div className="mn-inv-title-row">
           {onSelectLens ? (
             <KnowledgeLenses
               active="characters"
               onSelect={onSelectLens}
-              trailing={(
-                <HelpTip title={t('Characters')}>
-                  Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
-                </HelpTip>
-              )}
+              end={isDesktop ? <InventoryLegend domain="characters" /> : null}
             />
           ) : (
-            <div className="mn-display" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              fontSize: isDesktop ? undefined : 22, lineHeight: 1.15,
-            }}>
-              {t('Characters')}
-              <HelpTip title={t('Characters')}>
-                Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
-              </HelpTip>
-            </div>
-          )}
-          {isDesktop && (
-            <div className="mn-inv-legend" style={{ padding: 0 }}>
-              <InventoryLegend domain="characters" style={{ padding: 0 }} />
-            </div>
+            isDesktop ? <InventoryLegend domain="characters" /> : null
           )}
         </div>
 
         {quest && QUEST_COPY[quest] && (
           <div
             style={{
-              marginBottom: 8,
+              marginTop: 12,
               padding: '8px 10px',
               borderRadius: 10,
               background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, var(--mn-surface))',
@@ -553,13 +545,12 @@ export default function Characters({
           </div>
         )}
 
-        <div
-          className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}
-          style={isDesktop ? undefined : {
-            display: 'flex', flexWrap: 'nowrap', gap: 8, alignItems: 'center',
-          }}
-        >
-          <div className="mn-search" style={isDesktop ? undefined : { flex: '1 1 auto', minWidth: 0, height: 44, minHeight: 44 }}>
+        <div className={isDesktop ? 'mn-inv-toolbar' : 'mn-inv-toolbar-compact'}>
+          <div className="mn-search">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
+              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
             <input
               type="search"
               value={query}
@@ -596,26 +587,6 @@ export default function Characters({
                   return { value: f.key, label: `${f.label} (${n})` };
                 })}
               />
-              {partsKnownCount > 0 && (
-                <button
-                  type="button"
-                  className="mn-pressable"
-                  onClick={selectPartsKnown}
-                  title={t('Characters whose components are already Learning or Learned')}
-                  aria-pressed={partsKnownActive}
-                  style={{
-                    flexShrink: 0, height: 32, padding: '0 10px', borderRadius: 10,
-                    fontSize: 13, fontWeight: 550,
-                    border: '0.5px solid var(--mn-divider)',
-                    background: partsKnownActive
-                      ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)'
-                      : 'var(--mn-surface-2)',
-                    color: partsKnownActive ? 'var(--mn-tint)' : 'var(--mn-text-2)',
-                  }}
-                >
-                  Parts known ({partsKnownCount})
-                </button>
-              )}
               <FilterSelect
                 ariaLabel="Component"
                 value={radicalKey || ''}
@@ -634,72 +605,50 @@ export default function Characters({
                 onChange={onRange}
                 options={RANGES.map((r) => ({ value: r.key, label: r.label }))}
               />
-              <span className="mn-callout" style={{ color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0 }}>
-                {visible.length} · click detail · right-click cycle
-              </span>
             </>
+          )}
+          {/* Parts known is an exclusive lens, not a dropdown axis — a toggle
+              after the selects on desktop, before Filters on phones. */}
+          {partsKnownCount > 0 && (
+            <button
+              type="button"
+              onClick={selectPartsKnown}
+              className="mn-inv-btn mn-pressable"
+              aria-pressed={partsKnownActive}
+              title={t('Characters whose components are already Learning or Learned')}
+              style={{ height: ctlH, minHeight: ctlH }}
+            >
+              {isDesktop ? `Parts known (${partsKnownCount})` : `Parts known ${partsKnownCount}`}
+            </button>
           )}
           {!isDesktop && (
-            <>
-              <span className="mn-callout" style={{
-                color: 'var(--mn-text-3)', fontSize: 12, flexShrink: 0,
-                fontVariantNumeric: 'tabular-nums',
-              }}>
-                {visible.length}
-              </span>
-              {partsKnownCount > 0 && (
-                <button
-                  type="button"
-                  onClick={selectPartsKnown}
-                  className="mn-pressable"
-                  aria-pressed={partsKnownActive}
-                  title={t('Characters whose components are already Learning or Learned')}
-                  style={{
-                    flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                    fontSize: 13, fontWeight: 650,
-                    background: partsKnownActive
-                      ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                      : 'var(--mn-surface-2)',
-                    color: partsKnownActive ? 'var(--mn-tint)' : 'var(--mn-text-2)',
-                    border: '0.5px solid var(--mn-divider)',
-                  }}
-                >
-                  Parts known {partsKnownCount}
-                </button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              className={`mn-inv-btn mn-pressable${filterActiveCount > 0 ? ' is-on' : ''}`}
+              aria-expanded={filtersOpen}
+              aria-haspopup="dialog"
+              data-testid="char-filters-btn"
+              style={{ height: ctlH, minHeight: ctlH }}
+            >
+              <CharFilterGlyph size={13} />
+              Filters
+              {filterActiveCount > 0 && (
+                <span className="mn-inv-btn-badge">{filterActiveCount}</span>
               )}
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(true)}
-                className="mn-pressable"
-                aria-expanded={filtersOpen}
-                aria-haspopup="dialog"
-                data-testid="char-filters-btn"
-                style={{
-                  flexShrink: 0, height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  fontSize: 13, fontWeight: 600,
-                  background: filterActiveCount > 0
-                    ? 'color-mix(in oklab, var(--mn-tint) 16%, transparent)'
-                    : 'var(--mn-surface-2)',
-                  color: filterActiveCount > 0 ? 'var(--mn-tint)' : 'var(--mn-text)',
-                  border: '0.5px solid var(--mn-divider)',
-                }}
-              >
-                <CharFilterGlyph size={13} />
-                Filters
-                {filterActiveCount > 0 && (
-                  <span style={{
-                    fontVariantNumeric: 'tabular-nums', fontSize: 11, fontWeight: 700,
-                    minWidth: 16, height: 16, borderRadius: 999,
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    background: 'var(--mn-tint)', color: '#fff', padding: '0 4px',
-                  }}>{filterActiveCount}</span>
-                )}
-              </button>
-            </>
+            </button>
+          )}
+          {isDesktop && (
+            <span className="mn-inv-count" data-testid="char-count">
+              {visible.length.toLocaleString()} {visible.length === 1 ? t('character') : t('characters')}
+            </span>
           )}
         </div>
+        {!isDesktop && visible.length > 0 && (
+          <div className="mn-inv-count" style={{ marginTop: 8 }}>
+            {visible.length.toLocaleString()} {visible.length === 1 ? t('character') : t('characters')}
+          </div>
+        )}
       </div>
 
       {filtersOpen && !isDesktop && (
@@ -724,7 +673,10 @@ export default function Characters({
         />
       )}
 
-      <div className="mn-inv-body">
+      <div
+        className="mn-inv-body"
+        style={isDesktop ? undefined : { padding: '0 var(--mn-kn-gutter)' }}
+      >
         <div className="mn-inv-main" style={{ paddingRight: isDesktop ? 2 : 0 }}>
           <div
             role="list"
@@ -762,14 +714,9 @@ export default function Characters({
           </div>
 
           {visible.length === 0 && (
-            <div
-              data-testid="char-empty"
-              style={{ padding: '28px 16px 8px', textAlign: 'center', maxWidth: 400, margin: '0 auto' }}
-            >
-              <div className="mn-title-1" style={{ fontSize: 18, marginBottom: 8 }}>
-                {t('Nothing in this slice')}
-              </div>
-              <p className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 16, lineHeight: 1.5 }}>
+            <div className="mn-inv-empty" data-testid="char-empty">
+              <div className="mn-inv-empty-title">{t('Nothing in this slice')}</div>
+              <p className="mn-inv-empty-body">
                 {t('These filters hide every character right now. Widen them to see the grid again.')}
               </p>
               <button
@@ -777,7 +724,7 @@ export default function Characters({
                 className="mn-cta"
                 data-testid="char-show-all"
                 onClick={showAllCharacters}
-                style={{ height: 40, minWidth: 160, fontSize: 14 }}
+                style={{ height: 40 }}
               >
                 {t('Show all characters')}
               </button>
@@ -1075,86 +1022,68 @@ function CharactersFiltersSheet({
   );
 }
 
-function ProgressCard({ counts }) {
+// Rail overview — one card instead of a stat grid + a ring. Stacked bar of
+// Learned / Learning / Exposed over the whole frequency list, a one-line
+// legend with counts, then reading coverage. At zero it says what happens
+// next instead of stacking four zeros and a 0.00% ring.
+function OverviewCard({ counts, coverage }) {
   const { t } = useUiLanguage();
+  const learned = counts.learned || 0;
+  const learning = counts.learning || 0;
+  const exposed = counts.exposed || 0;
+  const total = Math.max(1, learned + learning + exposed + (counts.unknown || 0));
+  const reach = Math.min(1, (coverage.tokenPct || 0) + (coverage.learningTokenPct || 0));
+  const started = learned + learning + exposed > 0;
+  const seg = (n, color) => (n > 0 ? (
+    <span style={{ width: `${Math.max(0.6, (n / total) * 100)}%`, background: color }} />
+  ) : null);
   return (
-    <div className="mn-card" style={{ padding: '10px 12px', overflow: 'hidden' }}>
-      <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Progress')}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 10px' }}>
-        <Stat n={counts.learned} label={t('Learned')} color={STATUS_ACCENT.learned} />
-        <Stat n={counts.learning} label={t('Learning')} color={STATUS_ACCENT.learning} />
-        <Stat n={counts.exposed || 0} label={t('Exposed')} color={STATUS_ACCENT.exposed} />
-        <Stat n={counts.unknown} label={t('Not known')} color={STATUS_ACCENT.unknown} />
-      </div>
-    </div>
-  );
-}
-
-function Stat({ n, label, color }) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      <div style={{
-        fontSize: 18,
-        fontWeight: 700,
-        color: color || 'var(--mn-text)',
-        lineHeight: 1.1,
-        fontVariantNumeric: 'tabular-nums',
-      }}>
-        {n}
-      </div>
-      <div style={{
-        fontSize: 10, color: 'var(--mn-text-3)', marginTop: 2,
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}>
-        {label}
-      </div>
-    </div>
-  );
-}
-
-function CoverageCard({ coverage }) {
-  const { t } = useUiLanguage();
-  const learnedText = coverage.tokenPct || 0;
-  const learningText = coverage.learningTokenPct || 0;
-  return (
-    <div className="mn-card" style={{
-      padding: '12px',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 8,
-      boxSizing: 'border-box',
-    }}>
-      <div className="mn-eyebrow" style={{
-        alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0,
-      }}>
-        {t('Coverage')}
-        <HelpTip text="Share of HSK 1–3 character occurrences by status: green is Learned and blue is Learning. Not the same as words studied." />
-      </div>
-
-      {/* Reading-coverage ring — larger so the rail’s main signal is readable */}
-      <CoverageRing learnedValue={learnedText} learningValue={learningText} size={112} stroke={10} />
-
-      <div style={{ textAlign: 'center', width: '100%' }}>
-        <div style={{
-          fontSize: 12, fontWeight: 600, color: 'var(--mn-text)', lineHeight: 1.3,
-        }}>
-          {coverage.learnedCount} learned · {pct(learnedText)} of text
-        </div>
-        <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-text-2)', marginTop: 2, lineHeight: 1.3 }}>
-          {coverage.learningCount} learning · {pct(learningText)} of text
-        </div>
-        {coverage.wordPct > 0 && (
-          <div style={{ fontSize: 11, color: 'var(--mn-text-3)', marginTop: 2, lineHeight: 1.3 }}>
-            {pct(coverage.wordPct)} of words fully readable
+    <div className="mn-card mn-chars-overview">
+      <div className="mn-eyebrow">{t('Your characters')}</div>
+      {started ? (
+        <>
+          <div className="mn-chars-overview-bar" aria-hidden="true">
+            {seg(learned, STATUS_ACCENT.learned)}
+            {seg(learning, STATUS_ACCENT.learning)}
+            {seg(exposed, STATUS_ACCENT.exposed)}
           </div>
-        )}
-      </div>
-
+          <div className="mn-chars-overview-stats">
+            <OverviewStat n={learned} label={t('Learned')} color={STATUS_ACCENT.learned} />
+            <OverviewStat n={learning} label={t('Learning')} color={STATUS_ACCENT.learning} />
+            <OverviewStat n={exposed} label={t('Exposed')} color={STATUS_ACCENT.exposed} />
+            <OverviewStat n={counts.unknown || 0} label={t('Not known')} />
+          </div>
+          <div className="mn-chars-overview-reach">
+            <span className="mn-chars-overview-reach-num">{pct(reach)}</span>
+            <span>
+              {t('of everyday Chinese text uses characters you are learning or know')}
+              <HelpTip text="Share of HSK 1–3 character occurrences in real text: Learned plus Learning. Not the same as words studied." />
+            </span>
+          </div>
+        </>
+      ) : (
+        <p className="mn-chars-overview-next">
+          {t('{n} characters, ordered by how often they appear. Study words or mark glyphs you already know — each one lights up here, along with your share of real Chinese text.', { n: total.toLocaleString() })}
+        </p>
+      )}
     </div>
   );
 }
+
+function OverviewStat({ n, label, color }) {
+  return (
+    <span className="mn-chars-overview-stat">
+      <span
+        aria-hidden="true"
+        className="mn-inv-key-dot"
+        style={{ background: color || 'color-mix(in oklab, var(--mn-text) 22%, transparent)' }}
+      />
+      <span className="mn-chars-overview-stat-n">{n.toLocaleString()}</span>
+      {label}
+    </span>
+  );
+}
+
 
 function CoverageBar({ coverage }) {
   const { t } = useUiLanguage();
@@ -1186,52 +1115,6 @@ function CoverageBar({ coverage }) {
   );
 }
 
-function CoverageRing({ learnedValue, learningValue = 0, size = 88, stroke = 8 }) {
-  const { t } = useUiLanguage();
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const learned = Math.max(0, Math.min(1, learnedValue || 0));
-  const learning = Math.max(0, Math.min(1 - learned, learningValue || 0));
-  const combined = learned + learning;
-  return (
-    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke="color-mix(in oklab, var(--mn-text) 10%, transparent)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke="var(--mn-tint)" strokeWidth={stroke}
-          strokeDasharray={c} strokeDashoffset={c * (1 - combined)}
-          strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 500ms ease' }}
-        />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke="var(--mn-success)" strokeWidth={stroke}
-          strokeDasharray={c} strokeDashoffset={c * (1 - learned)}
-          strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 500ms ease' }}
-        />
-      </svg>
-      <div style={{
-        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-      }}>
-        <span style={{
-          fontFamily: 'var(--mn-font-mono)', fontWeight: 700, fontSize: size >= 100 ? 22 : 16,
-          color: 'var(--mn-text)', fontVariantNumeric: 'tabular-nums',
-          lineHeight: 1,
-        }}>
-          {pct(combined).replace('%', '')}
-          <span style={{ fontSize: size >= 100 ? 13 : 11, fontWeight: 600 }}>%</span>
-        </span>
-        <span style={{
-          fontSize: size >= 100 ? 10 : 9, color: 'var(--mn-text-3)',
-          letterSpacing: '0.04em', marginTop: 2,
-        }}>{t('IN PROGRESS')}</span>
-      </div>
-    </div>
-  );
-}
-
 function StudyNextCard({
   suggestions,
   learningCount = 0,
@@ -1245,62 +1128,34 @@ function StudyNextCard({
 }) {
   const { t } = useUiLanguage();
   const hasReview = !!(onReviewLearning && learningCount > 0);
-  const ctaBase = {
-    width: '100%', height: 40, fontSize: 14, marginBottom: 10,
-    color: 'var(--mn-skill-writing)',
-  };
+  // One primary action (the app's blue .mn-cta); any others are tonal.
+  // Primary = review what's in progress if there is any, else learn new.
+  const actions = [
+    hasReview && { key: 'review', label: 'Review Learning', onClick: () => onReviewLearning() },
+    onDiscoverChars && { key: 'discover', label: t('Learn new characters'), onClick: () => onDiscoverChars() },
+    onNotebookCopy && learningCount > 0 && { key: 'notebook', label: t('Handwriting'), onClick: () => onNotebookCopy() },
+  ].filter(Boolean);
   return (
-    <div className="mn-card" style={{ padding: '14px 16px', overflow: 'hidden' }}>
-      <div className="mn-eyebrow" style={{ marginBottom: 10 }}>{t('Study next')}</div>
-      {hasReview && (
-        <button
-          type="button"
-          className="mn-cta mn-pressable"
-          disabled={overlayOpen}
-          onClick={() => onReviewLearning()}
-          style={{
-            ...ctaBase,
-            background: 'color-mix(in oklab, var(--mn-skill-writing) 22%, var(--mn-surface))',
-            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 42%, transparent)',
-            fontWeight: 650,
-          }}
-        >
-          {/* No live count here — learningCount recomputes on every SRS save
-              anywhere in the app (any card graded, any word marked), so a
-              number on this button visibly ticked up/down mid-session. It's
-              a nav CTA, not a live counter. */}
-          Review Learning
-        </button>
-      )}
-      {onNotebookCopy && learningCount > 0 && (
-        <button
-          type="button"
-          className="mn-cta mn-pressable"
-          disabled={overlayOpen}
-          onClick={() => onNotebookCopy()}
-          style={{
-            ...ctaBase,
-            background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, var(--mn-surface))',
-            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 30%, transparent)',
-          }}
-        >
-          {t('Handwriting')}
-        </button>
-      )}
-      {onDiscoverChars && (
-        <button
-          type="button"
-          className="mn-cta mn-pressable"
-          disabled={overlayOpen}
-          onClick={() => onDiscoverChars()}
-          style={{
-            ...ctaBase,
-            background: 'color-mix(in oklab, var(--mn-skill-writing) 8%, var(--mn-surface))',
-            border: '0.5px solid color-mix(in oklab, var(--mn-skill-writing) 24%, transparent)',
-          }}
-        >
-          {t('Learn new characters')}
-        </button>
+    <div className="mn-card mn-chars-next">
+      <div className="mn-eyebrow">{t('Study next')}</div>
+      {actions.length > 0 && (
+        <div className="mn-chars-next-actions">
+          {/* No live count on Review — learningCount recomputes on every SRS
+              save anywhere in the app, so a number here visibly ticked
+              mid-session. It's a nav CTA, not a live counter. */}
+          {actions.map((a, i) => (
+            <button
+              key={a.key}
+              type="button"
+              className={i === 0 ? 'mn-cta' : 'mn-cta mn-cta-tonal'}
+              disabled={overlayOpen}
+              onClick={a.onClick}
+              style={{ height: 40, fontSize: 14 }}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
       )}
       {suggestions.length === 0 ? (
         <div style={{ fontSize: 13, color: 'var(--mn-text-3)' }}>
@@ -1309,12 +1164,12 @@ function StudyNextCard({
             : 'All set in this range.'}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="mn-chars-next-list">
           {suggestions.map((s) => (
             <button
               key={s.char}
               type="button"
-              className="mn-row-tap mn-pressable"
+              className="mn-chars-next-row mn-pressable"
               onClick={() => {
                 const w = resolveLaunchWord(s.singleIds?.[0], s.char);
                 if (w && onStudyWord) {
@@ -1325,27 +1180,10 @@ function StudyNextCard({
                   onOpenDetail?.(s.char);
                 }
               }}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 8px', borderRadius: 12, textAlign: 'left',
-                border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                background: 'var(--mn-surface-2)',
-                cursor: 'pointer', width: '100%',
-                boxSizing: 'border-box',
-                minWidth: 0,
-              }}
             >
               <span
+                className="mn-chars-next-glyph"
                 onClick={(e) => { e.stopPropagation(); onMark?.(s.char); }}
-                style={{
-                  width: 36, height: 36, borderRadius: 10,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 20,
-                  fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
-                  background: 'var(--mn-surface)',
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)',
-                  flexShrink: 0,
-                }}
                 title={t('Cycle status')}
               >
                 {s.char}
@@ -1358,7 +1196,7 @@ function StudyNextCard({
                   {s.pinyin || s.char}
                 </span>
                 <span style={{
-                  display: 'block', marginTop: 2, fontSize: 11, color: 'var(--mn-text-3)',
+                  display: 'block', marginTop: 1, fontSize: 12, color: 'var(--mn-text-3)',
                   whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                 }}>
                   {s.gloss || s.reason}

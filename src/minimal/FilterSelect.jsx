@@ -1,8 +1,9 @@
-// Compact native <select> for inventory chrome (Meanings, Characters).
-// One axis per control; options compose with AND. Styled to match Grammar's
-// filter field so dropdowns replace pill walls without a third widget.
+// Compact native <select> for inventory chrome (Meanings, Characters, Grammar).
+// One axis per control; options compose with AND. Same height/radius as the
+// search field and toolbar buttons (.mn-inv-btn) so the row reads as one strip.
 
 export default function FilterSelect({
+  id,
   ariaLabel,
   value,
   onChange,
@@ -11,6 +12,7 @@ export default function FilterSelect({
 }) {
   return (
     <select
+      id={id}
       aria-label={ariaLabel}
       className="mn-filter-select"
       value={value}

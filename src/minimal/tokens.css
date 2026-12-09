@@ -3763,99 +3763,377 @@
   flex-direction: column;
   gap: 10px;
 }
-/* Toolbar: can wrap so filters aren't crushed; more breathing room */
-.mn-app.is-desktop .mn-inv-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
-  padding-bottom: 2px;
-}
+/* Toolbar: can wrap so filters aren't crushed (shared rules live with the
+   Knowledge chrome block below). */
 .mn-app.is-desktop .mn-inv-toolbar .mn-search {
-  flex: 0 1 200px;
-  min-width: 140px;
+  flex: 0 1 220px;
+  min-width: 160px;
   max-width: 240px;
 }
-.mn-app.is-desktop .mn-inv-title-row {
+.mn-inv-title-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 10px;
-  min-height: 0;
-}
-.mn-app.is-desktop .mn-inv-title-row .mn-display {
-  font-size: 28px;
-  line-height: 1.15;
-  flex-shrink: 0;
-}
-.mn-app.is-desktop .mn-inv-title-row .mn-inv-legend {
-  flex: 1 1 auto;
   min-width: 0;
-  padding: 0 !important;
 }
 
-/* Knowledge 4-lens switcher — inventory chrome, not a fifth nav tab. */
+/* ── Knowledge chrome (Meanings / Characters / Sounds / Grammar) ─────────────
+   One header recipe for all four lenses, top to bottom:
+     PageHeader "Knowledge"  →  underline lens tabs on a full-width hairline
+     (status key pushed right)  →  one toolbar strip (search · HSK · status ·
+     secondary selects · view · More … result count on the far right).
+   Screen-scoped custom properties (no :root changes):
+     --mn-kn-gutter   phone side padding; follows the shell's page gutter
+     --mn-kn-ctl-h    toolbar control height (36 desktop / 44 phone tap target)
+     --mn-kn-ctl-r    toolbar control radius */
+.mn-lib,
+.mn-inv {
+  --mn-kn-gutter: var(--mn-page-gutter, 16px);
+  --mn-kn-ctl-h: 44px;
+  --mn-kn-ctl-r: 10px;
+}
+.mn-app.is-desktop .mn-lib,
+.mn-app.is-desktop .mn-inv {
+  --mn-kn-ctl-h: 36px;
+}
+.mn-kn-head {
+  flex: 0 0 auto;
+}
+/* Phones: PageHeader pads itself with the page gutter; the rest of the head
+   (tabs, toolbar, chips, quest banner) takes the same gutter as margin. */
+.mn-app:not(.is-desktop) .mn-kn-head > :not(.mn-page-header) {
+  margin-left: var(--mn-kn-gutter);
+  margin-right: var(--mn-kn-gutter);
+}
+/* Tabs belong to the title — keep them close (beats the shared 20/24px gap). */
+.mn-app .mn-kn-head .mn-page-header,
+.mn-app.is-desktop .mn-kn-head .mn-page-header {
+  margin-bottom: 6px;
+}
+
+/* Lens tabs — underline tabs, evenly padded, centred labels. */
 .mn-knowledge-lenses-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px 12px;
   flex: 1 1 auto;
   min-width: 0;
-}
-.mn-app.is-desktop .mn-knowledge-lenses-row {
-  flex: 1 1 320px;
-  max-width: 480px;
+  box-shadow: inset 0 -0.5px 0 var(--mn-divider);
 }
 .mn-knowledge-lenses {
   display: flex;
   align-items: stretch;
-  gap: 3px;
-  flex: 1 1 auto;
+  gap: 4px;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 3px;
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
 }
 .mn-knowledge-lens {
-  flex: 1 1 0;
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   height: 44px;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
-  color: var(--mn-text-2);
-  font-size: 13px;
-  font-weight: 650;
+  color: var(--mn-text-3);
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1;
+  text-align: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
   box-sizing: border-box;
+  transition: color var(--mn-dur-fast) ease;
+}
+.mn-knowledge-lens::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  transition: background var(--mn-dur-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-knowledge-lens:hover { color: var(--mn-text); }
 }
 .mn-knowledge-lens.is-active {
-  background: var(--mn-surface);
   color: var(--mn-text);
-  box-shadow: 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 14%, transparent);
+}
+.mn-knowledge-lens.is-active::after {
+  background: var(--mn-tint);
 }
 .mn-knowledge-lenses-trailing {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
 }
-.mn-inv-chrome.mn-knowledge-chrome {
-  padding: 0;
+.mn-knowledge-lenses-end {
+  margin-left: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
 }
-.mn-app:not(.is-desktop) .mn-inv-chrome.mn-knowledge-chrome {
-  padding: 10px 16px 0;
+/* Phones: four equal tabs fill the width. */
+.mn-app:not(.is-desktop) .mn-knowledge-lenses {
+  flex: 1 1 auto;
+  gap: 0;
+}
+.mn-app:not(.is-desktop) .mn-knowledge-lens {
+  flex: 1 1 0;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.mn-app:not(.is-desktop) .mn-knowledge-lens::after {
+  left: 10px;
+  right: 10px;
 }
 .mn-app.is-desktop .mn-knowledge-lens {
   height: 44px;
   min-height: 44px;
+}
+/* Desktop: first label sits flush with the content edge (tab padding outdented). */
+.mn-app.is-desktop .mn-knowledge-lenses {
+  margin-left: -14px;
+}
+
+/* Status colour key — dots, not checkboxes. */
+.mn-inv-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 0;
+}
+.mn-inv-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+  white-space: nowrap;
+}
+.mn-inv-key-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+/* Toolbar strip — every control shares height + radius. */
+.mn-inv-toolbar,
+.mn-inv-toolbar-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 12px;
+}
+.mn-inv-toolbar { flex-wrap: wrap; }
+.mn-inv-toolbar-compact { flex-wrap: nowrap; }
+.mn-inv-toolbar .mn-search,
+.mn-inv-toolbar-compact .mn-search {
+  height: var(--mn-kn-ctl-h);
+  min-height: var(--mn-kn-ctl-h);
+  border-radius: var(--mn-kn-ctl-r);
+  box-sizing: border-box;
+}
+.mn-inv-toolbar-compact .mn-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mn-inv-toolbar .mn-filter-select,
+.mn-inv-toolbar-compact .mn-filter-select {
+  height: var(--mn-kn-ctl-h);
+  min-height: var(--mn-kn-ctl-h);
+  border-radius: var(--mn-kn-ctl-r);
+}
+.mn-inv-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--mn-kn-ctl-h);
+  min-height: var(--mn-kn-ctl-h);
+  padding: 0 12px;
+  border-radius: var(--mn-kn-ctl-r);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 14%, transparent);
+  background: var(--mn-surface-2);
+  color: var(--mn-text);
   font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.mn-inv-btn svg { color: var(--mn-text-3); flex-shrink: 0; }
+.mn-inv-btn[aria-pressed="true"],
+.mn-inv-btn.is-on {
+  border-color: color-mix(in oklab, var(--mn-tint) 40%, transparent);
+  background: color-mix(in oklab, var(--mn-tint) 12%, var(--mn-surface-2));
+  color: var(--mn-tint);
+}
+.mn-inv-btn[aria-pressed="true"] svg,
+.mn-inv-btn.is-on svg { color: currentColor; }
+.mn-inv-btn-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-tint);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+/* Result count — one quiet summary, right end of the strip. */
+.mn-inv-count {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mn-inv-toolbar-compact .mn-inv-count { margin-left: 0; }
+
+/* Empty result — anchored to the content column's left edge, not floating. */
+.mn-inv-empty {
+  padding: 20px 0 8px;
+  max-width: 44ch;
+  text-align: left;
+}
+.mn-inv-empty-title {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--mn-text);
+  margin: 0 0 6px;
+}
+.mn-inv-empty-body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mn-text-2);
+  margin: 0 0 14px;
+}
+.mn-inv-empty .mn-cta {
+  width: auto;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.mn-inv-chrome.mn-knowledge-chrome {
+  padding: 0;
+}
+
+/* Characters rail: one overview card + one Study next card. */
+.mn-chars-overview,
+.mn-chars-next {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.mn-chars-overview-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--mn-text) 10%, transparent);
+}
+.mn-chars-overview-bar > span { height: 100%; }
+.mn-chars-overview-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+.mn-chars-overview-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--mn-text-3);
+  white-space: nowrap;
+}
+.mn-chars-overview-stat-n {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--mn-text);
+  font-variant-numeric: tabular-nums;
+}
+.mn-chars-overview-reach {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--mn-divider);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mn-text-2);
+}
+.mn-chars-overview-reach-num {
+  flex-shrink: 0;
+  font-family: var(--mn-font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--mn-text);
+  font-variant-numeric: tabular-nums;
+}
+.mn-chars-overview-next {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mn-text-2);
+}
+.mn-chars-next-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mn-chars-next-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+}
+.mn-chars-next-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.mn-chars-next-glyph {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-family: var(--mn-font-hanzi);
+  background: var(--mn-surface-2);
 }
 /* Mobile inventory: stack rail under main; the frame reserves the floating tab bar's clearance */
 .mn-app:not(.is-desktop) .mn-scroll.is-fixed.is-inventory {
@@ -4053,27 +4331,30 @@
 .mn-sounds-syllables-panel {
   padding: 4px 0 12px;
 }
-/* Sounds has no separate chrome — body sits flush under the shell header. */
+/* Sounds sits under the shared Knowledge head (title → tabs); no toolbar on
+   desktop, so the body takes the toolbar's 12px + its own 12px. */
 .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-sounds-body {
   margin-top: 0;
 }
 .mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-sounds-body {
-  margin-top: 0;
+  margin-top: 20px;
 }
-/* Keep the Your-ear rail vertically mid with the map column (desktop). */
-.mn-app.is-desktop .mn-sounds-body .mn-inv-rail {
-  justify-content: center;
-}
-/* Tall syllable chart: top-align map + rail so scrolling starts from the head. */
-.mn-sounds-body.is-syllables-open .mn-sounds-map-stage {
+/* Map and Your-ear rail share one top edge, and the map hugs the content
+   column's left edge like every other lens (was centred + vertically mid). */
+.mn-app.is-desktop .mn-sounds-body .mn-inv-rail,
+.mn-sounds-body .mn-sounds-map-stage {
   justify-content: flex-start;
 }
-.mn-app.is-desktop .mn-sounds-body.is-syllables-open .mn-inv-rail {
-  justify-content: flex-start;
+.mn-app.is-desktop .mn-sounds-map-stage {
+  align-items: flex-start;
+}
+.mn-app.is-desktop .mn-sounds-map-col {
+  margin: 0;
+  max-width: 720px;
 }
 .mn-app:not(.is-desktop) .mn-sounds-map-col {
   max-width: none;
-  padding-top: 12px;
+  padding: 12px 4px 0; /* SoundMap's 16px + 4px = the 20px phone gutter */
 }
 /* Match SoundMap compact section pad (0 16px) so title / syllables share the tile edge. */
 .mn-app:not(.is-desktop) .mn-sounds-head,
@@ -4101,11 +4382,13 @@
 .mn-grammar-list-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   padding: 0 2px 8px;
 }
-.mn-app:not(.is-desktop) .mn-grammar-list-inner {
-  padding: 0 16px 8px;
+.mn-app:not(.is-desktop) .mn-grammar-list-inner,
+.mn-app:not(.is-desktop) .mn-grammar-list > .mn-inv-empty {
+  padding-left: var(--mn-kn-gutter);
+  padding-right: var(--mn-kn-gutter);
 }
 /* Two independent filters: HSK level + pedagogical topic */
 .mn-grammar-filters {
@@ -4190,32 +4473,29 @@
 }
 
 /* Pedagogical topic sections (Sentence core, Questions…) — not HSK level.
-   Each one is now a visible, bordered card (previously just a sticky label
-   floating above a flat chip list, which read as "no groups at all" rather
-   than four distinct topics) whose header doubles as a collapse toggle —
-   same chevron/aria-expanded grammar as Settings' .mn-set-head-btn. */
+   One level of containment only: the section header sits on the page (a
+   collapse toggle, same chevron grammar as Settings), and its rules form a
+   single grouped list — rows separated by hairlines, no card-per-row. */
 .mn-grammar-section {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-radius: var(--mn-r-md);
-  background: color-mix(in oklab, var(--mn-surface) 92%, transparent);
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-  box-shadow: var(--mn-shadow-1);
-  overflow: hidden;
 }
 .mn-grammar-section-head {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 6px 4px 8px;
   background: none;
+  border-radius: 8px;
   text-align: left;
   cursor: pointer;
   transition: background var(--mn-dur-fast) ease;
 }
-.mn-grammar-section-head:hover { background: color-mix(in oklab, var(--mn-text) 4%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .mn-grammar-section-head:hover { background: color-mix(in oklab, var(--mn-text) 4%, transparent); }
+}
 .mn-grammar-section-chev {
   flex-shrink: 0;
   margin-top: 3px;
@@ -4226,27 +4506,36 @@
 .mn-grammar-section-headtext {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .mn-grammar-section-title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--mn-text);
+  color: var(--mn-text-2);
 }
 .mn-grammar-section-blurb {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--mn-text-3);
   margin-top: 2px;
-  max-width: 36ch;
+}
+.mn-grammar-section-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--mn-text-3);
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
 }
 .mn-grammar-section-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 10px 10px;
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-md);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 6%, transparent);
+  overflow: hidden;
   animation: mn-fade-up var(--mn-dur-med) var(--mn-ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4255,45 +4544,44 @@
 }
 .mn-grammar-chip {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   width: 100%;
+  min-height: 52px;
   text-align: left;
-  padding: 8px 10px;
-  border-radius: 11px;
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-  background: var(--mn-surface-2);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: inherit;
   cursor: pointer;
   box-sizing: border-box;
+  box-shadow: inset 0 -0.5px 0 var(--mn-divider);
+  transition: background var(--mn-dur-fast) ease;
 }
-.mn-grammar-chip.is-active {
-  border-color: var(--mn-selection-border);
+.mn-grammar-chip:last-child { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mn-grammar-chip:hover { background: color-mix(in oklab, var(--mn-text) 4%, transparent); }
+}
+.mn-grammar-chip.is-active,
+.mn-grammar-chip.is-active:hover {
   background: var(--mn-selection-bg);
-  box-shadow: none;
+  box-shadow: inset 3px 0 0 var(--mn-tint);
 }
-.mn-grammar-chip.is-locked {
-  opacity: 0.7;
-}
-.mn-grammar-chip-badge {
+.mn-grammar-chip.is-locked .mn-grammar-chip-title { color: var(--mn-text-2); }
+/* Status indicator — locked / not started / learning / refresh / learned. */
+.mn-grammar-status {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  font-family: var(--mn-font-mono);
-  background: color-mix(in oklab, var(--mn-tint) 12%, transparent);
-  color: var(--mn-tint);
-  margin-top: 1px;
-}
-.mn-grammar-chip.is-locked .mn-grammar-chip-badge {
-  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
   color: var(--mn-text-3);
 }
+.mn-grammar-status.is-locked { color: color-mix(in oklab, var(--mn-text) 32%, transparent); }
+.mn-grammar-status.is-open { color: var(--mn-text-3); }
+.mn-grammar-status.is-learning { color: var(--mn-tint); }
+.mn-grammar-status.is-refresh { color: var(--mn-warn); }
+.mn-grammar-status.is-learned { color: var(--mn-success); }
 .mn-grammar-chip-text {
   flex: 1;
   min-width: 0;
@@ -4301,7 +4589,7 @@
 .mn-grammar-chip-title {
   display: block;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
   color: var(--mn-text);
 }
@@ -4315,6 +4603,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mn-grammar-chip-hsk {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+  white-space: nowrap;
+}
 .mn-grammar-detail {
   min-width: 0;
   min-height: 0;
@@ -4325,7 +4620,86 @@
   padding: 0 2px 8px;
 }
 .mn-app:not(.is-desktop) .mn-grammar-detail {
-  padding: 8px 16px 0;
+  padding: 8px var(--mn-kn-gutter) 0;
+}
+/* Rule detail — one card; pattern is a tinted band (no border), prose is
+   capped at a readable measure, examples are hairline-separated rows. */
+.mn-grammar-detail-card {
+  padding: 20px 22px 22px;
+}
+.mn-grammar-detail-title {
+  margin: 6px 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--mn-text);
+}
+.mn-grammar-pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: var(--mn-r-md);
+  background: color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2));
+}
+.mn-grammar-pattern .mn-eyebrow { color: var(--mn-tint); }
+.mn-grammar-pattern-text {
+  font-family: var(--mn-font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mn-text);
+}
+.mn-grammar-detail-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mn-text-3);
+  margin: 0 0 6px;
+}
+.mn-grammar-detail-prose {
+  max-width: 68ch;
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--mn-text);
+  text-wrap: pretty;
+}
+.mn-grammar-detail-prose.is-quiet {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mn-text-2);
+}
+.mn-grammar-examples {
+  display: flex;
+  flex-direction: column;
+  max-width: 68ch;
+  border-top: 0.5px solid var(--mn-divider);
+}
+.mn-grammar-example {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 0.5px solid var(--mn-divider);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mn-grammar-detail-locked {
+  max-width: 68ch;
+}
+.mn-grammar-detail-locked-head {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mn-text);
+  margin-bottom: 4px;
 }
 .mn-app:not(.is-desktop) .mn-inv-body.mn-grammar-body {
   display: flex;

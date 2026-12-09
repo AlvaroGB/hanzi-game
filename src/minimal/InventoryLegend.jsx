@@ -1,31 +1,30 @@
 // Shared inventory colour legend (Characters + Sounds + Meanings).
+// A key, not a control: small round dots + quiet caption text, so it never
+// reads as a row of checkboxes. Status *filtering* lives in the toolbar's
+// Status dropdown (ui-filters skill: one axis → one control).
 import { inventoryLegendItems } from './inventoryStatus.js';
 
 export default function InventoryLegend({ domain = 'characters', style }) {
   const items = inventoryLegendItems(domain);
   return (
     <div
-      style={{
-        display: 'flex', flexWrap: 'wrap', gap: '8px 16px',
-        padding: '0 4px 8px',
-        ...style,
-      }}
+      className="mn-inv-key"
+      style={style}
       role="list"
       aria-label="Status colour key"
     >
       {items.map(({ key, label, accent, dim }) => (
-        <span key={key} role="listitem" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span key={key} role="listitem" className="mn-inv-key-item">
           <span
             aria-hidden="true"
+            className="mn-inv-key-dot"
             style={{
-              width: 13, height: 13, borderRadius: 4, flex: '0 0 auto',
               background: dim
-                ? 'var(--mn-surface-2)'
-                : `color-mix(in oklab, ${accent} 14%, var(--mn-surface))`,
-              border: `1px solid color-mix(in oklab, ${accent} ${dim ? 30 : 55}%, transparent)`,
+                ? 'color-mix(in oklab, var(--mn-text) 22%, transparent)'
+                : accent,
             }}
           />
-          <span className="mn-caption" style={{ fontSize: 12 }}>{label}</span>
+          {label}
         </span>
       ))}
     </div>

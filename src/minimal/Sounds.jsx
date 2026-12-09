@@ -14,6 +14,7 @@ import { SOUND_SETS, CONTOUR, patternLabel } from '../constants/toneDrills.js';
 import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
+import PageHeader from './PageHeader.jsx';
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -45,6 +46,32 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
   const [syllablesOpen, setSyllablesOpen] = useState(false);
   // Mobile: full “Your ear” card lives in a sheet so the map owns the viewport.
   const [earOpen, setEarOpen] = useState(false);
+
+  // Phone actions: open the ear sheet, or jump into Tone gym. They sit in the
+  // toolbar slot under the lens tabs (same rhythm as the other lenses).
+  const mobileActions = (
+    <>
+      <button
+        type="button"
+        className="mn-inv-btn mn-pressable"
+        data-testid="sounds-ear-btn"
+        onClick={() => setEarOpen(true)}
+        style={{ height: 44, minHeight: 44, fontVariantNumeric: 'tabular-nums' }}
+      >
+        {t('Your ear')} {summary.passed}/{summary.total}
+      </button>
+      <button
+        type="button"
+        className="mn-cta"
+        data-testid="sounds-gym-btn"
+        style={{ height: 44, minHeight: 44, width: 'auto', flex: '1 1 auto', fontSize: 15, padding: '0 16px' }}
+        disabled={overlayOpen}
+        onClick={() => onToneGym?.()}
+      >
+        {t('Tone gym')}
+      </button>
+    </>
+  );
 
   const rail = (
     <>
@@ -185,11 +212,10 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
       }}
     >
       {onSelectLens && (
-        <div className="mn-inv-chrome mn-knowledge-chrome">
-          <KnowledgeLenses
-            active="sounds"
-            onSelect={onSelectLens}
-            trailing={(
+        <div className="mn-inv-chrome mn-knowledge-chrome mn-kn-head">
+          <PageHeader
+            title={t('Knowledge')}
+            actions={(
               <HelpTip title={t('Sounds')}>
                 Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
                 Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
@@ -197,6 +223,16 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
               </HelpTip>
             )}
           />
+          <div className="mn-inv-title-row">
+            <KnowledgeLenses
+              active="sounds"
+              onSelect={onSelectLens}
+              end={isDesktop ? <InventoryLegend domain="sounds" /> : null}
+            />
+          </div>
+          {!isDesktop && (
+            <div className="mn-inv-toolbar-compact">{mobileActions}</div>
+          )}
         </div>
       )}
       <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
@@ -205,6 +241,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
             {/* Tour spotlight targets the content column, not the full-height
                 stage (which uses justify-content:center and leaves empty air). */}
             <div className="mn-sounds-map-col" data-tour="sounds-map">
+              {!onSelectLens && (
               <header className="mn-sounds-head">
                 <div className="mn-sounds-title-row">
                   {!onSelectLens && (
@@ -220,37 +257,15 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                       </HelpTip>
                     </div>
                   )}
-                  {!isDesktop && (
-                    <div style={{ display: 'flex', gap: 6, marginLeft: 'auto', alignItems: 'center' }}>
-                      <button
-                        type="button"
-                        className="mn-pressable"
-                        data-testid="sounds-ear-btn"
-                        onClick={() => setEarOpen(true)}
-                        style={{
-                          height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 600,
-                          background: 'var(--mn-surface-2)', border: '0.5px solid var(--mn-divider)',
-                          color: 'var(--mn-text)',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        Ear {summary.passed}/{summary.total}
-                      </button>
-                      <button
-                        type="button"
-                        className="mn-cta"
-                        data-testid="sounds-gym-btn"
-                        style={{ height: 44, minHeight: 44, fontSize: 14, padding: '0 14px' }}
-                        disabled={overlayOpen}
-                        onClick={() => onToneGym?.()}
-                      >
-                        Gym
-                      </button>
+                  {!isDesktop && !onSelectLens && (
+                    <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
+                      {mobileActions}
                     </div>
                   )}
                 </div>
-                {isDesktop && <InventoryLegend domain="sounds" style={{ padding: 0 }} />}
+                {isDesktop && !onSelectLens && <InventoryLegend domain="sounds" />}
               </header>
+              )}
 
               <SoundMap
                 onTrain={(focus) => {
