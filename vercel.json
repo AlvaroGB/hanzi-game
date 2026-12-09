@@ -13,6 +13,11 @@
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "has": [ { "type": "host", "value": "beta.duomian.app" } ],
+      "headers": [ { "key": "X-Robots-Tag", "value": "noindex, nofollow" } ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
@@ -37,16 +42,16 @@
       "destination": "https://duomian.app/:path*",
       "permanent": true
     },
-    { "source": "/app", "destination": "/#waitlist", "statusCode": 307 },
-    { "source": "/app/", "destination": "/#waitlist", "statusCode": 307 },
-    { "source": "/app/:path*", "destination": "/#waitlist", "statusCode": 307 },
+    { "source": "/app", "destination": "/#waitlist", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
+    { "source": "/app/", "destination": "/#waitlist", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
+    { "source": "/app/:path*", "destination": "/#waitlist", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
     { "source": "/api/ai", "destination": "/", "statusCode": 307 },
     { "source": "/api/chat", "destination": "/", "statusCode": 307 },
     { "source": "/api/expand", "destination": "/", "statusCode": 307 },
     { "source": "/api/tts", "destination": "/", "statusCode": 307 },
     { "source": "/api/coach", "destination": "/", "statusCode": 307 },
-    { "source": "/api/account", "destination": "/", "statusCode": 307 },
-    { "source": "/api/account/:path*", "destination": "/", "statusCode": 307 },
+    { "source": "/api/account", "destination": "/", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
+    { "source": "/api/account/:path*", "destination": "/", "statusCode": 307, "missing": [ { "type": "host", "value": "beta.duomian.app" } ] },
     { "source": "/api/admin/:path*", "destination": "/", "statusCode": 307 },
     { "source": "/api/billing/:path*", "destination": "/", "statusCode": 307 },
     { "source": "/api/classes/:path*", "destination": "/", "statusCode": 307 },
