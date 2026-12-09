@@ -340,16 +340,19 @@ export async function dismissDrillIntroCurtain(page) {
 }
 
 export async function startSmartMix(page, { dismissIntro = true } = {}) {
-  // Hero CTA on Today card (daily session or free practice)
+  // Hero CTA on Today card (daily session or free practice).
+  // Continue learning is the digesting-stock label. Apostrophe may be curly.
   const heroCta = page.getByRole('button', {
-    name: /Take today's path|Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
+    name: /Take today.s path|Continue learning|Continue studying|Review|Free practice|Start today.s session|Continue today.s session|Start session/i,
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();
     if (dismissIntro) await dismissDrillIntroCurtain(page);
     return;
   }
-  // Path hero: Smart Mix Continue
+  // Path rows are collapsed until Show. Open them, then take Smart Mix / Study.
+  const showPath = page.locator('.mn-home-path-section').getByRole('button', { name: /^Show$/ });
+  if (await showPath.isVisible().catch(() => false)) await showPath.click();
   const pathMix = page.getByRole('button', { name: /Smart Mix|^Study\b|Meet your first meanings/i }).first();
   if (await pathMix.isVisible().catch(() => false)) {
     await pathMix.click();
