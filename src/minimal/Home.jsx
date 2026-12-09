@@ -1012,7 +1012,7 @@ function TrialBanner({ onUpgrade }) {
   const keepBtn = (color, label) => (
     <button onClick={open} className="mn-pressable" style={{
       flexShrink: 0, padding: '8px 14px', borderRadius: 999,
-      fontSize: 13, fontWeight: 600, color: '#fff', background: color, cursor: 'pointer',
+      fontSize: 13, fontWeight: 600, color: 'var(--mn-on-primary)', background: color, cursor: 'pointer',
     }}>{label}</button>
   );
 
@@ -1062,7 +1062,7 @@ function TrialBanner({ onUpgrade }) {
         </div>
         <span style={{
           flexShrink: 0, padding: '8px 14px', borderRadius: 999,
-          fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--mn-tint)',
+          fontSize: 13, fontWeight: 600, color: 'var(--mn-on-primary)', background: 'var(--mn-primary)',
         }}>{t('Upgrade')}</span>
       </button>
     );
@@ -1085,7 +1085,7 @@ function TrialBanner({ onUpgrade }) {
           {t('HSK 1 and core study stay free forever.')}
         </div>
       </div>
-      {keepBtn('var(--mn-tint)', 'Keep everything with Pro')}
+      {keepBtn('var(--mn-primary)', 'Keep everything with Pro')}
       <button
         onClick={dismiss}
         aria-label={t('Dismiss')}
