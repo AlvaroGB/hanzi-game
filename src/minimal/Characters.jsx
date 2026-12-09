@@ -16,8 +16,9 @@ import {
   charStatusInfo,
   charExposureStats,
   mapComponentsOf,
-  detailComponentsOf,
 } from './charLedger.js';
+import CharPartsPanel from './CharPartsPanel.jsx';
+import { charNavDirection, isTypingTarget } from './charNav.js';
 import { computeFullCoverage, studyNextSuggestions } from './charCoverage.js';
 import { resolveLaunchWord } from './charFrontier.js';
 import {
@@ -398,6 +399,55 @@ export default function Characters({
   const openDetail = (item) => setDetail(item);
   const closeDetail = () => setDetail(null);
 
+  // Arrow keys and a clear horizontal swipe move within the visible filtered
+  // list. They stop at the ends, ignore typing, and do nothing while the
+  // sheet is closed. Vertical scrolling is left alone.
+  useEffect(() => {
+    if (!detail) return undefined;
+    const go = (dir) => {
+      const index = visible.findIndex((item) => item.char === detail.char);
+      if (index < 0) return;
+      const next = index + dir;
+      if (next < 0 || next >= visible.length) return;
+      setDetail(visible[next]);
+    };
+    const onKey = (e) => {
+      if (isTypingTarget(e.target)) return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      go(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    let x0 = 0;
+    let y0 = 0;
+    let touchId = null;
+    const onStart = (e) => {
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch || isTypingTarget(e.target)) return;
+      x0 = touch.clientX;
+      y0 = touch.clientY;
+      touchId = touch.identifier;
+    };
+    const onEnd = (e) => {
+      if (touchId == null) return;
+      const touch = [...e.changedTouches].find((item) => item.identifier === touchId);
+      touchId = null;
+      if (!touch) return;
+      const dir = charNavDirection(touch.clientX - x0, touch.clientY - y0);
+      if (dir) go(dir);
+    };
+    const onCancel = () => { touchId = null; };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    window.addEventListener('touchcancel', onCancel, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onCancel);
+    };
+  }, [detail, visible]);
+
   const rail = (
     <>
       <ProgressCard counts={counts} />
@@ -752,6 +802,7 @@ export default function Characters({
             status={st}
             paintStatus={paint}
             srsMap={srsMap}
+            statusMap={statusMap}
             isDesktop={isDesktop}
             onClose={closeDetail}
             onCycle={() => { cycleCharStatus(detail.char, srsMap); bump(); }}
@@ -1367,7 +1418,7 @@ function DetailMiniStat({ value, label, color, bg }) {
 }
 
 function DetailSheet({
-  item, status, srsMap, isDesktop, onClose, onCycle, onStudyWord, preferHsk,
+  item, status, srsMap, statusMap, isDesktop, onClose, onCycle, onStudyWord, preferHsk,
   paintStatus = null, onSelectChar,
 }) {
   const { t } = useUiLanguage();
@@ -1394,18 +1445,6 @@ function DetailSheet({
     return out.slice(0, 8);
   }, [item.char]);
 
-  // Structural parts only (IDS) — no radical-family dump that bloated the sheet.
-  const components = useMemo(() => {
-    return detailComponentsOf(item.char).map((g) => {
-      const meta = CHAR_BY_GLYPH[g];
-      return {
-        key: `g-${g}`,
-        glyph: g,
-        meaning: meta?.gloss || '',
-        pinyin: meta?.pinyin || '',
-      };
-    });
-  }, [item.char]);
   const canStudyStandalone = !!(item.singleIds?.[0] && onStudyWord);
   const info = useMemo(() => charStatusInfo(item.char, srsMap), [item.char, srsMap, status]);
   const exposure = useMemo(() => charExposureStats(item.char, srsMap, 4), [item.char, srsMap]);
@@ -1485,7 +1524,7 @@ function DetailSheet({
       <div className={isDesktop ? undefined : 'mn-sheet-body'}>
       {/* Hero: glyph + reading */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 16,
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16,
         padding: '14px 14px 16px',
         marginBottom: 14,
         borderRadius: 18,
@@ -1494,15 +1533,17 @@ function DetailSheet({
       }}>
         <button
           type="button"
+          data-testid="char-detail-hanzi"
+          className="mn-char-hero"
           onClick={() => speak(item.char)}
           title={t('Play pronunciation')}
           aria-label={`Play ${item.char}`}
           style={{
-            width: 84, height: 84, flexShrink: 0,
+            flexShrink: 0,
             borderRadius: 18,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
-            fontSize: 48, lineHeight: 1, fontWeight: 500,
+            lineHeight: 1, fontWeight: 500,
             background: panelBg,
             border: `1px solid color-mix(in oklab, ${accent} 40%, transparent)`,
             color: 'var(--mn-text)',
@@ -1655,55 +1696,13 @@ function DetailSheet({
         </div>
       )}
 
-      {/* Components — compact chips (glyph + gloss + pinyin), IDS-only */}
-      {components.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('Parts')}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {components.map((row) => (
-              <button
-                key={row.key}
-                type="button"
-                onClick={() => {
-                  speak(row.glyph);
-                  onSelectChar?.(row.glyph);
-                }}
-                title={row.meaning ? `${row.glyph} ${row.pinyin} ${row.meaning}` : row.glyph}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '5px 9px 5px 6px', borderRadius: 999,
-                  background: panelBg2,
-                  border: '0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent)',
-                  cursor: 'pointer', color: 'inherit',
-                  maxWidth: '100%',
-                }}
-              >
-                <span style={{
-                  fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
-                  fontSize: 16, lineHeight: 1, fontWeight: 600,
-                }}>
-                  {row.glyph}
-                </span>
-                {row.pinyin && (
-                  <span className="mn-pinyin" style={{
-                    fontSize: 11, color: 'var(--mn-text-2)',
-                  }}>
-                    {row.pinyin}
-                  </span>
-                )}
-                {row.meaning && (
-                  <span style={{
-                    fontSize: 11, color: 'var(--mn-text-3)',
-                    maxWidth: 88, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                    {row.meaning}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <CharPartsPanel
+        key={item.char}
+        char={item.char}
+        statusMap={statusMap}
+        panelBg2={panelBg2}
+        onOpen={onSelectChar}
+      />
 
 
       {/* Look-alikes — same map, easy to confuse */}
