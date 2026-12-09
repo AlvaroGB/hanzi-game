@@ -214,6 +214,33 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(first.querySelector('[aria-current="step"]')).toBeTruthy();
   });
 
+  it('keeps keyboard focus inside the Focus popover and returns it on Escape', () => {
+    const c = render();
+    const trigger = c.querySelector('[data-tour="today-path"] .mn-focus-trigger');
+    act(() => trigger.focus());
+    act(() => trigger.click());
+    const opts = [...document.querySelectorAll('.mn-focus-opt:not([disabled])')];
+    expect(opts.length).toBeGreaterThan(1);
+    // Opening moves focus to the selected option (Balanced on a fresh profile).
+    expect(document.activeElement).toBe(document.querySelector('.mn-focus-opt[aria-pressed="true"]'));
+    const tab = (shiftKey = false) => act(() => {
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }));
+    });
+    const buttons = [...document.querySelectorAll('.mn-focus-pop button:not([disabled])')];
+    const start = buttons.indexOf(document.activeElement);
+    tab();
+    expect(buttons.indexOf(document.activeElement)).toBe((start + 1) % buttons.length);
+    // Shift+Tab from the first button wraps to the last, never leaving the dialog.
+    act(() => buttons[0].focus());
+    tab(true);
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+    act(() => {
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.querySelector('.mn-focus-pop')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('keeps four faces and the skill radar off Today once a meaning is Learned', () => {
     const id = Object.keys(VOCAB_BY_ID).find((k) => VOCAB_BY_ID[k].hsk === 1);
     const now = Date.now();

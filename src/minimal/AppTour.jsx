@@ -25,7 +25,7 @@ export const APP_TOUR_STEPS = [
     target: '[data-tour="today-cta"]',
     title: 'You’re ready. Go.',
     kicker: "Today’s path",
-    body: 'Tap Take today’s path to start studying. Replay this from the tour button on Today, or Settings → Help.',
+    body: 'Tap Take today’s path to start studying. Replay it any time from Settings → Help & about.',
     action: "Let's go",
     // CTA sits inside today-hero — cap the hole so step 3 is not a no-op of step 1.
     spotlightMaxHeight: 72,

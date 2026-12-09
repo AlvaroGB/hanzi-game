@@ -152,6 +152,19 @@ export default function TodayFocus({ snapshot, pathDone, steps, onApplied }) {
         e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
+        return;
+      }
+      // The popover is portalled away from its trigger, so native Tab order
+      // would jump past it. Keep Tab cycling inside the dialog while open.
+      if (e.key === 'Tab' && popRef.current) {
+        const items = [...popRef.current.querySelectorAll('button:not([disabled])')];
+        e.preventDefault();
+        if (!items.length) return;
+        const i = items.indexOf(document.activeElement);
+        const n = e.shiftKey
+          ? (i <= 0 ? items.length - 1 : i - 1)
+          : (i === -1 || i === items.length - 1 ? 0 : i + 1);
+        items[n].focus();
       }
     };
     document.addEventListener('pointerdown', onDown, true);
@@ -161,6 +174,18 @@ export default function TodayFocus({ snapshot, pathDone, steps, onApplied }) {
       document.removeEventListener('keydown', onKey, true);
     };
   }, [open]);
+
+  // Move focus into the dialog once it is placed: the selected option if it
+  // can take focus, else the first enabled one, else the dialog itself.
+  useEffect(() => {
+    if (!open || !pos || !popRef.current) return;
+    if (popRef.current.contains(document.activeElement)) return;
+    const pop = popRef.current;
+    const target = pop.querySelector('.mn-focus-opt[aria-pressed="true"]:not([disabled])')
+      || pop.querySelector('.mn-focus-opt:not([disabled])')
+      || pop;
+    target.focus();
+  }, [open, pos]);
 
   const portalRoot = typeof document !== 'undefined'
     ? (document.querySelector('.mn-root') || document.body)
@@ -186,6 +211,7 @@ export default function TodayFocus({ snapshot, pathDone, steps, onApplied }) {
           ref={popRef}
           className="mn-focus-pop"
           role="dialog"
+          tabIndex={-1}
           aria-label={t("Today's focus")}
           style={pos ? { top: pos.top, left: pos.left, width: pos.width } : { visibility: 'hidden' }}
         >
