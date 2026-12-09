@@ -31,10 +31,10 @@
  */
 export const DAILY_TIERS = [
   { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0.5,  color: 'var(--mn-rank-snake)' },
-  { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,    color: 'var(--mn-rank-alligator)' },
-  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 1.75, color: 'var(--mn-rank-panda)' },
-  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 2.75, color: 'var(--mn-rank-monk)' },
-  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 4,    color: 'var(--mn-rank-dragon)' },
+  { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,    color: 'var(--mn-rank-dragon)' },
+  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 1.75, color: 'var(--mn-rank-monk)' },
+  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 2.75, color: 'var(--mn-rank-panda)' },
+  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 4,    color: 'var(--mn-rank-alligator)' },
 ];
 
 /** The tier whose threshold is the daily goal itself (the milestone). */

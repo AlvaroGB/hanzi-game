@@ -23,7 +23,7 @@ export const FOCUS_STORAGE_PREFIX = 'hanzi_today_focus_v1_';
 
 export const FOCUS_SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
-const SKIP_DRILL_IDS = new Set(['grammar', 'grammar-apply', 'next-word', 'tone-gym', 'char-discover']);
+const SKIP_DRILL_IDS = new Set(['grammar', 'grammar-apply', 'next-word', 'tone-gym', 'char-discover', 'radical-recall', 'spot-radical']);
 
 export const FOCUS_DUE_TITLES = {
   recall: 'Recall — due & new',

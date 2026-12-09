@@ -160,7 +160,7 @@ function claimPlayback(key) {
 /** Slow replay — ¾ speed. Half-speed was too dragged-out to be useful. */
 export const SLOW_RATE = 0.75;
 
-export async function speak(hanzi, { rate = 1, wait = false } = {}) {
+export async function speak(hanzi, { rate = 1, wait = false, rejectIfBlocked = false } = {}) {
   if (!hanzi) return;
   const key = recordingKey('word', hanzi, rate);
   const gen = claimPlayback(key);
@@ -191,7 +191,12 @@ export async function speak(hanzi, { rate = 1, wait = false } = {}) {
       });
       return;
     }
-  } catch { /* fall through to Web Speech */ }
+  } catch (err) {
+    // Autoplay can throw before the first gesture. Callers that will retry on
+    // a tap want that signal instead of a silent speech-synthesis fallback.
+    if (rejectIfBlocked && err?.name === 'NotAllowedError') throw err;
+    /* fall through to Web Speech */
+  }
 
   // Fallback: Web Speech API
   if (gen !== playGeneration) return; // superseded before starting the fallback voice

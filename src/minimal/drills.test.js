@@ -153,7 +153,7 @@ describe('modeToSkill ↔ drills registry (feedback integrity)', () => {
 
   it('SELF_GRADED_MODES only contains live study modes that grade via MC', () => {
     for (const mode of SELF_GRADED_MODES) {
-      const d = DRILLS.find(x => x.mode === mode && x.status === 'live');
+      const d = DRILLS.find(x => x.mode === mode && (x.status === 'live' || x.status === 'hidden'));
       expect(d, `orphan self-graded mode ${mode}`).toBeTruthy();
     }
   });

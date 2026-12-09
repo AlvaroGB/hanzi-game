@@ -22,6 +22,7 @@ import { endlessPendingReturn, selectEndlessWords } from './endlessPool.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels, isHskLevelLocked } from './plan.js';
+import { applyExtraGate } from './extraGate.js';
 import DrillHeading, { StudyDrillHeadProvider, DrillHeadChrome } from './DrillHeading.jsx';
 import WordChainCard from './WordChainCard.jsx';
 import { WORD_CHAINS } from './wordChainBank.js';
@@ -125,7 +126,7 @@ import {
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
   LookAlikeMatchCard, PickCharacterCard, AssembleWordCard, ComponentBuildCard, DictationCard,
   NumberTimeCard, SentenceBuilderCard, RegisterCard, ToneMarksCard,
-  isAmbiguousMeaningFoil, optFeedbackClass, useGradedAdvance,
+  isAmbiguousMeaningFoil, compileGlossBlock, optFeedbackClass, useGradedAdvance,
 } from './drillCards.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 import { bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
@@ -592,6 +593,9 @@ export function isFocusDrillEligible(card) {
 // Same renderability bar pickPool uses for focused drills — shared so the picker
 // can lock a drill until at least one eligible word would actually render a card.
 export function canRenderStudyMode(w, mode, studiedSet) {
+  // Radical exercises are retired. Parts on character cards stay; these modes
+  // are never scheduled, even if an old path step still names them.
+  if (mode === 'radical-quiz' || mode === 'radical-spot') return false;
   const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
   // L1→Chinese modes share the speakable-English gate (see canPromptFromEnglish).
   if (L1_PRODUCE_STUDY_MODES.has(mode) && !canPromptFromEnglish(w)) return false;
@@ -611,8 +615,6 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'context'   ? !!clozeSample(w, studiedSet) :
     mode === 'collocation' ? collocationPairsFor(w).length > 0 :
     mode === 'word-family' ? !!wordFamilyFor(w) :
-    mode === 'radical-quiz' ? !!radicalForWord(w) :
-    mode === 'radical-spot' ? !!radicalForWord(w) :
     mode === 'char-disc' ? !!confusableFoilFor(w) :
     mode === 'lookalike-match' ? !!lookAlikeMatchSet(w, null, { studiedIds: studiedSet }) :
     mode === 'char-pick' ? !!pickCharDistractors(w) :
@@ -1034,6 +1036,11 @@ function charPickGlossFamily(english) {
     if (tokens.some((t) => group.includes(t))) return gi;
   }
   return -1;
+}
+
+/** Family index for a gloss, or -1 when it sits in none. */
+export function glossFamilyId(english) {
+  return charPickGlossFamily(english);
 }
 
 /** True when two English glosses sit in the same near-synonym family. */
@@ -1914,7 +1921,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   const studiedIds = new Set(Object.keys(srsMap || {}));
   // New words come from the selected HSK band. Already-studied words from any
   // band stay in the review pool so changing focus never hides existing memory.
-  let all = vocab.filter(v => levels.has(v.hsk) || studiedIds.has(v.id));
+  let all = vocab.filter(v => levels.has(v.hsk) || v.hsk === 0 || studiedIds.has(v.id));
+  all = applyExtraGate(all, srsMap, vocab);
   if (weakOnly) {
     const weak = new Set(weakIds(srsMap));
     all = all.filter(v => weak.has(v.id));
@@ -2799,7 +2807,8 @@ export function RecallCard({ word, revealed, studiedIds = null }) {
   // this card's lifetime, so the reveal text and the E-key audio never diverge
   // and nothing re-picks on re-render.
   const sample = wordExampleSentence(word, studiedIds);
-  // Silent front: audio is a hint, not the opening move. Q still replays.
+  // No autoplay: the note says audio waits until you ask. Tap the hanzi to play.
+  // Q still replays. There is no hint pill under the character.
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
     sentence: sample?.zh ? () => speakSentence(sample.zh, { wait: true }) : null,
@@ -2812,23 +2821,10 @@ export function RecallCard({ word, revealed, studiedIds = null }) {
         note={t('What does this mean? No audio until you ask.')} />
       <HanziHero
         hanzi={word.hanzi}
-        onPlay={null}
-        speaking={false}
+        onPlay={audio.playWord}
+        speaking={audio.playing === 'word'}
         className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
       />
-      {!revealed && (
-        <button
-          type="button"
-          onClick={audio.playWord}
-          className="mn-pill"
-          style={{
-            background: 'color-mix(in oklab, var(--mn-skill-recall) 12%, transparent)',
-            color: 'var(--mn-skill-recall)',
-          }}
-        >
-          {t('Hint · play sound')}
-        </button>
-      )}
       <Reveal show={revealed} word={word} sample={sample}
         onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />
     </div>
@@ -3293,48 +3289,132 @@ function ClozeCard({ word, revealed, studiedIds = null }) {
   );
 }
 
-/** English-meaning options for Word listening (not hanzi — that's Which word). */
-export function listeningMeaningOptions(word) {
-  if (!word?.english) return null;
+function pinyinKey(pinyin) {
+  return String(pinyin || '').normalize('NFC').toLowerCase().replace(/[\s'’·-]/g, '');
+}
+
+function tonelessPinyinKey(pinyin) {
+  return pinyinKey(pinyin).normalize('NFD').replace(/[\u0300-\u036f0-9]/g, '');
+}
+
+/**
+ * Other vocab whose English must not appear as a "wrong" meaning option:
+ * another meaning of the same hanzi, or a homophone (same pinyin with tones,
+ * or the same syllables with tones stripped).
+ */
+const meaningBlockCache = new Map();
+
+export function meaningChoiceBlocks(word) {
+  if (!word?.id) return [];
+  const hit = meaningBlockCache.get(word.id);
+  if (hit) return hit.blocks;
+  const p = pinyinKey(word.pinyin);
+  const q = tonelessPinyinKey(word.pinyin);
+  const blocks = vocab.filter((d) => (
+    d
+    && d.id !== word.id
+    && d.english
+    && (
+      d.hanzi === word.hanzi
+      || (!!p && (pinyinKey(d.pinyin) === p || (!!q && tonelessPinyinKey(d.pinyin) === q)))
+    )
+  ));
+  const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
+  const state = {
+    blocks,
+    norms: new Set(blocks.map((d) => norm(d.english))),
+    overlaps: compileGlossBlock(blocks.map((d) => d.english)),
+  };
+  meaningBlockCache.set(word.id, state);
+  return blocks;
+}
+
+function blockedMeaningState(word) {
+  meaningChoiceBlocks(word);
+  return meaningBlockCache.get(word?.id) || { norms: new Set(), overlaps: () => false };
+}
+
+export function meaningFoilAllowed(word, english, used, usedMeanings, norm) {
+  if (!english || used.has(norm(english))) return false;
+  const blocked = blockedMeaningState(word);
+  if (blocked.norms.has(norm(english))) return false;
+  if (blocked.overlaps(english)) return false;
+  return !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english));
+}
+
+function walkShuffled(pool, visit) {
+  const n = pool.length;
+  const order = new Array(n);
+  for (let i = 0; i < n; i++) order[i] = i;
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(Math.random() * (n - i));
+    const pick = order[j];
+    order[j] = order[i];
+    if (visit(pool[pick])) return;
+  }
+}
+
+/**
+ * English foils for a meaning multiple-choice. Bank distractors first, then a
+ * random walk that stops once `count` glosses pass the meaning filter.
+ * The filter is the expensive part — it must not run on the whole vocabulary
+ * before the first keepers are known.
+ */
+export function fillMeaningDistractors(word, {
+  count = 2,
+  excludeComponents = false,
+  sameHsk = false,
+  pool = vocab,
+} = {}) {
+  if (!word?.english || count <= 0) return [];
   const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
   const used = new Set([norm(word.english)]);
   const usedMeanings = [word.english];
-  const usable = (english) => (
-    !!english
-    && !used.has(norm(english))
-    && !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english))
-  );
   const distractors = [];
+  const accept = (english) => {
+    if (!meaningFoilAllowed(word, english, used, usedMeanings, norm)) return false;
+    used.add(norm(english));
+    usedMeanings.push(english);
+    distractors.push(english);
+    return true;
+  };
+
   for (const d of bankDistractors(word.id, {
-    count: 2,
+    count,
     exclude: new Set([word.id]),
     resolve: (id) => VOCAB_BY_ID[id],
-    excludeComponentsOf: word.hanzi,
+    excludeComponentsOf: excludeComponents ? word.hanzi : null,
   })) {
-    if (!usable(d.english)) continue;
-    used.add(norm(d.english));
-    usedMeanings.push(d.english);
-    distractors.push(d.english);
-    if (distractors.length >= 2) break;
+    accept(d.english);
+    if (distractors.length >= count) return distractors;
   }
-  if (distractors.length < 2) {
-    const ok = (v) => v.id !== word.id
-      && usable(v.english)
-      && !isComponentOverlap(word.hanzi, v.hanzi)
-      && (v.hsk == null || word.hsk == null || v.hsk === word.hsk);
-    const starters = STARTER_WORD_IDS
-      .map((id) => VOCAB_BY_ID[id])
-      .filter((v) => v && ok(v));
-    const sameType = vocab.filter((v) => ok(v) && v.type === word.type);
-    const pool = [...starters, ...sameType, ...vocab.filter(ok)];
-    for (const v of [...pool].sort(() => Math.random() - 0.5)) {
-      if (!usable(v.english)) continue;
-      used.add(norm(v.english));
-      usedMeanings.push(v.english);
-      distractors.push(v.english);
-      if (distractors.length >= 2) break;
-    }
+
+  const sameType = [];
+  const rest = [];
+  for (const v of pool) {
+    if (!v?.english || v.id === word.id) continue;
+    if (sameHsk && v.hsk != null && word.hsk != null && v.hsk !== word.hsk) continue;
+    if (excludeComponents && isComponentOverlap(word.hanzi, v.hanzi)) continue;
+    if (v.type === word.type) sameType.push(v);
+    else rest.push(v);
   }
+  const consider = (v) => {
+    accept(v.english);
+    return distractors.length >= count;
+  };
+  walkShuffled(sameType, consider);
+  if (distractors.length < count) walkShuffled(rest, consider);
+  return distractors;
+}
+
+/** English-meaning options for Word listening (not hanzi — that's Which word). */
+export function listeningMeaningOptions(word) {
+  if (!word?.english) return null;
+  const distractors = fillMeaningDistractors(word, {
+    count: 2,
+    excludeComponents: true,
+    sameHsk: true,
+  });
   if (distractors.length < 2) return null;
   const options = [
     { text: word.english, correct: true },

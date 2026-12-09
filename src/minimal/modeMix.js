@@ -54,7 +54,7 @@ export function clumpModesIntoRuns(cards, { min = MODE_RUN_MIN, max = MODE_RUN_M
 
 // Modes that are "specialty" — low weight even when unlocked (picker is primary).
 const SPECIALTY_MODES = new Set([
-  'register', 'word-family', 'radical-quiz', 'radical-spot',
+  'register', 'word-family',
   'component-build', 'grammar', 'char-disc', 'lookalike-match',
   'collocation', 'context', 'word-chain',
   // char-discover is launched from Characters / drill picker — not random Smart Mix

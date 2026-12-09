@@ -425,7 +425,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                   )}
                   {bestTier && rankRecords.dragonDays > 0 ? ' · ' : null}
                   {rankRecords.dragonDays > 0 && (
-                    <>龙 days: <strong className="mn-mono" style={{ color: 'var(--mn-rank-dragon)' }}>{rankRecords.dragonDays}</strong></>
+                    <>龙 days: <strong className="mn-mono" style={{ color: DAILY_TIERS.find((tier) => tier.id === 'dragon')?.color }}>{rankRecords.dragonDays}</strong></>
                   )}
                 </div>
               </div>

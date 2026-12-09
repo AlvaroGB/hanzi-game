@@ -16,8 +16,9 @@ const LEVEL_COLOR = {
 };
 
 export default function HskPill({ level }) {
-  if (!level) return null;
-  const color = LEVEL_COLOR[level] || 'var(--mn-text-3)';
+  if (level == null || level === '') return null;
+  const extra = Number(level) === 0;
+  const color = extra ? 'var(--mn-text-3)' : (LEVEL_COLOR[level] || 'var(--mn-text-3)');
   return (
     <span className="mn-pill" style={{
       height: 24, padding: '0 10px', fontSize: 12, fontWeight: 600,
@@ -25,7 +26,7 @@ export default function HskPill({ level }) {
       color,
       background: `color-mix(in oklab, ${color} 14%, transparent)`,
     }}>
-      HSK {level}
+      {extra ? 'Extra' : `HSK ${level}`}
     </span>
   );
 }

@@ -143,10 +143,13 @@ export const DRILLS = [
     skills: ['production', 'reading'], launch: 'study', mode: 'register', status: 'live', unlockAt: 800, glyph: '礼' },
   { id: 'word-family', label: 'Word families', blurb: 'Spot the members that belong together',
     skills: ['reading', 'recall'], launch: 'study', mode: 'word-family', status: 'live', unlockAt: 950, glyph: '族' },
+  // Hidden exercises: the Parts layer on character cards stays. These drills
+  // are never offered (path, mix, pickers). Existing review metadata is left
+  // in learner storage and is simply never scheduled.
   { id: 'radical-recall', label: 'Radical recall', blurb: 'Name characters that share a radical',
-    skills: ['writing', 'recall'], launch: 'study', mode: 'radical-quiz', status: 'live', unlockAt: 1100, glyph: '部' },
+    skills: ['writing', 'recall'], launch: 'study', mode: 'radical-quiz', status: 'hidden', unlockAt: 1100, glyph: '部' },
   { id: 'spot-radical', label: 'Spot the radical', blurb: 'Find the radical inside a character',
-    skills: ['writing'], launch: 'study', mode: 'radical-spot', status: 'live', unlockAt: 1400, glyph: '找' },
+    skills: ['writing'], launch: 'study', mode: 'radical-spot', status: 'hidden', unlockAt: 1400, glyph: '找' },
   // Concept drill. focusAt 0 so it can be opened immediately. unlockAt stays
   // near the ceiling so Smart Mix does not start serving it on day one.
   { id: 'next-word', label: 'Next word', blurb: 'Pick the only word that can come next',
@@ -448,7 +451,7 @@ export function pickHomeDrillShelf(itemsStudied = 0, { capacity = HOME_DRILL_CAP
 // Drills tagged to a skill, live ones first (baseline → later unlocks), then
 // soon. Powers a skill's expanded drill list in the picker.
 export function drillsForSkill(skillKey) {
-  const tagged = DRILLS.filter(d => d.skills.includes(skillKey));
+  const tagged = DRILLS.filter(d => d.skills.includes(skillKey) && d.status !== 'hidden');
   const live = tagged.filter(d => d.status === 'live').sort((a, b) => a.unlockAt - b.unlockAt);
   const soon = tagged.filter(d => d.status !== 'live').sort((a, b) => a.unlockAt - b.unlockAt);
   return [...live, ...soon];

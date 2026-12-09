@@ -1934,6 +1934,23 @@
 .mn-app.is-desktop .mn-drill-tip-body { font-size: 16px; line-height: 1.58; }
 .mn-app.is-desktop .mn-drill-tip-sub { font-size: 14px; }
 
+/* Tone marks: the hanzi is the replay button. No speaker glyph. */
+.mn-tone-say {
+  box-sizing: border-box;
+  border-radius: 12px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.mn-tone-say:active {
+  transform: scale(0.94);
+  opacity: 0.78;
+}
+.mn-tone-say:focus-visible {
+  outline: 2px solid var(--mn-skill-phonetics);
+  outline-offset: 2px;
+}
+
 /* Choice index (1–9). A small muted key, with a clear gap before the answer,
    on every numbered option. Flex rows that already set `gap` skip the extra
    margin so the key isn't pushed twice. */

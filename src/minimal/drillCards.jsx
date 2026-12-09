@@ -20,7 +20,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { MW_DEFS } from '../constants/measureWords.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
-import { bankDistractors, bankReasonFor, isComponentOverlap } from '../utils/srs.js';
+import { bankDistractors, bankReasonFor } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
@@ -29,6 +29,7 @@ import { buildCollocationOptions } from './collocationOptions.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
+  fillMeaningDistractors, glossFamilyId,
   measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, isNearSynonymGloss, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
@@ -120,6 +121,28 @@ export function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
   }
   if (tokenSubset(a, b) || tokenSubset(b, a)) return true;
   return isNearSynonymGloss(correctGloss, foilGloss);
+}
+
+/** Pre-tokenise a block list so each candidate gloss is tokenised once. */
+export function compileGlossBlock(glosses) {
+  const prepared = [];
+  const families = new Set();
+  for (const gloss of glosses || []) {
+    prepared.push(glossTokens(gloss));
+    const fam = glossFamilyId(gloss);
+    if (fam >= 0) families.add(fam);
+  }
+  return (english) => {
+    const fam = glossFamilyId(english);
+    if (fam >= 0 && families.has(fam)) return true;
+    const tokens = glossTokens(english);
+    if (!tokens.length) return false;
+    for (const itemTokens of prepared) {
+      if (!itemTokens.length) continue;
+      if (tokenSubset(itemTokens, tokens) || tokenSubset(tokens, itemTokens)) return true;
+    }
+    return false;
+  };
 }
 
 // Shared answer pacing for the self-grading multiple-choice drills. The learner
@@ -572,10 +595,10 @@ const TONE_MARK_CHOICES = [1, 2, 3, 4];
 // Tone marks drill — the word stands on screen in hanzi and the learner gives
 // EACH character its tone. Where Tone match (PhoneticsCard) trains the ear
 // ("which tones did you just hear?"), this trains recall of a word's tones from
-// its written form — the gap that decides whether a learner can actually say a
-// word they can read. So the card is silent until it's graded: hearing the word
-// would hand over the answer (the mode is in AUDIO_ALWAYS_GATED_MODES, which
-// also suppresses the runner's auto-play). Tap the word to hear it afterwards.
+// its written form. The word audio plays as the card appears (or on the first
+// tap if the browser blocks autoplay). Tapping a character replays the word.
+// The runner does not also auto-play this mode (AUDIO_ALWAYS_GATED_MODES), so
+// the card's own play is the only one.
 //
 // GRADING — all-or-nothing, the rule every other multi-part card here already
 // uses (lookalike-match, dictation, sentence-builder, component-build): the card
@@ -605,6 +628,35 @@ export function ToneMarksCard({ word, onDone }) {
   resultRef.current = result;
   useAdvanceOnKey(result != null, () => onDone(!!resultRef.current));
   const tileKeys = useTileKeys();
+
+  // The word plays as the card appears. If the browser blocks that, the first
+  // tap anywhere starts it. Tapping the hanzi always replays, including after
+  // the answer — that click is the only play, so the Hear control is not doubled.
+  const autoKey = useRef('');
+  useEffect(() => {
+    if (!word?.id || autoKey.current === word.id) return undefined;
+    autoKey.current = word.id;
+    let pending = true;
+    let gone = false;
+    Promise.resolve()
+      .then(() => speak(word.hanzi, { rejectIfBlocked: true }))
+      .then(() => { pending = false; })
+      .catch((err) => {
+        if (gone || err?.name === 'NotAllowedError') return;
+        pending = false;
+      });
+    const onDown = (event) => {
+      if (!pending || gone) return;
+      pending = false;
+      if (event.target?.closest?.('[data-tone-say]')) return;
+      speak(word.hanzi);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => {
+      gone = true;
+      document.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [word?.id, word?.hanzi]);
 
   if (!built) return <RecallCard word={word} revealed />; // pool filtering should prevent this
 
@@ -689,34 +741,23 @@ export function ToneMarksCard({ word, onDone }) {
             flex: '1 1 0', maxWidth: colMax, minWidth: 0,
             display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center',
           }}>
-            {/* The character being marked. Silent until graded — its own sound is
-                the answer — then tap-to-hear the whole word. Rendered as a plain
-                span while silent: an inert <button> is announced as actionable by
-                screen readers when there is nothing to activate. */}
-            {solved ? (
-              <button
-                type="button"
-                onClick={() => speak(word.hanzi)}
-                aria-label={`Hear ${word.hanzi}`}
-                style={{
-                  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  padding: '2px 0', color: 'var(--mn-text)', cursor: 'pointer',
-                }}
-              >
-                <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1.1 }}>
-                  {syl.char}
-                </span>
-              </button>
-            ) : (
-              <div style={{
-                width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                padding: '2px 0', color: 'var(--mn-text)',
-              }}>
-                <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1.1 }}>
-                  {syl.char}
-                </span>
-              </div>
-            )}
+            <button
+              type="button"
+              data-tone-say=""
+              className="mn-tone-say"
+              onClick={() => speak(word.hanzi)}
+              aria-label={t('Play sound')}
+              style={{
+                width: '100%', minWidth: 44, minHeight: 44,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '2px 0', color: 'var(--mn-text)', cursor: 'pointer',
+                background: 'transparent',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: glyphPx, fontWeight: 400, lineHeight: 1.1 }}>
+                {syl.char}
+              </span>
+            </button>
 
             {/* The tone selector for THIS character. */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, width: '100%' }}>
@@ -1110,46 +1151,15 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
   const built = useMemo(() => {
     const sample = clozeSample(word, studiedIds);
     if (!sample) return null;
-    const norm = s => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
-    const used = new Set([norm(word.english)]);
-    const usedMeanings = [word.english];
-    const usableMeaningFoil = (english) => (
-      !used.has(norm(english))
-      && !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english))
-    );
-    const distractors = [];
-    // Bank-first: pedagogically confusable meanings for this exact word. Each
-    // resolves to a real vocab; keep its english as the foil option. Anything
-    // sharing the answer's meaning is dropped so no "wrong" option is secretly
-    // right; unresolved/absent entries just leave the shortfall to the fallback.
-    // `excludeComponentsOf` drops nested-hanzi foils (什么 / 干 against 干什么):
-    // this card asks "what does it MEAN here", and a component's gloss is a piece
-    // of the compound's own meaning, so it can't be a meaningfully wrong option.
-    // (PickCharacterCard below deliberately does NOT pass this — see the helper.)
-    for (const d of bankDistractors(word.id, {
-      count: 2, exclude: new Set([word.id]), resolve: id => VOCAB_BY_ID[id],
-      excludeComponentsOf: word.hanzi,
-    })) {
-      const k = norm(d.english);
-      if (!usableMeaningFoil(d.english)) continue;
-      used.add(k); distractors.push(d.english);
-      usedMeanings.push(d.english);
-      if (distractors.length >= 2) break;
-    }
-    // Fallback fill: same word-type, then any word — original behaviour, plus the
-    // same nested-hanzi guard so a random draw can't reintroduce a component foil.
-    if (distractors.length < 2) {
-      const ok = v => v.id !== word.id && usableMeaningFoil(v.english) && !isComponentOverlap(word.hanzi, v.hanzi);
-      const sameType = vocab.filter(v => ok(v) && v.type === word.type);
-      const pool = sameType.length >= 2 ? sameType : vocab.filter(ok);
-      for (const v of [...pool].sort(() => Math.random() - 0.5)) {
-        const k = norm(v.english);
-        if (!usableMeaningFoil(v.english)) continue;
-        used.add(k); distractors.push(v.english);
-        usedMeanings.push(v.english);
-        if (distractors.length >= 2) break;
-      }
-    }
+    // Bank-first, then same word-type, then any in-level word. Component hanzi
+    // (什么 / 干 against 干什么) and near-synonym glosses are dropped so a "wrong"
+    // option is not secretly the answer. The walk stops at two keepers — checking
+    // every gloss up front is what made this card stall on common words like 不.
+    const distractors = fillMeaningDistractors(word, {
+      count: 2,
+      excludeComponents: true,
+      pool: vocab,
+    });
     if (distractors.length < 2) return null;
     const options = [{ text: word.english, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]
       .sort(() => Math.random() - 0.5);
@@ -1575,6 +1585,16 @@ export function LookAlikesCard({ word, onDone }) {
 // — you can't get there by elimination when three near-identical glyphs are on
 // screen. Graded all-or-nothing on reading; a wrong grid reveals the full
 // mapping so the mix-up is corrected on the spot.
+function twinMeaningCaption(member, variant) {
+  if (!member) return null;
+  const entry = (member.id && VOCAB_BY_ID[member.id])
+    || vocabAll.find((item) => item.hanzi === member.char)
+    || null;
+  const spanish = String(entry?.spanish || '').trim();
+  const english = String(member.english || entry?.english || '').trim();
+  return spanish || (variant === 'meaning' ? null : (english || null));
+}
+
 export function LookAlikeMatchCard({ word, onDone }) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
@@ -1754,9 +1774,9 @@ export function LookAlikeMatchCard({ word, onDone }) {
   const tint = 'var(--mn-skill-reading)';
   const labelClass = variant === 'pinyin' ? 'mn-mono' : 'mn-body';
   const n = Math.max(2, tabs.length);
-  const colMax = isDesktop ? Math.min(88, Math.floor(400 / n)) : Math.min(72, Math.floor(300 / n));
-  const glyphBox = isDesktop ? 52 : 44;
-  const glyphPx = isDesktop ? 28 : 24;
+  const colMax = isDesktop ? Math.min(96, Math.floor(440 / n)) : Math.min(80, Math.floor(320 / n));
+  const glyphBox = isDesktop ? 68 : 54;
+  const glyphPx = isDesktop ? 44 : 32;
   const slotMinH = isDesktop ? 34 : 32;
   const slotLabelPx = isDesktop ? 13 : 12;
   const rackLabelPx = isDesktop ? 14 : 13;
@@ -1846,6 +1866,32 @@ export function LookAlikeMatchCard({ word, onDone }) {
                   {filled ? rack[rackIdx].label : '\u00a0'}
                 </span>
               </button>
+
+              {(() => {
+                const caption = twinMeaningCaption(c, variant);
+                const show = slotRight && !!caption;
+                return (
+                  <span
+                    className={show ? 'mn-caption mn-enter' : 'mn-caption'}
+                    title={show ? caption : undefined}
+                    style={{
+                      fontSize: isDesktop ? 12 : 11,
+                      lineHeight: 1.25,
+                      minHeight: '2.5em',
+                      textAlign: 'center',
+                      color: 'var(--mn-success)',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      wordBreak: 'break-word',
+                      visibility: show ? 'visible' : 'hidden',
+                    }}
+                  >
+                    {show ? caption : '\u00a0'}
+                  </span>
+                );
+              })()}
 
               {/* Wrong grid → show every character's real label, so the learner
                   leaves with the whole mapping rather than a red box. */}
