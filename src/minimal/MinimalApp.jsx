@@ -2283,7 +2283,10 @@ export default function MinimalApp() {
     return <BootScreen />;
   }
 
-  if (needsOnboarding) {
+  // The settle effect above flips needsOnboarding off one commit AFTER the
+  // gate opens, so a returning signed-in learner would see the intro flash
+  // for a frame. Re-check against the now-correct save scope at render time.
+  if (needsOnboarding && computeNeedsOnboarding()) {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
