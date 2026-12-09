@@ -1934,25 +1934,39 @@
 .mn-app.is-desktop .mn-drill-tip-body { font-size: 16px; line-height: 1.58; }
 .mn-app.is-desktop .mn-drill-tip-sub { font-size: 14px; }
 
-/* Choice index (1–9). Sits in the option row, same weight as the old inline
-   number — not a faint corner chip. Flex options pick it up as the first item;
-   centered rows keep the number and the answer as one group. */
-.mn-opt[data-n]::before {
-  content: attr(data-n);
+/* Choice index (1–9). A small muted key, with a clear gap before the answer,
+   on every numbered option. Flex rows that already set `gap` skip the extra
+   margin so the key isn't pushed twice. */
+.mn-opt[data-n]::before,
+.mn-opt-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
   flex: 0 0 auto;
   align-self: center;
-  min-width: 1.25em;
-  margin-right: 2px;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  margin-inline-end: 12px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--mn-text) 12%, transparent);
   font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 17px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 650;
   line-height: 1;
   text-align: center;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--mn-text);
-  opacity: 0.88;
+  color: var(--mn-text-2);
   pointer-events: none;
+}
+.mn-opt[data-n]::before {
+  content: attr(data-n);
+}
+.mn-opt[data-n][style*="gap"]::before {
+  margin-inline-end: 0;
 }
 .mn-opt[data-n].mn-opt-correct::before,
 .mn-opt[data-n].mn-opt-wrong::before {

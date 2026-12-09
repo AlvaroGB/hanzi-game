@@ -1899,11 +1899,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
               }}
             >
               <span className={labelClass} style={{ fontSize: rackLabelPx }}>
-                <span className="mn-mono" style={{
-                  fontSize: 16, fontWeight: 750, marginRight: 8,
-                  color: chosen ? tint : 'var(--mn-text)',
-                  opacity: chosen ? 1 : 0.88,
-                }}>{i + 1}</span>
+                <span className="mn-opt-key">{i + 1}</span>
                 {r.label}
               </span>
             </button>
