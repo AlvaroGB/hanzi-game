@@ -105,6 +105,7 @@ import { applyClassLevel, resetClassCap, getClassLevel } from './classCap.js';
 import { markPathStepDone, getPathDone } from './pathProgress.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { SidebarAccount } from './AuthUI.jsx';
+import { swReloadGuard } from '../utils/swReloadGuard.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -373,6 +374,12 @@ export default function MinimalApp() {
   // shell (which mount/unmount the bars). rAF avoids reading a stale layout;
   // a setTimeout fallback covers backgrounded/throttled tabs where rAF is
   // paused, so the indicator is always positioned even off-screen.
+  // SW update guard: idle only on Today with no sitting open (drill, results,
+  // bloom, tone gym, notebook, mock exam). Other tabs (tales audio, etc.) defer.
+  const swIdle = tab === 'home' && !studying && !blooming && !toneGym && !notebookCopy
+    && !mockExam && !wordPractice && !drillIn;
+  useEffect(() => { swReloadGuard.setIdle(swIdle); }, [swIdle]);
+
   useEffect(() => {
     const raf = requestAnimationFrame(measureIndicators);
     const t = setTimeout(measureIndicators, 60);
@@ -2956,22 +2963,16 @@ function TabIcon({ name }) {
 
 function TabBadge({ count }) {
   if (!count) return null;
-  const many = count > 1;
+  // Minimal nav: a small dot only — the count stays in the accessible label.
   return (
     <span
       aria-label={`${count} new`}
       style={{
-        position: 'absolute', top: -3, right: -7,
-        minWidth: many ? 15 : 8, height: many ? 15 : 8,
-        padding: many ? '0 3px' : 0, boxSizing: 'border-box',
-        borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-        fontSize: 10, fontWeight: 700, lineHeight: 1,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: '0 0 0 2px var(--mn-surface)',
+        position: 'absolute', top: 0, right: 10,
+        width: 6, height: 6, borderRadius: 999,
+        background: 'var(--mn-tint)',
       }}
-    >
-      {many ? count : ''}
-    </span>
+    />
   );
 }
 

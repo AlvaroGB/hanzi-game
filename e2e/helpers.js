@@ -225,7 +225,13 @@ export async function goTab(page, label) {
 }
 
 export async function openSettings(page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
+  // Today folds Settings into its top-right menu; other screens may still
+  // expose a direct Settings button (desktop sidebar, More sheet).
+  const direct = page.getByRole('button', { name: 'Settings' });
+  if (!(await direct.first().isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: 'Menu' }).first().click();
+  }
+  await page.getByRole('button', { name: 'Settings' }).first().click();
   // Settings is a list of FOLDABLE sections (`.mn-set-head`, see the Section
   // component in Settings.jsx). The old `.mn-section-head` / "About" selector
   // predates that revamp and matched nothing. Section heads render whether or
@@ -342,7 +348,7 @@ export async function dismissDrillIntroCurtain(page) {
 export async function startSmartMix(page, { dismissIntro = true } = {}) {
   // Hero CTA on Today card (daily session or free practice)
   const heroCta = page.getByRole('button', {
-    name: /Take today's path|Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
+    name: /^Continue$|Take today's path|Continue studying|Review|Free practice|Start today's session|Continue today's session|Start session/i,
   }).first();
   if (await heroCta.isVisible().catch(() => false)) {
     await heroCta.click();

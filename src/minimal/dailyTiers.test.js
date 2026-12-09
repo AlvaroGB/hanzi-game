@@ -49,7 +49,7 @@ describe('getDailyTier', () => {
     const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
     const root = css.slice(css.indexOf('.mn-root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
     expect(root).toContain('--mn-rank-snake:     var(--mn-warn);');
-    expect(root).toContain('--mn-rank-alligator: var(--mn-tint);');
+    expect(root).toContain('--mn-rank-alligator: var(--mn-learning);');
     expect(root).toContain('--mn-rank-dragon:    var(--mn-success);');
   });
 

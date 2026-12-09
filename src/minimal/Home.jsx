@@ -13,16 +13,10 @@ import {
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import DrillPicker from './DrillPicker.jsx';
-import DrillTile from './DrillTile.jsx';
-import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
+import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
-import { getBeltWins } from './belts.js';
-import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
-import HelpTip from './HelpTip.jsx';
-import TierEmblem from './TierEmblem.jsx';
-import EmptyRankBadge from './EmptyRankBadge.jsx';
-import { FeedbackTrigger } from './FeedbackFab.jsx';
+import { getDailyTier } from './dailyTiers.js';
 import { GoogleMark } from './AuthUI.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
@@ -33,11 +27,10 @@ import {
 } from './phoneticsLedger.js';
 import { ALL_VOCAB, VOCAB_BY_ID, ensureHskLevels } from '../constants/vocabData.js';
 import { getTodayPathSteps } from './todayPath.js';
+import { pathStepDrillIds, todayRowDrills, rowSkills, filterBySkill } from './todayDrillsRow.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import {
   hskCampaignFromBreakdown,
-  campaignGoalCopy,
-  campaignScoreCopy,
   todayEffortCopy,
   pipelineShapeFromDomainFunnels,
 } from './homeProgress.js';
@@ -203,21 +196,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Daily rank ladder for the day (蛇 → 龙). Falls back to a fresh
   // compute if an older snapshot lacks the field.
   const tier = snapshot.daily?.tier ?? getDailyTier(daily.current, daily.goal);
-  // Before the first rank of the day the seal is empty (ghost + progress arc).
-  // 蛇 unlocks at 0.5× the daily goal — empty slot invites filling it.
-  const notStarted = !tier.current;
-  const heroColor = notStarted ? 'var(--mn-text-3)' : tier.current.color;
-  // Progress toward the next unearned crest (snake while empty).
-  const rankToward = useMemo(() => {
-    if (tier.current) return null;
-    const need = Math.max(1, tier.nextThreshold || tier.toNext || 1);
-    const have = Math.max(0, daily.current);
-    return {
-      progress: Math.min(1, have / need),
-      toNext: Math.max(0, need - have),
-      next: tier.next || FIRST_TIER,
-    };
-  }, [tier.current, tier.nextThreshold, tier.toNext, tier.next, daily.current]);
   // Right hero ring — every met meaning (seen, learning, or learned) fills the
   // light-blue arc; untouched meanings stay dark on the track.
   // Home normally starts with HSK 1 bundled. A learner focused on a later level
@@ -252,7 +230,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     const studied = snapshot.itemsStudied ?? studiedEverCount;
     return grammarInventoryBreakdown(hsk.level, studied, allowedHskLevels(snapshot.hsk));
   }, [hsk.level, snapshot.itemsStudied, studiedEverCount, snapshot.hsk]);
-  const hskNextLevel = hsk.level < 3 ? hsk.level + 1 : null;
   const campaign = useMemo(
     () => hskCampaignFromBreakdown(territoryBreakdowns.meanings, hsk.total, HSK_BEAT_RATIO),
     [territoryBreakdowns.meanings, hsk.total],
@@ -260,25 +237,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const domainFunnels = useMemo(
     () => domainFunnelsFromBreakdowns(territoryBreakdowns, grammarBreakdown, hsk.total),
     [territoryBreakdowns, grammarBreakdown, hsk.total],
-  );
-  const campaignCopy = useMemo(
-    () => campaignGoalCopy(
-      hsk.level,
-      hskNextLevel,
-      campaign.remaining,
-      campaign.target,
-      campaign.learned,
-      t,
-      Math.round(HSK_BEAT_RATIO * 100),
-    ),
-    [hsk.level, hskNextLevel, campaign.remaining, campaign.target, campaign.learned, t],
-  );
-  const campaignFresh = progressReady
-    && (campaign.weightedPct || 0) === 0
-    && (campaign.learned || 0) === 0;
-  const campaignScore = useMemo(
-    () => campaignScoreCopy(hsk.level, t, { fresh: campaignFresh }),
-    [hsk.level, t, campaignFresh],
   );
   // Cross-domain Learning load — used only to pick the digesting CTA, not shown as a lecture.
   const pipelineShape = useMemo(
@@ -320,6 +278,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const showToneHero = earStillLearning && !toneWarmupDone;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  // Single top-right menu: account / sign in, notifications, tour, feedback, settings.
+  const [menuOpen, setMenuOpen] = useState(false);
   // Tap-to-play highlight for the desktop maxim's hanzi — same fire/clear
   // shape as Study's useCardAudio: set true immediately, clear once the
   // recording actually finishes (not just once playback starts).
@@ -378,9 +338,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     [itemsStudied, shelfSeed, pinnedIds],
   );
   const onTogglePin = (id) => setPinnedIds(togglePinnedDrill(id));
-  // Correct-answer counts, read fresh each render (cheap localStorage parse) so a
-  // drill just finished shows its new level on return. Same pattern as pathDone.
-  const beltWins = getBeltWins();
+  // Today's drills row: unlocked shelf drills minus what today's path already
+  // offers, optionally narrowed to one skill. The filter is UI-only state.
+  const rowDrills = useMemo(
+    () => todayRowDrills(homeDrills, pathStepDrillIds(getTodayPathSteps({ snapshot, daySeed }))),
+    [homeDrills, snapshot, daySeed],
+  );
+  const rowSkillList = useMemo(() => rowSkills(rowDrills), [rowDrills]);
+  const [drillSkill, setDrillSkill] = useState('all');
+  const activeSkill = rowSkillList.some(sk => sk.key === drillSkill) ? drillSkill : 'all';
+  const shownDrills = filterBySkill(rowDrills, activeSkill);
 
   const launchFeaturedDrill = (drill) => {
     if (!drill) return;
@@ -456,36 +423,19 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Funnel bars: hold at 0 until first paint so the fill can sweep in.
   // Reduced-motion starts full-width.
   const showBar = ringSwept && progressReady;
-  // Language flag + rank icon share one size so the pair reads as matched badges.
-  const heroBadgeSize = isDesktop ? 72 : 60;
 
   return (
-    <div className="mn-stagger">
-      {/* Header. Title and the daily saying stay stacked on the left.
-          The round controls sit beside that block, vertically centered —
-          not on their own row, and not to the left of the saying. */}
-      <div style={{
-        padding: isDesktop ? '4px 0 16px' : '12px 20px 4px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 12,
-        // On narrow phones (~390px), let the control cluster wrap onto a second
-        // line so it never overlaps the big "Today" title. Keeps all controls at
-        // ≥44px targets while preserving the existing chrome.
-        flexWrap: 'wrap',
-        rowGap: 8,
-      }}>
+    <div className="mn-stagger mn-today-screen">
+      {/* Header: a small "Today" label, the day's saying as one muted line, and a
+          single discreet menu button. Account / Sign in, notifications, tour,
+          feedback and Settings all live in the menu sheet (TodayMenuSheet). */}
+      <div className="mn-today-head" style={{ padding: isDesktop ? '4px 0 12px' : '8px 20px 0' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-          {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
-              Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
-              title, so the header row (title vs settings gear) looked off-center. */}
-          <h1 className="mn-display" style={{ margin: 0 }}>{t('Today')}</h1>
-          <div className="mn-caption" style={{
-            marginTop: 6, fontSize: isDesktop ? 16 : 14, lineHeight: 1.4,
-            color: 'var(--mn-text-2)',
-            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
+          <h1 className="mn-today-title">
+            <span className="mn-today-title-zh mn-hanzi" lang="zh-Hans" aria-hidden="true">今天</span>
+            <span className="mn-today-title-sub">{t('Today')}</span>
+          </h1>
+          <div className="mn-today-saying">
             <button
               type="button"
               className={`mn-hanzi mn-pressable${mottoSpeaking ? ' mn-speaking' : ''}`}
@@ -496,153 +446,29 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                   .finally(() => setMottoSpeaking(false));
               }}
               aria-label={`${t('Play sentence')}: ${worldLine.sayingZh}`}
-              style={{
-                fontSize: 'inherit', lineHeight: 'inherit', background: 'transparent',
-                border: 0, padding: 0, cursor: 'pointer', display: 'inline',
-              }}
             >
               {worldLine.sayingZh}
             </button>
             {' '}
-            <span className="mn-mono" style={{ color: 'var(--mn-text-3)', fontSize: '0.92em' }}>
-              ({worldLine.sayingPy})
-            </span>
+            <span className="mn-mono">({worldLine.sayingPy})</span>
             {` · ${worldLine.sayingEn}`}
           </div>
         </div>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          flexShrink: 0,
-          // When the header wraps, keep the controls right-aligned on their line.
-          marginLeft: 'auto',
-        }}>
-          {!isDesktop && onSignIn && !user && (
-            <button
-              type="button"
-              onClick={onSignIn}
-              disabled={signingIn}
-              aria-busy={signingIn}
-              aria-label={t('Sign in with Google')}
-              data-testid="home-google-signin"
-              className="mn-pressable"
-              style={{
-                height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', gap: 8,
-                color: 'var(--mn-text)', fontSize: 13, fontWeight: 600,
-              }}
-            >
-              <GoogleMark />
-              <span>{signingIn ? t('Signing in…') : t('Sign in')}</span>
-            </button>
-          )}
-          {!isDesktop && user && (
-            <button
-              type="button"
-              onClick={onOpenSettings || onSignOut}
-              aria-label={user.displayName || t('Account')}
-              data-testid="home-google-account"
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden', padding: 0,
-              }}
-            >
-              {user.photoURL ? (
-                <img src={user.photoURL} alt="" referrerPolicy="no-referrer" style={{ width: 44, height: 44 }} />
-              ) : (
-                <span style={{ fontSize: 14, fontWeight: 650, color: 'var(--mn-tint)' }}>
-                  {(user.displayName || user.email || '?').trim()[0]?.toUpperCase()}
-                </span>
-              )}
-            </button>
-          )}
-          {onOpenFeedback && (
-            <FeedbackTrigger onOpen={onOpenFeedback} />
-          )}
-          {onStartTour && (
-            <button
-              onClick={onStartTour}
-              aria-label={t('Guided tour')}
-              data-tour="guided-tour-button"
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--mn-tint)',
-              }}
-            >
-              {/* Compass — “show me around” without looking like Settings or Maps. */}
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M14.5 9.5l-1.8 4.7-4.7 1.8 1.8-4.7 4.7-1.8z" fill="currentColor" stroke="none" opacity="0.9" />
-                <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21" opacity="0.55" />
-              </svg>
-            </button>
-          )}
-          {/* Notifications moved off the page and behind this bell. As an always-
-              rendered log it ate ~600px — 80% of a phone screen — for what is
-              essentially a changelog you read once. Here it costs 36px and keeps
-              its unread badge visible. */}
-          <button
-            onClick={() => setNotifOpen(true)}
-            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-            className="mn-pressable"
-            style={{
-              position: 'relative',
-              width: 44, height: 44, minHeight: 44, borderRadius: 999,
-              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--mn-text-2)',
-            }}
-          >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            {unreadCount > 0 && (
-              <span
-                className="mn-mono"
-                style={{
-                  position: 'absolute', top: -2, right: -2,
-                  minWidth: 17, height: 17, padding: '0 4px', boxSizing: 'border-box',
-                  borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-                  fontSize: 10, fontWeight: 700, lineHeight: 1,
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: '0 0 0 2px var(--mn-bg)',
-                }}
-              >{unreadCount > 9 ? '9+' : unreadCount}</span>
-            )}
-          </button>
-          {onOpenSettings && (
-            <button
-              onClick={onOpenSettings}
-              aria-label={t('Settings')}
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--mn-text-2)',
-              }}
-            >
-              {/* Gear (not a circle-with-rays — that reads as "brightness" and now
-                  collides with the Today tab's sun icon). */}
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label={t('Menu')}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          data-testid="today-menu"
+          className="mn-today-menu-btn mn-pressable"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M5 8h14M5 16h14" />
+          </svg>
+          {unreadCount > 0 && <span className="mn-today-menu-dot" aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Trial status / trial-ended nudge — a quiet strip above the grid, shown
@@ -652,196 +478,52 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
-      {/* Hero — rank flag + titles, then full-width domain funnels under the flag */}
-      <div className="mn-section mn-home-hero-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg mn-home-hero-card" data-tour="today-hero" style={{
-          padding: 'var(--mn-card-pad)',
-        }}>
-          <div className="mn-hero-head">
-            {/* Language being studied (China flag for now; multi-language later). */}
-            <div
-              className="mn-hero-lang"
-              title={t('Studying Chinese')}
-              aria-label={t('Language: Chinese')}
-            >
-              <TierEmblem variant="flag" size={heroBadgeSize} />
-            </div>
-            <div className="mn-campaign-titles" aria-label={campaignCopy.title}>
-              <div className="mn-campaign-title">{campaignCopy.title}</div>
-            </div>
-            <div className="mn-hero-rank-cluster">
-              <div
-                className="mn-hero-rank"
-                title={todayEffort.rankLabel || (rankToward
-                  ? rankToward.next.en
-                  : t('Daily rank'))}
-                aria-label={todayEffort.notStarted
-                  ? (rankToward
-                    ? t('Study {n} more cards to {rank}', {
-                        n: rankToward.toNext,
-                        rank: rankToward.next.en,
-                      })
-                    : t('Daily rank not started'))
-                  : `Rank ${todayEffort.rankLabel || ''}`}
-              >
-                {tier.current ? (
-                  <TierEmblem
-                    variant="icon"
-                    id={tier.current.id}
-                    size={heroBadgeSize}
-                    active={!!tier.atApex}
-                    // White animal on a circular seal — rank colour lives on the
-                    // progress ring (toward next creature), not the glyph.
-                    iconColor="#fff"
-                    progress={tier.atApex ? 1 : (tier.ringValue ?? 0)}
-                    progressColor={
-                      tier.atApex
-                        ? 'var(--mn-gold)'
-                        : (tier.next?.color || tier.current.color)
-                    }
-                  />
-                ) : (
-                  <EmptyRankBadge
-                    size={heroBadgeSize}
-                    progress={rankToward?.progress ?? 0}
-                    nextTierId={rankToward?.next?.id || FIRST_TIER.id}
-                  />
-                )}
-              </div>
-            </div>
+      {/* One context line (cards today · HSK level), one thin bar, one action. */}
+      <div className="mn-section mn-today-main" data-tour="today-hero" style={{ padding: isDesktop ? 0 : undefined }}>
+        <h2 className="mn-section-head mn-today-label">{t('Progress')}</h2>
+        <div
+          className="mn-today-progress"
+          aria-label={`${todayEffort.current}/${todayEffort.goal} ${t('todayProgressSuffix')}. ${t('HSK {n}', { n: hsk.level })}: ${progressReady ? `${campaign.weightedPct || 0}%` : '—'}`}
+        >
+          <div className="mn-today-progress-text">
+            <span className="mn-today-effort-count"><strong>{todayEffort.current}</strong>/{todayEffort.goal} {t('todayProgressSuffix')}</span>
+            <span className="mn-today-hsk">
+              <span className="mn-today-hsk-level">{t('HSK {n}', { n: hsk.level })}</span>
+              <span className="mn-today-hsk-sep" aria-hidden="true">·</span>
+              <span className="mn-today-hsk-pct">{progressReady ? `${campaign.weightedPct || 0}%` : '—'}</span>
+            </span>
           </div>
-
-          <div className="mn-campaign" aria-label={t('HSK {n} target', { n: hsk.level })}>
-            <div
-              className="mn-campaign-target"
-              aria-label={progressReady
-                ? `${campaignScore}. ${
-                    hskNextLevel
-                      ? (campaign.remaining <= 0
-                        ? t('HSK {lvl} is ready to open', { lvl: hskNextLevel })
-                        : t('Next level unlocks at {pct}% Learned meanings', {
-                          pct: Math.round(HSK_BEAT_RATIO * 100),
-                        }))
-                      : t('Complete this level at {pct}% Learned meanings', {
-                        pct: Math.round(HSK_BEAT_RATIO * 100),
-                      })
-                  }`
-                : t('HSK {n} target', { n: hsk.level })}
-            >
-              <div className="mn-campaign-target-copy">
-                {progressReady ? campaignScore : '—'}
-                <HelpTip title={t('HSK {n}', { n: hsk.level })}>
-                  {campaignFresh
-                    ? t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned.', {
-                      pct: Math.round(HSK_BEAT_RATIO * 100),
-                    })
-                    : t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned. Meanings, characters, sounds, and grammar live under Progress.', {
-                      pct: Math.round(HSK_BEAT_RATIO * 100),
-                    })}
-                </HelpTip>
-              </div>
-              <div
-                className="mn-campaign-target-meter"
-                style={campaignFresh ? { gridTemplateColumns: '1fr' } : undefined}
-              >
-                <div className="mn-campaign-target-track-wrap">
-                  <div className="mn-campaign-target-track" aria-hidden="true">
-                    <div
-                      className="mn-campaign-target-fill"
-                      style={{ width: showBar ? `${Math.round((campaign.weightedRatio || 0) * 1000) / 10}%` : '0%' }}
-                    />
-                  </div>
-                  {/* Fixed notch at beat ratio — unlock is Learned-meanings, not weighted fill.
-                      Hidden on a fresh account so day one isn't a 90% debt mark. */}
-                  {!campaignFresh && (
-                  <div
-                    className={`mn-campaign-unlock-mark${campaign.remaining <= 0 ? ' is-met' : ''}`}
-                    style={{ left: `${Math.round(HSK_BEAT_RATIO * 100)}%` }}
-                    title={
-                      hskNextLevel
-                        ? (campaign.remaining <= 0
-                          ? t('HSK {lvl} is ready to open', { lvl: hskNextLevel })
-                          : t('Unlock HSK {lvl} at {pct}% Learned', {
-                            lvl: hskNextLevel,
-                            pct: Math.round(HSK_BEAT_RATIO * 100),
-                          }))
-                        : t('Complete HSK {n} at {pct}% Learned', {
-                          n: hsk.level,
-                          pct: Math.round(HSK_BEAT_RATIO * 100),
-                        })
-                    }
-                    role="img"
-                    aria-label={
-                      hskNextLevel
-                        ? (campaign.remaining <= 0
-                          ? t('HSK {lvl} is ready to open', { lvl: hskNextLevel })
-                          : t('Unlock HSK {lvl} at {pct}% Learned', {
-                            lvl: hskNextLevel,
-                            pct: Math.round(HSK_BEAT_RATIO * 100),
-                          }))
-                        : t('Complete HSK {n} at {pct}% Learned', {
-                          n: hsk.level,
-                          pct: Math.round(HSK_BEAT_RATIO * 100),
-                        })
-                    }
-                  />
-                  )}
-                </div>
-                {!campaignFresh && (
-                <span className="mn-campaign-target-pct">
-                  {progressReady ? `${campaign.weightedPct}%` : '—'}
-                </span>
-                )}
-              </div>
-            </div>
-          </div>
-
           <div
-            className="mn-today-effort"
-            style={{ '--mn-today-effort-color': heroColor }}
+            className="mn-today-progress-track"
+            role="progressbar"
             aria-label={t('Today\'s cards')}
+            aria-valuemin={0}
+            aria-valuemax={todayEffort.goal}
+            aria-valuenow={Math.min(todayEffort.current, todayEffort.goal)}
           >
-            <div className="mn-today-effort-label">
-              {t('Your goal today (cards studied)')}
-              <HelpTip title={t('Your goal today (cards studied)')}>
-                Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.
-              </HelpTip>
-            </div>
-            <div className="mn-today-effort-meter">
-              <div className="mn-today-effort-track" aria-hidden="true">
-                <div
-                  className="mn-today-effort-fill"
-                  style={{ width: showBar ? `${Math.round(todayEffort.ratio * 100)}%` : '0%' }}
-                />
-              </div>
-              <span className="mn-today-effort-count">
-                <strong>{todayEffort.current}</strong>/{todayEffort.goal}
-              </span>
-            </div>
-          </div>
-
-          <button
-            className="mn-cta"
-            data-tour="today-cta"
-            onClick={nextStep.run}
-            disabled={overlayOpen}
-            aria-disabled={overlayOpen || undefined}
-            style={{
-              marginTop: 'var(--mn-sp-5)',
-              ...(overlayOpen ? { opacity: 0.55, cursor: 'not-allowed' } : null),
-            }}
-          >
-            {nextStep.cta}
-          </button>
-          {classLevel != null && (
             <div
-              className="mn-caption"
-              style={{ marginTop: 'var(--mn-sp-3)', textAlign: 'center', opacity: 0.85 }}
-            >
-              Your class is focusing on HSK {classLevel}.
-            </div>
-          )}
+              className="mn-today-progress-fill"
+              style={{ width: showBar ? `${Math.round(todayEffort.ratio * 100)}%` : '0%' }}
+            />
+          </div>
         </div>
+        <button
+          className="mn-cta mn-today-cta"
+          data-tour="today-cta"
+          data-next={pathComplete ? 'extra' : 'path'}
+          title={nextStep.cta}
+          onClick={nextStep.run}
+          disabled={overlayOpen}
+          aria-disabled={overlayOpen || undefined}
+          style={overlayOpen ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+        >
+          {t('Continue')}
+        </button>
+        {classLevel != null && (
+          <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-3)', opacity: 0.85 }}>
+            Your class is focusing on HSK {classLevel}.
+          </div>
+        )}
       </div>
 
       </div>
@@ -861,14 +543,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         {/* flex, not inline-flex: an inline box sits in a line box, and the
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          {t('Today’s path')}
-          <HelpTip title={t('Today’s path')}>
-            “Take today’s path” opens the first unfinished row. Tapping a row opens that exact item, even if it is already ticked.
-          </HelpTip>
-        </div>
-        {/* The path is the primary daily plan: every row keeps enough room for
-            its full explanation instead of being compressed to hero height. */}
+        <h2 className="mn-section-head mn-today-label">{t('Today’s path')}</h2>
+        {/* Path rows are single-line: glyph, name, state, chevron. The step
+            blurbs are not shown here (the name is the row's accessible label). */}
         {(() => {
           // Every step is the SAME row shape — no hero card. What marks "do this
           // now" is the highlight, not a different size, so the list reads as one
@@ -896,38 +573,29 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           const nowIdx = steps.findIndex(s => !pathDone.has(s.key));
 
           return (
-            <ol className="mn-path">
+            <ol className="mn-path mn-today-path">
               {steps.map((s, i) => {
                 const done = pathDone.has(s.key);
                 const isNow = i === nowIdx;
                 return (
-                  <li className={`mn-path-step${done ? ' is-done' : ''}`} key={s.key}>
-                    <div className="mn-path-rail" aria-hidden="true">
-                      <span className={`mn-path-num${done ? ' is-done' : isNow ? ' is-now' : ''}`}>
-                        {done ? (
-                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                            <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2"
-                                  strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        ) : i + 1}
+                  <li className={`mn-today-path-item${done ? ' is-done' : ''}`} key={s.key}>
+                    <button
+                      type="button"
+                      className={`mn-today-path-row mn-pressable${isNow ? ' is-now' : ''}`}
+                      onClick={s.onClick}
+                      aria-current={isNow ? 'step' : undefined}
+                    >
+                      <span className="mn-today-path-glyph mn-hanzi" style={{ color: s.color }} aria-hidden="true">{s.glyph}</span>
+                      <span className="mn-today-path-text">
+                        <span className="mn-path-title">{t(s.title, s.titleParams)}</span>
                       </span>
-                    </div>
-                    <div className="mn-path-body">
-                      <button
-                        type="button"
-                        className={`mn-row mn-row-tap mn-pressable${isNow ? ' mn-path-row-now' : ''}`}
-                        style={{ width: '100%' }}
-                        onClick={s.onClick}
-                        aria-current={isNow ? 'step' : undefined}
-                      >
-                        <IconHanzi glyph={s.glyph} color={s.color} />
-                        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-                          <div className="mn-path-title">{t(s.title, s.titleParams)}</div>
-                          {s.blurb && <div className="mn-caption mn-path-blurb">{t(s.blurb, s.blurbParams)}</div>}
-                        </div>
-                        <Chevron />
-                      </button>
-                    </div>
+                      {done ? (
+                        <svg className="mn-today-path-check" width="16" height="16" viewBox="0 0 14 14" fill="none" aria-label={t('Done')}>
+                          <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="2"
+                                strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      ) : <Chevron />}
+                    </button>
                   </li>
                 );
               })}
@@ -940,17 +608,13 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 
       {/* Your drills — full-width band under hero + path (2-over-1). */}
       <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            {t('Your drills')}
-            <HelpTip title={t('Your drills')}>
-              A rotating sample of the catalogue — some you can play, some still locked. Pin up to six from All drills to keep them in the first row. Each open drill shows a level from 1 to 99, which climbs when you get that drill right. The rest reshuffles after each sitting.
-            </HelpTip>
-          </span>
+        <div className="mn-section-head mn-today-label-row">
+          <h2 className="mn-today-label">{t('Your drills')}</h2>
           <button
             type="button"
             onClick={() => { setHighlightDrill(null); setPickerOpen(true); }}
             className="mn-pressable mn-tap-slop"
+            aria-label={t('All drills')}
             // No negative margin here (the pattern the notification header used):
             // pulling the button up by 8px made this whole heading box start
             // higher than "Skills" opposite it, so the two column headings sat on
@@ -962,30 +626,42 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               background: 'transparent',
               padding: '0 2px', borderRadius: 8,
             }}
-          >{t('All drills')}</button>
+          >{rowDrills.length ? t('allDrillsLink') : t('All drills')}</button>
         </div>
-        <div className="mn-drill-grid">
-          {/* Skill colour owns the tile (what it trains). The level under the name
-              is how far you've taken that drill, in the same ink. Same component
-              the All-drills picker uses, so the catalogue looks like the thing
-              it catalogues. */}
-          {homeDrills.map(({ drill: d, locked }) => {
-            const need = drillFocusAt(d);
-            return (
-              <DrillTile
+        {/* Skill filter chips (existing SKILLS groups, only those left in the
+            row). Hidden when one skill or none remains. */}
+        {rowSkillList.length > 1 && (
+          <div className="mn-skill-chips" role="group" aria-label={t('Filter by skill')}>
+            {[{ key: 'all', label: 'allDrillsLink' }, ...rowSkillList].map(sk => (
+              <button
+                key={sk.key}
+                type="button"
+                className={`mn-skill-chip mn-pressable${activeSkill === sk.key ? ' is-on' : ''}`}
+                aria-pressed={activeSkill === sk.key}
+                onClick={() => setDrillSkill(sk.key)}
+              >{t(sk.label)}</button>
+            ))}
+          </div>
+        )}
+        {/* One compact, horizontally scrolling row of unlocked drills that are
+            not already on today's path. The full catalogue, locks and pinning
+            live in the All-drills picker behind the link above. */}
+        {shownDrills.length > 0 && (
+          <div className="mn-drill-strip">
+            {shownDrills.map((d) => (
+              <button
                 key={d.id}
-                drill={d}
-                color={drillSkillColor(d)}
-                wins={beltWins[d.mode || d.id] || 0}
-                locked={locked}
-                lockHint={locked ? `Unlocks at ${need} words studied` : null}
-                pinned={pinnedIds.includes(d.id)}
-                onTogglePin={onTogglePin}
+                type="button"
+                className="mn-drill-chip mn-pressable"
+                style={{ '--mn-tile': drillSkillColor(d) }}
                 onClick={() => launchFeaturedDrill(d)}
-              />
-            );
-          })}
-        </div>
+              >
+                <span className="mn-hanzi mn-drill-chip-glyph" aria-hidden="true">{d.glyph || '练'}</span>
+                <span className="mn-drill-chip-label">{t(d.label)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Notifications now live in a sheet behind the header bell — see
@@ -1039,6 +715,22 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         />
       )}
 
+      {menuOpen && (
+        <TodayMenuSheet
+          isDesktop={isDesktop}
+          user={user}
+          onSignIn={onSignIn}
+          signingIn={signingIn}
+          unreadCount={unreadCount}
+          onClose={() => setMenuOpen(false)}
+          onAccount={(onOpenSettings || onSignOut) ? () => { setMenuOpen(false); (onOpenSettings || onSignOut)(); } : null}
+          onNotifications={() => { setMenuOpen(false); setNotifOpen(true); }}
+          onStartTour={onStartTour ? () => { setMenuOpen(false); onStartTour(); } : null}
+          onOpenFeedback={onOpenFeedback ? () => { setMenuOpen(false); onOpenFeedback(); } : null}
+          onOpenSettings={onOpenSettings ? () => { setMenuOpen(false); onOpenSettings(); } : null}
+        />
+      )}
+
       {notifOpen && (
         <NotificationsSheet
           notifications={notifications}
@@ -1052,6 +744,95 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         />
       )}
     </div>
+  );
+}
+
+function MenuRow({ label, meta, onClick, ...rest }) {
+  return (
+    <li>
+      <button type="button" className="mn-today-menu-row mn-pressable" onClick={onClick} {...rest}>
+        <span className="mn-today-menu-label">{label}</span>
+        {meta ? <span className="mn-today-menu-meta">{meta}</span> : null}
+      </button>
+    </li>
+  );
+}
+
+// The Today menu: everything that used to be a row of round header buttons
+// (account / Google sign-in, notifications, guided tour, feedback, settings),
+// as one plain list in a sheet. Also carries the "How Today works" notes that
+// used to sit behind the ? icons. Portals into .mn-root like NotificationsSheet.
+function TodayMenuSheet({ isDesktop, user, onSignIn, signingIn, unreadCount, onClose, onAccount, onNotifications, onStartTour, onOpenFeedback, onOpenSettings }) {
+  const { t } = useUiLanguage();
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="mn-today-menu-scrim" onClick={onClose}>
+      <div
+        className={`mn-today-menu${isDesktop ? ' is-desktop' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('Menu')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mn-today-menu-head">
+          <span>{t('Menu')}</span>
+          <button type="button" className="mn-today-menu-close mn-pressable" aria-label={t('Close')} onClick={onClose}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <ul className="mn-today-menu-list">
+          {!isDesktop && onSignIn && !user && (
+            <li>
+              <button
+                type="button"
+                className="mn-today-menu-row mn-pressable"
+                onClick={onSignIn}
+                disabled={signingIn}
+                aria-busy={signingIn}
+                aria-label={t('Sign in with Google')}
+                data-testid="home-google-signin"
+              >
+                <span className="mn-today-menu-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  <GoogleMark />
+                  {signingIn ? t('Signing in…') : t('Sign in with Google')}
+                </span>
+              </button>
+            </li>
+          )}
+          {!isDesktop && user && onAccount && (
+            <MenuRow
+              label={user.displayName || user.email || t('Account')}
+              meta={t('Account')}
+              onClick={onAccount}
+              data-testid="home-google-account"
+            />
+          )}
+          <MenuRow
+            label={t('Notifications')}
+            meta={unreadCount > 0 ? `${unreadCount > 9 ? '9+' : unreadCount} ${t('notifNewCount')}` : null}
+            onClick={onNotifications}
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          />
+          {onStartTour && <MenuRow label={t('Guided tour')} onClick={onStartTour} data-tour="guided-tour-button" />}
+          {onOpenFeedback && <MenuRow label={t('Send feedback')} onClick={onOpenFeedback} />}
+          {onOpenSettings && <MenuRow label={t('Settings')} onClick={onOpenSettings} />}
+        </ul>
+        <details className="mn-today-menu-help">
+          <summary>{t('How Today works')}</summary>
+          <p>{t('Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.')}</p>
+          <p>{t('Continue opens the first unfinished row of today’s path. Tapping a row opens that exact item, even if it is already ticked.')}</p>
+          <p>{t('The bar moves as you study: Learned counts fully, Learning half, first meetings a little. Opening the next level still needs {pct}% of meanings Learned.', { pct: Math.round(HSK_BEAT_RATIO * 100) })}</p>
+          <p>{t('A rotating sample of the catalogue — some you can play, some still locked. Pin up to six from All drills to keep them in the first row. Each open drill shows a level from 1 to 99, which climbs when you get that drill right. The rest reshuffles after each sitting.')}</p>
+        </details>
+      </div>
+    </div>,
+    document.querySelector('.mn-root') || document.body,
   );
 }
 

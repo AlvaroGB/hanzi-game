@@ -2567,7 +2567,7 @@ const RATINGS = [
   { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
   { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)' },
   // Blue = learning / solid progress; green = trained / easy — matches Characters/Sounds.
-  { key: 'good',  label: 'Got it', color: 'var(--mn-tint)' },
+  { key: 'good',  label: 'Got it', color: 'var(--mn-learning)' },
   { key: 'easy',  label: 'Easy',   color: 'var(--mn-success)' },
 ];
 

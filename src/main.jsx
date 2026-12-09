@@ -3,6 +3,7 @@ import './index.css'
 import App from './App.jsx'
 import { isStandaloneShell, scheduleFullscreenRecovery } from './utils/screenFade'
 import { initSentry } from './sentry.js'
+import { swReloadGuard } from './utils/swReloadGuard.js'
 
 initSentry();
 
@@ -43,7 +44,13 @@ bootstrapStandaloneLaunch();
 // hashed assets only, never touches non-GET, cross-origin, /api or saves.
 // Production builds only, so `vite dev` and the dev-server e2e gate are clean.
 // Also drops the old vite-plugin-pwa registration scoped to /app/.
+// When a new SW takes over an already-controlled tab, swReloadGuard reloads
+// only if the app is idle (Today/Home, landing); mid-sitting it waits.
 if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  // First install (no controller yet) is not an update: no reload.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => swReloadGuard.onControllerChange());
+  }
   window.addEventListener('load', () => {
     navigator.serviceWorker.getRegistrations()
       .then((regs) => Promise.all(regs

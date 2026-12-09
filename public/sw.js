@@ -33,10 +33,14 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names
-      .filter((n) => (n.startsWith(PREFIX) && !OWN.has(n)) || LEGACY(n))
-      .map((n) => caches.delete(n)));
+    const stale = names.filter((n) => (n.startsWith(PREFIX) && !OWN.has(n)) || LEGACY(n));
+    await Promise.all(stale.map((n) => caches.delete(n)));
     await self.clients.claim();
+    // No client.navigate() reload here on purpose: the SW cannot tell Today
+    // from a mid-drill sitting (drills live in React state at /app/). The page
+    // decides instead: src/utils/swReloadGuard.js reloads on controllerchange
+    // only when idle on Today/landing, and defers mid-sitting until the app
+    // is back on Today. Otherwise tabs pick up the new shell on next navigation.
   })());
 });
 

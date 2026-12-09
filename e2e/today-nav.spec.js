@@ -14,7 +14,7 @@ test.describe('Today + navigation', () => {
     await expect(page.getByLabel(/Today.?s cards/i)).toBeVisible();
     await expect(page.locator('.mn-today-effort-count')).toHaveText(/\d+\s*\/\s*\d+/);
     // Primary path: hero CTA and/or Smart Mix / Tone Gym on Today's path
-    const cta = page.getByRole('button', { name: /Continue studying|Review|Free practice|Smart Mix|Study|Tone Gym|Start session|Take today's path/i }).first();
+    const cta = page.getByRole('button', { name: /^Continue$|Continue studying|Review|Free practice|Smart Mix|Study|Tone Gym|Start session|Take today's path/i }).first();
     await expect(cta).toBeVisible();
   });
 
@@ -32,7 +32,7 @@ test.describe('Today + navigation', () => {
     // Product tour strip ("What's inside") was removed; the live path is the
     // primary discovery surface for drills and ear training.
     await expect(
-      page.getByRole('button', { name: /Tone Gym|Smart Mix|Study|Continue studying|Start session|Take today's path/i }).first(),
+      page.getByRole('button', { name: /^Continue$|Tone Gym|Smart Mix|Study|Continue studying|Start session|Take today's path/i }).first(),
     ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Today.?s path|Practice/i).first()).toBeVisible();
   });
