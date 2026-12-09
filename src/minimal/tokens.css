@@ -3895,6 +3895,12 @@
   border-top: 0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
   background: var(--mn-surface);
 }
+/* Detail-sheet glyph: ~96px at 390px, 132px on desktop. */
+.mn-char-hero {
+  width: clamp(108px, 28vw, 148px);
+  height: clamp(108px, 28vw, 148px);
+  font-size: clamp(96px, 24vw, 132px);
+}
 .mn-sheet-close {
   flex-shrink: 0;
   width: 44px;
