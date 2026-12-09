@@ -24,6 +24,7 @@ import TierEmblem from './TierEmblem.jsx';
 import EmptyRankBadge from './EmptyRankBadge.jsx';
 import { FeedbackTrigger } from './FeedbackFab.jsx';
 import { GoogleMark } from './AuthUI.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import { getClassLevel } from './classCap.js';
 import { useListNav } from './keyboard/useListNav.js';
 import {
@@ -184,7 +185,8 @@ function groupNotifications(list) {
 export default function Home({ snapshot, progressReady = true, onStudy, onDailySession, onBloom, onToneGym, onNotebookCopy, onOpenSettings, onStartTour, onOpenFeedback, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead,
                                onUpgrade, overlayOpen = false, onOpenLibrary, onOpenCharacters, onOpenSounds, onOpenGrammar, onOpenTale,
-                               user = null, onSignIn = null, onSignOut = null, signingIn = false }) {
+                               user = null, onSignIn = null, signingIn = false,
+                               theme = 'auto', onThemeChange = null }) {
   const { t } = useUiLanguage();
   const { srsMap } = snapshot;
   const studiedEverCount = snapshot.studiedEverCount ?? snapshot.studiedCount ?? 0;
@@ -464,28 +466,11 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       {/* Header. Title and the daily saying stay stacked on the left.
           The round controls sit beside that block, vertically centered —
           not on their own row, and not to the left of the saying. */}
-      <div style={{
-        padding: isDesktop ? '4px 0 16px' : '12px 20px 4px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 12,
-        // On narrow phones (~390px), let the control cluster wrap onto a second
-        // line so it never overlaps the big "Today" title. Keeps all controls at
-        // ≥44px targets while preserving the existing chrome.
-        flexWrap: 'wrap',
-        rowGap: 8,
-      }}>
-        <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-          {/* Sole page heading — nav tab stays "Today"; rank/notifications use different labels.
-              Don't set font:inherit — that wiped .mn-display (34px) and left a tiny
-              title, so the header row (title vs settings gear) looked off-center. */}
-          <h1 className="mn-display" style={{ margin: 0 }}>{t('Today')}</h1>
-          <div className="mn-caption" style={{
-            marginTop: 6, fontSize: isDesktop ? 16 : 14, lineHeight: 1.4,
-            color: 'var(--mn-text-2)',
-            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>
+      <div className="mn-home-header">
+        <div className="mn-home-header-copy">
+          {/* Sole page heading — nav tab stays "Today". */}
+          <h1 className="mn-display">{t('Today')}</h1>
+          <div className="mn-caption mn-home-saying">
             <button
               type="button"
               className={`mn-hanzi mn-pressable${mottoSpeaking ? ' mn-speaking' : ''}`}
@@ -504,20 +489,30 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               {worldLine.sayingZh}
             </button>
             {' '}
-            <span className="mn-mono" style={{ color: 'var(--mn-text-3)', fontSize: '0.92em' }}>
+            <span className="mn-mono">
               ({worldLine.sayingPy})
             </span>
             {` · ${worldLine.sayingEn}`}
           </div>
         </div>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          flexShrink: 0,
-          // When the header wraps, keep the controls right-aligned on their line.
-          marginLeft: 'auto',
-        }}>
+        <div className="mn-home-tools">
+          {!isDesktop && (
+            <ThemeToggle theme={theme} onThemeChange={onThemeChange} />
+          )}
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label={t('Settings')}
+              className="mn-header-icon mn-pressable"
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          )}
           {!isDesktop && onSignIn && !user && (
             <button
               type="button"
@@ -538,44 +533,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               <span>{signingIn ? t('Signing in…') : t('Sign in')}</span>
             </button>
           )}
-          {!isDesktop && user && (
-            <button
-              type="button"
-              onClick={onOpenSettings || onSignOut}
-              aria-label={user.displayName || t('Account')}
-              data-testid="home-google-account"
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden', padding: 0,
-              }}
-            >
-              {user.photoURL ? (
-                <img src={user.photoURL} alt="" referrerPolicy="no-referrer" style={{ width: 44, height: 44 }} />
-              ) : (
-                <span style={{ fontSize: 14, fontWeight: 650, color: 'var(--mn-tint)' }}>
-                  {(user.displayName || user.email || '?').trim()[0]?.toUpperCase()}
-                </span>
-              )}
-            </button>
-          )}
           {onOpenFeedback && (
-            <FeedbackTrigger onOpen={onOpenFeedback} />
+            <FeedbackTrigger onOpen={onOpenFeedback} className="mn-header-icon" />
           )}
           {onStartTour && (
             <button
+              type="button"
               onClick={onStartTour}
               aria-label={t('Guided tour')}
               data-tour="guided-tour-button"
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--mn-tint)',
-              }}
+              className="mn-header-icon mn-pressable"
             >
               {/* Compass — “show me around” without looking like Settings or Maps. */}
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
@@ -591,57 +558,20 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               essentially a changelog you read once. Here it costs 36px and keeps
               its unread badge visible. */}
           <button
+            type="button"
             onClick={() => setNotifOpen(true)}
             aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-            className="mn-pressable"
-            style={{
-              position: 'relative',
-              width: 44, height: 44, minHeight: 44, borderRadius: 999,
-              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--mn-text-2)',
-            }}
+            className="mn-header-icon mn-pressable"
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
             {unreadCount > 0 && (
-              <span
-                className="mn-mono"
-                style={{
-                  position: 'absolute', top: -2, right: -2,
-                  minWidth: 17, height: 17, padding: '0 4px', boxSizing: 'border-box',
-                  borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-                  fontSize: 10, fontWeight: 700, lineHeight: 1,
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: '0 0 0 2px var(--mn-bg)',
-                }}
-              >{unreadCount > 9 ? '9+' : unreadCount}</span>
+              <span className="mn-mono mn-count-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
             )}
           </button>
-          {onOpenSettings && (
-            <button
-              onClick={onOpenSettings}
-              aria-label={t('Settings')}
-              className="mn-pressable"
-              style={{
-                width: 44, height: 44, minHeight: 44, borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--mn-text-2)',
-              }}
-            >
-              {/* Gear (not a circle-with-rays — that reads as "brightness" and now
-                  collides with the Today tab's sun icon). */}
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-            </button>
-          )}
         </div>
       </div>
 
@@ -653,7 +583,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       <div className={isDesktop ? 'mn-home-grid mn-home-body' : 'mn-home-body'}>
       <div className="mn-home-col">
       {/* Hero — rank flag + titles, then full-width domain funnels under the flag */}
-      <div className="mn-section mn-home-hero-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
+      <div className="mn-section mn-home-hero-section" style={isDesktop ? { padding: 0 } : undefined}>
         <div className="mn-card-lg mn-home-hero-card" data-tour="today-hero" style={{
           padding: 'var(--mn-card-pad)',
         }}>

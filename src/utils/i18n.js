@@ -15,6 +15,8 @@ const SOURCE_UI_STRING_OVERRIDES = {
 const UI_STRINGS = {
   spanish: {
     'Settings': 'Configuración',
+    'Switch to day mode': 'Cambiar a modo día',
+    'Switch to night mode': 'Cambiar a modo noche',
     'Send Feedback': 'Enviar comentario',
     'Guide': 'Guía',
     'Record': 'Progreso',
