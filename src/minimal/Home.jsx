@@ -520,17 +520,19 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               disabled={signingIn}
               aria-busy={signingIn}
               aria-label={t('Sign in with Google')}
+              title={signingIn ? t('Signing in…') : t('Sign in with Google')}
               data-testid="home-google-signin"
-              className="mn-pressable"
-              style={{
-                height: 44, minHeight: 44, padding: '0 12px', borderRadius: 999,
-                background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
-                display: 'flex', alignItems: 'center', gap: 8,
-                color: 'var(--mn-text)', fontSize: 13, fontWeight: 600,
-              }}
+              className="mn-header-icon mn-pressable mn-home-signin"
+              style={{ height: 44, minHeight: 44 }}
             >
               <GoogleMark />
-              <span>{signingIn ? t('Signing in…') : t('Sign in')}</span>
+              <svg className="mn-home-signin-outline" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <path d="M10 17l5-5-5-5" />
+                <path d="M15 12H3" />
+              </svg>
+              <span className="mn-home-signin-label">{signingIn ? t('Signing in…') : t('Sign in')}</span>
             </button>
           )}
           {onOpenFeedback && (

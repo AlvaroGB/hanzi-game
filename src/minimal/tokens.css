@@ -7239,6 +7239,45 @@
   .mn-home-tools .mn-theme-toggle,
   .mn-home-tools .mn-feedback-trigger { width: 40px; }
 }
+/* Phones: Sign in is an outline icon so the header tools stay on one row.
+   The label stays in the DOM for the accessible name's visible text and tests. */
+.mn-home-tools .mn-home-signin {
+  width: auto;
+  padding: 0 12px;
+  gap: 8;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+  color: var(--mn-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mn-home-signin-outline { display: none; }
+@media (max-width: 480px) {
+  .mn-home-tools .mn-home-signin {
+    width: 44px;
+    padding: 0;
+    gap: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--mn-text-2);
+  }
+  .mn-home-signin-outline { display: block; }
+  .mn-home-tools .mn-home-signin > svg:not(.mn-home-signin-outline) { display: none; }
+  .mn-home-signin-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+@media (max-width: 380px) {
+  .mn-home-tools .mn-home-signin { width: 40px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .mn-theme-toggle,
   .mn-header-icon { transition: none; }
