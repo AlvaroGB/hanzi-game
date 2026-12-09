@@ -13,11 +13,10 @@ import {
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
 import { loadBlooms } from '../utils/blooms.js';
 import DrillPicker from './DrillPicker.jsx';
-import DrillTile from './DrillTile.jsx';
-import { getDrill, drillSkillColor, pickHomeDrillShelf, getHomeDrillShelfSeed, drillFocusAt, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
+import { getDrill, drillSkillColor, readPinnedDrillIds, togglePinnedDrill } from './drills.js';
+import TodayFocus from './TodayFocus.jsx';
 import { isToneWarmupDone } from './toneWarmup.js';
 import { getPathDone } from './pathProgress.js';
-import { getBeltWins } from './belts.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import HelpTip from './HelpTip.jsx';
 import TierEmblem from './TierEmblem.jsx';
@@ -329,12 +328,17 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
+  // Bumped when Today's focus rewrites the local path plan.
+  const [pathRev, setPathRev] = useState(0);
+  const [pathOpen, setPathOpen] = useState(() => sectionIsOpen('path'));
+  const [drillsOpen, setDrillsOpen] = useState(() => sectionIsOpen('drills'));
 
   // Primary CTA delegates to MinimalApp, which launches the first unchecked item
   // from the frozen Today's Path. CTA does not restate the due count — the Due
   // stat above is the one number.
   const startPrimary = onDailySession || onStudy;
   const pathComplete = (() => {
+    void pathRev;
     const steps = getTodayPathSteps({ snapshot });
     return steps.length > 0 && steps.every((step) => pathDone.has(step.key));
   })();
@@ -365,7 +369,6 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     };
   }, [pathComplete, onStudy, startPrimary, t, learningStock.level, pipelineShape.level]);
 
-  const itemsStudied = snapshot.itemsStudied || studiedEverCount || 0;
   const daySeed = useMemo(() => {
     const d = new Date();
     return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -373,24 +376,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Session-stable mix of the live catalogue (locked + unlocked, shuffled).
   // Seed is written in sessionStorage and bumped when a sitting ends, so the
   // wall changes each time the learner comes back to Today.
-  const [shelfSeed] = useState(() => getHomeDrillShelfSeed());
   const [pinnedIds, setPinnedIds] = useState(() => readPinnedDrillIds());
-  const homeDrills = useMemo(
-    () => pickHomeDrillShelf(itemsStudied, { seed: shelfSeed, pinnedIds }),
-    [itemsStudied, shelfSeed, pinnedIds],
-  );
   const onTogglePin = (id) => setPinnedIds(togglePinnedDrill(id));
-  // Correct-answer counts, read fresh each render (cheap localStorage parse) so a
-  // drill just finished shows its new level on return. Same pattern as pathDone.
-  const beltWins = getBeltWins();
-
-  const launchFeaturedDrill = (drill) => {
-    if (!drill) return;
-    if (drill.launch === 'bloom') { onBloom?.(); return; }
-    if (drill.launch === 'tones') { onToneGym?.(); return; }
-    if (drill.launch === 'notebook') { onNotebookCopy?.(); return; }
-    if (drill.launch === 'study') { onStudy?.(null, { drill: drill.id }); }
-  };
 
   // One Confucian line under the title, stable for the calendar day.
   // Rank / due / refresh live on the hero — not here.
@@ -793,15 +780,23 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
         {/* flex, not inline-flex: an inline box sits in a line box, and the
             half-leading above it pushed this heading ~4px lower than the
             block-level heading in the opposite grid column. */}
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          {t('Today’s path')}
-          <HelpTip title={t('Today’s path')}>
-            “Take today’s path” opens the first unfinished row. Tapping a row opens that exact item, even if it is already ticked.
-          </HelpTip>
-        </div>
+        <SectionHead
+          title={t('Today’s path')}
+          open={pathOpen}
+          onToggle={() => {
+            const next = !pathOpen;
+            setPathOpen(next);
+            writeSectionOpen('path', next);
+          }}
+          help={(
+            <HelpTip title={t('Today’s path')}>
+              “Take today’s path” opens the first unfinished row. Tapping a row opens that exact item, even if it is already ticked.
+            </HelpTip>
+          )}
+        />
         {/* The path is the primary daily plan: every row keeps enough room for
             its full explanation instead of being compressed to hero height. */}
-        {(() => {
+        {pathOpen && (() => {
           // Every step is the SAME row shape — no hero card. What marks "do this
           // now" is the highlight, not a different size, so the list reads as one
           // checklist you work down rather than a headline plus leftovers.
@@ -828,7 +823,14 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           const nowIdx = steps.findIndex(s => !pathDone.has(s.key));
 
           return (
-            <ol className="mn-path">
+            <>
+            <TodayFocus
+              snapshot={snapshot}
+              pathDone={pathDone}
+              steps={steps}
+              onApplied={() => setPathRev((n) => n + 1)}
+            />
+            <ol className="mn-path" key={pathRev}>
               {steps.map((s, i) => {
                 const done = pathDone.has(s.key);
                 const isNow = i === nowIdx;
@@ -864,60 +866,47 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 );
               })}
             </ol>
+            </>
           );
         })()}
       </div>
 
       </div>
 
-      {/* Your drills — full-width band under hero + path (2-over-1). */}
+      {/* Your drills — collapsed until Show. The catalogue renders here,
+          so there is no separate All drills sheet on Today. */}
       <div className="mn-section mn-home-drills-section" style={{ padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            {t('Your drills')}
+        <SectionHead
+          title={t('Your drills')}
+          open={drillsOpen}
+          onToggle={() => {
+            const next = !drillsOpen;
+            setDrillsOpen(next);
+            writeSectionOpen('drills', next);
+          }}
+          help={(
             <HelpTip title={t('Your drills')}>
-              A rotating sample of the catalogue — some you can play, some still locked. Pin up to six from All drills to keep them in the first row. Each open drill shows a level from 1 to 99, which climbs when you get that drill right. The rest reshuffles after each sitting.
+              The full catalogue. Pin a drill to keep it at the top of its skill. Each open drill shows a level from 1 to 99, which climbs when you get that drill right.
             </HelpTip>
-          </span>
-          <button
-            type="button"
-            onClick={() => { setHighlightDrill(null); setPickerOpen(true); }}
-            className="mn-pressable mn-tap-slop"
-            // No negative margin here (the pattern the notification header used):
-            // pulling the button up by 8px made this whole heading box start
-            // higher than "Skills" opposite it, so the two column headings sat on
-            // different baselines. mn-tap-slop already carries the 44px touch
-            // target without touching layout.
-            style={{
-              flexShrink: 0, whiteSpace: 'nowrap',
-              fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)',
-              background: 'transparent',
-              padding: '0 2px', borderRadius: 8,
+          )}
+        />
+        {drillsOpen && (
+          <DrillPicker
+            inline
+            snapshot={snapshot}
+            highlightDrill={highlightDrill}
+            pinnedIds={pinnedIds}
+            onTogglePin={onTogglePin}
+            onPick={(kind, payload) => {
+              if (kind === 'study') onStudy?.(payload);
+              else if (kind === 'drill') onStudy?.(null, { drill: payload });
+              else if (kind === 'weak') onStudy?.(null, { weakOnly: true });
+              else if (kind === 'bloom') onBloom?.();
+              else if (kind === 'tones') onToneGym?.();
+              else if (kind === 'notebook') onNotebookCopy?.();
             }}
-          >{t('All drills')}</button>
-        </div>
-        <div className="mn-drill-grid">
-          {/* Skill colour owns the tile (what it trains). The level under the name
-              is how far you've taken that drill, in the same ink. Same component
-              the All-drills picker uses, so the catalogue looks like the thing
-              it catalogues. */}
-          {homeDrills.map(({ drill: d, locked }) => {
-            const need = drillFocusAt(d);
-            return (
-              <DrillTile
-                key={d.id}
-                drill={d}
-                color={drillSkillColor(d)}
-                wins={beltWins[d.mode || d.id] || 0}
-                locked={locked}
-                lockHint={locked ? `Unlocks at ${need} words studied` : null}
-                pinned={pinnedIds.includes(d.id)}
-                onTogglePin={onTogglePin}
-                onClick={() => launchFeaturedDrill(d)}
-              />
-            );
-          })}
-        </div>
+          />
+        )}
       </div>
 
       {/* Notifications now live in a sheet behind the header bell — see
@@ -992,6 +981,51 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
 // `.mn-root` rather than <body>: the design tokens are scoped to .mn-root, and
 // .mn-root carries no transform, so a position:fixed child anchors to the
 // viewport instead of to an animated page wrapper.
+function sectionIsOpen(key) {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem('dm_open') || '{}');
+    return raw[key] === 1;
+  } catch {
+    return false;
+  }
+}
+
+function writeSectionOpen(key, open) {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem('dm_open') || '{}');
+    raw[key] = open ? 1 : 0;
+    sessionStorage.setItem('dm_open', JSON.stringify(raw));
+  } catch { /* private mode */ }
+}
+
+function SectionHead({ title, open, onToggle, help }) {
+  const { t } = useUiLanguage();
+  const label = open ? t('Hide') : t('Show');
+  return (
+    <div className="mn-section-head mn-collapse-head">
+      <div className="mn-collapse-lead">
+        <button type="button" className="mn-collapse-title" aria-expanded={open} onClick={onToggle}>
+          {title}
+        </button>
+        {help}
+      </div>
+      <button
+        type="button"
+        className="mn-collapse-btn"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={onToggle}
+      >
+        <span>{label}</span>
+        <svg className={open ? 'is-open' : ''} width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 function NotificationsSheet({ notifications, unreadCount, isDesktop, activeIndex = -1, onMarkAllRead, onOpen, onClose, onStudy }) {
   const { t } = useUiLanguage();
   const groups = groupNotifications(notifications);

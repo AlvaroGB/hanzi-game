@@ -40,7 +40,9 @@ function NewTag({ color }) {
 // onPick(kind, payload) — kind: 'study' | 'drill' | 'weak' | 'bloom' | 'tones' | 'notebook'.
 //   'study'  payload = skill key (null = Smart Mix) → blended skill session.
 //   'drill'  payload = drill id → that one drill, every card.
-export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null, pinnedIds = [], onTogglePin = null }) {
+export default function DrillPicker({
+  snapshot, onPick, onClose, highlightDrill = null, pinnedIds = [], onTogglePin = null, inline = false,
+}) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const { srsMap } = snapshot;
@@ -81,6 +83,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
   }, [highlightSkill]);
 
   useEffect(() => {
+    if (inline) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -89,7 +92,7 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, inline]);
 
   const skillSub = (s) => {
     const d = due[s.key], st = studied[s.key];
@@ -107,6 +110,68 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
     onPick, itemsStudied, studiedSet, srsMap, hskLevels, highlightDrill, beltWins,
     pinnedIds, onTogglePin,
   };
+
+  if (inline) {
+    const skill = SKILLS.find((s) => s.key === selected) || SKILLS[0];
+    return (
+      <div className="mn-inline-catalogue" role="region" aria-label={t('Choose a drill')}>
+        <button
+          type="button"
+          className="mn-row mn-row-tap mn-pressable"
+          style={{ width: '100%', marginTop: 2, borderRadius: 16 }}
+          onClick={() => { window.dispatchEvent(new CustomEvent('hanzi-open-mock-exam')); }}
+        >
+          <div
+            className="mn-hanzi"
+            style={{
+              width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'color-mix(in oklab, var(--mn-tint) 20%, transparent)',
+              color: 'var(--mn-tint)', fontSize: 19, fontWeight: 500,
+            }}
+          >考</div>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>{t('Mock exam')}</div>
+            <div className="mn-caption" style={{ marginTop: 2 }}>{t('A full HSK sitting — sections, a clock, one shot each')}</div>
+          </div>
+          <Chevron />
+        </button>
+
+        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>{t('Adaptive')}</div>
+        <div className="mn-list">
+          <Row
+            glyph="◐" color="var(--mn-tint)" hanzi={false}
+            title="Smart Mix"
+            sub={totalDue > 0 ? `${totalDue} due · adaptive blend of all six skills` : 'Adaptive blend of all six skills'}
+            onClick={() => onPick('study', null)}
+          />
+          {weak > 0 && (
+            <Row
+              glyph="!" color="var(--mn-danger)" hanzi={false}
+              title={t('Weak words')}
+              sub={`${weak} ${weak === 1 ? 'word needs' : 'words need'} work`}
+              onClick={() => onPick('weak')}
+            />
+          )}
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '16px 4px 0' }}>{t('By skill')}</div>
+        <div className="mn-skill-chips" role="group" aria-label={t('By skill')}>
+          {SKILLS.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={s.key === skill?.key}
+              onClick={() => setSelected(s.key)}
+            >
+              {t(s.label)}
+            </button>
+          ))}
+        </div>
+        {skill && <SkillDrillGrid skill={skill} {...shared} pinFirst />}
+      </div>
+    );
+  }
 
   if (isDesktop) {
     const skill = orderedSkills.find(s => s.key === selected) || orderedSkills[0];
@@ -393,9 +458,14 @@ export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill 
 /** Grid of drills for one skill (locked + unlocked). Shared by desktop pane + mobile accordion. */
 function SkillDrillGrid({
   skill, onPick, itemsStudied, studiedSet, srsMap, hskLevels, highlightDrill, beltWins, dense = false,
-  pinnedIds = [], onTogglePin = null,
+  pinnedIds = [], onTogglePin = null, pinFirst = false,
 }) {
-  const drills = drillsForSkill(skill.key);
+  const drills = drillsForSkill(skill.key).slice().sort((a, b) => {
+    if (!pinFirst) return 0;
+    const ap = pinnedIds.includes(a.id) ? 0 : 1;
+    const bp = pinnedIds.includes(b.id) ? 0 : 1;
+    return ap - bp;
+  });
   return (
     <div className={`mn-drill-grid${dense ? ' mn-drill-picker-grid' : ''}`}>
       {drills.map(d => {
