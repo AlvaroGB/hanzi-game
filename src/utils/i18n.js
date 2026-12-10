@@ -915,6 +915,12 @@ const UI_STRINGS = {
     'Skills': 'Destrezas',
     'The six skills': 'Las seis destrezas',
     'Your drills': 'Tus ejercicios',
+    // Today — due pile vs daily goal, and what Your drills is for
+    '{due} reviews due. A full day is {goal} cards — the rest can wait.': '{due} repasos pendientes. Un día completo son {goal} tarjetas; el resto puede esperar.',
+    '1 review due — today’s {goal} cards cover it.': '1 repaso pendiente: las {goal} tarjetas de hoy lo cubren.',
+    '{due} reviews due — today’s {goal} cards cover them.': '{due} repasos pendientes: las {goal} tarjetas de hoy los cubren.',
+    'Practise something specific': 'Practica algo concreto',
+    'Practise something specific: one skill or one drill. Today’s path above is the plan for the day. Pin a drill to keep it in Favourites. Each drill has a level (LV) from 1 to 99 that climbs as you answer it correctly.': 'Practica algo concreto: una habilidad o un ejercicio. El camino de hoy, arriba, es el plan del día. Fija un ejercicio para tenerlo en Favoritos. Cada ejercicio tiene un nivel (LV) del 1 al 99 que sube cuando lo aciertas.',
     'All drills': 'Todos los ejercicios',
     'Today’s path': 'La ruta de hoy',
     "Today's focus": 'Foco de hoy',

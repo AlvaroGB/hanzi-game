@@ -452,3 +452,35 @@ describe('Home hero swap — seeded reinforce suggestion', () => {
     }
   });
 });
+
+describe('Today: one plan, one due statement', () => {
+  const dueSnapshot = (n) => {
+    const now = Date.now();
+    const ids = Object.keys(VOCAB_BY_ID).filter((id) => VOCAB_BY_ID[id].hsk === 1).slice(0, n);
+    const track = { repetitions: 3, interval: 3, easeFactor: 2.5, nextReview: now - 3600_000, lastSeen: now - 86400_000 };
+    const srsMap = Object.fromEntries(ids.map((id) => [id, { introduced: true, everCorrect: true, lastSeen: now - 86400_000, recall: { ...track } }]));
+    return { ...freshSnapshot(), srsMap, studiedCount: n, studiedEverCount: n, itemsStudied: n };
+  };
+
+  it('ties the due pile to the daily goal in one line before the first card', () => {
+    render({ snapshot: dueSnapshot(25) });
+    expect(container.querySelector('.mn-today-due-note')?.textContent)
+      .toBe('25 reviews due. A full day is 20 cards — the rest can wait.');
+  });
+
+  it('says the goal covers a small pile', () => {
+    render({ snapshot: dueSnapshot(6) });
+    expect(container.querySelector('.mn-today-due-note')?.textContent)
+      .toBe('6 reviews due — today’s 20 cards cover them.');
+  });
+
+  it('keeps Smart Mix on the path, not repeated in Your drills', () => {
+    render({ snapshot: dueSnapshot(6) });
+    expect([...container.querySelectorAll('.mn-path-title')].map((e) => e.textContent)).toContain('Smart Mix');
+    expand(container, '.mn-home-drills-section');
+    const launchers = [...container.querySelectorAll('.mn-catalogue-start .mn-catalogue-tile-title')].map((e) => e.textContent);
+    expect(launchers).not.toContain('Smart Mix');
+    expect(launchers).toContain('Mock exam');
+    expect(container.querySelector('.mn-today-drills-lede')?.textContent).toBe('Practise something specific');
+  });
+});

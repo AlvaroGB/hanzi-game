@@ -56,6 +56,9 @@ function FavouriteGlyph() {
 //   'drill'  payload = drill id → that one drill, every card.
 export default function DrillPicker({
   snapshot, onPick, onClose, highlightDrill = null, pinnedIds = [], onTogglePin = null, inline = false,
+  // Today hides this when its path already starts with Smart Mix, so the
+  // catalogue reads as "practise something specific", not a second start button.
+  showMixLauncher = true,
 }) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
@@ -147,12 +150,14 @@ export default function DrillPicker({
       <div className="mn-inline-catalogue" role="region" aria-label={t('Choose a drill')}>
         {/* Start: whole-session launchers as one row of equal tiles. */}
         <div className="mn-catalogue-start">
-          <StartTile
-            glyph="学" hanzi color="var(--mn-tint)"
-            title="Smart Mix"
-            sub={totalDue > 0 ? `${totalDue} due · ${t('adaptive blend of all six skills')}` : t('Adaptive blend of all six skills')}
-            onClick={() => onPick('study', null)}
-          />
+          {showMixLauncher && (
+            <StartTile
+              glyph="学" hanzi color="var(--mn-tint)"
+              title="Smart Mix"
+              sub={totalDue > 0 ? `${totalDue} due · ${t('adaptive blend of all six skills')}` : t('Adaptive blend of all six skills')}
+              onClick={() => onPick('study', null)}
+            />
+          )}
           {weak > 0 && (
             <StartTile
               glyph="!" color="var(--mn-danger)"

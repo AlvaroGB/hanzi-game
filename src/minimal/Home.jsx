@@ -6,6 +6,7 @@ import {
   HSK_BEAT_RATIO,
   HSK_TOTALS,
   currentHskTarget,
+  dueCount,
   dueTomorrowCount,
   learningStockStats,
 } from './data.js';
@@ -455,6 +456,20 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       ? t('{n} of {total} words learned', { n: campaign.learned, total: hsk.total })
       : t('{total} words in this level', { total: hsk.total }))
     : null;
+  // Before the first card: one honest line tying the due pile to the goal, so
+  // "80 due" and "0 / 20 cards" don't read as two competing targets. Once the
+  // day has started, the line under the bar is the rank note instead.
+  const dueNow = useMemo(() => dueCount(srsMap), [srsMap]);
+  const dueNote = !pathComplete && dueNow > 0 && todayEffort.current === 0
+    ? (dueNow >= daily.goal
+      ? t('{due} reviews due. A full day is {goal} cards — the rest can wait.', { due: dueNow, goal: daily.goal })
+      : dueNow === 1
+        ? t('1 review due — today’s {goal} cards cover it.', { goal: daily.goal })
+        : t('{due} reviews due — today’s {goal} cards cover them.', { due: dueNow, goal: daily.goal }))
+    : null;
+  // The path already opens with Smart Mix, so Your drills doesn't repeat it.
+  const pathHasMix = steps.some((s) => s.launch?.kind === 'daily');
+  const drillsHelp = t('Practise something specific: one skill or one drill. Today’s path above is the plan for the day. Pin a drill to keep it in Favourites. Each drill has a level (LV) from 1 to 99 that climbs as you answer it correctly.');
   // One quiet line under the daily bar: how far to the next daily rank.
   const rankNote = tier.atApex
     ? t('Top rank for today: {rank}', { rank: '龙 Dragon' })
@@ -638,6 +653,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
                 {rankNote && <div className="mn-today-meter-note">{rankNote}</div>}
               </>
             )}
+            {dueNote && <div className="mn-today-meter-note mn-today-due-note">{dueNote}</div>}
           </div>
 
           </div>
@@ -723,10 +739,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           <div className="mn-today-sec-head">
             <h2 className="mn-today-sec-title" id="mn-today-drills-title">
               {t('Your drills')}
-              <HelpTip title={t('Your drills')}>
-                The full catalogue. Pin a drill to keep it at the top of its skill. Each open drill shows a level from 1 to 99, which climbs when you get that drill right.
-              </HelpTip>
+              <HelpTip title={t('Your drills')}>{drillsHelp}</HelpTip>
             </h2>
+            <span className="mn-today-sec-meta">{t('Practise something specific')}</span>
           </div>
         ) : (
           <SectionHead
@@ -739,15 +754,17 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               writeSectionOpen('drills', next);
             }}
             help={(
-              <HelpTip title={t('Your drills')}>
-                The full catalogue. Pin a drill to keep it at the top of its skill. Each open drill shows a level from 1 to 99, which climbs when you get that drill right.
-              </HelpTip>
+              <HelpTip title={t('Your drills')}>{drillsHelp}</HelpTip>
             )}
           />
+        )}
+        {!isDesktop && drillsOpen && (
+          <p className="mn-today-drills-lede">{t('Practise something specific')}</p>
         )}
         {(isDesktop || drillsOpen) && (
           <DrillPicker
             inline
+            showMixLauncher={!pathHasMix}
             snapshot={snapshot}
             highlightDrill={highlightDrill}
             pinnedIds={pinnedIds}

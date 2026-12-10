@@ -7865,6 +7865,12 @@
   .mn-collapse-btn svg { transition: none; }
 }
 
+/* Phone: what Your drills is for, under its collapsible header. */
+.mn-today-drills-lede {
+  margin: calc(-1 * var(--mn-sp-1)) 0 var(--mn-sp-3);
+  font-size: 13px;
+  color: var(--mn-text-3);
+}
 /* Inline catalogue: whole-session launchers, then skill chips + drill tiles. */
 .mn-catalogue-start {
   display: grid;

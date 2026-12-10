@@ -76,4 +76,11 @@ describe('DrillPicker Favourites tab', () => {
     expect(recallChip.getAttribute('aria-pressed')).toBe('true');
     expect(tileNames(c).length).toBeGreaterThan(1);
   });
+
+  it('offers Smart Mix by default and drops it when Today says the path has it', () => {
+    const titles = (c) => [...c.querySelectorAll('.mn-catalogue-start .mn-catalogue-tile-title')].map((e) => e.textContent);
+    expect(titles(render({}))).toContain('Smart Mix');
+    act(() => root.unmount()); host.remove();
+    expect(titles(render({ showMixLauncher: false }))).not.toContain('Smart Mix');
+  });
 });
