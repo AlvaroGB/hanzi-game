@@ -13,6 +13,8 @@ import {
   makeGrammarStudyCard,
 } from '../systems/GrammarSrs.js';
 import { RATING_QUALITY } from './data.js';
+import { loadGame } from '../utils/saveLoad.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { incrementDailyWordCount } from '../utils/streak.js';
 
 // Chinese has a small, closed set of particles/prepositions/HSK patterns (unlike
@@ -177,19 +179,66 @@ export function featuredPatternIdsForRule(rule) {
 export const GRAMMAR_MASTERY_EARLY_SLACK = 50;
 export const GRAMMAR_MASTERY_REPS = 2;
 
+// ── First meeting opens a rule ───────────────────────────────────────────────
+// A rule may list `triggers` (hanzi strings, hskGrammar.js). Once the learner has
+// met or studied any trigger word, the rule opens — 也 opens "也 also" the day
+// 也 is taught, not after N unrelated words. Met = the word has an SRS entry
+// that was seen, introduced, or graded (teach card, tale, review).
+
+/** Hanzi of every word met or studied in `srsMap`. */
+export function metHanziSet(srsMap) {
+  const out = new Set();
+  for (const [id, e] of Object.entries(srsMap || {})) {
+    if (!e) continue;
+    let met = e.introduced === true || (e.lastSeen || 0) > 0;
+    if (!met) {
+      for (const k of ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']) {
+        if ((e[k]?.repetitions || 0) > 0 || (e[k]?.lastSeen || 0) > 0) { met = true; break; }
+      }
+    }
+    if (!met) continue;
+    out.add(VOCAB_BY_ID[id]?.hanzi || String(id).split('_')[0]);
+  }
+  return out;
+}
+
+// Callers that loop over every rule (GrammarRules, summaries) don't pass an
+// srsMap; read the save once and reuse it briefly instead of per rule.
+const MET_CACHE_MS = 2000;
+let metCache = { at: 0, set: null };
+function metHanziFromSave(now = Date.now()) {
+  if (metCache.set && now - metCache.at < MET_CACHE_MS) return metCache.set;
+  let set = new Set();
+  try { set = metHanziSet(loadGame()?.srsMap); } catch { /* storage unavailable */ }
+  metCache = { at: now, set };
+  return set;
+}
+/** Test hook: forget the cached save read. */
+export function resetGrammarTriggerCache() { metCache = { at: 0, set: null }; }
+
+/** True when the learner has met any of the rule's trigger words. */
+export function ruleTriggerMet(rule, met) {
+  const triggers = Array.isArray(rule?.triggers) ? rule.triggers : [];
+  if (!triggers.length) return false;
+  const seen = met || metHanziFromSave();
+  return triggers.some((h) => seen.has(h));
+}
+
 /**
- * Unlock GrammarRules by studied-word count OR by demonstrated pattern mastery
- * (linked particle/prep / the rule's own hsk_* card), within early-slack.
+ * Unlock GrammarRules by studied-word count, by meeting a trigger word, OR by
+ * demonstrated pattern mastery (linked particle/prep / the rule's own hsk_*
+ * card), within early-slack.
  *
  * When `allowedHsk` is provided (the learner's selected study levels), a rule
  * whose `hsk` is outside that set stays locked — studying many HSK 1 words must
- * not open HSK 2/3 grammar.
+ * not open HSK 2/3 grammar, and neither does meeting a trigger word.
  *
  * @param {object} rule
  * @param {number} [studiedWordCount]
  * @param {number[]|null} [allowedHsk] e.g. [1] or [1,2,3]; null = no level gate
+ * @param {{ srsMap?: object }} [opts] srsMap for the trigger check (default: the save)
  */
-export function isGrammarRuleUnlocked(rule, studiedWordCount = 0, allowedHsk = null) {
+export function isGrammarRuleUnlocked(rule, studiedWordCount = 0, allowedHsk = null, opts = {}) {
   if (!rule) return false;
   if (allowedHsk != null) {
     const levels = Array.isArray(allowedHsk) && allowedHsk.length
@@ -200,6 +249,8 @@ export function isGrammarRuleUnlocked(rule, studiedWordCount = 0, allowedHsk = n
   const need = rule.wordsRequired || 0;
   const studied = studiedWordCount || 0;
   if (studied >= need) return true;
+  if (Array.isArray(rule.triggers) && rule.triggers.length
+      && ruleTriggerMet(rule, opts.srsMap ? metHanziSet(opts.srsMap) : null)) return true;
   if (studied + GRAMMAR_MASTERY_EARLY_SLACK < need) return false;
 
   const own = getGrammarCard(`hsk_${rule.id}`);
