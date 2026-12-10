@@ -6,7 +6,7 @@ import {
 } from './data.js';
 import {
   drillsForSkill, liveDrillCountForSkill, unlockedDrillCountForSkill,
-  liveModesForSkill, drillFocusAt, getDrill,
+  liveModesForSkill, drillFocusAt, getDrill, normalizePinnedDrillIds,
 } from './drills.js';
 import {
   drillPickerState, isDrillContentReady, drillReadyHint,
@@ -33,6 +33,20 @@ function NewTag({ color }) {
 
 // The drill catalogue.
 //
+// The Favourites tab sits before the six skills and lists pinned drills.
+const FAVOURITES = 'favourites';
+
+function FavouriteGlyph() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"
+      />
+    </svg>
+  );
+}
+
 // Desktop: near-fullscreen landscape — skill rail on the left, drill grid for
 // the selected skill filling the rest. Adaptive launchers sit above the rail.
 // Mobile: bottom sheet with expandable skill groups (same content, denser).
@@ -68,8 +82,17 @@ export default function DrillPicker({
     [due],
   );
 
-  // Desktop: one selected skill (always). Mobile: accordion (undefined = top skill open).
-  const [selected, setSelected] = useState(highlightSkill ?? orderedSkills[0]?.key ?? 'recall');
+  // Pinned drills in pin order, for the Favourites tab.
+  const pinnedDrills = useMemo(
+    () => normalizePinnedDrillIds(pinnedIds).map(getDrill).filter(Boolean),
+    [pinnedIds],
+  );
+
+  // Desktop: one selected tab (always). Mobile: accordion (undefined = top skill open).
+  // A learner with pins lands on Favourites; a "new drill" link opens its skill.
+  const [selected, setSelected] = useState(
+    highlightSkill ?? (pinnedDrills.length ? FAVOURITES : (orderedSkills[0]?.key ?? 'recall')),
+  );
   const [expanded, setExpanded] = useState(highlightSkill ?? undefined);
   const activeKey = expanded === undefined ? orderedSkills[0]?.key : expanded;
   const toggle = (key) => setExpanded(activeKey === key ? null : key);
@@ -111,8 +134,15 @@ export default function DrillPicker({
     pinnedIds, onTogglePin,
   };
 
+  const favEmpty = (
+    <p className="mn-catalogue-empty">
+      {t('No favourites yet. Tap the pin on any drill to keep it here.')}
+    </p>
+  );
+
   if (inline) {
-    const skill = SKILLS.find((s) => s.key === selected) || SKILLS[0];
+    const favOpen = selected === FAVOURITES;
+    const skill = favOpen ? null : (SKILLS.find((s) => s.key === selected) || SKILLS[0]);
     return (
       <div className="mn-inline-catalogue" role="region" aria-label={t('Choose a drill')}>
         {/* Start: whole-session launchers as one row of equal tiles. */}
@@ -140,13 +170,25 @@ export default function DrillPicker({
         </div>
 
         <div className="mn-catalogue-skills">
+          <div className="mn-skill-chips" role="group" aria-label={t('Favourites')}>
+            <button
+              type="button"
+              className="mn-skill-chip-fav"
+              aria-pressed={favOpen}
+              onClick={() => setSelected(FAVOURITES)}
+            >
+              <FavouriteGlyph />
+              {t('Favourites')}
+              {pinnedDrills.length > 0 && <span className="mn-skill-chip-count">{pinnedDrills.length}</span>}
+            </button>
+          </div>
           <div className="mn-catalogue-label">{t('By skill')}</div>
           <div className="mn-skill-chips" role="group" aria-label={t('By skill')}>
             {SKILLS.map((s) => (
               <button
                 key={s.key}
                 type="button"
-                aria-pressed={s.key === skill?.key}
+                aria-pressed={!favOpen && s.key === skill?.key}
                 onClick={() => setSelected(s.key)}
                 style={{ '--mn-chip-skill': s.color }}
               >
@@ -155,13 +197,18 @@ export default function DrillPicker({
             ))}
           </div>
         </div>
-        {skill && <SkillDrillGrid skill={skill} {...shared} pinFirst />}
+        {favOpen
+          ? (pinnedDrills.length
+            ? <SkillDrillGrid drills={pinnedDrills} {...shared} />
+            : favEmpty)
+          : skill && <SkillDrillGrid skill={skill} {...shared} pinFirst />}
       </div>
     );
   }
 
   if (isDesktop) {
-    const skill = orderedSkills.find(s => s.key === selected) || orderedSkills[0];
+    const favOpen = selected === FAVOURITES;
+    const skill = favOpen ? null : (orderedSkills.find(s => s.key === selected) || orderedSkills[0]);
     return createPortal(
       <div className="mn-drill-picker-overlay" onClick={onClose} role="presentation">
         <div
@@ -238,6 +285,26 @@ export default function DrillPicker({
                 </span>
               </button>
 
+              <button
+                type="button"
+                className={`mn-drill-picker-rail-item${favOpen ? ' is-active' : ''}`}
+                style={favOpen ? { '--rail-accent': 'var(--mn-gold)' } : undefined}
+                onClick={() => setSelected(FAVOURITES)}
+                aria-current={favOpen ? 'true' : undefined}
+              >
+                <span className="mn-drill-picker-rail-glyph" style={{ '--g': 'var(--mn-gold)' }}>
+                  <FavouriteGlyph />
+                </span>
+                <span className="mn-drill-picker-rail-copy">
+                  <span className="mn-drill-picker-rail-name">{t('Favourites')}</span>
+                  <span className="mn-caption">
+                    {pinnedDrills.length
+                      ? t('{n} pinned', { n: pinnedDrills.length })
+                      : t('Pin drills to keep them here')}
+                  </span>
+                </span>
+              </button>
+
               <div className="mn-drill-picker-rail-label" style={{ marginTop: 10 }}>{t('By skill')}</div>
               {orderedSkills.map(s => {
                 const d = due[s.key] || 0;
@@ -272,6 +339,26 @@ export default function DrillPicker({
               className="mn-drill-picker-main"
               style={skill ? { '--mn-picker-accent': skill.color } : undefined}
             >
+              {favOpen && (
+                <>
+                  <div className="mn-drill-picker-main-head">
+                    <div className="mn-drill-picker-skill-mark" aria-hidden="true" style={{ color: 'var(--mn-gold)' }}>
+                      <FavouriteGlyph />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 16, fontWeight: 600 }}>{t('Favourites')}</div>
+                      <div className="mn-caption" style={{ marginTop: 1 }}>
+                        {t('Your pinned drills, in the order you pinned them')}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mn-drill-picker-grid-wrap">
+                    {pinnedDrills.length
+                      ? <SkillDrillGrid drills={pinnedDrills} {...shared} dense />
+                      : favEmpty}
+                  </div>
+                </>
+              )}
               {skill && (
                 <>
                   <div className="mn-drill-picker-main-head">
@@ -443,11 +530,14 @@ export default function DrillPicker({
 }
 
 /** Grid of drills for one skill (locked + unlocked). Shared by desktop pane + mobile accordion. */
+// `drills` overrides the skill's own list (the Favourites tab); each tile then
+// takes the colour of its drill's primary skill.
 function SkillDrillGrid({
-  skill, onPick, itemsStudied, studiedSet, srsMap, hskLevels, highlightDrill, beltWins, dense = false,
-  pinnedIds = [], onTogglePin = null, pinFirst = false,
+  skill = null, drills: drillsOverride = null, onPick, itemsStudied, studiedSet, srsMap, hskLevels,
+  highlightDrill, beltWins, dense = false, pinnedIds = [], onTogglePin = null, pinFirst = false,
 }) {
-  const drills = drillsForSkill(skill.key).slice().sort((a, b) => {
+  const colorOf = (d) => skill?.color || SKILLS.find((s) => s.key === d.skills?.[0])?.color;
+  const drills = (drillsOverride || drillsForSkill(skill.key)).slice().sort((a, b) => {
     if (!pinFirst) return 0;
     const ap = pinnedIds.includes(a.id) ? 0 : 1;
     const bp = pinnedIds.includes(b.id) ? 0 : 1;
@@ -470,7 +560,7 @@ function SkillDrillGrid({
           <DrillTile
             key={d.id}
             drill={d}
-            color={skill.color}
+            color={colorOf(d)}
             wins={beltWins[d.mode || d.id] || 0}
             locked={locked}
             lockHint={lockHint}

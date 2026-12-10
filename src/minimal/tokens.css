@@ -7804,6 +7804,43 @@
   color: var(--mn-bg);
   border-color: transparent;
 }
+/* Favourites chip: gold star + count, set apart from the six skills by a
+   hairline so it reads as its own lens rather than a seventh skill. */
+.mn-skill-chips > .mn-skill-chip-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mn-skill-chip-fav svg { color: var(--mn-gold); flex: none; }
+.mn-skill-chip-fav[aria-pressed="true"] svg { color: currentColor; }
+.mn-skill-chip-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--mn-gold) 22%, transparent);
+  color: var(--mn-text);
+}
+.mn-skill-chip-fav[aria-pressed="true"] .mn-skill-chip-count {
+  background: color-mix(in oklab, var(--mn-bg) 25%, transparent);
+  color: inherit;
+}
+.mn-catalogue-skills > .mn-skill-chips:first-child {
+  padding-right: var(--mn-sp-3);
+  border-right: 1px solid var(--mn-divider);
+}
+.mn-catalogue-empty {
+  margin: 0;
+  padding: var(--mn-sp-5) 0;
+  font-size: 14px;
+  color: var(--mn-text-3);
+}
+.mn-drill-picker-rail-glyph svg { width: 15px; height: 15px; }
+.mn-drill-picker-skill-mark svg { width: 20px; height: 20px; }
 .mn-inline-catalogue .mn-drill-grid,
 .mn-app.is-desktop .mn-inline-catalogue .mn-drill-grid {
   display: grid;
