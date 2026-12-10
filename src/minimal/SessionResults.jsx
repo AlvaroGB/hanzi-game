@@ -4,17 +4,28 @@
 // After a study sitting this is the beat that has to land. Seal + accuracy
 // hero, then a compact skills contribution (spectrum + tiles), then rank /
 // unlock, then path CTAs (Today's path continue first).
+//
+// Accuracy is only shown when the sitting graded enough cards to mean
+// something. A first sitting is mostly "New word" teach cards: leading with a
+// 0% ring there is wrong and demoralising, so it leads with the words met.
 // ============================================================
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyGoal } from './data.js';
 import { SKILLS } from './data.js';
 import { nextLockedDrill } from './drills.js';
-import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
+import { getDailyTier, FIRST_TIER, DAILY_TIERS } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { playUiSfx } from './uiSfx.js';
+import { sessionComeback, comebackLine } from './sessionComeback.js';
+// Read-only: the results line reports the schedule, it never writes it.
+import { loadGame } from '../utils/saveLoad.js';
+import { HANZI_TO_IDS } from '../constants/vocabData.js';
+
+/** Fewer graded cards than this and a percentage says nothing useful. */
+export const MIN_GRADED_FOR_SCORE = 3;
 
 /** Words to name on the results screen: new ones first, then a short tail. */
 export function metLine(met, limit = 4) {
@@ -62,12 +73,17 @@ function useCountUp(target, duration = 700, delay = 0) {
   return val;
 }
 
-function ResultMark({ pct, shown, color }) {
+function ResultMark({ pct, shown, color, unit = '%', label = null }) {
   const R = 54;
   const CIRC = 2 * Math.PI * R;
   const end = CIRC * (1 - Math.max(0, Math.min(1, pct / 100)));
+  const words = unit !== '%';
   return (
-    <div className="mn-results-mark" role="img" aria-label={`${pct} percent`}>
+    <div
+      className={`mn-results-mark${words ? ' is-count' : ''}`}
+      role="img"
+      aria-label={label || `${pct} percent`}
+    >
       <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
         <circle
           cx="74"
@@ -97,7 +113,9 @@ function ResultMark({ pct, shown, color }) {
       </svg>
       <div className="mn-results-mark-readout" style={{ color }}>
         <span className="mn-mono">{shown}</span>
-        <span className="mn-results-pct-unit">%</span>
+        {words
+          ? <span className="mn-results-count-unit">{unit}</span>
+          : <span className="mn-results-pct-unit">%</span>}
       </div>
     </div>
   );
@@ -141,6 +159,7 @@ function SkillChip({ skill, n, index }) {
  *   itemsStudied?: number,
  *   pathContinue?: { cta?: string, eyebrow?: string, action?: object } | null,
  *   onContinuePath?: ((meta: object) => void) | null,
+ *   srsMap?: Record<string, object> | null,  // progress after the sitting; read from the save when omitted
  * }} props
  */
 export default function SessionResults({
@@ -151,6 +170,7 @@ export default function SessionResults({
   itemsStudied = 0,
   pathContinue = null,
   onContinuePath = null,
+  srsMap = null,
 }) {
   const { t } = useUiLanguage();
   // Last open step of Today’s path just finished: lead back to Today.
@@ -164,27 +184,44 @@ export default function SessionResults({
     onComplete?.();
     playUiSfx('session_done');
   }, [onComplete]);
-  const total = stats.recall + stats.reading + stats.listening
+  // Skill tallies only move on a graded answer (teach cards add nothing), so
+  // their sum is the graded-card count the accuracy is taken over.
+  const total = (stats.recall || 0) + (stats.reading || 0) + (stats.listening || 0)
     + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
-  const correct = stats.correct;
+  const correct = stats.correct || 0;
   const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
-  const pctShown = useCountUp(pct, 900, 280);
-  const correctShown = useCountUp(correct, 820, 320);
   const newLearning = stats.newLearning || 0;
   const newLearned = stats.newLearned || 0;
   const introduced = stats.introduced || 0;
-  const hasKnowledgeDelta = newLearning > 0 || newLearned > 0 || introduced > 0;
+  const { shown: metShown, extra: metExtra } = metLine(stats.met);
+  const metCount = metShown.length + metExtra;
+  // Too few graded cards for a percentage → lead with the words instead.
+  const showScore = total >= MIN_GRADED_FOR_SCORE;
+  const wordsLead = !showScore && (introduced > 0 || metCount > 0);
+  const wordsN = introduced > 0 ? introduced : metCount;
+  const heroValue = wordsLead ? wordsN : pct;
+  const heroShown = useCountUp(heroValue, 900, 280);
+  const correctShown = useCountUp(correct, 820, 320);
+
+  const comeback = useMemo(() => {
+    try {
+      const map = srsMap || loadGame()?.srsMap || null;
+      return comebackLine(sessionComeback(stats.met, map, HANZI_TO_IDS), t);
+    } catch { return ''; }
+  }, [srsMap, stats.met, t]);
+  const hasKnowledgeDelta = newLearning > 0 || newLearned > 0 || (introduced > 0 && !wordsLead);
   // Digestion nudge: Learning grew, nothing became Learned, and stock is already high.
   const stockLevel = stats.learningStockLevel || null;
   const showDigestNudge = (stockLevel === 'elevated' || stockLevel === 'overload')
     && newLearned === 0
     && (newLearning > 0 || introduced > 0);
 
-  const storyTitle = pct >= 90 ? t('Clean round')
+  const storyTitle = wordsLead ? (introduced > 0 ? t('Good start') : t('Session complete'))
+    : !showScore ? t('Session complete')
+    : pct >= 90 ? t('Clean round')
     : pct >= 70 ? t('Solid work')
     : pct >= 45 ? t('Good work')
-    : total > 0 ? t('Keep going')
-    : t('Session complete');
+    : t('Keep going');
 
   const rank = useMemo(() => {
     const daily = getDailyWordProgress();
@@ -205,9 +242,8 @@ export default function SessionResults({
   const washA = bySkill[0]?.color || accent;
   const washB = bySkill[1]?.color || bySkill[0]?.color || accent;
 
-  const { shown: metShown, extra: metExtra } = metLine(stats.met);
-
-  const moodClass = pct >= 90 ? 'is-sharp'
+  const moodClass = !showScore ? 'is-good'
+    : pct >= 90 ? 'is-sharp'
     : pct >= 70 ? 'is-solid'
     : pct >= 45 ? 'is-good'
     : 'is-push';
@@ -225,7 +261,19 @@ export default function SessionResults({
           <div className="mn-caption mn-results-kicker mn-result-in" style={{ '--mn-stagger': '80ms' }}>
             {t('Session complete')}
           </div>
-          <ResultMark pct={pct} shown={pctShown} color={accent} />
+          {wordsLead ? (
+            <ResultMark
+              pct={100}
+              shown={heroShown}
+              color="var(--mn-teach, var(--mn-tint))"
+              unit={introduced > 0 ? t('new') : t('met')}
+              label={introduced > 0
+                ? t('{n} new words', { n: wordsN })
+                : t('{n} words met', { n: wordsN })}
+            />
+          ) : showScore ? (
+            <ResultMark pct={pct} shown={heroShown} color={accent} />
+          ) : null}
           <div className="mn-display mn-results-title mn-result-in" style={{ '--mn-stagger': '280ms' }}>
             {storyTitle}
           </div>
@@ -242,7 +290,7 @@ export default function SessionResults({
               </div>
             </div>
           )}
-          {total > 0 && (
+          {showScore && (
             <div className="mn-results-score mn-result-in" style={{ '--mn-stagger': '340ms' }}>
               <span className="mn-mono">{correctShown}</span>
               <span className="mn-results-score-of"> {t('of')} {total}</span>
@@ -261,7 +309,7 @@ export default function SessionResults({
                 marginTop: 10,
               }}
             >
-              {introduced > 0 && (
+              {introduced > 0 && !wordsLead && (
                 <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
                   <strong className="mn-mono" style={{ color: 'var(--mn-teach, var(--mn-tint))' }}>+{introduced}</strong>
                   {' '}new
@@ -279,6 +327,11 @@ export default function SessionResults({
                   {' '}Learned
                 </span>
               )}
+            </div>
+          )}
+          {comeback && (
+            <div className="mn-results-comeback mn-result-in" style={{ '--mn-stagger': '460ms' }}>
+              {comeback}
             </div>
           )}
           {showDigestNudge && (
@@ -326,17 +379,18 @@ export default function SessionResults({
           <div className="mn-results-meta mn-results-rank">
             <TierEmblem id={rank.current ? rank.current.id : FIRST_TIER.id} size={56} active />
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <div className="mn-eyebrow" style={{ marginBottom: 2 }}>{t('Daily rank')}</div>
               {rank.current ? (
                 <>
                   <div className="mn-body" style={{ fontWeight: 750, fontSize: 17 }}>
-                    {rank.current.hanzi} {rank.current.en}
+                    {rank.current.hanzi} {t(rank.current.en)}
                   </div>
                   <div className="mn-caption" style={{ marginTop: 2 }}>
                     {rank.atApex
                       ? t('Apex — the dragon is yours today')
                       : t('{n} more to {rank}', {
                           n: rank.toNext,
-                          rank: `${rank.next.hanzi} ${rank.next.en}`,
+                          rank: `${rank.next.hanzi} ${t(rank.next.en)}`,
                         })}
                   </div>
                   {!rank.atApex && (
@@ -352,10 +406,28 @@ export default function SessionResults({
                   )}
                 </>
               ) : (
-                <div className="mn-caption">
-                  {t('First rank today: {rank}', { rank: `${FIRST_TIER.hanzi} ${FIRST_TIER.en}` })}
-                </div>
+                <>
+                  {/* Not earned yet: the first creature, muted, and the distance to it. */}
+                  <div className="mn-body" style={{ fontWeight: 750, fontSize: 17, color: 'var(--mn-text-2)' }}>
+                    {FIRST_TIER.hanzi} {t(FIRST_TIER.en)}
+                  </div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>
+                    {rank.toNext === 1
+                      ? t('1 more card today')
+                      : t('{n} more cards today', { n: rank.toNext })}
+                  </div>
+                </>
               )}
+            </div>
+            {/* What the rank IS: one quiet line, the real ladder from dailyTiers. */}
+            <div className="mn-caption mn-results-rank-ladder">
+              {t('Grows with cards answered today:')}{' '}
+              {DAILY_TIERS.map((tier, i) => (
+                <span key={tier.id}>
+                  {i > 0 && ' → '}
+                  <span className={rank.current?.id === tier.id ? 'is-current' : undefined}>{t(tier.en)}</span>
+                </span>
+              ))}
             </div>
           </div>
 

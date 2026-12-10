@@ -125,6 +125,44 @@ describe('SessionResults', () => {
     expect(c.textContent).toMatch(/你 · 好/);
   });
 
+  it('leads with the words met, not 0%, when a sitting was all teach cards', () => {
+    const met = ['谢谢', '再见', '对不起', '不客气', '你好', '没关系']
+      .map((hanzi) => ({ hanzi, introduced: true }));
+    const srsMap = Object.fromEntries(met.map((m) => [m.hanzi, {
+      introduced: true, lastSeen: Date.now(), recall: { repetitions: 0, nextReview: 0, lastSeen: Date.now() },
+    }]));
+    const c = render({
+      stats: {
+        recall: 1, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0,
+        correct: 0, introduced: 6, met,
+      },
+      srsMap,
+    });
+    const mark = c.querySelector('.mn-results-mark');
+    expect(mark.className).toContain('is-count');
+    expect(mark.getAttribute('aria-label')).toBe('6 new words');
+    expect(c.textContent).not.toMatch(/%/);
+    expect(c.textContent).not.toMatch(/first try/);
+    expect(c.textContent).toMatch(/Good start/);
+    expect(c.querySelector('.mn-results-comeback').textContent)
+      .toBe('These 6 words come back in your next session');
+  });
+
+  it('keeps the accuracy ring once enough cards were graded', () => {
+    const c = render();
+    expect(c.querySelector('.mn-results-mark').className).not.toContain('is-count');
+    expect(c.textContent).toMatch(/11\s*of 14\s*first try/);
+  });
+
+  it('says what the daily rank is and names the real ladder', () => {
+    const c = render();
+    expect(c.textContent).toMatch(/Daily rank/);
+    const ladder = c.querySelector('.mn-results-rank-ladder').textContent;
+    expect(ladder).toMatch(/Snake → Alligator → Panda → Monk → Dragon/);
+    // 40 cards at a goal of 20 → Panda (1.75×).
+    expect(c.querySelector('.mn-results-rank-ladder .is-current').textContent).toBe('Panda');
+  });
+
   it('labels path continue as Today’s path and passes the frozen meta on click', () => {
     const onContinuePath = vi.fn();
     const pathContinue = {

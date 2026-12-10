@@ -1947,6 +1947,39 @@
   opacity: 0.85;
   vertical-align: super;
 }
+/* Words-met hero (too few graded cards for a %): the number with a small
+   label under it, in the same ring. */
+.mn-results-mark.is-count .mn-results-mark-readout {
+  flex-direction: column;
+  gap: 6px;
+}
+.mn-results-count-unit {
+  font-family: var(--mn-font-ui);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+  color: var(--mn-text-2);
+}
+/* When the sitting's words come back — one calm line under the hero. */
+.mn-results-comeback {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mn-text-2);
+}
+.mn-results-rank-ladder {
+  flex-basis: 100%;
+  margin-top: -2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--mn-text-3);
+}
+.mn-results-rank-ladder .is-current {
+  color: var(--mn-text);
+  font-weight: 650;
+}
 .mn-results-title {
   margin-bottom: 8px;
   font-size: clamp(26px, 6.2vw, 32px);
@@ -2057,8 +2090,9 @@
 }
 .mn-results-rank {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
 }
 .mn-results-rank-track {
   margin-top: 8px;
