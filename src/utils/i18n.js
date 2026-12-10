@@ -877,6 +877,8 @@ const UI_STRINGS = {
     'Focus locked for today · path done': 'Foco bloqueado por hoy · ruta terminada',
     'Every skill, the normal path': 'Todas las destrezas, la ruta normal',
     'Every skill, the normal path.': 'Todas las destrezas, la ruta normal.',
+    'Today’s path is done': 'Has completado la ruta de hoy',
+    'Study again': 'Estudiar de nuevo',
     'Favourites': 'Favoritos',
     'No favourites yet. Tap the pin on any drill to keep it here.': 'Aún no tienes favoritos. Toca el alfiler de cualquier ejercicio para guardarlo aquí.',
     '{n} pinned': '{n} fijados',

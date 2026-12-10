@@ -831,7 +831,13 @@ export function resolveStudyPathContinue({
     pathDone,
     assumeDone,
   );
-  if (!next) return null;
+  // This session finished the last open step: the natural next move is back
+  // to Today (the day is a win), not another round of the same drill.
+  if (!next) {
+    return completing
+      ? { eyebrow: "Today's path is done", cta: 'Back to Today', action: { type: 'path-done' } }
+      : null;
+  }
 
   const currentKey = pathKeyOverride || pathKeyForStudySession({
     refreshOnly, focusDrill, weakOnly, wordId, focusSkill,

@@ -146,4 +146,22 @@ describe('SessionResults', () => {
     });
     expect(onContinuePath).toHaveBeenCalledWith(pathContinue);
   });
+
+  it('makes Back to Today the main action when the path is finished', () => {
+    const onExit = vi.fn();
+    const onAgain = vi.fn();
+    const onContinuePath = vi.fn();
+    const c = render({
+      onExit, onAgain, onContinuePath,
+      pathContinue: { eyebrow: "Today's path is done", cta: 'Back to Today', action: { type: 'path-done' } },
+    });
+    const cta = c.querySelector('.mn-cta');
+    expect(cta.textContent).toBe('Back to Today');
+    expect(c.textContent).toMatch(/Today’s path is done/);
+    const alts = [...c.querySelectorAll('.mn-results-alt-btn')].map((b) => b.textContent);
+    expect(alts).toEqual(['Study again']);
+    act(() => cta.click());
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onContinuePath).not.toHaveBeenCalled();
+  });
 });

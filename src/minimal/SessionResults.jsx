@@ -153,6 +153,8 @@ export default function SessionResults({
   onContinuePath = null,
 }) {
   const { t } = useUiLanguage();
+  // Last open step of Today’s path just finished: lead back to Today.
+  const pathDoneNow = pathContinue?.action?.type === 'path-done';
   // Parent uses this to unlock the fixed Today's-path completion only after the
   // session genuinely reached Results (rather than inferring it from a counter).
   const reportedComplete = useRef(false);
@@ -374,7 +376,17 @@ export default function SessionResults({
         </div>
 
         <div className="mn-results-ctas mn-result-in" style={{ '--mn-stagger': '780ms' }}>
-          {onContinuePath && pathContinue?.cta ? (
+          {pathDoneNow ? (
+            <>
+              <div className="mn-caption mn-results-path-eyebrow">
+                {t('Today’s path is done')}
+              </div>
+              {/* Same exit as "Go to Today", so the step is recorded the same way. */}
+              <button type="button" className="mn-cta" autoFocus onClick={onExit}>
+                {t('Back to Today')}
+              </button>
+            </>
+          ) : onContinuePath && pathContinue?.cta ? (
             <>
               <div className="mn-caption mn-results-path-eyebrow">
                 {pathContinue.title
@@ -399,7 +411,15 @@ export default function SessionResults({
               Done
             </button>
           )}
-          {(onContinuePath || onAgain) && (
+          {pathDoneNow ? (
+            onAgain && (
+              <div className="mn-results-alt">
+                <button type="button" className="mn-results-alt-btn" onClick={onAgain}>
+                  {t('Study again')}
+                </button>
+              </div>
+            )
+          ) : (onContinuePath || onAgain) && (
             <div className="mn-results-alt">
               {onContinuePath && onAgain && (
                 <button type="button" className="mn-results-alt-btn" onClick={onAgain}>

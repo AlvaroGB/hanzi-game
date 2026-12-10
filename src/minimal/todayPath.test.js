@@ -478,6 +478,27 @@ describe('resolveStudyPathContinue', () => {
     expect(meta.action.step.title).toBe(meta.title);
   });
 
+  it('leads back to Today once the session finished the last open step', () => {
+    const d = new Date();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    localStorage.setItem(`hanzi_today_path_plan_v14_${d.getFullYear()}-${month}-${day}`, JSON.stringify([
+      { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
+      { key: 'drill-cloze', title: 'Cloze', launch: { kind: 'study', opts: { focusDrill: 'cloze' } } },
+    ]));
+    const meta = resolveStudyPathContinue({
+      pathEarned: true,
+      dailyRun: null,
+      focusDrill: 'cloze',
+      pathKeyOverride: 'drill-cloze',
+      snapshot: { srsMap: {}, itemsStudied: 200, studiedEverCount: 200, hsk: [1] },
+      pathDone: new Set(['smart-mix']),
+    });
+    expect(meta).toEqual({
+      eyebrow: "Today's path is done", cta: 'Back to Today', action: { type: 'path-done' },
+    });
+  });
+
   it('uses the exact launched path row key when looking ahead from Results', () => {
     const d = new Date();
     const month = String(d.getMonth() + 1).padStart(2, '0');
