@@ -26,11 +26,12 @@ import { generateNumberTimeItem } from '../utils/numberDictation.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
+import { isAmbiguousMeaningFoil, compileGlossBlock } from './meaningFoils.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
-  fillMeaningDistractors, glossFamilyId,
-  measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, isNearSynonymGloss, buildWordParts,
+  fillMeaningDistractors,
+  measureWordKeys, collocationPairsFor, pickCharDistractors, isAmbiguousCharPickFoil, buildWordParts,
   assembleWordChars, dictationChars, sentenceBuilderSample, gradeSentenceBuilder, soundAlikeFoils,
   wordFamilyFor, registerSample, radicalForWord, clozeSample, toneMarkSyllables,
   HanziHero, PinyinLabel, SpeakerGlyph, ContinueButton, useCardAudio,
@@ -83,67 +84,9 @@ export function optFeedbackClass(showCorrect, showWrong) {
   return 'mn-opt' + (showCorrect ? ' mn-opt-correct' : showWrong ? ' mn-opt-wrong' : '');
 }
 
-const GLOSS_STOPWORDS = new Set([
-  'a', 'an', 'the', 'to', 'of', 'for', 'with', 'by', 'in', 'on', 'at',
-  'as', 'and', 'or', 'one', 'someone', 'something',
-]);
-
-function glossTokens(gloss) {
-  return String(gloss || '')
-    .toLowerCase()
-    .replace(/[’]/g, "'")
-    .replace(/\b(can|could|do|does|did|is|are|was|were|will|would|should|must|need)n['’]?t\b/g, '$1 not')
-    .replace(/\bwon['’]?t\b/g, 'will not')
-    .replace(/\bshan['’]?t\b/g, 'shall not')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter((t) => t && !GLOSS_STOPWORDS.has(t));
-}
-
-function tokenSubset(a, b) {
-  if (!a.length || !b.length || a.length > b.length) return false;
-  const bs = new Set(b);
-  return a.every((t) => bs.has(t));
-}
-
-/**
- * Meaning-comprehension foils must not be near-synonyms of the answer
- * (glad vs happy, don't vs not). Discrimination drills that *teach* a contrast
- * do not call this. Shared near-synonym families live in Study.jsx.
- */
-export function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
-  const a = glossTokens(correctGloss);
-  const b = glossTokens(foilGloss);
-  if (!a.length || !b.length) {
-    // Still catch family hits when tokenisation is sparse ("glad" / "happy").
-    return isNearSynonymGloss(correctGloss, foilGloss);
-  }
-  if (tokenSubset(a, b) || tokenSubset(b, a)) return true;
-  return isNearSynonymGloss(correctGloss, foilGloss);
-}
-
-/** Pre-tokenise a block list so each candidate gloss is tokenised once. */
-export function compileGlossBlock(glosses) {
-  const prepared = [];
-  const families = new Set();
-  for (const gloss of glosses || []) {
-    prepared.push(glossTokens(gloss));
-    const fam = glossFamilyId(gloss);
-    if (fam >= 0) families.add(fam);
-  }
-  return (english) => {
-    const fam = glossFamilyId(english);
-    if (fam >= 0 && families.has(fam)) return true;
-    const tokens = glossTokens(english);
-    if (!tokens.length) return false;
-    for (const itemTokens of prepared) {
-      if (!itemTokens.length) continue;
-      if (tokenSubset(itemTokens, tokens) || tokenSubset(tokens, itemTokens)) return true;
-    }
-    return false;
-  };
-}
+// The meaning-option clash rule lives in ./meaningFoils.js (shared with
+// mockExam.js and PlacementCheck); re-exported for existing importers.
+export { isAmbiguousMeaningFoil, compileGlossBlock };
 
 // Shared answer pacing for the self-grading multiple-choice drills. The learner
 // taps an option; the answer reveals immediately and STAYS up until they tap

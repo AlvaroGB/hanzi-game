@@ -30,6 +30,7 @@ import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { bankDistractors, isComponentOverlap } from '../utils/srs.js';
+import { clashesWithAny } from './meaningFoils.js';
 
 // Re-export for callers that historically imported blanking from this module.
 export { blankAnchorTokens };
@@ -219,6 +220,9 @@ export function isVettedWordOrderSentence(zh, level) {
 // a meaningfully wrong answer to "what does this word mean". Leave it OFF for the
 // hanzi-option items (cloze, pick-character) — there, sharing characters with the
 // answer is exactly what forces the learner to read the whole written word.
+// It also applies the shared meaning-option clash rule (meaningFoils.js) to the
+// DISPLAYED primary glosses, so no two options read as the same idea ("long
+// time" / "long ago", "older brother" / "older sister", glad / happy).
 function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avoidEn, meaningFoils = false } = {}) {
   const ex = exclude instanceof Set ? exclude : new Set(exclude || []);
   const len = charLen(word.hanzi);
@@ -228,12 +232,20 @@ function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avo
   const usedHz = new Set([word.hanzi, ...(avoidHanzi || [])]);
   const usedEn = new Set([normEn(word.english), ...((avoidEn || []).map(normEn))]);
   const out = [];
+  // Glosses already on the card, as displayed (meaningFoils only).
+  const shownEn = meaningFoils ? [primaryGloss(word.english)] : null;
+  const meaningClash = v => meaningFoils && clashesWithAny(shownEn, primaryGloss(v.english));
+  const keep = v => {
+    usedHz.add(v.hanzi); usedEn.add(normEn(v.english)); out.push(v);
+    if (shownEn) shownEn.push(primaryGloss(v.english));
+  };
   const consider = v => {
     if (!v || v.id === word.id || ex.has(v.id)) return;
     if (sameLen && charLen(v.hanzi) !== len) return;
     if (meaningFoils && isComponentOverlap(word.hanzi, v.hanzi)) return;
     if (usedHz.has(v.hanzi) || usedEn.has(normEn(v.english))) return;
-    usedHz.add(v.hanzi); usedEn.add(normEn(v.english)); out.push(v);
+    if (meaningClash(v)) return;
+    keep(v);
   };
   // 1. Semantic-distractor bank (ranked) — the highest-quality foils.
   const bank = bankDistractors(word.id, {
@@ -260,7 +272,8 @@ function wordFoils(word, rng, count, { sameLen = false, exclude, avoidHanzi, avo
       if (!v || v.id === word.id || ex.has(v.id)) continue;
       if (meaningFoils && isComponentOverlap(word.hanzi, v.hanzi)) continue;
       if (relaxed.usedHz.has(v.hanzi) || relaxed.usedEn.has(normEn(v.english))) continue;
-      relaxed.usedHz.add(v.hanzi); relaxed.usedEn.add(normEn(v.english)); out.push(v);
+      if (meaningClash(v)) continue;
+      keep(v);
     }
   }
   return out.length >= count ? out.slice(0, count) : null;

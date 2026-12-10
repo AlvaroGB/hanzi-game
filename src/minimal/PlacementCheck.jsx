@@ -4,11 +4,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { ALL_VOCAB, ensureHskLevels } from '../constants/vocabData.js';
 import { buildPlacementCheck, placementRecord } from './placement.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { clashesWithAny } from './meaningFoils.js';
 
+// Three same-level foils whose English is clearly different from the answer and
+// from each other (shared meaning-option rule: no near-synonyms, no "long time"
+// next to "long ago"). Random walk that stops at three keepers.
 function foilsFor(word, all) {
-  const used = new Set([word.english]);
-  const pool = all.filter((v) => v.hsk === word.hsk && v.id !== word.id && v.english && !used.has(v.english));
-  const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+  const shown = [word.english];
+  const seen = new Set([word.english]);
+  const pool = all.filter((v) => v.hsk === word.hsk && v.id !== word.id && v.english && !seen.has(v.english));
+  const picked = [];
+  for (let i = pool.length - 1; i >= 0 && picked.length < 3; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const v = pool[j];
+    pool[j] = pool[i];
+    if (seen.has(v.english) || clashesWithAny(shown, v.english)) continue;
+    seen.add(v.english);
+    shown.push(v.english);
+    picked.push(v);
+  }
   const options = [
     { text: word.english, correct: true },
     ...picked.map((v) => ({ text: v.english, correct: false })),

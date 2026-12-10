@@ -469,6 +469,28 @@ through to the existing fallback fill, which is guarded by the same predicate.
 Contract tests: `src/utils/bankDistractors.test.js`,
 `src/minimal/InContextCard.component-foils.test.jsx`.
 
+### Meaning options must be clearly distinguishable (`meaningFoils.js`)
+
+Every MC whose options render as English glosses runs **every pair on the card**
+(answer + foils, foils among themselves) through the one shared rule in
+`src/minimal/meaningFoils.js` — `isAmbiguousMeaningFoil(a, b)` / `clashesWithAny(shown, candidate)`.
+Two glosses clash when they:
+
+1. share a near-synonym family (`NEAR_SYNONYM_GROUPS`: glad/happy, already/long since,
+   a bit/a little; phrase members like `long ago` match a run of words);
+2. are word-subsets of each other (eat / eat a meal); or
+3. are short (≤ `SHORT_GLOSS_MAX_CONTENT` content words) and share a content word
+   (long time / long ago, older brother / older sister, go out / go back). Parenthetical
+   qualifiers, light verbs (get/make/take), pronouns, question words and meta frames
+   ("measure word for …") don't count as content.
+
+Call sites: `fillMeaningDistractors` (Word listening, In context), mock-exam
+`wordFoils(..., { meaningFoils: true })` (on the displayed primary gloss),
+`PlacementCheck` `foilsFor`. Pick-the-character uses the same families via
+`isNearSynonymGloss`. Profiles are cached per gloss string, so keep the rule a cheap
+lookup — never a per-card scan of the vocabulary. Contrast drills (look-alikes,
+confusables, collocation, register) are exempt. Tests: `meaningFoils.test.js`.
+
 ## Keep this skill updated
 
 This skill must track the real conventions as the drills evolve — that's its whole point.

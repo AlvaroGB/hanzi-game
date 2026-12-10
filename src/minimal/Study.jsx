@@ -126,8 +126,11 @@ import {
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
   LookAlikeMatchCard, PickCharacterCard, AssembleWordCard, ComponentBuildCard, DictationCard,
   NumberTimeCard, SentenceBuilderCard, RegisterCard, ToneMarksCard,
-  isAmbiguousMeaningFoil, compileGlossBlock, optFeedbackClass, useGradedAdvance,
+  optFeedbackClass, useGradedAdvance,
 } from './drillCards.jsx';
+import {
+  glossFamilyId, isNearSynonymGloss, compileGlossBlock, clashesWithAny,
+} from './meaningFoils.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
 
@@ -980,76 +983,11 @@ export function collocationPairsFor(word) {
   return COLLOCATION_PAIRS.filter(p => p.correctHanzi === word.hanzi);
 }
 
-// Near-synonym families for English-option MCs (pick-character AND meaning
-// foils like In-context). When two glosses could both be honest answers
-// (glad / happy, learn / study), the card is unanswerable without extra
-// context — so those pairs are not foils of each other. Discrimination drills
-// (collocation, register, look-alikes) do not use this list for their foils.
-// Tokens are primary-gloss stems after the usual comma/paren split.
-const CHAR_PICK_NEAR_SYNONYM_GROUPS = [
-  ['learn', 'study', 'studies'],
-  ['change', 'correct', 'revise', 'alter', 'modify'],
-  ['look', 'see', 'watch', 'read'],
-  ['speak', 'say', 'talk', 'tell'],
-  ['think', 'feel', 'believe'],
-  ['want', 'need', 'wish'],
-  ['big', 'large', 'great'],
-  ['small', 'little'],
-  ['good', 'fine', 'well'],
-  ['come', 'arrive'],
-  ['go', 'leave'],
-  ['buy', 'purchase'],
-  ['know', 'understand'],
-  ['work', 'job'],
-  ['friend', 'buddy'],
-  // Emotion / evaluation — the reported glad vs happy trap on In-context.
-  ['happy', 'glad', 'joyful', 'pleased', 'cheerful', 'delighted', 'joy'],
-  ['sad', 'unhappy', 'upset', 'sorrow'],
-  ['beautiful', 'pretty', 'handsome', 'lovely'],
-  ['like', 'love', 'enjoy', 'fond'],
-  ['fast', 'quick', 'rapid', 'quickly'],
-  ['slow', 'slowly'],
-  ['begin', 'start'],
-  ['finish', 'end', 'complete', 'over'],
-  ['help', 'assist'],
-  ['return', 'back'],
-  ['live', 'reside', 'dwell'],
-  ['eat', 'meal', 'food'],
-  ['drink', 'beverage'],
-  ['sleep', 'rest'],
-  ['buy', 'purchase', 'shop'],
-  ['make', 'do', 'produce'],
-  ['use', 'utilize', 'utilise'],
-  ['many', 'much', 'lots'],
-  ['few', 'little'],
-  ['old', 'aged'],
-  ['new', 'fresh'],
-  ['cold', 'chilly', 'cool'],
-  ['hot', 'warm', 'heat'],
-];
-
-function charPickGlossFamily(english) {
-  const stem = (english || '').toLowerCase().split(/[,;(]/)[0].trim();
-  const tokens = stem.split(/[\s/-]+/).filter(Boolean);
-  for (let gi = 0; gi < CHAR_PICK_NEAR_SYNONYM_GROUPS.length; gi++) {
-    const group = CHAR_PICK_NEAR_SYNONYM_GROUPS[gi];
-    if (tokens.some((t) => group.includes(t))) return gi;
-  }
-  return -1;
-}
-
-/** Family index for a gloss, or -1 when it sits in none. */
-export function glossFamilyId(english) {
-  return charPickGlossFamily(english);
-}
-
-/** True when two English glosses sit in the same near-synonym family. */
-export function isNearSynonymGloss(a, b) {
-  if (!a || !b) return false;
-  const famA = charPickGlossFamily(a);
-  const famB = charPickGlossFamily(b);
-  return famA >= 0 && famA === famB;
-}
+// Near-synonym families (glad / happy, learn / study, already / long since) and
+// the shared meaning-option clash rule live in ./meaningFoils.js so plain .js
+// builders (mockExam, PlacementCheck) share them. Re-exported here for callers
+// that import them from Study.jsx.
+export { glossFamilyId, isNearSynonymGloss };
 
 /**
  * Foils that make a pick-the-character card ambiguous:
@@ -1062,13 +1000,10 @@ export function isAmbiguousCharPickFoil(target, foil) {
   if (!target || !foil || target.id === foil.id) return true;
   const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
   if (norm(target.english) === norm(foil.english)) return true;
-  const famA = charPickGlossFamily(target.english);
-  const famB = charPickGlossFamily(foil.english);
-  if (famA >= 0 && famA === famB) return true;
-  // Shared glyph + related family is the classic 学/学习 trap even when families
-  // miss a fringe gloss; also block pure component twins of the same type.
+  if (isNearSynonymGloss(target.english, foil.english)) return true;
+  // Shared glyph of the same type is the classic 学/学习 trap even when the
+  // families miss a fringe gloss.
   if (isComponentOverlap(target.hanzi, foil.hanzi)) {
-    if (famA >= 0 && famA === famB) return true;
     if (target.type && foil.type && target.type === foil.type) return true;
   }
   return false;
@@ -3339,7 +3274,9 @@ export function meaningFoilAllowed(word, english, used, usedMeanings, norm) {
   const blocked = blockedMeaningState(word);
   if (blocked.norms.has(norm(english))) return false;
   if (blocked.overlaps(english)) return false;
-  return !usedMeanings.some((seen) => isAmbiguousMeaningFoil(seen, english));
+  // Answer + foils kept so far: every pair on the card must be clearly
+  // distinguishable (meaningFoils.js — family, word-subset, shared content word).
+  return !clashesWithAny(usedMeanings, english);
 }
 
 function walkShuffled(pool, visit) {
