@@ -6556,7 +6556,8 @@
   gap: 10px;
   grid-auto-rows: minmax(92px, auto);
 }
-.mn-drill-picker-grid .mn-drill-tile {
+.mn-drill-picker-grid .mn-drill-tile,
+.mn-drill-picker-grid .mn-drill-tile-ghost {
   min-height: 92px;
   padding: 12px 8px 10px;
 }
@@ -6581,7 +6582,8 @@
   overflow: visible;
   white-space: normal;
 }
-.mn-drill-tile {
+.mn-drill-tile,
+.mn-drill-tile-ghost {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6612,17 +6614,26 @@
 .mn-drill-tile-slot {
   position: relative;
   min-width: 0;
-  display: flex;
-}
-.mn-drill-tile-slot > .mn-drill-tile { width: 100%; height: 100%; }
-.mn-drill-pin {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 1;
-  width: 28px;
-  height: 28px;
   display: grid;
+}
+/* The tile and its transparent twin share one cell; the twin lays the pin out
+   exactly where the tile's level chip is (see DrillTile.jsx). */
+.mn-drill-tile-slot > .mn-drill-tile,
+.mn-drill-tile-slot > .mn-drill-tile-ghost { grid-area: 1 / 1; width: 100%; height: 100%; }
+.mn-drill-tile-slot > .mn-drill-tile-ghost {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+.mn-drill-tile-ghost > .mn-drill-tile-glyph,
+.mn-drill-tile-ghost > .mn-drill-tile-label { visibility: hidden; }
+.mn-drill-pin {
+  display: inline-grid;
   place-items: center;
   padding: 0;
   border: 0;
@@ -6631,33 +6642,71 @@
   color: var(--mn-text-2);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-text) 18%, transparent);
   cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
 }
+.mn-drill-pin.is-on { color: var(--mn-tile, var(--mn-tint)); }
+.mn-drill-pin:hover,
+.mn-drill-pin:focus-visible {
+  color: var(--mn-tint);
+  background: var(--mn-selection-bg);
+  box-shadow: 0 0 0 1px var(--mn-selection-border);
+}
+.mn-drill-pin.is-on:hover,
+.mn-drill-pin.is-on:focus-visible { color: var(--mn-tile, var(--mn-tint)); }
+/* Mouse / trackpad: no pin column. On hover or keyboard focus the pin takes
+   the chip's slot, chip-sized (a 24px hit area over an 18px box), and the
+   chip steps aside without moving anything. */
 @media (hover: hover) and (pointer: fine) {
+  .mn-drill-pin {
+    min-width: 40px;
+    height: 24px;
+    margin: -3px 0;
+    margin-top: -2px; /* chip's 1px top margin, less the 3px overhang */
+    opacity: 0;
+    pointer-events: none;
+  }
   .mn-drill-tile-slot:hover .mn-drill-pin,
   .mn-drill-tile-slot:focus-within .mn-drill-pin {
     opacity: 1;
     pointer-events: auto;
   }
+  .mn-drill-tile-slot:hover > .mn-drill-tile .mn-drill-level,
+  .mn-drill-tile-slot:focus-within > .mn-drill-tile .mn-drill-level {
+    visibility: hidden;
+  }
+  /* Keep the tile's own hover look while the pointer is on the pin. */
+  .mn-drill-tile-slot:hover > .mn-drill-tile:not(.is-locked) {
+    background: var(--mn-selection-bg);
+    border-color: var(--mn-selection-border);
+  }
+  /* Locked tiles have no chip; the pin still appears in that spot. */
 }
-/* Touch has no hover, so the control stays available there. */
+/* Touch: no hover to reveal it, so the pin stays put at the tile's edge. */
 @media (hover: none), (pointer: coarse) {
-  .mn-drill-pin { opacity: 1; pointer-events: auto; }
+  .mn-drill-pin {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 28px;
+    height: 28px;
+  }
 }
-.mn-drill-pin.is-on {
-  opacity: 1;
-  pointer-events: auto;
+/* Pinned, at a glance and without hover: a small pin on the glyph's corner
+   (the lock badge's opposite corner), taking no width. */
+.mn-drill-tile-glyph { position: relative; }
+.mn-drill-tile-pin-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-surface);
   color: var(--mn-tile, var(--mn-tint));
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-.mn-drill-pin:not(.is-on):hover,
-.mn-drill-pin:not(.is-on):focus-visible {
-  color: var(--mn-tint);
-  background: var(--mn-selection-bg);
-  box-shadow: 0 0 0 1px var(--mn-selection-border);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--mn-tile, var(--mn-tint)) 40%, transparent);
 }
 .mn-drill-tile-label {
   font-size: 13px;
@@ -7748,7 +7797,8 @@
 .mn-app.is-desktop .mn-today .mn-catalogue-tile { min-height: 76px; }
 .mn-app.is-desktop .mn-today .mn-catalogue-skills { margin-top: clamp(28px, 2.2vw, 40px); margin-bottom: var(--mn-sp-4); }
 .mn-app.is-desktop .mn-today .mn-drill-grid { gap: clamp(10px, 0.8vw, 16px); }
-.mn-app.is-desktop .mn-today .mn-drill-tile { min-height: 64px; }
+.mn-app.is-desktop .mn-today .mn-drill-tile,
+.mn-app.is-desktop .mn-today .mn-drill-tile-ghost { min-height: 64px; }
 .mn-today-watermark {
   margin-top: var(--mn-sp-7);
   padding: 0 var(--mn-page-gutter) var(--mn-sp-2);
@@ -7924,13 +7974,14 @@
   gap: var(--mn-sp-2);
 }
 .mn-inline-catalogue .mn-drill-tile-slot { width: 100%; }
-.mn-inline-catalogue .mn-drill-tile {
+.mn-inline-catalogue .mn-drill-tile,
+.mn-inline-catalogue .mn-drill-tile-ghost {
   flex-direction: row;
   justify-content: flex-start;
   align-items: center;
   min-height: 56px;
   width: 100%;
-  padding: 8px 44px 8px 12px;
+  padding: 8px 12px;
   text-align: left;
   gap: 10px;
 }
@@ -7942,12 +7993,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mn-inline-catalogue .mn-drill-level { margin-left: auto; }
-.mn-inline-catalogue .mn-drill-pin {
-  opacity: 1;
-  pointer-events: auto;
-  top: 50%;
-  left: auto;
-  right: 8px;
-  transform: translateY(-50%);
+.mn-inline-catalogue .mn-drill-level,
+.mn-inline-catalogue .mn-drill-pin { margin-left: auto; }
+@media (hover: hover) and (pointer: fine) {
+  .mn-inline-catalogue .mn-drill-pin { margin-top: -3px; }
+}
+/* Touch rows keep a pin column at the right edge. */
+@media (hover: none), (pointer: coarse) {
+  .mn-inline-catalogue .mn-drill-tile,
+  .mn-inline-catalogue .mn-drill-tile-ghost { padding-right: 44px; }
+  .mn-inline-catalogue .mn-drill-pin {
+    top: 50%;
+    left: auto;
+    right: 8px;
+    transform: translateY(-50%);
+  }
 }

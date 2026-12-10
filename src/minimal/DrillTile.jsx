@@ -19,10 +19,15 @@ import { useUiLanguage } from './useUiLanguage.js';
  *  - `highlight`  — ring it (opened from a "new drill" notification)
  *  - `isNew`      — freshly unlocked, not yet practised
  *  - `wins`       — correct answers on this drill; mapped to a level of 1–99
+ *  - `pinned` / `onTogglePin` — Favourites. With a pointer that hovers, the pin
+ *    button only appears on hover / keyboard focus and takes the level chip's
+ *    place (a transparent twin of the tile lays it out exactly where the chip
+ *    is, so nothing shifts). Pinned tiles carry a small pin on the glyph.
+ *    Touch keeps the pin button visible at the tile's edge.
  */
-function PinMark({ filled }) {
+function PinMark({ filled, size = 16 }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M12 21.5s-7-6.2-7-11.2a7 7 0 0 1 14 0c0 5-7 11.2-7 11.2z"
         fill={filled ? 'currentColor' : 'none'}
@@ -84,6 +89,11 @@ export default function DrillTile({
     >
       <span className="mn-hanzi mn-drill-tile-glyph">
         {drill.glyph || '练'}
+        {pinned && onTogglePin && (
+          <span className="mn-drill-tile-pin-badge" aria-hidden="true">
+            <PinMark filled size={9} />
+          </span>
+        )}
         {locked && (
           <span className="mn-drill-tile-lock-badge" aria-hidden="true">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -115,19 +125,27 @@ export default function DrillTile({
   const pinLabel = pinned
     ? t('Unpin {drill}', { drill: label })
     : t('Pin {drill}', { drill: label });
+  // The pin can't live inside the tile (no button in a button), so a twin of
+  // the tile is stacked on top in the same grid cell: same layout rules, same
+  // padding, glyph and label invisible. Its pin therefore sits exactly where
+  // the level chip sits. The twin ignores the pointer; only the pin takes it.
   return (
-    <div className="mn-drill-tile-slot" style={{ '--mn-tile': color }}>
+    <div className={`mn-drill-tile-slot${pinned ? ' is-pinned' : ''}`} style={{ '--mn-tile': color }}>
       {tile}
-      <button
-        type="button"
-        className={`mn-drill-pin${pinned ? ' is-on' : ''}`}
-        aria-pressed={pinned}
-        aria-label={pinLabel}
-        title={pinLabel}
-        onClick={() => onTogglePin(drill.id)}
-      >
-        <PinMark filled={pinned} />
-      </button>
+      <div className="mn-drill-tile-ghost">
+        <span className="mn-hanzi mn-drill-tile-glyph" aria-hidden="true">{drill.glyph || '练'}</span>
+        <span className="mn-drill-tile-label" aria-hidden="true">{label}</span>
+        <button
+          type="button"
+          className={`mn-drill-pin${pinned ? ' is-on' : ''}`}
+          aria-pressed={pinned}
+          aria-label={pinLabel}
+          title={pinLabel}
+          onClick={() => onTogglePin(drill.id)}
+        >
+          <PinMark filled={pinned} size={14} />
+        </button>
+      </div>
     </div>
   );
 }

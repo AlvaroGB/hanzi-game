@@ -70,3 +70,37 @@ describe('DrillTile level', () => {
     expect(container.querySelector('.mn-drill-tile').getAttribute('title')).toContain('Unlocks at 20 words studied');
   });
 });
+
+describe('DrillTile pin', () => {
+  it('puts the pin in a twin of the tile, not inside the tile button', () => {
+    render({ wins: 0, onTogglePin: () => {} });
+    const tile = container.querySelector('button.mn-drill-tile');
+    const ghost = container.querySelector('.mn-drill-tile-ghost');
+    expect(ghost).toBeTruthy();
+    expect(tile.querySelector('.mn-drill-pin')).toBeNull();
+    const pin = ghost.querySelector('.mn-drill-pin');
+    expect(pin.getAttribute('aria-label')).toBe('Pin Recall');
+    expect(pin.getAttribute('aria-pressed')).toBe('false');
+    // The twin's glyph and label are layout only, never read out twice.
+    expect(ghost.querySelector('.mn-drill-tile-label').getAttribute('aria-hidden')).toBe('true');
+    expect(ghost.querySelector('.mn-drill-tile-glyph').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('marks a pinned tile on its glyph and offers Unpin', () => {
+    let toggled = null;
+    render({ pinned: true, onTogglePin: (id) => { toggled = id; } });
+    expect(container.querySelector('button.mn-drill-tile .mn-drill-tile-pin-badge')).toBeTruthy();
+    const pin = container.querySelector('.mn-drill-pin');
+    expect(pin.getAttribute('aria-label')).toBe('Unpin Recall');
+    expect(pin.getAttribute('aria-pressed')).toBe('true');
+    act(() => pin.click());
+    expect(toggled).toBe('recall');
+  });
+
+  it('has no pin, twin or badge without onTogglePin', () => {
+    render({ pinned: true });
+    expect(container.querySelector('.mn-drill-pin')).toBeNull();
+    expect(container.querySelector('.mn-drill-tile-ghost')).toBeNull();
+    expect(container.querySelector('.mn-drill-tile-pin-badge')).toBeNull();
+  });
+});
