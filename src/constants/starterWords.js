@@ -1,33 +1,66 @@
 // starterWords.js — curated "first words" for newcomer onboarding.
 //
-// Purpose: orders the fresh-word bucket for newcomers (itemsStudied < 15) in
-// Study's Smart Mix so a brand-new learner meets the friendliest, highest-utility
-// HSK1 vocabulary first — courtesy phrases, core pronouns, numbers 1–10, then
-// concrete single-character high-frequency words, then a few very common concrete
-// two-character words. Ordered easiest-first. Degrade-back (falling out of the
-// starter phase once itemsStudied grows) is handled by the Study engine; this list
-// is content-owned and only defines WHICH words and in WHAT order.
+// Purpose: orders the fresh-word bucket for newcomers in Study's Smart Mix so a
+// brand-new learner meets the friendliest, highest-utility HSK1 vocabulary first.
+// Degrade-back (falling out of the starter phase once itemsStudied grows) is
+// handled by the Study engine; this list is content-owned and only defines WHICH
+// words and in WHAT order.
+//
+// The order is tuned so the five hand-written micro-tales at the front of
+// ../stories.json (micro-thanks, micro-name, micro-busy, micro-cafe, micro-bye)
+// reach the 80% tale-unlock threshold at roughly 8 / 15 / 22 / 25 / 29 words
+// studied — a learner reads a real little dialogue in the first sessions.
+// Every word those tales use is on this list, so closing a micro-tale (which
+// marks its words seen) never credits words outside the starter set. If you
+// reorder or trim this list, re-check the unlock points and keep that invariant.
 //
 // Every id below is a real, verified entry in ../hsk-vocabulary.json with hsk: 1
 // (see starterWords.test.js). All ids use the meaning-based id scheme. Note 你好
-// is not a standalone vocab entry (learners meet 你 and 好 individually), so the
-// list leads with 谢谢 / 再见 for greetings.
+// is not a standalone vocab entry (learners meet 你 and 好 individually).
 
 export const STARTER_WORD_IDS = [
-  // Courtesy phrases (gentlest entry point)
+  // Tale 1 "谢谢！" — greeting, thanks, goodbye (unlocks at ~8)
   '谢谢',   // thank you
-  '再见',   // goodbye
-  '对不起', // sorry
   '不客气', // you're welcome
+  '再见',   // goodbye
+  '我',     // I
+  '你',     // you
+  '好',     // good
+  '吗',     // question particle
+  '喝',     // to drink
+  '茶',     // tea
 
-  // Core pronouns
-  '我', // I
-  '你', // you
-  '他', // he
+  // Tale 2 "我叫大山" — introducing yourself (unlocks at ~15)
+  '是',     // to be
+  '呢',     // and you?
+  '对不起', // sorry
+  '叫',     // to call (be called)
+  '学生',   // student
+  '老师',   // teacher
+
+  // Tale 3 "你忙吗？" — "are you busy? / me too" (unlocks at ~22)
+  '很', // very
+  '忙', // busy
+  '也', // too
+  '不', // not
   '她', // she
-
-  // Numbers 一..十
   '一', // one
+  '他', // he
+  '大', // big       (大山 "Dashan", the micro-tales' student)
+  '山', // mountain
+
+  // Tale 4 "喝什么？" — ordering at a café (unlocks at ~25)
+  '什么',  // what
+  '杯_mw', // measure word for cups (一杯茶)
+  '水',    // water
+
+  // Tale 5 "明天见！" — saying goodbye (unlocks at ~29)
+  '明天', // tomorrow
+  '回家', // to go home
+  '见',   // to see (明天见)
+  '了',   // change-of-state particle (我回家了)
+
+  // Rest of 一..十
   '二', // two
   '三', // three
   '四', // four
@@ -37,30 +70,6 @@ export const STARTER_WORD_IDS = [
   '八', // eight
   '九', // nine
   '十', // ten
-
-  // Concrete single-character high-frequency words
-  '人', // person
-  '大', // big
-  '小', // small
-  '好', // good
-  '不', // not
-  '是', // to be
-  '有', // to have
-  '水', // water
-  '山', // mountain
-  '吃', // to eat
-  '喝', // to drink
-  '看', // to look
-
-  // Very common concrete nouns (single- and two-character)
-  '茶',   // tea
-  '饭',   // meal
-  '书',   // book
-  '家',   // home
-  '老师', // teacher
-  '学生', // student
-  '朋友', // friend
-  '名字', // name
 ];
 
 // First-week lists for someone who *starts* at HSK 2 or 3 (empty SRS, focus
