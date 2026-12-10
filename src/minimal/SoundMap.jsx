@@ -2,9 +2,10 @@
 // Tones, initials, finals, tone-pairs — compact tiles for the Sounds inventory.
 
 import { soundMapModel } from './phoneticsLedger.js';
-import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel, TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
+import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel, patternArrows } from '../constants/toneDrills.js';
 import { parseSyllable } from './pinyinTone.js';
 import { INVENTORY_ACCENT, soundToInventory } from './inventoryStatus.js';
+import { TONE_KEY, toneMarkArrow, toneName, pairMarks } from './toneNotation.js';
 
 // Dynamic so SoundMap never pulls audio.js → Study's shared chunk on Sounds open.
 function playSyllable(id) {
@@ -356,7 +357,8 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
           {TONE_TILES.map((t) => {
             const el = model.tones.find((x) => x.tone === t.tone);
             const name = CONTOUR[t.tone];
-            const arrow = TONE_ARROW[t.tone] ?? String(t.tone);
+            // "ā →": the pinyin mark beside its contour arrow.
+            const markArrow = toneMarkArrow(t.tone);
             const isNeutral = t.tone === 0;
             const status = isNeutral
               ? neutralToneStatus(model.pairs)
@@ -370,14 +372,14 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 key={t.tone}
                 compact={compact}
                 center
-                glyph={arrow}
+                glyph={markArrow}
                 glyphFont="mono"
-                caption={compact ? null : name}
+                caption={compact ? null : toneName(t.tone)}
                 status={status}
                 sampleId={t.id}
                 trainKey={trainKey}
                 onTrain={onTrain}
-                title={name ? `${name} tone` : 'Neutral tone'}
+                title={name ? `${toneName(t.tone)} tone (${markArrow})` : 'Neutral tone'}
                 playLabel={name ? `${name} tone` : 'neutral tone'}
               />
             );
@@ -448,7 +450,8 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                     : arrows
                 }
                 glyphFont="mono"
-                caption={compact || sandhi ? null : patternLabel(pattern)}
+                // The pinyin marks under the arrows ("à á"); written marks for 3-3.
+                caption={pairMarks(pattern)}
                 status={status}
                 sampleId={pairSampleId(pattern)}
                 trainKey={el?.key || `pair:${pattern}`}
@@ -456,22 +459,35 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 highlight={sandhi}
                 title={
                   sandhi
-                    ? 'Third-tone sandhi: written 3–3 (↺ ↺), spoken 2–3 (↗ ↺)'
-                    : `${patternLabel(pattern)} (${pattern})`
+                    ? `Third-tone sandhi: written ${pairMarks('3-3')} (↺ ↺), spoken ${pairMarks('3-3', { spoken: true })} (↗ ↺)`
+                    : `${patternLabel(pattern)} (${pairMarks(pattern)})`
                 }
                 playLabel={sandhi ? 'third-tone sandhi pair' : patternLabel(pattern)}
               />
             );
           }))}
         </EvenGrid>
-        <div className="mn-caption" style={{
-          padding: compact ? '8px 2px 0' : '8px 4px 0',
-          lineHeight: 1.4,
-          fontSize: compact ? 11 : 12,
-          color: 'var(--mn-text-3)',
-          textAlign: 'center',
-        }}>
-          Marks: → high · ↗ rising · ↺ dipping · ↘ falling · · neutral.
+        {/* Key: each contour arrow next to the pinyin mark it stands for. */}
+        <div
+          className="mn-caption mn-tone-key"
+          aria-label="Tone marks key"
+          style={{
+            padding: compact ? '8px 2px 0' : '8px 4px 0',
+            lineHeight: 1.4,
+            fontSize: 12,
+            color: 'var(--mn-text-3)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: compact ? '2px 12px' : '2px 16px',
+          }}
+        >
+          {TONE_KEY.map((k) => (
+            <span key={k.tone} style={{ whiteSpace: 'nowrap' }}>
+              <span style={{ color: 'var(--mn-text-2)', fontWeight: 600 }}>{k.mark}</span>
+              {' '}{k.name}
+            </span>
+          ))}
         </div>
       </div>
     </div>

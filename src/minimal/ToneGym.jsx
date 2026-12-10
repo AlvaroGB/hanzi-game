@@ -28,6 +28,7 @@
 // so Tone Gym and Study phonetics share one skill truth.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pairMarks, toneMarkArrow } from './toneNotation.js';
 import { createPortal } from 'react-dom';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
@@ -356,7 +357,7 @@ function focusLabel(focus) {
     return c ? `${c} tone` : null;
   }
   if (focus.startsWith('c:')) { const s = SOUND_SETS.find(x => x.id === focus.slice(2)); return s ? s.note : null; }
-  if (focus.startsWith('pair:')) return patternArrows(focus.slice(5));
+  if (focus.startsWith('pair:')) return `${patternArrows(focus.slice(5))} (${pairMarks(focus.slice(5))})`;
   return null;
 }
 
@@ -826,7 +827,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     onClick={onOpt}
                     className={optFeedbackClass(showCorrect, showWrong)}
                     data-n={i + 1}
-                    aria-label={isPair ? `Tone pattern ${patternArrows(opt)}` : (syl?.pinyin || opt)}
+                    aria-label={isPair ? `Tone pattern ${pairMarks(opt)}, ${patternArrows(opt)}` : (syl?.pinyin || opt)}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
                       padding: '16px', borderRadius: 14, background: bg,
@@ -836,12 +837,17 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     }}
                   >
                     {isPair ? (
-                      // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·) — no
-                      // “falling + rising” words and no 4-2 digits.
-                      <span style={{
-                        fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
-                      }}>
-                        {patternArrows(opt)}
+                      // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·), with the
+                      // pinyin tone marks they stand for underneath ("à á").
+                      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                        <span style={{
+                          fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
+                        }}>
+                          {patternArrows(opt)}
+                        </span>
+                        <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)', letterSpacing: '0.12em' }}>
+                          {pairMarks(opt)}
+                        </span>
                       </span>
                     ) : (
                       <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
@@ -850,7 +856,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                       <span style={{
                         fontSize: 18, color: 'var(--mn-text-3)', letterSpacing: '0.06em',
                       }}>
-                        {TONE_ARROW[syl.tone] ?? CONTOUR[syl.tone]}
+                        {TONE_ARROW[syl.tone] != null ? toneMarkArrow(syl.tone) : CONTOUR[syl.tone]}
                       </span>
                     )}
                   </button>
@@ -869,7 +875,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                 )}
                 {isPair && viewTrial.sandhi && (
                   <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 360, lineHeight: 1.5 }}>
-                    {patternArrows('3-3')} is spoken {patternArrows('3-3', { spoken: true })} — two dipping tones in a row shift the first to rising.
+                    {patternArrows('3-3')} ({pairMarks('3-3')}) is spoken {patternArrows('3-3', { spoken: true })} ({pairMarks('3-3', { spoken: true })}) — two dipping tones in a row shift the first to rising.
                   </div>
                 )}
                 {viewTrial.kind === 'sound' && viewTrial.note && (
