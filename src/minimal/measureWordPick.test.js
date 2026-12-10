@@ -153,3 +153,16 @@ describe('mock exam measure-word items', () => {
     expect(ge / items).toBeLessThanOrEqual(0.3);
   });
 });
+
+describe('buildMeasureWordOptions alsoOk', () => {
+  it('never offers an also-acceptable classifier as a wrong option', () => {
+    // 学生: drilled answer 个, but 位 is polite and fine, so 位 must not be a foil.
+    for (let seed = 1; seed <= 200; seed++) {
+      let x = seed;
+      const rng = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+      const opts = buildMeasureWordOptions(['ge'], { rng, alsoOk: ['wei'] });
+      if (!opts) continue;
+      expect(opts.some((o) => !o.correct && o.key === 'wei')).toBe(false);
+    }
+  });
+});

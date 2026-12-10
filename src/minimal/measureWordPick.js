@@ -80,13 +80,17 @@ function shuffleInPlace(arr, rng) {
  * Options for one measure-word card: the answer plus `foilCount` foils, shuffled.
  * Exactly one option is correct — every key the noun accepts (and any key that
  * renders as the same hanzi, e.g. 所 suo / suo2) is kept out of the foils.
+ * `alsoOk` lists classifiers that are not the drilled answer but are still
+ * acceptable (NOUN_MW_ALSO_OK, e.g. 位 for 学生): they never appear as foils,
+ * since marking them wrong would be untrue.
  * Returns [{ key, def, correct }] or null.
  */
-export function buildMeasureWordOptions(keys, { rng = Math.random, foilCount = 3 } = {}) {
+export function buildMeasureWordOptions(keys, { rng = Math.random, foilCount = 3, alsoOk = [] } = {}) {
   const answer = measureWordAnswerKey(keys);
   if (!answer || !MW_DEFS[answer]) return null;
   const acceptedHz = new Set(keys.map((k) => MW_DEFS[k]?.hz).filter(Boolean));
   const usedHz = new Set(acceptedHz);
+  for (const k of alsoOk || []) if (MW_DEFS[k]?.hz) usedHz.add(MW_DEFS[k].hz);
   const foils = [];
   const take = (k) => {
     const hz = MW_DEFS[k]?.hz;

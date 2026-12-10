@@ -25,7 +25,7 @@
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID, ANTONYM_MAP, SYNONYM_MAP } from '../constants/vocabData.js';
-import { NOUN_MW } from '../constants/measureWords.js';
+import { NOUN_MW, NOUN_MW_ALSO_OK } from '../constants/measureWords.js';
 import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
@@ -414,7 +414,7 @@ function buildMeasureWord(word, rng) {
   const keys = NOUN_MW[word.id] || [];
   if (!keys.length) return null;
   if (isGeAnswer(keys) && rng() >= MW_GE_SESSION_SHARE) return null;
-  const built = buildMeasureWordOptions(keys, { rng });
+  const built = buildMeasureWordOptions(keys, { rng, alsoOk: NOUN_MW_ALSO_OK[word.id] });
   if (!built) return null;
   const options = built.map(o => ({ text: o.def.hz, correct: o.correct }));
   return {

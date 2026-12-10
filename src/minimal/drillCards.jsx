@@ -27,6 +27,7 @@ import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
 import { isAmbiguousMeaningFoil, compileGlossBlock } from './meaningFoils.js';
 import { buildMeasureWordOptions } from './measureWordPick.js';
+import { NOUN_MW_ALSO_OK } from '../constants/measureWords.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
@@ -1022,7 +1023,7 @@ export function MeasureWordCard({ word, onDone }) {
   const built = useMemo(() => {
     // Asks the SPECIFIC classifier when the noun also takes 个 (老师 → 位), with
     // neighbour foils; exactly one option is correct (measureWordPick.js).
-    const options = buildMeasureWordOptions(measureWordKeys(word));
+    const options = buildMeasureWordOptions(measureWordKeys(word), { alsoOk: NOUN_MW_ALSO_OK[word.id] });
     return options ? { options } : null;
   }, [word.id]);
 
