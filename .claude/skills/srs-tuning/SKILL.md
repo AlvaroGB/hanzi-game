@@ -99,6 +99,15 @@ MIN_BONUS_ELIGIBLE   = 3    // Minimum cards to form a bonus batch
 
 Core batches (recall, recognition, listening) always appear. Bonus batches are selected based on which skill dimension has the most overdue cards across the learner's vocabulary. This ensures production, phonetics, and writing get practice time proportional to need.
 
+### New-word order (tale-led, `taleOrder.js`)
+
+Brand-new words are sorted for every learner by: curated starter list (list order) → the
+closest locked tale's missing words (highest `knownShare`, then fewest missing; in the order the
+tale uses them) → the rest at random. A newcomer with HSK 1–3 selected stays on HSK 1
+(`keepNewcomerOnHsk1`: under 15 items studied or any HSK 1 starter still unmet). Endless uses
+the same rank. `taleOrder.sim.test.js` pins the unlock cadence (HSK 1: first full tale at ~51
+words studied, was ~365).
+
 ### Weakest skill detection
 
 `getWeakestSkill()` calculates an overdue/strength score for each dimension and returns the most urgent one. This drives which bonus batches appear and which card shows up first for a given word.

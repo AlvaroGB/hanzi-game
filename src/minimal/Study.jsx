@@ -114,6 +114,7 @@ import { prefersTouchQuiz } from './writingQuiz.js';
 import MeetCheckCard from './MeetCheckCard.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
+import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { ComebackContext, previewComebackDays, comebackCaption, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
@@ -1803,11 +1804,37 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // the mini-session snappy.
   // Levels the user may actually study, honouring HSK selection + paywall.
   const allowed = allowedHskLevels(hskLevels);
-  const starterIds = starterIdsForLevels(allowed);
-  const starterRank = new Map(starterIds.map((id, i) => [id, i]));
-  const starterRankOf = (w) => (starterRank.has(w.id) ? starterRank.get(w.id) : Infinity);
   // Cumulative items studied drives which drills and grammar rules the learner has unlocked.
   const itemsStudied = getItemsStudied(srsMap);
+  // A newcomer stays on HSK 1 even with HSK 1–3 selected (taleOrder.js): their
+  // brand-new words and starters come from HSK 1 until the starters are met.
+  const keepHsk1 = keepNewcomerOnHsk1(allowed, srsMap, itemsStudied, {
+    starterIds: STARTER_WORD_IDS, newcomerMax: NEWCOMER_ITEMS_STUDIED_MAX,
+  });
+  const freshLevels = keepHsk1 ? [1] : allowed;
+  const starterIds = starterIdsForLevels(freshLevels);
+  const starterRank = new Map(starterIds.map((id, i) => [id, i]));
+  const starterRankOf = (w) => (starterRank.has(w.id) ? starterRank.get(w.id) : Infinity);
+  // After the starters, brand-new words follow the closest locked tale (taleOrder.js)
+  // so each few sessions open a story. Built lazily: only sessions that draw fresh
+  // words pay for the tale scan.
+  let taleRank = null;
+  const taleRankOf = (w) => {
+    if (!taleRank) {
+      taleRank = taleLedFreshRank(srsMap, {
+        levels: freshLevels,
+        isFresh: (id) => !srsMap?.[id] && freshLevels.includes(Number(VOCAB_BY_ID[id]?.hsk)),
+      });
+    }
+    return taleRank.has(w.id) ? taleRank.get(w.id) : Infinity;
+  };
+  // Starter list first, then tale-led; Endless uses the same key (finite only).
+  const freshRankOf = (w) => {
+    const s = starterRankOf(w);
+    if (Number.isFinite(s)) return s;
+    const t = taleRankOf(w);
+    return Number.isFinite(t) ? 100000 + t : Infinity;
+  };
 
   if (singleWordId) {
     // Explicit tap (Characters Study next, Library row). Honour the request even
@@ -1977,17 +2004,19 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     .filter(x => x.due !== null)
     .sort((a, b) => a.due - b.due); // most overdue first
 
-  const fresh = all.filter(w => !srsMap[w.id]);
-  if (isNewcomer) {
-    // Curated first-words ordering: starter-list words lead in list order (easiest
-    // first), the remainder trails in random order. Shuffle first, then a STABLE sort
-    // by starter rank — V8's sort is stable, so non-starter words (rank Infinity) keep
-    // their shuffled order behind the ranked starters. The final merged-pool shuffle
-    // (below) is skipped for newcomers so this order survives to the served cards.
-    fresh.sort(() => Math.random() - 0.5);
-    fresh.sort((a, b) => starterRankOf(a) - starterRankOf(b));
-  } else {
-    fresh.sort(() => Math.random() - 0.5);
+  const fresh = all.filter(w => !srsMap[w.id] && (!keepHsk1 || w.hsk === 1));
+  // New-word order, for every learner: curated starter list first (in list
+  // order), then the closest locked tale's missing words (taleOrder.js), then the
+  // rest at random. Shuffle first, then a STABLE sort by that rank — V8's sort is
+  // stable, so unranked words keep their shuffled order at the back. (Before, only
+  // newcomers got the starter order and everything else was random, so the first
+  // full tale needed ~330 words.) The merged-pool shuffle below is skipped for
+  // newcomers so their order also survives to the served cards.
+  fresh.sort(() => Math.random() - 0.5);
+  {
+    const keyed = fresh.map((w) => ({ w, k: freshRankOf(w) }));
+    keyed.sort((a, b) => (a.k === b.k ? 0 : a.k < b.k ? -1 : 1));
+    fresh.splice(0, fresh.length, ...keyed.map((x) => x.w));
   }
 
   // Learning-in-progress: words that HAVE an srsMap entry (already met — a study
@@ -2027,7 +2056,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // sittings never introduce new words.
     const eligibleBase = (focusDrill || reviewLearning)
       ? all.filter((w) => isFocusDrillEligible(srsMap[w.id]))
-      : all;
+      : all.filter((w) => !keepHsk1 || !!srsMap[w.id] || w.hsk === 1);
     // Endless measure words: thin the 个-answer nouns so the live schedule
     // leans on specific classifiers (measureWordPick.js).
     const baseCandidates = focusDrill === 'measure-word'
@@ -2075,7 +2104,7 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       history: options.endless.history,
       count: options.endless.count ?? count,
       allowNew: !weakOnly && !refreshOnly && !focusDrill && !reviewLearning,
-      freshRank: starterRankOf,
+      freshRank: freshRankOf,
       skills: endlessSkills || undefined,
     });
   } else if (refreshOnly) {
