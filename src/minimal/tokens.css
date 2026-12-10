@@ -4981,8 +4981,10 @@
 .mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
   width: 100%;
   max-width: 360px;
-  /* Prefer the pane height when short; don’t force a tall empty box that
-     then “overflows” when content grows past the viewport. */
+  /* Size to the content and let the pane (.mn-lib-detail) scroll. As a column
+     flex item it would otherwise shrink to the pane height (flex-shrink 1 +
+     min-height 0) and its content would spill past the card's border. */
+  flex: none;
   min-height: 0;
   box-sizing: border-box;
   margin: 0 auto;
