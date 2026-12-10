@@ -6,6 +6,7 @@ import {
   HSK_BEAT_RATIO,
   HSK_TOTALS,
   currentHskTarget,
+  dueTomorrowCount,
   learningStockStats,
 } from './data.js';
 import { allowedHskLevels, paywallEnabled, isTrialing, isTrialEnded, trialDaysLeft } from './plan.js';
@@ -427,7 +428,14 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const showLevelBar = progressReady && !campaignFresh;
   const showDailyBar = todayEffort.current > 0;
   const heroLine = (() => {
-    if (pathComplete) return t('Today’s path is done. Keep going if you like, or stop here.');
+    if (pathComplete) {
+      // Close the day and say what's next, instead of inviting more.
+      const back = dueTomorrowCount(srsMap);
+      if (back === 1) return t('Done for today. 1 word comes back tomorrow.');
+      return back > 1
+        ? t('Done for today. {n} words come back tomorrow.', { n: back })
+        : t('Done for today. See you tomorrow.');
+    }
     if (campaignFresh && todayEffort.current === 0 && steps.length) {
       // The default first step meets new words; a Today's focus can put a
       // different drill first, so name it rather than promise new words.

@@ -3350,6 +3350,46 @@
   margin-top: 4px;
   border-top: 1px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
 }
+/* Sidebar foot: Feedback · Settings · account · sign out as one icon row. */
+.mn-sidebar-iconrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 4px;
+  border-top: 1px solid color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-sidebar-icon-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mn-text-2);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.mn-sidebar-icon-btn:hover { background: var(--mn-surface-2); color: var(--mn-text); }
+.mn-sidebar-icon-btn:focus-visible { outline: 2px solid var(--mn-tint); outline-offset: 1px; }
+.mn-sidebar-icon-btn.is-quiet { cursor: default; color: var(--mn-text-3); }
+.mn-sidebar-icon-btn.is-quiet:hover { background: transparent; }
+.mn-sidebar-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.mn-sidebar-avatar.is-initial {
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 18%, transparent);
+}
+/* Signed out: the Sign in button sits under the icon row, no second rule. */
+.mn-sidebar-iconrow + .mn-sidebar-account { border-top: 0; margin-top: 0; }
 
 /* Gliding active-item pill for the desktop sidebar — the tinted background that
  * used to live on .is-active, lifted onto a single element that slides vertically

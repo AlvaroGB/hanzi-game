@@ -78,7 +78,51 @@ export function SidebarAccount({
   onSignIn,
   onSignOut,
   t = (s) => s,
+  // Desktop sidebar foot: avatar + sign-out as icon buttons in one row.
+  // Signed out, compact renders nothing (the full Sign in button sits below).
+  compact = false,
+  onOpenProfile = null,
 }) {
+  if (compact) {
+    if (!authResolved) {
+      return (
+        <span className="mn-sidebar-icon-btn is-quiet" role="status" title={t('Checking sign-in…')} aria-label={t('Checking sign-in…')}>
+          <Spinner />
+        </span>
+      );
+    }
+    if (!user) return null;
+    const label = user.displayName || user.email || t('Signed in');
+    const initial = String(label).trim()[0]?.toUpperCase() || '?';
+    return (
+      <>
+        <button
+          type="button"
+          className="mn-sidebar-icon-btn"
+          onClick={onOpenProfile || undefined}
+          title={label}
+          aria-label={`${t('Account')}: ${label}`}
+        >
+          {user.photoURL ? (
+            <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="mn-sidebar-avatar" />
+          ) : (
+            <span className="mn-sidebar-avatar is-initial" aria-hidden="true">{initial}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          className="mn-sidebar-icon-btn"
+          onClick={onSignOut}
+          title={t('Sign out')}
+          aria-label={t('Sign out')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </button>
+      </>
+    );
+  }
   if (!authResolved) {
     return (
       <div className="mn-sidebar-account mn-caption" style={{ padding: '8px 12px', color: 'var(--mn-text-3)' }}>

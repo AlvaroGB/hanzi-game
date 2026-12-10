@@ -2443,31 +2443,46 @@ export default function MinimalApp() {
               >
                 v0.7.2 · {BUILD_HASH}{BUILD_DATE ? ` · ${BUILD_DATE}` : ''}
               </div>
-              <button
-                className="mn-sidebar-item"
-                onClick={() => setFeedbackKick((n) => n + 1)}
-                aria-label={t('Send feedback')}
-              >
-                <span className="mn-sidebar-item-icon" aria-hidden="true"><FeedbackIcon size={18} /></span>
-                <span>{t('Feedback')}</span>
-              </button>
-              <button
-                className="mn-sidebar-item"
-                onClick={openSettings}
-                aria-label={t('Settings')}
-              >
-                <span className="mn-sidebar-item-icon" aria-hidden="true"><TabIcon name="settings" /></span>
-                <span>{t('Settings')}</span>
-              </button>
-              <SidebarAccount
-                user={user}
-                signingIn={signingIn}
-                authResolved={authResolved}
-                authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
-                onSignIn={handleSignIn}
-                onSignOut={handleSignOut}
-                t={t}
-              />
+              {/* One quiet row of icons: Feedback · Settings · account · sign out. */}
+              <div className="mn-sidebar-iconrow" role="group" aria-label={t('Account and help')}>
+                <button
+                  type="button"
+                  className="mn-sidebar-icon-btn"
+                  onClick={() => setFeedbackKick((n) => n + 1)}
+                  title={t('Feedback')}
+                  aria-label={t('Send feedback')}
+                >
+                  <FeedbackIcon size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="mn-sidebar-icon-btn"
+                  onClick={openSettings}
+                  title={t('Settings')}
+                  aria-label={t('Settings')}
+                >
+                  <TabIcon name="settings" />
+                </button>
+                <SidebarAccount
+                  compact
+                  user={user}
+                  authResolved={authResolved}
+                  onSignOut={handleSignOut}
+                  onOpenProfile={openSettings}
+                  t={t}
+                />
+              </div>
+              {authResolved && !user && (
+                <SidebarAccount
+                  user={user}
+                  signingIn={signingIn}
+                  authResolved={authResolved}
+                  authError={authError || (!firebaseConfigured ? t('Sign-in is not configured in this build.') : null)}
+                  onSignIn={handleSignIn}
+                  onSignOut={handleSignOut}
+                  t={t}
+                />
+              )}
             </div>
           </aside>
         )}
