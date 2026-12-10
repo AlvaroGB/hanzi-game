@@ -97,6 +97,15 @@ slot, and the card grades all-or-nothing when the last slot fills. Use this shap
 answer is *one choice per unit of the word* rather than a permutation of shared tiles.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
+**Writing (`writing`) is A on desktop, B on touch.** The front never prints the glyph (or the
+"Appears in" words): meaning + the traced syllable's pinyin only. Desktop/mouse: picture the
+strokes → Show answer → stroke animation → self-rate. Coarse pointer: the hanzi-writer quiz on a
+blank canvas IS the prompt; `gradeWritingQuiz` (`writingQuiz.js`) maps 0 mistakes → good, 1–3 →
+hard, a hint ("Show me", or hanzi-writer's own hint after 3 misses on one stroke) or 4+ → again,
+then Continue. The runner treats that card as card-owned advance (`writingQuiz` in Study.jsx); if
+the stroke data fails to load (CDN) the card calls `onQuizUnavailable` and that card falls back to
+reveal-then-rate with the plain glyph on reveal.
+
 **Next-word chain (`word-chain`)** is still model B, stretched across one card.
 A word appears, the line shifts right, and three continuations fade in. Only one
 fits. A correct tap locks that word and the camera moves again until the

@@ -3,7 +3,14 @@ import { speak, SLOW_RATE } from './audio.js';
 import { useViewport } from './useViewport.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
-import { useCardAudio } from './Study.jsx';
+import { useCardAudio, ContinueButton, SpeakerGlyph } from './Study.jsx';
+import { useAdvanceOnKey } from './drillCards.jsx';
+import {
+  gradeWritingQuiz, prefersTouchQuiz, writingPrompt, writingQuizFeedback,
+  WRITING_QUIZ_HINT_AFTER, WRITING_DATA_TIMEOUT_MS,
+} from './writingQuiz.js';
+import { playGradeSfx } from './uiSfx.js';
+import { useUiLanguage } from './useUiLanguage.js';
 
 // Pure picker for the "Appears in" panel. Keeps the focus word first (so the
 // traced glyph is always anchored in the word being studied) and randomises the
@@ -21,21 +28,30 @@ export function pickAppearsIn(list, focusId, cap) {
   return focus ? [focus, ...rest.slice(0, cap - 1)] : rest.slice(0, cap);
 }
 
-// Minimal stroke-order Writing card.  Uses hanzi-writer for the actual
-// character animation / interactive quiz.  Auto-plays demo on mount; user
-// can re-play, optionally quiz themselves (touch only), then self-rate.
+// Minimal stroke-order Writing card. Uses hanzi-writer for the animation and the
+// interactive quiz.
+//
+// The FRONT never shows the glyph: it gives the meaning + the traced syllable's
+// pinyin (tap to hear it) and asks the learner to produce the character. Showing
+// 六 above "Recall the stroke order" handed the answer over.
+//
+// Two grading paths, chosen by the runner (`quiz` prop):
+//  - Touch (coarse pointer): the hanzi-writer quiz IS the prompt. The learner
+//    writes on a blank canvas (no outline, no character) and the card grades from
+//    the quiz's mistakes (gradeWritingQuiz), shows the right stroke order, and
+//    waits for Continue. The runner hands the footer to the card.
+//  - Desktop / mouse (owner default): reveal-then-rate. Picture the strokes, tap
+//    Show answer, watch the stroke animation, self-rate on the 4-button scale.
+// If the stroke data can't load (CDN down / offline), the quiz path reports
+// `onQuizUnavailable` and the runner falls back to self-grading for this card;
+// the reveal then shows the plain glyph instead of an empty canvas.
 
-const SUPPORTS_TOUCH =
-  typeof window !== 'undefined' && (
-    'ontouchstart' in window ||
-    window.matchMedia('(pointer: coarse)').matches
-  );
+const GRADE_TINT = { good: 'var(--mn-tint)', hard: 'var(--mn-warn)', again: 'var(--mn-danger)' };
 
-export default function WritingCard({ word, revealed, related }) {
+export default function WritingCard({ word, revealed, related, quiz = false, onQuizDone, onQuizUnavailable }) {
   const { isDesktop } = useViewport();
-  // For multi-char words, just demo the first character — keeps the card light.
-  const char = (word.hanzi || '')[0];
-  const isMultiChar = (word.hanzi || '').length > 1;
+  const { t } = useUiLanguage();
+  const { char, syllable, isMultiChar } = writingPrompt(word);
   // Voice the traced glyph only — never the host word (学生 must not play for 学).
   const audio = useCardAudio({
     word: char ? () => speak(char, { wait: true }) : null,
@@ -46,11 +62,10 @@ export default function WritingCard({ word, revealed, related }) {
 
   // "Appears in" panel: every word the learner has met that contains the traced
   // glyph (passed in from Study). Desktop shows a 2×3 grid (cap 6); MOBILE shows
-  // just 2 (a single row) so the reveal state fits the viewport without scrolling
-  // — the focus word is always kept first, the rest randomised, so over time the
-  // learner still sees the glyph across its whole word family. Keyed to word.id +
-  // the cap so the random pick is stable for the life of the card (it won't
-  // reshuffle on reveal/replay re-renders) but re-picks if the breakpoint flips.
+  // just 2 (a single row) so the answer state fits the viewport without
+  // scrolling — the focus word is always kept first, the rest randomised. Keyed
+  // to word.id + the cap so the random pick is stable for the life of the card.
+  // It prints the glyph, so it only appears once the answer is out.
   const cap = isDesktop ? 6 : 2;
   const relatedKey = (related || []).map(w => w.id).join(',');
   const shown = useMemo(() => {
@@ -60,36 +75,51 @@ export default function WritingCard({ word, revealed, related }) {
 
   const containerRef = useRef(null);
   const writerRef = useRef(null);
-  const [phase, setPhase] = useState('demo'); // 'demo' | 'quiz' | 'done'
+  // Self-grade path: 'demo' (animation) | 'practice' (optional touch trace with outline).
+  const [phase, setPhase] = useState('demo');
   const [replay, setReplay] = useState(0);
   const [failed, setFailed] = useState(false);
+  // Quiz path: null while writing; { mistakes, hinted } once finished.
+  const [quizResult, setQuizResult] = useState(null);
+  const mistakesRef = useRef(0);
+  const hintedRef = useRef(false);
+  const unavailableRef = useRef(onQuizUnavailable);
+  useEffect(() => { unavailableRef.current = onQuizUnavailable; });
 
-  // The tracing canvas is the tallest fixed element on the card; on mobile it's
-  // shrunk so the whole card (canvas + Appears-in) clears the viewport. Still a
-  // comfortable touch-trace target at 176px.
+  const quizLive = quiz && !quizResult;
+  const answerShown = quiz ? !!quizResult : revealed;
+  const canvasOn = quiz || revealed;
+
+  // The canvas is the tallest fixed element on the card; on mobile it's shrunk so
+  // the whole card clears the viewport. Still a comfortable trace target at 176px.
   const box = isDesktop ? 220 : 176;
-  const promptSize = Math.round(box * 0.68);
 
-  // Run / re-run the stroke animation — but only once the answer is revealed.
-  // Before reveal the card shows the complete static character as the prompt;
-  // the stroke-order demo is the "answer". Tied to phase + replay so we re-init
-  // the writer whenever the user switches phase or asks for a replay.
   useEffect(() => {
-    if (!revealed) return;
-    if (!containerRef.current || !char) return;
+    if (!canvasOn) return undefined;
+    if (!containerRef.current || !char) return undefined;
     let cancelled = false;
+    let loaded = false;
+    let timer = null;
     containerRef.current.innerHTML = '';
+    const giveUp = () => {
+      if (cancelled || loaded) return;
+      if (quizLive) unavailableRef.current?.();
+      else setFailed(true);
+    };
+    if (quizLive) timer = setTimeout(giveUp, WRITING_DATA_TIMEOUT_MS);
 
     import('hanzi-writer').then(({ default: HanziWriter }) => {
-      if (cancelled) return;
+      if (cancelled || !containerRef.current) return;
       try {
-        const isQuiz = phase === 'quiz';
+        // Blank canvas for the quiz (no outline — the outline IS the answer);
+        // outline + character for the demo; outline only for optional practice.
+        const isTrace = quizLive || phase === 'practice';
         const writer = HanziWriter.create(containerRef.current, char, {
           width: box,
           height: box,
           padding: 12,
-          showOutline: true,
-          showCharacter: !isQuiz,
+          showOutline: !quizLive,
+          showCharacter: !isTrace,
           outlineColor: 'rgba(255, 100, 130, 0.18)',  // writing skill tint
           strokeColor: '#ff6482',
           drawingColor: '#ff6482',
@@ -98,74 +128,153 @@ export default function WritingCard({ word, revealed, related }) {
           highlightColor: '#34c759',
           strokeAnimationSpeed: 0.9,
           delayBetweenStrokes: 160,
+          onLoadCharDataSuccess: () => { loaded = true; if (timer) clearTimeout(timer); },
+          onLoadCharDataError: () => { if (timer) clearTimeout(timer); giveUp(); },
         });
         writerRef.current = writer;
-        if (isQuiz) {
+        if (quizLive) {
+          mistakesRef.current = 0;
+          hintedRef.current = false;
           writer.quiz({
-            onComplete: () => { if (!cancelled) setPhase('done'); },
+            showHintAfterMisses: WRITING_QUIZ_HINT_AFTER,
+            onMistake: (d) => {
+              mistakesRef.current = d?.totalMistakes ?? (mistakesRef.current + 1);
+              if ((d?.mistakesOnStroke || 0) >= WRITING_QUIZ_HINT_AFTER) hintedRef.current = true;
+            },
+            onComplete: (summary) => {
+              if (cancelled) return;
+              const mistakes = summary?.totalMistakes ?? mistakesRef.current;
+              const result = { mistakes, hinted: hintedRef.current };
+              playGradeSfx(gradeWritingQuiz(result) === 'good');
+              setQuizResult(result);
+            },
           });
+        } else if (phase === 'practice') {
+          writer.quiz({ onComplete: () => { if (!cancelled) setPhase('demo'); } });
         } else {
           writer.animateCharacter();
         }
       } catch {
-        if (!cancelled) setFailed(true);
+        giveUp();
       }
-    }).catch(() => { if (!cancelled) setFailed(true); });
+    }).catch(giveUp);
 
-    return () => { cancelled = true; writerRef.current = null; };
-  }, [char, phase, replay, revealed, box]);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      try { writerRef.current?.cancelQuiz?.(); } catch { /* writer already torn down */ }
+      writerRef.current = null;
+    };
+  }, [char, phase, replay, canvasOn, quizLive, box]);
+
+  const showMe = () => {
+    if (!quizLive) return;
+    hintedRef.current = true;
+    setQuizResult({ mistakes: mistakesRef.current, hinted: true });
+  };
+  const advance = () => { if (quizResult) onQuizDone?.(gradeWritingQuiz(quizResult)); };
+  useAdvanceOnKey(!!quizResult, advance);
 
   if (!char) return null;
+
+  const feedback = quizResult ? writingQuizFeedback(quizResult) : null;
+  const note = quiz
+    ? (quizResult ? t('This is the stroke order') : (isMultiChar ? t('Write the first character of this word') : t('Write the character for this meaning')))
+    : (revealed ? t('Did your strokes match?') : t('Picture each stroke, then check'));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 14 : 10 }}>
       <DrillHeading
-        label={`Writing${word.hanzi.length > 1 ? ` · ${char}` : ''}`}
+        label={`${t('Writing')}${isMultiChar && answerShown ? ` · ${char}` : ''}`}
         color="var(--mn-skill-writing)"
-        note="Recall the stroke order, then reveal to check"
+        note={note}
       />
 
-      {/* Before reveal: the complete character, sitting still — the prompt.
-          After reveal: the live stroke-order canvas (hanzi-writer mounts here). */}
-      <div
-        style={{
-          width: box, height: box,
-          background: 'color-mix(in oklab, var(--mn-skill-writing) 6%, transparent)',
-          borderRadius: 18,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        {revealed ? (
-          <div
-            ref={containerRef}
-            style={{ width: box, height: box, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={audio.playWord}
-            aria-label={`Play ${char}`}
-            className={`mn-hanzi${audio.playing === 'word' ? ' mn-speaking' : ''}`}
-            style={{
-              fontSize: promptSize, lineHeight: 1, color: 'var(--mn-text)',
-              background: 'transparent', border: 0, padding: 0, cursor: 'pointer',
-            }}
-          >
-            {char}
-          </button>
+      {/* The prompt: meaning + the traced syllable (tap to hear). Never the glyph. */}
+      <div data-writing-prompt style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, maxWidth: 360 }}>
+        <div className="mn-title-2" style={{ textAlign: 'center', lineHeight: 1.25 }}>{word.english}</div>
+        <button
+          type="button"
+          onClick={audio.playWord}
+          aria-label={t('Play the sound')}
+          className={`mn-pill${audio.playing === 'word' ? ' mn-speaking' : ''}`}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, transparent)',
+            color: 'var(--mn-skill-writing)', border: 0, cursor: 'pointer',
+          }}
+        >
+          <SpeakerGlyph size={14} />
+          <span className="mn-mono" style={{ fontSize: 16 }}>{syllable}</span>
+        </button>
+        {isMultiChar && (
+          <div className="mn-caption" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
+            {t('First character of')} <span className="mn-mono">{word.pinyin}</span>
+          </div>
         )}
       </div>
 
-      <WordMeta word={word} showType={!isMultiChar} />
-
-      {revealed && failed && (
-        <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
-          Couldn't load stroke data — rate the character anyway.
+      {canvasOn && (
+        <div
+          style={{
+            width: box, height: box, position: 'relative',
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 6%, transparent)',
+            borderRadius: 18,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          {failed && !quizLive ? (
+            // Stroke data unavailable: show the plain glyph so there's still
+            // something to check against.
+            <span
+              data-writing-fallback-glyph
+              className="mn-hanzi"
+              style={{ fontSize: Math.round(box * 0.68), lineHeight: 1, color: 'var(--mn-text)' }}
+            >
+              {char}
+            </span>
+          ) : (
+            <div
+              ref={containerRef}
+              data-writing-canvas
+              style={{ width: box, height: box, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            />
+          )}
         </div>
       )}
 
-      {/* Below-canvas controls.  Showing different control sets per phase. */}
-      {revealed && phase === 'demo' && !failed && (
+      {!quiz && revealed && <WordMeta word={word} showType={!isMultiChar} />}
+
+      {!quiz && revealed && failed && (
+        <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
+          {t("Couldn't load the stroke order — rate it from the character.")}
+        </div>
+      )}
+
+      {/* Quiz path controls. */}
+      {quizLive && (
+        <button
+          type="button"
+          data-writing-show-me
+          onClick={showMe}
+          className="mn-pill"
+          style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text-2)', border: 0, cursor: 'pointer' }}
+        >
+          {t('Show me')}
+        </button>
+      )}
+      {feedback && (
+        <div
+          data-writing-result={feedback.grade}
+          className="mn-caption"
+          style={{ color: GRADE_TINT[feedback.grade], fontWeight: 600, textAlign: 'center' }}
+        >
+          {t(feedback.key, feedback.vars)}
+        </div>
+      )}
+
+      {/* Self-grade path controls (after reveal). */}
+      {!quiz && revealed && phase === 'demo' && !failed && (
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={() => setReplay(r => r + 1)}
@@ -175,73 +284,87 @@ export default function WritingCard({ word, revealed, related }) {
               color: 'var(--mn-skill-writing)',
             }}
           >
-            ↻ Replay
+            ↻ {t('Replay')}
           </button>
-          {SUPPORTS_TOUCH && (
+          {prefersTouchQuiz() && (
             <button
-              onClick={() => setPhase('quiz')}
+              onClick={() => setPhase('practice')}
               className="mn-pill"
               style={{
                 background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
                 color: 'var(--mn-tint)',
               }}
             >
-              Try yourself
+              {t('Try yourself')}
             </button>
           )}
         </div>
       )}
-
-      {revealed && phase === 'quiz' && (
+      {!quiz && revealed && phase === 'practice' && (
         <div className="mn-caption" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
-          Trace the strokes in order
+          {t('Trace the strokes in order')}
+        </div>
+      )}
+      {quiz && quizResult && (
+        <button
+          onClick={() => setReplay(r => r + 1)}
+          className="mn-pill"
+          style={{
+            background: 'color-mix(in oklab, var(--mn-skill-writing) 12%, transparent)',
+            color: 'var(--mn-skill-writing)',
+          }}
+        >
+          ↻ {t('Replay')}
+        </button>
+      )}
+
+      {/* "Appears in" — every met word that contains the traced glyph, so the
+          character is anchored in the words it builds. Prints the glyph, so it
+          waits for the answer. Tap a word to hear it. */}
+      {answerShown && (
+        <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 12 : 8, marginTop: 2 }}>
+          <div className="mn-title-3" style={{ color: 'var(--mn-text-2)' }}>{t('Appears in')}</div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: shown.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+              gap: 8,
+              width: '100%',
+            }}
+          >
+            {shown.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                data-appears-in={w.id}
+                onClick={() => speak(w.hanzi)}
+                style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
+                  padding: '10px 12px', borderRadius: 12, textAlign: 'left',
+                  background: 'var(--mn-surface-2)',
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1.1 }}>
+                  {[...w.hanzi].map((c, i) => (
+                    <span key={i} style={c === char ? { color: 'var(--mn-skill-writing)' } : undefined}>{c}</span>
+                  ))}
+                </span>
+                <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                <span
+                  style={{
+                    fontSize: 14, color: 'var(--mn-text-2)', lineHeight: 1.3,
+                    display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                  }}
+                >
+                  {w.english}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* "Appears in" — every word the learner has met that contains the traced
-          glyph, so the character is anchored in the words it actually builds. The
-          traced glyph is tinted in each word. Tap a word to hear it. Capped to a
-          2×3 grid (see `shown`). */}
-      <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 12 : 8, marginTop: 2 }}>
-        <div className="mn-title-3" style={{ color: 'var(--mn-text-2)' }}>Appears in</div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: shown.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-            gap: 8,
-            width: '100%',
-          }}
-        >
-          {shown.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              data-appears-in={w.id}
-              onClick={() => speak(w.hanzi)}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
-                padding: '10px 12px', borderRadius: 12, textAlign: 'left',
-                background: 'var(--mn-surface-2)',
-              }}
-            >
-              <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1.1 }}>
-                {[...w.hanzi].map((c, i) => (
-                  <span key={i} style={c === char ? { color: 'var(--mn-skill-writing)' } : undefined}>{c}</span>
-                ))}
-              </span>
-              <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
-              <span
-                style={{
-                  fontSize: 14, color: 'var(--mn-text-2)', lineHeight: 1.3,
-                  display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                }}
-              >
-                {w.english}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {quizResult && <ContinueButton onClick={advance} />}
     </div>
   );
 }

@@ -14,6 +14,26 @@ const SOURCE_UI_STRING_OVERRIDES = {
 
 const UI_STRINGS = {
   spanish: {
+    // >>> drill-designer: drills that teach (wave 2)
+    // Writing card — meaning-first prompt, touch quiz
+    'Write the character for this meaning': 'Escribe el carácter de este significado',
+    'Write the first character of this word': 'Escribe el primer carácter de esta palabra',
+    'This is the stroke order': 'Este es el orden de los trazos',
+    'Did your strokes match?': '¿Coincidían tus trazos?',
+    'Picture each stroke, then check': 'Imagina cada trazo y luego comprueba',
+    'First character of': 'Primer carácter de',
+    'Play the sound': 'Escuchar el sonido',
+    "Couldn't load the stroke order — rate it from the character.": 'No se ha podido cargar el orden de los trazos: puntúate con el carácter.',
+    'Show me': 'Enséñamelo',
+    'Clean — no slips': 'Limpio, sin fallos',
+    '1 slip — nearly there': '1 fallo: casi',
+    '{n} slips — nearly there': '{n} fallos: casi',
+    '{n} slips — it comes back soon': '{n} fallos: volverá pronto',
+    'You needed a hint — it comes back soon': 'Has necesitado una pista: volverá pronto',
+    'Try yourself': 'Pruébalo tú',
+    'Trace the strokes in order': 'Traza los trazos en orden',
+    'Appears in': 'Aparece en',
+    // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',
     'Switch to night mode': 'Cambiar a modo noche',

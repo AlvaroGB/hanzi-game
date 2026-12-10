@@ -8,16 +8,15 @@
 // contains the glyph is shown in an "Appears in" grid (the focus word always
 // included and outlined, capped to a 2×3 grid, randomised beyond six).
 //
-// revealed={false}: the panel always renders, and hanzi-writer only loads on
-// reveal — so this exercises the framing without the async writer. With the card
-// unrevealed the only buttons on screen are the grid cells, so counting buttons
-// counts the words shown.
+// The panel prints the glyph, so it only renders once the answer is out
+// (revealed). hanzi-writer is mocked so the async writer never touches the CDN.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
 vi.mock('./audio.js', () => ({ speak: vi.fn() }));
+vi.mock('hanzi-writer', () => ({ default: { create: () => ({ animateCharacter() {}, quiz() {}, cancelQuiz() {} }) } }));
 
 import WritingCard, { pickAppearsIn } from './WritingCard.jsx';
 
@@ -44,7 +43,7 @@ function render(word, related) {
   container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  act(() => { root.render(<WritingCard word={word} related={related} revealed={false} />); });
+  act(() => { root.render(<WritingCard word={word} related={related} revealed />); });
   return container;
 }
 

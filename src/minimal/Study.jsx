@@ -110,6 +110,7 @@ import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip, annotateGrammarTip } from '../constants/wordGrammarResolve.js';
 import WritingCard from './WritingCard.jsx';
+import { prefersTouchQuiz } from './writingQuiz.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
@@ -4706,6 +4707,12 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   }, [vocabReady, basePool]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // Writing on a touch device: the hanzi-writer quiz is the prompt and the card
+  // grades itself (WritingCard). Desktop/mouse keeps reveal-then-rate. If the
+  // stroke data fails to load, the card reports it and THAT card falls back to
+  // self-grading (index held here so the next writing card tries the quiz again).
+  const [touchWriting] = useState(() => prefersTouchQuiz());
+  const [writingQuizDownAt, setWritingQuizDownAt] = useState(-1);
   // Meet-card beat 2: character is on screen. Beat 1 is sound-only (except
   // char-discover, which starts on form). Reset every card.
   const [teachForm, setTeachForm] = useState(false);
@@ -5228,6 +5235,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       }
       // Phonetics & antonym cards self-grade via tap — no reveal/rate keys
       if (SELF_GRADED_MODES.has(mode)) return;
+      // Touch writing quiz grades itself (Enter → Continue lives in the card).
+      if (mode === 'writing' && touchWriting && writingQuizDownAt !== idx) return;
       if (e.key === ' ') {
         if (!revealed) { e.preventDefault(); doReveal(); }
         return;
@@ -5287,7 +5296,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard]);
+  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard, touchWriting, writingQuizDownAt]);
 
   if (!vocabReady) return null;
 
@@ -5486,7 +5495,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const formOnScreen = isTeachFlow && (mode === 'char-discover' || teachForm || viewRevealed);
   const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isTeachFlow, formOnScreen);        // Q + W
   const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isTeachFlow) && hasExample; // E + R
-  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste';
+  const writingQuiz = mode === 'writing' && !isTeachFlow && touchWriting && writingQuizDownAt !== viewIdx;
+  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || writingQuiz;
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
@@ -5659,7 +5669,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     else if (mode === 'sentence-shadow') cardBody = <SentenceShadowCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'speed-reading') cardBody = <SpeedReadingCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} onReveal={doReveal} />;
     else if (mode === 'register')   cardBody = <RegisterCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-    else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={viewRevealed}
+    else if (mode === 'writing')    cardBody = <WritingCard    key={`${word.id}:${writingQuiz ? 'quiz' : 'self'}`} word={word} revealed={viewRevealed}
+      quiz={writingQuiz}
+      onQuizDone={(key) => rate(key)}
+      onQuizUnavailable={() => setWritingQuizDownAt(viewIdx)}
       related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
     else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={viewRevealed} onAutoGrade={rate} sample={pickZeroLevelSentence(word, studiedIds)} />;
     else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
@@ -6042,6 +6055,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   )
                 ) : TILE_MODES.has(mode) ? (
                   <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>{TILE_KEY_MAX[mode] || 9}</Kbd> place</span><span><Kbd active={pressedKey === 'backspace'}>Backspace</Kbd> undo</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
+                ) : writingQuiz ? (
+                  <span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span>
                 ) : cardOwnsAdvance ? (
                   <><span><Kbd active={digitFlash}>1</Kbd>…<Kbd active={digitFlash}>9</Kbd> choose</span><span><Kbd active={pressedKey === 'enter'}>Enter</Kbd> next</span></>
                 ) : !viewRevealed ? (
