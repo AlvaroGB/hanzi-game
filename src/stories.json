@@ -1,5 +1,357 @@
 [
   {
+    "id": "micro-thanks",
+    "title": "谢谢！",
+    "titleEn": "Thank You!",
+    "hsk": 1,
+    "topic": "friends",
+    "size": "short",
+    "sentences": [
+      {
+        "speaker": "同学",
+        "zh": "你好！",
+        "py": "Nǐ hǎo!",
+        "en": "Hi!",
+        "sense": {
+          "好": "好"
+        }
+      },
+      {
+        "speaker": "学生",
+        "zh": "你好！",
+        "py": "Nǐ hǎo!",
+        "en": "Hi!",
+        "sense": {
+          "好": "好"
+        }
+      },
+      {
+        "speaker": "同学",
+        "zh": "你喝茶吗？",
+        "py": "Nǐ hē chá ma?",
+        "en": "Would you like some tea?"
+      },
+      {
+        "speaker": "学生",
+        "zh": "喝！谢谢你。",
+        "py": "Hē! Xièxie nǐ.",
+        "en": "Yes, please! Thank you."
+      },
+      {
+        "speaker": "同学",
+        "zh": "不客气。再见！",
+        "py": "Bú kèqi. Zàijiàn!",
+        "en": "You're welcome. Bye!"
+      },
+      {
+        "speaker": "学生",
+        "zh": "再见！",
+        "py": "Zàijiàn!",
+        "en": "Bye!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What does the classmate offer?",
+        "options": [
+          "Tea",
+          "Water",
+          "A book",
+          "Rice"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What does the classmate say after \"thank you\"?",
+        "options": [
+          "You're welcome",
+          "Sorry",
+          "Good morning",
+          "Me too"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "micro-name",
+    "title": "我叫大山",
+    "titleEn": "My Name Is Dashan",
+    "hsk": 1,
+    "topic": "friends",
+    "size": "short",
+    "sentences": [
+      {
+        "speaker": "学生",
+        "zh": "你好！我叫大山。",
+        "py": "Nǐ hǎo! Wǒ jiào Dàshān.",
+        "en": "Hi! My name is Dashan.",
+        "sense": {
+          "好": "好"
+        }
+      },
+      {
+        "speaker": "老师",
+        "zh": "你好，大山！",
+        "py": "Nǐ hǎo, Dàshān!",
+        "en": "Hello, Dashan!",
+        "sense": {
+          "好": "好"
+        }
+      },
+      {
+        "speaker": "学生",
+        "zh": "我是学生。你呢？",
+        "py": "Wǒ shì xuéshēng. Nǐ ne?",
+        "en": "I'm a student. And you?"
+      },
+      {
+        "speaker": "老师",
+        "zh": "我是老师。",
+        "py": "Wǒ shì lǎoshī.",
+        "en": "I'm the teacher."
+      },
+      {
+        "speaker": "学生",
+        "zh": "老师好！",
+        "py": "Lǎoshī hǎo!",
+        "en": "Hello, Teacher!",
+        "sense": {
+          "好": "好"
+        }
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What is the student's name?",
+        "options": [
+          "Dashan",
+          "Xiaoming",
+          "Dahai",
+          "Xiaohong"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "Who is the other person?",
+        "options": [
+          "The teacher",
+          "A student",
+          "His mother",
+          "A friend"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "micro-busy",
+    "title": "你忙吗？",
+    "titleEn": "Busy?",
+    "hsk": 1,
+    "topic": "friends",
+    "size": "short",
+    "sentences": [
+      {
+        "speaker": "同学",
+        "zh": "大山，你忙吗？",
+        "py": "Dàshān, nǐ máng ma?",
+        "en": "Dashan, are you busy?"
+      },
+      {
+        "speaker": "学生",
+        "zh": "很忙。你呢？",
+        "py": "Hěn máng. Nǐ ne?",
+        "en": "Very busy. And you?"
+      },
+      {
+        "speaker": "同学",
+        "zh": "我也很忙。",
+        "py": "Wǒ yě hěn máng.",
+        "en": "I'm busy too."
+      },
+      {
+        "speaker": "学生",
+        "zh": "他呢？",
+        "py": "Tā ne?",
+        "en": "What about him?"
+      },
+      {
+        "speaker": "同学",
+        "zh": "他不忙。他喝茶！",
+        "py": "Tā bù máng. Tā hē chá!",
+        "en": "He's not busy. He's having tea!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "Is Dashan busy?",
+        "options": [
+          "Yes, very busy",
+          "No, not busy",
+          "A little",
+          "He doesn't say"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What is \"he\" doing?",
+        "options": [
+          "Having tea",
+          "Working",
+          "Studying",
+          "Sleeping"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "micro-cafe",
+    "title": "喝什么？",
+    "titleEn": "At the Café",
+    "hsk": 1,
+    "topic": "food",
+    "size": "short",
+    "sentences": [
+      {
+        "speaker": "同学",
+        "zh": "你喝什么？",
+        "py": "Nǐ hē shénme?",
+        "en": "What would you like to drink?"
+      },
+      {
+        "speaker": "学生",
+        "zh": "一杯茶。你呢？",
+        "py": "Yì bēi chá. Nǐ ne?",
+        "en": "A cup of tea. And you?",
+        "sense": {
+          "杯": "杯_mw"
+        }
+      },
+      {
+        "speaker": "同学",
+        "zh": "我不喝茶。我喝水。",
+        "py": "Wǒ bù hē chá. Wǒ hē shuǐ.",
+        "en": "I don't drink tea. I'll have water."
+      },
+      {
+        "speaker": "学生",
+        "zh": "好。一杯茶，一杯水！",
+        "py": "Hǎo. Yì bēi chá, yì bēi shuǐ!",
+        "en": "OK. One tea and one water!",
+        "sense": {
+          "好": "好",
+          "杯": "杯_mw"
+        }
+      },
+      {
+        "speaker": "同学",
+        "zh": "谢谢你！",
+        "py": "Xièxie nǐ!",
+        "en": "Thank you!"
+      },
+      {
+        "speaker": "学生",
+        "zh": "不客气！",
+        "py": "Bú kèqi!",
+        "en": "You're welcome!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What does Dashan order for himself?",
+        "options": [
+          "A cup of tea",
+          "A cup of water",
+          "Coffee",
+          "Milk"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "Why doesn't the classmate have tea?",
+        "options": [
+          "She doesn't drink tea",
+          "She's busy",
+          "She's going home",
+          "It is too hot"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "micro-bye",
+    "title": "明天见！",
+    "titleEn": "See You Tomorrow!",
+    "hsk": 1,
+    "topic": "friends",
+    "size": "short",
+    "sentences": [
+      {
+        "speaker": "同学",
+        "zh": "我回家了。",
+        "py": "Wǒ huíjiā le.",
+        "en": "I'm heading home now."
+      },
+      {
+        "speaker": "学生",
+        "zh": "你明天忙吗？",
+        "py": "Nǐ míngtiān máng ma?",
+        "en": "Are you busy tomorrow?"
+      },
+      {
+        "speaker": "同学",
+        "zh": "不忙。",
+        "py": "Bù máng.",
+        "en": "No, I'm not."
+      },
+      {
+        "speaker": "学生",
+        "zh": "好！明天见！",
+        "py": "Hǎo! Míngtiān jiàn!",
+        "en": "Great! See you tomorrow!",
+        "sense": {
+          "好": "好"
+        }
+      },
+      {
+        "speaker": "同学",
+        "zh": "再见！",
+        "py": "Zàijiàn!",
+        "en": "Bye!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "Where is the classmate going?",
+        "options": [
+          "Home",
+          "To school",
+          "To the café",
+          "To work"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "When will they see each other again?",
+        "options": [
+          "Tomorrow",
+          "Today",
+          "Next week",
+          "Never"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
     "id": "breakfast",
     "title": "早饭",
     "titleEn": "Breakfast",
