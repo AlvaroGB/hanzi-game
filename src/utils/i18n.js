@@ -33,6 +33,9 @@ const UI_STRINGS = {
     'Try yourself': 'Pruébalo tú',
     'Trace the strokes in order': 'Traza los trazos en orden',
     'Appears in': 'Aparece en',
+    // Quick check after new words
+    'Quick check': 'Comprobación rápida',
+    'Which meaning did you just meet?': '¿Qué significado acabas de ver?',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',

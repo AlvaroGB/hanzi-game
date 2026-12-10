@@ -111,6 +111,8 @@ import { loadGame } from '../utils/saveLoad.js';
 import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip, annotateGrammarTip } from '../constants/wordGrammarResolve.js';
 import WritingCard from './WritingCard.jsx';
 import { prefersTouchQuiz } from './writingQuiz.js';
+import MeetCheckCard from './MeetCheckCard.jsx';
+import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import { REGISTER_PAIRS } from '../constants/registerPairs.js';
@@ -638,6 +640,7 @@ export function canRenderStudyMode(w, mode, studiedSet) {
     mode === 'sentence-shadow' ? !!sentenceShadowSample(w, studiedSet) :
     mode === 'speed-reading' ? !!speedReadingSample(w, studiedSet) :
     mode === 'register' ? registerItemsFor(w).length > 0 :
+    mode === 'meet-check' ? !!meetCheckOptions(w) :
     // production / recall-produce / recall / listening / … — L1 modes already
     // passed canPromptFromEnglish above; everything else defaults open.
     true
@@ -2569,6 +2572,7 @@ export const MODE_LABEL = {
   'sentence-shadow': { eyebrow: 'Shadow', tint: 'var(--mn-skill-production)' },
   register:   { eyebrow: 'Register',   tint: 'var(--mn-skill-production)' },
   'bloom-taste': { eyebrow: 'Grow', tint: 'var(--mn-skill-production)' },
+  'meet-check': { eyebrow: 'Quick check', tint: 'var(--mn-teach)', note: 'Which meaning did you just meet?' },
 };
 
 // Quiet context line shown directly ABOVE the Again/Hard/Good/Easy row after a
@@ -3315,7 +3319,14 @@ function walkShuffled(pool, visit) {
  * The filter is the expensive part — it must not run on the whole vocabulary
  * before the first keepers are known.
  */
-export function fillMeaningDistractors(word, {
+export function fillMeaningDistractors(word, opts = {}) {
+  const foils = drawMeaningFoils(word, opts);
+  // `withWords`: each foil keeps the vocab entry its gloss came from
+  // ({ text, word }) so a wrong pick can say what it means ("同学 = classmate").
+  return opts.withWords ? foils : foils.map((f) => f.text);
+}
+
+function drawMeaningFoils(word, {
   count = 2,
   excludeComponents = false,
   sameHsk = false,
@@ -3325,12 +3336,13 @@ export function fillMeaningDistractors(word, {
   const norm = (s) => (s || '').toLowerCase().split(/[,;(]/)[0].trim();
   const used = new Set([norm(word.english)]);
   const usedMeanings = [word.english];
-  const distractors = [];
-  const accept = (english) => {
+  const foils = [];
+  const accept = (v) => {
+    const english = v?.english;
     if (!meaningFoilAllowed(word, english, used, usedMeanings, norm)) return false;
     used.add(norm(english));
     usedMeanings.push(english);
-    distractors.push(english);
+    foils.push({ text: english, word: v });
     return true;
   };
 
@@ -3340,8 +3352,8 @@ export function fillMeaningDistractors(word, {
     resolve: (id) => VOCAB_BY_ID[id],
     excludeComponentsOf: excludeComponents ? word.hanzi : null,
   })) {
-    accept(d.english);
-    if (distractors.length >= count) return distractors;
+    accept(d);
+    if (foils.length >= count) return foils;
   }
 
   const sameType = [];
@@ -3354,12 +3366,12 @@ export function fillMeaningDistractors(word, {
     else rest.push(v);
   }
   const consider = (v) => {
-    accept(v.english);
-    return distractors.length >= count;
+    accept(v);
+    return foils.length >= count;
   };
   walkShuffled(sameType, consider);
-  if (distractors.length < count) walkShuffled(rest, consider);
-  return distractors;
+  if (foils.length < count) walkShuffled(rest, consider);
+  return foils;
 }
 
 /** English-meaning options for Word listening (not hanzi — that's Which word). */
@@ -4453,7 +4465,7 @@ export function audioRevealsAnswer(mode, revealed, isIntro) {
 const WORD_ALWAYS_MODES = new Set([
   'recall', 'char-meaning', 'reading', 'writing', 'context', 'antonym', 'synonym',
   'measure-word', 'word-family', 'char-disc', 'phonetics', 'tone-marks',
-  'listen-choice', 'dictation', 'listening',
+  'listen-choice', 'dictation', 'listening', 'meet-check',
 ]);
 const WORD_ON_REVEAL_MODES = new Set([
   'recall-produce', 'listen-sentence', 'production', 'cloze', 'radical-quiz',
@@ -4528,6 +4540,7 @@ export const AUTO_PLAY_OWNED_MODES = new Set([...AUTO_SELF_VOICED_MODES, 'speed-
 // creditSecondarySkills (no daily-goal double-count). Export for audit tests.
 export function modeToSkill(mode) {
   if (mode === 'bloom-taste') return 'production';
+  if (mode === 'meet-check') return 'recall';
   if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation' || mode === 'number-time') return 'listening';
   if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'lookalike-match' || mode === 'grammar' || mode === 'grammar-apply' || mode === 'sentence-builder' || mode === 'word-chain' || mode === 'speed-reading') return 'reading';
   if (mode === 'phonetics' || mode === 'tone-marks') return 'phonetics';
@@ -4691,12 +4704,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           Math.max(EXTRA_SMART_MIX_MIN, EXTRA_SMART_MIX_LENGTH, baseLen),
         )
         : baseLen;
-      return pickPool(startSnapshot.hsk, startSnapshot.srsMap, sessionLen, focusSkill, weakOnly, wordId, focusDrill, refreshOnly, {
+      const cards = pickPool(startSnapshot.hsk, startSnapshot.srsMap, sessionLen, focusSkill, weakOnly, wordId, focusDrill, refreshOnly, {
         fillNewcomerSession: longLegacy,
         postPathExtra,
         reviewLearning,
         wordHanzi,
       });
+      // Retrieval after teaching: a quick meaning check after every 2–3 new words.
+      return withMeetChecks(cards, startSnapshot.srsMap);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [vocabReady]
@@ -5234,7 +5249,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         return;
       }
       // Phonetics & antonym cards self-grade via tap — no reveal/rate keys
-      if (SELF_GRADED_MODES.has(mode)) return;
+      if (SELF_GRADED_MODES.has(mode) || mode === MEET_CHECK_MODE) return;
       // Touch writing quiz grades itself (Enter → Continue lives in the card).
       if (mode === 'writing' && touchWriting && writingQuizDownAt !== idx) return;
       if (e.key === ' ') {
@@ -5496,7 +5511,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isTeachFlow, formOnScreen);        // Q + W
   const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isTeachFlow) && hasExample; // E + R
   const writingQuiz = mode === 'writing' && !isTeachFlow && touchWriting && writingQuizDownAt !== viewIdx;
-  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || writingQuiz;
+  // Quick checks (meetCheck.js) are an internal MC mode with no DRILLS row, so
+  // they sit outside SELF_GRADED_MODES but own their advance the same way.
+  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || mode === MEET_CHECK_MODE || writingQuiz;
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
@@ -5538,7 +5555,13 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         wasLearning = everStudied(prior);
         wasLearned = isWordLearned(prior);
       } catch { /* */ }
-      try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
+      // Quick check of a word taught moments ago: a miss writes no lapse (the word
+      // stays met-but-ungraded and leads next session); it still counts as a card.
+      if (!gradeWritesSrs(mode, ratingKey)) {
+        try { incrementDailyWordCount(1); } catch { /* storage unavailable */ }
+      } else {
+        try { rateWord(word.id, skill, ratingKey, { ...options, mode }); } catch (e) { console.warn('rate failed', e); }
+      }
       try {
         const next = loadGame()?.srsMap?.[word.id];
         const sk = sessionKnowledgeRef.current;
@@ -5556,7 +5579,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     // not pull learnerTruth into Sounds (shared toneDrills/phonetics chunks).
     try {
       import('./learnerTruth.js').then((m) => {
-        if (!isGrammarRuleWord(word)) {
+        if (!isGrammarRuleWord(word) && mode !== MEET_CHECK_MODE) {
           try { m.creditSecondarySkills?.(word.id, mode, ratingKey); } catch { /* */ }
         }
         // EAR ledger — evidence about how the learner HEARS a sound (it drives
@@ -5593,7 +5616,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       statsRef.current.correct += 1;
       // Level credit for this drill — correct answers only, so the ladder can't be
       // climbed by grinding reps against the SRS schedule. See belts.js.
-      try { recordBeltWin(mode); } catch { /* storage unavailable */ }
+      if (mode !== MEET_CHECK_MODE) {
+        try { recordBeltWin(mode); } catch { /* storage unavailable */ }
+      }
     }
     // Keep painting this card's back through leave; logical idx advances now.
     leaveSnapRef.current = { revealed: viewRevealed, isIntro };
@@ -5641,6 +5666,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   if (viewCard) {
     if (isTeachFlow)                cardBody = <IntroCard      key={word.id} word={word} revealed={viewRevealed} prior={priorMeaning} srsMap={startSnapshot.srsMap} charFocus={mode === 'char-discover'} studiedIds={studiedIds} formShown={teachForm || viewRevealed} />;
     else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} studiedIds={studiedIds} />;
+    else if (mode === 'meet-check') cardBody = <MeetCheckCard key={`${word.id}-check`} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
     else if (mode === 'bloom-taste') cardBody = <BloomTasteCard key={`${word.id}-bloom`} word={word} onDone={() => rate('good')} />;
     else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;

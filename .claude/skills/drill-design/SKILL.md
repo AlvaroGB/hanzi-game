@@ -106,6 +106,13 @@ then Continue. The runner treats that card as card-owned advance (`writingQuiz` 
 the stroke data fails to load (CDN) the card calls `onQuizUnavailable` and that card falls back to
 reveal-then-rate with the plain glyph on reveal.
 
+**Quick check (`meet-check`)** is an internal model-B mode with no `DRILLS` row (like
+`bloom-taste`): `withMeetChecks` (`meetCheck.js`) slots a 3-option meaning check after every 2–3
+words TAUGHT in a session, on the earliest word of that chunk. A correct pick is a normal `good`
+recall rep; a miss writes no SRS lapse (`gradeWritesSrs`) — the word stays met-but-ungraded and
+leads next session. It owns its advance via an explicit `mode === MEET_CHECK_MODE` check in the
+runner, not `SELF_GRADED_MODES` (that set is registry-only).
+
 **Next-word chain (`word-chain`)** is still model B, stretched across one card.
 A word appears, the line shifts right, and three continuations fade in. Only one
 fits. A correct tap locks that word and the camera moves again until the
