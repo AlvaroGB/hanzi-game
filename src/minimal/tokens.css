@@ -1120,11 +1120,16 @@
   font-family: var(--mn-font-kai);
   font-size: 144px;
   font-weight: 400;
-  line-height: 1;
+  /* 1.2, not 1: system kai faces (Kaiti SC / KaiTi) carry tall ascents and
+     sit their glyphs low, so a 1em line box let the ink run into the meta
+     pills below. The top pad goes (the taller line box covers it); the 6px
+     bottom pad stays so the ink keeps ≥8px off the next row even with a
+     low-sitting face. Net: about +23px at 144px. */
+  line-height: 1.2;
   color: var(--mn-text);
   letter-spacing: 0;
   white-space: nowrap;
-  padding: 6px 10px;
+  padding: 0 10px 6px;
   border-radius: 12px;
   box-shadow: 0 0 0 3px transparent;
   background: transparent;
