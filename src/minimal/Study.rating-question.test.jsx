@@ -15,9 +15,10 @@ import { MODE_LABEL, SELF_GRADED_MODES, ratingQuestion, ratingQuestionParts } fr
 // Reveal+rate modes = every known card mode that isn't self-graded. These are the
 // only modes that render the Again/Hard/Good/Easy row after reveal.
 // bloom-taste is a Smart Mix cameo that advances itself (cardOwnsAdvance);
-// it never shows the Again/Hard/Good/Easy row.
+// it never shows the Again/Hard/Good/Easy row. meet-check (quick check after
+// new words, meetCheck.js) is an internal MC mode that also owns its advance.
 const revealRateModes = Object.keys(MODE_LABEL).filter(
-  (m) => !SELF_GRADED_MODES.has(m) && m !== 'bloom-taste',
+  (m) => !SELF_GRADED_MODES.has(m) && m !== 'bloom-taste' && m !== 'meet-check',
 );
 
 describe('ratingQuestion', () => {

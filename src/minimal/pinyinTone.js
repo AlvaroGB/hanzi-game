@@ -240,3 +240,43 @@ export function parseSyllable(syl) {
   rime = normalizeRime(initial, rime);
   return { initial, final: rime, tone };
 }
+
+/**
+ * What separates two pinyin readings, for the one-line contrast under a sound /
+ * tone discrimination answer ("Only the tones differ: liù vs liú").
+ * Compares syllable by syllable via parseSyllable. Returns one of
+ *   'same'    — identical readings
+ *   'tones'   — same initials and finals, only tone(s) differ
+ *   'initial' — only initial consonant(s) differ (tones may differ too)
+ *   'final'   — only the final(s) differ (tones may differ too)
+ *   'sounds'  — anything else (different syllable count, initial AND final…)
+ * plus the English line key the card shows (translated via t()).
+ */
+export function soundContrast(aPinyin, bPinyin) {
+  const a = splitPinyinSyllables(aPinyin || '');
+  const b = splitPinyinSyllables(bPinyin || '');
+  const keyFor = {
+    same: 'Same sound',
+    tones: 'Only the tones differ:',
+    initial: 'Only the first sound differs:',
+    final: 'Only the vowel sound differs:',
+    sounds: 'The sounds differ:',
+  };
+  let kind;
+  if (!a.length || a.length !== b.length) kind = 'sounds';
+  else {
+    let ini = false; let fin = false; let tone = false;
+    for (let i = 0; i < a.length; i++) {
+      const x = parseSyllable(a[i]);
+      const y = parseSyllable(b[i]);
+      if (x.initial !== y.initial) ini = true;
+      if (x.final !== y.final) fin = true;
+      if ((x.tone || 0) !== (y.tone || 0)) tone = true;
+    }
+    if (!ini && !fin) kind = tone ? 'tones' : 'same';
+    else if (ini && !fin) kind = 'initial';
+    else if (fin && !ini) kind = 'final';
+    else kind = 'sounds';
+  }
+  return { kind, key: keyFor[kind] };
+}

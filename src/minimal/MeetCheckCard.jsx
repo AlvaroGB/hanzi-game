@@ -11,6 +11,7 @@ import {
   useCardAudio, ContinueButton, HanziHero, PinyinLabel, RecallCard,
 } from './Study.jsx';
 import { meetCheckOptions } from './meetCheck.js';
+import { PickedMeaningNote } from './FeedbackLines.jsx';
 
 export default function MeetCheckCard({ word, onDone }) {
   const { t } = useUiLanguage();
@@ -61,6 +62,7 @@ export default function MeetCheckCard({ word, onDone }) {
           );
         })}
       </div>
+      {picked != null && !options[picked]?.correct && <PickedMeaningNote word={options[picked]?.word} />}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );

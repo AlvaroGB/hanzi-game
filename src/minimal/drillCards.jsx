@@ -15,6 +15,7 @@ import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil, SLOW_RATE }
 import { makeMultiTonePairSeeded } from './pinyinTone.js';
 import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
+import { PickedMeaningNote, ContrastLine } from './FeedbackLines.jsx';
 import WordMeta from './WordMeta.jsx';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
@@ -284,7 +285,8 @@ export function ListenChoiceCard({ word, onDone }) {
     if (foils.length < 2) return null;
     const options = [{ word, correct: true }, ...foils.map(f => ({ word: f, correct: false }))]
       .sort(() => Math.random() - 0.5);
-    return { options };
+    // foils[0] is the closest sound-alike: the contrast after a correct pick.
+    return { options, closest: foils[0] };
   }, [word.id]);
 
   const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
@@ -366,6 +368,19 @@ export function ListenChoiceCard({ word, onDone }) {
           );
         })}
       </div>
+      {picked != null && (() => {
+        // Always name the sound difference — against the pick when it was wrong,
+        // else against the closest sound-alike — with both words replayable.
+        const other = built.options[picked].correct ? built.closest : built.options[picked].word;
+        return (
+          <ContrastLine
+            a={word.pinyin}
+            b={other.pinyin}
+            playA={() => speak(word.hanzi)}
+            playB={() => speak(other.hanzi)}
+          />
+        );
+      })()}
       {picked != null && !built.options[picked].correct && (
         <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
       )}
@@ -511,19 +526,23 @@ export function PhoneticsCard({ word, onDone }) {
           {word.hanzi} · {word.pinyin} · {word.english}
         </div>
       )}
-      {picked && plan && picked !== plan.targetKey && pair && (
-        <div className="mn-enter" style={{
-          width: '100%', padding: '12px 14px', borderRadius: 12,
-          background: 'var(--mn-surface-2)', textAlign: 'left',
-        }}>
-          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 15, lineHeight: 1.45 }}>
-            {t('Hear the contrast:')} <span className="mn-mono">{pair.correct}</span>
-            {' · '}
-            <span className="mn-mono">{pair.wrong}</span>
-            {' — only the tones differ.'}
-          </span>
-        </div>
-      )}
+      {/* Right or wrong, name the contrast with both readings replayable. The
+          heard reading leads. A foil without a baked recording (reading mode)
+          shows as plain text: there's nothing honest to play for it. */}
+      {picked && plan && pair && (() => {
+        const heard = plan.targetKey;
+        const other = heard === 'real' ? 'foil' : 'real';
+        const textOf = (k) => (k === 'real' ? pair.correct : pair.wrong);
+        const canPlay = (k) => k === 'real' || plan.mode === 'hearing';
+        return (
+          <ContrastLine
+            a={textOf(heard)}
+            b={textOf(other)}
+            playA={canPlay(heard) ? () => playKey(heard) : undefined}
+            playB={canPlay(other) ? () => playKey(other) : undefined}
+          />
+        );
+      })()}
       {picked && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -1098,9 +1117,10 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
       count: 2,
       excludeComponents: true,
       pool: vocab,
+      withWords: true,
     });
     if (distractors.length < 2) return null;
-    const options = [{ text: word.english, correct: true }, ...distractors.map(t => ({ text: t, correct: false }))]
+    const options = [{ text: word.english, correct: true }, ...distractors.map(f => ({ text: f.text, correct: false, word: f.word }))]
       .sort(() => Math.random() - 0.5);
     return { sample, options };
   }, [word.id]);
@@ -1166,6 +1186,7 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
           );
         })}
       </div>
+      {picked != null && !built.options[picked]?.correct && <PickedMeaningNote word={built.options[picked]?.word} />}
       {picked != null && (
         <div className="mn-enter mn-body" style={{ marginTop: 2, color: 'var(--mn-text-2)', textAlign: 'center' }}>
           {sample.en}

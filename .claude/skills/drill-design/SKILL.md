@@ -150,6 +150,15 @@ before reveal. Putting an audio-prompt drill in ON_REVEAL leaves replay dead whi
 learner is still listening — unjustified misalignment. Register playback via
 `useCardAudio`; do not invent per-drill shortcut captions.
 
+**Feedback that teaches (mandatory, `FeedbackLines.jsx`):** one calm line under the answer.
+A wrong pick on an English-gloss MCQ (Word listening, In context, Quick check) renders
+`<PickedMeaningNote word={pickedFoil.word}>` ("You picked 同学 tóngxué = classmate") — build foils
+with `fillMeaningDistractors(word, { withWords: true })` so each option carries its vocab entry
+(this also feeds `confusedWithId`). Every tone / sound discrimination answer (Tone match, Which
+word), right or wrong, renders `<ContrastLine a b playA playB>` — `soundContrast` names the
+difference (tones / first sound / vowel sound) and both readings replay; a reading with no honest
+audio (an unbaked tone foil) is plain text.
+
 **Option / foil translations (mandatory when meaning is shown):** After grade (or on
 reveal), every option that shows a character or word should show an English gloss when
 we display meaning — **including non-HSK look-alike foils and components**. Do not leave

@@ -36,6 +36,15 @@ const UI_STRINGS = {
     // Quick check after new words
     'Quick check': 'Comprobación rápida',
     'Which meaning did you just meet?': '¿Qué significado acabas de ver?',
+    // Feedback that teaches
+    'You picked': 'Has elegido',
+    'Only the tones differ:': 'Solo cambian los tonos:',
+    'Only the first sound differs:': 'Solo cambia el primer sonido:',
+    'Only the vowel sound differs:': 'Solo cambia la vocal:',
+    'The sounds differ:': 'Los sonidos son distintos:',
+    'Same sound': 'Mismo sonido',
+    'vs': 'frente a',
+    'Play': 'Escuchar',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',

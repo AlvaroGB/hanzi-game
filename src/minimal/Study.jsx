@@ -112,6 +112,7 @@ import { resolveWordGrammar, normalizeGrammarRule, splitTeachingTip, annotateGra
 import WritingCard from './WritingCard.jsx';
 import { prefersTouchQuiz } from './writingQuiz.js';
 import MeetCheckCard from './MeetCheckCard.jsx';
+import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -3381,11 +3382,12 @@ export function listeningMeaningOptions(word) {
     count: 2,
     excludeComponents: true,
     sameHsk: true,
+    withWords: true,
   });
   if (distractors.length < 2) return null;
   const options = [
     { text: word.english, correct: true },
-    ...distractors.map((text) => ({ text, correct: false })),
+    ...distractors.map((f) => ({ text: f.text, correct: false, word: f.word })),
   ].sort(() => Math.random() - 0.5);
   return options;
 }
@@ -3584,6 +3586,7 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
           );
         })}
       </div>
+      {picked != null && !options[picked]?.correct && <PickedMeaningNote word={options[picked]?.word} />}
       {picked != null && (
         <ListeningAnswer
           word={word}
