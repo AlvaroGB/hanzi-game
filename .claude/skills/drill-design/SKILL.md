@@ -491,6 +491,16 @@ Call sites: `fillMeaningDistractors` (Word listening, In context), mock-exam
 lookup — never a per-card scan of the vocabulary. Contrast drills (look-alikes,
 confusables, collocation, register) are exempt. Tests: `meaningFoils.test.js`.
 
+### Measure words lean specific (`measureWordPick.js`)
+
+About 60% of countable nouns are 个-only, so a uniform draw makes 个 the answer most of the time.
+The drill (and mock exam) therefore asks the **first specific classifier** when a noun also takes
+个 (老师 → 位), and keeps 个 and every other accepted key out of the options, so exactly one option is correct.
+Foils come from the answer's neighbour family (张/条/块…, 本/篇/封…), with 个 as a foil only sometimes.
+Focused sessions use `selectMeasureWordSession`: specific nouns in SRS order, with 个-answer nouns capped at about 20%
+that fill only when specific nouns run out. Smart Mix and skill blends keep measure-word as a candidate for a
+个 noun with `MW_GE_MIX_KEEP_P`. Endless runs thin 个 candidates. Tests: `measureWordPick.test.js`.
+
 ## Keep this skill updated
 
 This skill must track the real conventions as the drills evolve — that's its whole point.

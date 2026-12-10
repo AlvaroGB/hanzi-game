@@ -17,7 +17,6 @@ import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
-import { MW_DEFS } from '../constants/measureWords.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
 import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { bankDistractors, bankReasonFor } from '../utils/srs.js';
@@ -27,6 +26,7 @@ import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
 import { isAmbiguousMeaningFoil, compileGlossBlock } from './meaningFoils.js';
+import { buildMeasureWordOptions } from './measureWordPick.js';
 import {
   antonymsFor, synonymsFor, confusableVocabDistractor, confusableFoilFor,
   lookAlikeMatchSet, LOOKALIKE_MATCH_VARIANTS, primaryGloss,
@@ -1015,20 +1015,15 @@ export function SynonymCard({ word, onDone }) {
 
 // Measure-word drill — "which measure word does this noun take?" Self-grading
 // multiple choice (same model as the antonym/synonym cards). The options are
-// classifiers from MW_DEFS; the correct one(s) come from the noun's NOUN_MW
-// entry. Graded on recall (knowing a noun's classifier is lexical knowledge).
+// classifiers from MW_DEFS; the answer is the noun's first SPECIFIC NOUN_MW key
+// (个 only for 个-only nouns). Graded on recall (knowing a noun's classifier is lexical knowledge).
 export function MeasureWordCard({ word, onDone }) {
   const { t } = useUiLanguage();
   const built = useMemo(() => {
-    const keys = measureWordKeys(word);
-    if (!keys.length) return null;
-    const correctKeys = new Set(keys);
-    const pool = Object.keys(MW_DEFS).filter(k => !correctKeys.has(k));
-    const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    const options = [keys[0], ...distractors]
-      .map(k => ({ key: k, def: MW_DEFS[k], correct: correctKeys.has(k) }))
-      .sort(() => Math.random() - 0.5);
-    return { options };
+    // Asks the SPECIFIC classifier when the noun also takes 个 (老师 → 位), with
+    // neighbour foils; exactly one option is correct (measureWordPick.js).
+    const options = buildMeasureWordOptions(measureWordKeys(word));
+    return options ? { options } : null;
   }, [word.id]);
 
   const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);

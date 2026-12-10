@@ -131,6 +131,9 @@ import {
 import {
   glossFamilyId, isNearSynonymGloss, compileGlossBlock, clashesWithAny,
 } from './meaningFoils.js';
+import {
+  selectMeasureWordSession, thinGeCandidates, measureWordMixAllowed,
+} from './measureWordPick.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
 
@@ -2015,9 +2018,14 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // Aimed practice (focusDrill / reviewLearning) = known words only. Weak /
     // Refresh / focus-render filters already applied to `all`. Review-only
     // sittings never introduce new words.
-    const baseCandidates = (focusDrill || reviewLearning)
+    const eligibleBase = (focusDrill || reviewLearning)
       ? all.filter((w) => isFocusDrillEligible(srsMap[w.id]))
       : all;
+    // Endless measure words: thin the 个-answer nouns so the live schedule
+    // leans on specific classifiers (measureWordPick.js).
+    const baseCandidates = focusDrill === 'measure-word'
+      ? thinGeCandidates(eligibleBase, measureWordKeys)
+      : eligibleBase;
     // Score only the track this sitting is about: the aimed drill's own track
     // (Recall word → recall) or the launched skill. Ranking by another skill's
     // debt that this sitting never grades kept the same ~10 words "most
@@ -2116,8 +2124,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       .sort((a, b) => (Number(a.demote) - Number(b.demote))
         || ((a.due ?? Infinity) - (b.due ?? Infinity)) // due-first, unstarted last
         || (a.jitter - b.jitter))
-      .slice(0, focusCount)
       .map(x => x.w);
+    // Measure words: specific-classifier nouns lead; 个-answer nouns are capped
+    // (measureWordPick.js) and only fill when the specific ones run out.
+    merged = focusDrill === 'measure-word'
+      ? selectMeasureWordSession(merged, focusCount, measureWordKeys)
+      : merged.slice(0, focusCount);
     if (merged.length < focusCount) {
       // Aimed practice may top up with starters so day-0 listening isn't empty,
       // but never more than the funnel's fresh cap — a full Settings-length dump
@@ -2334,7 +2346,11 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     // drill that's its one mode; with a blended skill, rotate so the same drill
     // doesn't repeat back-to-back when another renders for this word.
     if (focusModes) {
-      const renderableAll = focusModes.filter(m => canRenderMode(w, m, sample));
+      // In a blended skill session, a 个-answer noun only sometimes takes the
+      // measure-word card; a single-drill session already balanced its words.
+      const renderableAll = focusModes.filter(m => canRenderMode(w, m, sample)
+        && (m !== 'measure-word' || focusModes.length === 1
+          || measureWordMixAllowed(measureWordKeys(w))));
       // Drop register from the choices when this session already asked its question.
       const renderable = renderableAll.filter(m => m !== 'register' || registerFresh(w));
       // Register was this word's ONLY focus mode and it's a repeat → serve nothing
@@ -2383,7 +2399,8 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         extra.push('writing');
       }
       const candidates = [...new Set([...palette, ...extra])]
-        .filter(m => canRenderMode(w, m, sample));
+        .filter(m => canRenderMode(w, m, sample)
+          && (m !== 'measure-word' || measureWordMixAllowed(measureWordKeys(w))));
       mode = pickModeForSkill(skill, candidates.length ? candidates : [skill], {
         itemsStudied,
         sessionModes: sessionModesUsed,

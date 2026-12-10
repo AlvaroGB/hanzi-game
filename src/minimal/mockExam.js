@@ -25,12 +25,13 @@
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID, ANTONYM_MAP, SYNONYM_MAP } from '../constants/vocabData.js';
-import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
+import { NOUN_MW } from '../constants/measureWords.js';
 import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { bankDistractors, isComponentOverlap } from '../utils/srs.js';
 import { clashesWithAny } from './meaningFoils.js';
+import { buildMeasureWordOptions, isGeAnswer, MW_GE_SESSION_SHARE } from './measureWordPick.js';
 
 // Re-export for callers that historically imported blanking from this module.
 export { blankAnchorTokens };
@@ -403,20 +404,19 @@ function buildRelated(word, type, level, rng) {
 
 // Pick the classifier a noun takes (classifier-hanzi options). Nouns only — the
 // auto-generated NOUN_MW map carries a little non-noun noise (mirrors Study.jsx).
+// Same rule as the study drill (measureWordPick.js): ask the SPECIFIC classifier
+// when the noun also takes 个, with neighbour foils and exactly one correct
+// option. Real HSK classifier items test specific classifiers, so a 个-only noun
+// hosts this item only occasionally (MW_GE_SESSION_SHARE); otherwise the
+// builder declines and the section moves on to another item type.
 function buildMeasureWord(word, rng) {
   if (word.type !== 'noun') return null;
   const keys = NOUN_MW[word.id] || [];
-  const correctHz = MW_DEFS[keys[0]]?.hz;
-  if (!correctHz) return null;
-  const validHz = new Set(keys.map(k => MW_DEFS[k]?.hz).filter(Boolean));
-  const foilHz = [...new Set(Object.values(MW_DEFS).map(d => d.hz).filter(hz => hz && !validHz.has(hz)))];
-  const foils = shuffle(foilHz, rng).slice(0, 3);
-  if (foils.length < 3) return null;
-  const options = mcOptions(
-    { text: correctHz },
-    foils.map(hz => ({ text: hz })),
-    rng,
-  );
+  if (!keys.length) return null;
+  if (isGeAnswer(keys) && rng() >= MW_GE_SESSION_SHARE) return null;
+  const built = buildMeasureWordOptions(keys, { rng });
+  if (!built) return null;
+  const options = built.map(o => ({ text: o.def.hz, correct: o.correct }));
   return {
     section: 'reading', type: 'measure-word', wordId: word.id,
     prompt: { hanzi: word.hanzi, pinyin: word.pinyin, english: primaryGloss(word.english) },
