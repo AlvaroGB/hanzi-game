@@ -45,6 +45,23 @@ describe('DrillTile level', () => {
     expect(container.querySelector('.mn-drill-tile').getAttribute('title')).not.toContain('to level');
   });
 
+  it('shows New in place of the level chip on a fresh drill, beside the pin', () => {
+    render({ wins: 0, isNew: true, onTogglePin: () => {} });
+    const chip = container.querySelector('.mn-drill-tile-new');
+    expect(chip).toBeTruthy();
+    expect(chip.className).toContain('mn-drill-level');
+    expect(chip.textContent).toBe('New');
+    expect(container.querySelector('.mn-drill-level-num')).toBeNull();
+    expect(container.querySelectorAll('.mn-drill-level').length).toBe(1);
+    expect(container.querySelector('.mn-sr-only').textContent).toMatch(/^New · /);
+    expect(container.querySelector('.mn-drill-pin')).toBeTruthy();
+  });
+
+  it('never shows New on a locked drill', () => {
+    render({ locked: true, isNew: true });
+    expect(container.querySelector('.mn-drill-tile-new')).toBeNull();
+  });
+
   it('shows a lock and no bar or level on a locked drill', () => {
     render({ locked: true, lockHint: 'Unlocks at 20 words studied' });
     expect(container.querySelector('.mn-drill-level')).toBeNull();

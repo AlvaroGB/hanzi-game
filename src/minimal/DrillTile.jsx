@@ -59,6 +59,7 @@ export default function DrillTile({
       : t('{drill} · Level {level} · {wins} correct', {
         drill: label, level: rank.level, wins: rank.wins,
       });
+  const showNew = isNew && !locked;
   const rankClass = [
     'mn-drill-level',
     rank.level <= 1 ? 'is-start' : '',
@@ -95,15 +96,18 @@ export default function DrillTile({
       </span>
       <span className="mn-drill-tile-label">{label}</span>
 
-      {locked ? null : (
+      {/* A freshly unlocked drill is level 1 anyway, so "New" takes the level
+          chip's slot instead of floating over the pin button. */}
+      {locked ? null : showNew ? (
+        <span className="mn-drill-level mn-drill-tile-new" aria-hidden="true">{t('New')}</span>
+      ) : (
         <span className={rankClass} aria-hidden="true">
           <span className="mn-drill-level-k">{t('Lv')}</span>
           <span className="mn-drill-level-num">{rank.level}</span>
         </span>
       )}
 
-      {isNew && !locked && <span className="mn-drill-tile-new">New</span>}
-      <span className="mn-sr-only">{title}</span>
+      <span className="mn-sr-only">{showNew ? `${t('New')} · ${title}` : title}</span>
     </button>
   );
 

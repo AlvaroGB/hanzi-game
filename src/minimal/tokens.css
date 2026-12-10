@@ -6670,15 +6670,15 @@
   box-shadow: none;
 }
 .mn-drill-tile { position: relative; }
-.mn-drill-tile-new {
-  position: absolute;
-  top: 5px; right: 5px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-  color: #fff;
+/* "New" sits in the level chip's slot (same box as .mn-drill-level), filled
+   with the tile's skill colour so it still reads as the fresh one. */
+.mn-drill-level.mn-drill-tile-new {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mn-on-primary);
   background: var(--mn-tile, var(--mn-tint));
-  padding: 2px 6px;
-  border-radius: 999px;
-  line-height: 1.5;
 }
 
 /* Screen-reader-only text (the level sentence, which the chip shows as a number). */
