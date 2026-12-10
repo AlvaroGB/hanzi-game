@@ -7,6 +7,14 @@
  *
  * Usage:
  *   node scripts/generate-breakdowns.mjs > /tmp/breakdowns.js
+ *   node scripts/generate-breakdowns.mjs --fresh > /tmp/breakdowns.js   # ignore curated entries
+ *
+ * IMPORTANT: src/constants/wordBreakdown.js is hand-curated. Each component is
+ * glossed in the sense it carries IN THAT WORD (没关系: 系 = "relate", not
+ * "department"; 头发: 发 = "hair", not "send"; 放假: 假 = "holiday", not "fake").
+ * One meaning per character can't express that, so by default this script KEEPS
+ * every existing curated entry and only auto-generates breakdowns for words that
+ * don't have one yet. Review those new entries by hand before committing them.
  */
 
 import { readFileSync } from 'fs';
@@ -17,6 +25,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 
 const vocab = JSON.parse(readFileSync(resolve(ROOT, 'src/hsk-vocabulary.json'), 'utf-8'));
+
+// Curated per-word breakdowns (source of truth for existing words).
+const FRESH = process.argv.includes('--fresh');
+const CURATED = FRESH ? {} : (await import(resolve(ROOT, 'src/constants/wordBreakdown.js'))).default;
 
 // ── Step 1: Build char→meaning map from single-character HSK entries ──
 const charMeanings = {};
@@ -91,6 +103,18 @@ const OVERRIDES = {
   '工': 'work', '业': 'business', '经': 'pass', '动': 'move',
   '行': 'go', '通': 'through', '运': 'transport', '活': 'live',
 };
+// Defaults for NEW words only: pick the sense a character most often carries
+// inside compounds (HSK single-char glosses like 系 "department", 假 "fake",
+// 会 "can", 表 "watch" mislead in 关系 / 放假 / 开会 / 表示).
+Object.assign(OVERRIDES, {
+  '系': 'relate', '假': 'holiday', '会': 'meeting', '天': 'day',
+  '子': '(noun suffix)', '下': 'down', '别': 'other', '表': 'show',
+  '合': 'combine', '分': 'divide', '处': 'place', '法': 'method',
+  '性': 'nature', '本': 'root', '领': 'lead', '接': 'connect',
+  '高': 'high', '代': 'era', '元': 'unit', '乐': 'joy', '调': 'adjust',
+  '条': 'strip', '次': 'time', '个': 'individual', '利': 'benefit',
+  '格': 'pattern', '发': 'emit', '长': 'long', '少': 'few',
+});
 Object.assign(charMeanings, OVERRIDES);
 
 // ── Step 2: Supplement with common characters not in HSK single-char vocab ──
@@ -415,6 +439,12 @@ const multiCharWords = vocab.filter(w => w.hanzi.length >= 2);
 const breakdowns = {};
 
 for (const w of multiCharWords) {
+  // Keep the hand-curated entry when one exists and still matches the word.
+  const cur = CURATED[w.hanzi];
+  if (Array.isArray(cur) && cur.map(p => p.char).join('') === w.hanzi) {
+    breakdowns[w.hanzi] = cur;
+    continue;
+  }
   const chars = [...w.hanzi];
   const parts = [];
   let allKnown = true;
