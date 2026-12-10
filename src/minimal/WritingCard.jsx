@@ -364,7 +364,7 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
         </div>
       )}
 
-      {quizResult && <ContinueButton onClick={advance} />}
+      {quizResult && <ContinueButton onClick={advance} grade={gradeWritingQuiz(quizResult)} />}
     </div>
   );
 }

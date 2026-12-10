@@ -78,6 +78,15 @@ Word listening is model B (choose the meaning).
 - The runner shows the four `RATINGS` (Again/Hard/Good/Easy → `var(--mn-danger/warn/tint/success)`) after reveal and calls `rateWord` on `skills[0]`, then `creditSecondarySkills` for any further `skills[]`. Good is blue (`--mn-tint`, learning) and Easy is green (`--mn-success`, trained) — same inventory language as Characters / Sounds, not “green = correct”.
 - Do **not** add the mode to `SELF_GRADED_MODES`.
 
+**Comes back in N days (`comeback.js`, read-only).** Each rating button shows the real next
+interval for that grade under its label ("Got it · 3 days") — the tap advances at once, so the
+consequence must show before the choice. The caption is `aria-hidden` (exposed as
+`aria-description`) so the button's accessible name stays the grade. Self-graded MC cards get one
+line above Continue once the pick is graded: `useGradedAdvance` reports the pick through
+`ComebackContext`, `ContinueButton` renders it (pass `grade` explicitly when a card grades itself
+without the hook, e.g. the writing quiz). Numbers come from `previewComebackDays`, which runs the
+same `sm2UpdateTuned` + `SKILL_SRS_PARAMS` as `rateWord` without writing.
+
 ### B. Self-grading multiple choice
 The learner taps an option; the card shows right/wrong colour and the revealed answer, then waits
 for an explicit **Continue** (or Enter/Space on desktop) — it does **not** auto-advance on a timer.

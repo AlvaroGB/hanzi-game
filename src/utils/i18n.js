@@ -45,6 +45,16 @@ const UI_STRINGS = {
     'Same sound': 'Mismo sonido',
     'vs': 'frente a',
     'Play': 'Escuchar',
+    // Comes back in N days (rating step)
+    'today': 'hoy',
+    'tomorrow': 'mañana',
+    '{n} days': '{n} días',
+    '{n} months': '{n} meses',
+    'Comes back next session': 'Vuelve en tu próxima sesión',
+    'Comes back later today': 'Vuelve más tarde hoy',
+    'Comes back tomorrow': 'Vuelve mañana',
+    'Comes back in {n} days': 'Vuelve dentro de {n} días',
+    'Comes back in {n} months': 'Vuelve dentro de {n} meses',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',

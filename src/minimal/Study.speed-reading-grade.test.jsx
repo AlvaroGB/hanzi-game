@@ -107,7 +107,8 @@ describe('Speed reading grades during sentence audio', () => {
     expect(speakSentence).toHaveBeenCalled();
     for (const button of gradeButtons()) expect(button.disabled).toBe(false);
 
-    const gotIt = gradeButtons().find((b) => b.textContent === 'Got it');
+    // The label leads; the next-interval caption (comeback.js) sits under it.
+    const gotIt = gradeButtons().find((b) => b.textContent.startsWith('Got it'));
     act(() => { gotIt.click(); });
     act(() => { gotIt.click(); });
     expect(rateWord).toHaveBeenCalledTimes(1);

@@ -7,7 +7,8 @@
 // Study <-> drillCards import cycle is safe: every cross-module reference is used
 // at render/call time only (never at module-evaluation time), and all imported
 // Study symbols are hoisted function declarations.
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, useContext } from 'react';
+import { ComebackContext } from './comeback.js';
 import { playGradeSfx } from './uiSfx.js';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
@@ -98,6 +99,8 @@ export { isAmbiguousMeaningFoil, compileGlossBlock };
 // unanswered), `choose` locks it in with its correctness, `advance` reports it.
 export function useGradedAdvance(onDone, options) {
   const [picked, setPicked] = useState(null);
+  // Tell the runner how the pick graded, for the "comes back in N days" line.
+  const comeback = useContext(ComebackContext);
   const resultRef = useRef(false);
   const pickedIdRef = useRef(null);
   // Options + answered state via refs so key handlers / advance always see the latest.
@@ -105,6 +108,7 @@ export function useGradedAdvance(onDone, options) {
   const pickedRef = useRef(picked); pickedRef.current = picked;
   const choose = (id, correct) => {
     if (picked != null) return;
+    comeback?.report?.(!!correct);
     setPicked(id);
     pickedIdRef.current = id;
     resultRef.current = !!correct;

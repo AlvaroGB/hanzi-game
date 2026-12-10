@@ -113,6 +113,7 @@ import WritingCard from './WritingCard.jsx';
 import { prefersTouchQuiz } from './writingQuiz.js';
 import MeetCheckCard from './MeetCheckCard.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
+import { ComebackContext, previewComebackDays, comebackCaption, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -2525,8 +2526,9 @@ function seedTeachSkills(word) {
   if (makeMultiTonePair(word.pinyin)) markSeen(word.id, 'phonetics');
 }
 
-// Grade labels are human first — no SRS interval copy on the buttons (Soon /
-// Tomorrow / Days / Weeks added nothing useful and cluttered the row).
+// Grade labels are human first. Under each label the runner prints the REAL next
+// interval for that grade (comeback.js: "tomorrow", "3 days") — concrete numbers
+// from the scheduler, unlike the old vague Soon / Days / Weeks copy.
 // Keys stay again/hard/good/easy for the scheduler — only the face changes.
 const RATINGS = [
   { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
@@ -3834,10 +3836,27 @@ export function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {})
 
 // The explicit "next card" control for self-grading drills. Sits below the
 // revealed answer so the learner advances at their own pace.
-export function ContinueButton({ onClick }) {
+// When the runner provides ComebackContext and the card's grade is known (the
+// pick reported via useGradedAdvance, or an explicit `grade`), one quiet line
+// above it says when the word comes back (comeback.js, read-only).
+export function ContinueButton({ onClick, grade = null }) {
   const { t } = useUiLanguage();
+  const cb = useContext(ComebackContext);
+  let line = null;
+  if (cb) {
+    const ok = grade ? null : cb.result?.();
+    const key = grade || (ok == null ? null : ok ? 'good' : 'again');
+    if (key) {
+      line = comebackLine(previewComebackDays(cb.entry, cb.skill, key), { gentle: !gradeWritesSrs(cb.mode, key) });
+    }
+  }
   return (
     <RevealBlock style={{ width: '100%' }}>
+      {line && (
+        <div data-comeback className="mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-2)', marginBottom: 6 }}>
+          {t(line.key, line.vars)}
+        </div>
+      )}
       <button className="mn-cta" onClick={onClick} style={{ marginTop: 4 }}>
         {t('Continue')}
       </button>
@@ -4731,6 +4750,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // self-grading (index held here so the next writing card tries the quiz again).
   const [touchWriting] = useState(() => prefersTouchQuiz());
   const [writingQuizDownAt, setWritingQuizDownAt] = useState(-1);
+  // Per-card MC result (index → correct) for the "comes back in N days" line.
+  const [comebackResults] = useState(() => new Map());
   // Meet-card beat 2: character is on screen. Beat 1 is sound-only (except
   // char-discover, which starts on form). Reset every card.
   const [teachForm, setTeachForm] = useState(false);
@@ -5514,6 +5535,18 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isTeachFlow, formOnScreen);        // Q + W
   const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isTeachFlow) && hasExample; // E + R
   const writingQuiz = mode === 'writing' && !isTeachFlow && touchWriting && writingQuizDownAt !== viewIdx;
+  // "Comes back in N days" (comeback.js): the SRS entry as of session start, the
+  // skill this card rates. Not for teach cards, Bloom, or grammar-rule cards
+  // (those schedule in GrammarSrs, not the word's track).
+  const comebackEntry = startSnapshot.srsMap?.[word.id];
+  const comebackSkill = modeToSkill(mode);
+  const comebackCtx = (!isTeachFlow && mode !== 'bloom-taste' && !isGrammarRuleWord(word)) ? {
+    entry: comebackEntry,
+    skill: comebackSkill,
+    mode,
+    report: (ok) => { comebackResults.set(viewIdx, !!ok); },
+    result: () => comebackResults.get(viewIdx),
+  } : null;
   // Quick checks (meetCheck.js) are an internal MC mode with no DRILLS row, so
   // they sit outside SELF_GRADED_MODES but own their advance the same way.
   const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || mode === MEET_CHECK_MODE || writingQuiz;
@@ -5931,7 +5964,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               <StudyDrillHeadProvider setHead={setDrillHead}>
               <CardReplayContext.Provider value={replayRef}>
                 <div className="mn-drill-panel-body" key={`${word.id}:${mode}:${viewIdx}`}>
-                  {cardBody}
+                  <ComebackContext.Provider value={comebackCtx}>
+                    {cardBody}
+                  </ComebackContext.Provider>
                   {/* Desktop only: front reveal CTA lives inside the panel,
                       packed under the prompt (tokens.css `.mn-drill-panel-foot`).
                       Hanzi stays top-anchored; leftover panel height sits below
@@ -6051,7 +6086,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     })()}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8 }}>
-                    {RATINGS.map(r => (
+                    {RATINGS.map(r => {
+                    // The real next interval for this grade, read-only (comeback.js):
+                    // the tap advances at once, so the consequence shows before it.
+                    const cap = comebackCtx ? comebackCaption(previewComebackDays(comebackEntry, comebackSkill, r.key)) : null;
+                    return (
                     <button
                       key={r.key}
                       // Press physics come from the shared `.mn-cta:active` rule
@@ -6065,11 +6104,20 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       // Height lives in CSS (`.mn-cta.mn-rate-btn`), not inline,
                       // so the short-viewport rule can compress it — an inline
                       // height would outrank any media query.
-                      style={{ '--mn-rate': r.color }}
+                      // Accessible name stays the grade ("Got it"); the interval is
+                      // a description, so name-based selectors and AT read cleanly.
+                      aria-description={cap ? t(cap.key, cap.vars) : undefined}
+                      style={{ '--mn-rate': r.color, flexDirection: 'column', gap: 1 }}
                     >
-                      <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
+                      <span style={{ color: r.color, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>{r.label}</span>
+                      {cap && (
+                        <span data-comeback-caption={r.key} aria-hidden="true" style={{ color: 'var(--mn-text-2)', fontSize: 12, fontWeight: 500, lineHeight: 1.15 }}>
+                          {t(cap.key, cap.vars)}
+                        </span>
+                      )}
                     </button>
-                    ))}
+                    );
+                    })}
                   </div>
                 </RevealBlock>
               </>
