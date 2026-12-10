@@ -4,6 +4,9 @@ import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
 import DrillHeading from './DrillHeading.jsx';
 import RevealBlock from './RevealBlock.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
+import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
+import { ContinueButton } from './Study.jsx';
+import { useAdvanceOnKey } from './drillCards.jsx';
 import {
   MIC_UNAVAILABLE,
   speechRecognitionCtor,
@@ -50,8 +53,13 @@ export function looseMatches(transcript, target) {
   return t.length > g.length && t.includes(g);
 }
 
-export default function ProductionCard({ word, revealed, onAutoGrade, sample = null }) {
+export default function ProductionCard({ word, revealed, onAutoGrade, sample = null, onTypedGraded = null, onTypedDone = null }) {
   const { t } = useUiLanguage();
+  // No speech recognition (Firefox, Brave's network error, blocked mic): offer
+  // the same optional typed-pinyin box as "Say X in Chinese".
+  const [typed, setTyped] = useState(null);
+  const finishTyped = () => { if (typed) onTypedDone?.(typed.grade); };
+  useAdvanceOnKey(!!typed, finishTyped);
   const [status, setStatus] = useState('idle'); // 'idle' | 'listening' | 'heard' | 'error'
   const [transcript, setTranscript] = useState('');
   const [matched, setMatched] = useState(null); // boolean once we've evaluated
@@ -224,9 +232,14 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
         </div>
       )}
 
+      {!revealed && !typed && onTypedDone && (!supported || status === 'error') && (
+        <TypedPinyinBox word={word} onGraded={(r) => { setTyped(r); onTypedGraded?.(); }} />
+      )}
+
       {/* Reveal — parent CTA sets revealed; height expands as a continuum. */}
-      <RevealBlock show={revealed}>
+      <RevealBlock show={revealed || !!typed}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
+          {typed && <TypedPinyinVerdict result={typed} word={word} />}
           <button
             onClick={() => speak(word.hanzi)}
             className="mn-hanzi"
@@ -250,6 +263,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
           )}
         </div>
       </RevealBlock>
+      {typed && <ContinueButton onClick={finishTyped} grade={typed.grade} />}
     </div>
   );
 }

@@ -113,6 +113,7 @@ import WritingCard from './WritingCard.jsx';
 import { prefersTouchQuiz } from './writingQuiz.js';
 import MeetCheckCard from './MeetCheckCard.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
+import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { ComebackContext, previewComebackDays, comebackCaption, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
@@ -131,7 +132,7 @@ import {
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
   LookAlikeMatchCard, PickCharacterCard, AssembleWordCard, ComponentBuildCard, DictationCard,
   NumberTimeCard, SentenceBuilderCard, RegisterCard, ToneMarksCard,
-  optFeedbackClass, useGradedAdvance,
+  optFeedbackClass, useGradedAdvance, useAdvanceOnKey,
 } from './drillCards.jsx';
 import {
   glossFamilyId, isNearSynonymGloss, compileGlossBlock, clashesWithAny,
@@ -3072,9 +3073,15 @@ function BloomTasteCard({ word, onDone }) {
 // hanzi, pinyin and audio to self-check. This is the active-recall direction
 // (meaning → Chinese) that mirrors how a word is actually produced in use, so it
 // grades the recall skill alongside the recognition-direction card.
-function RecallProduceCard({ word, revealed, studiedIds = null }) {
+export function RecallProduceCard({ word, revealed, studiedIds = null, onTypedGraded = null, onTypedDone = null }) {
   const { t } = useUiLanguage();
   const sample = wordExampleSentence(word, studiedIds);
+  // Optional typed pinyin (typedPinyin.js). Self-grading stays the default; a
+  // typed answer grades the card itself and hands the footer to Continue.
+  const [typed, setTyped] = useState(null);
+  const answerShown = revealed || !!typed;
+  const finishTyped = () => { if (typed) onTypedDone?.(typed.grade); };
+  useAdvanceOnKey(!!typed, finishTyped);
   // The word being produced is the subject: R/S act on it, E plays the example.
   const audio = useCardAudio({
     word: () => speak(word.hanzi, { wait: true }),
@@ -3096,8 +3103,12 @@ function RecallProduceCard({ word, revealed, studiedIds = null }) {
         <span style={{ color: 'var(--mn-text-3)', fontWeight: 400 }}>in Chinese</span>
       </div>
       <ChineseTargetLengthHint hanzi={word.hanzi} />
-      <RevealBlock show={revealed}>
+      {!answerShown && onTypedDone && (
+        <TypedPinyinBox word={word} onGraded={(r) => { setTyped(r); onTypedGraded?.(); }} />
+      )}
+      <RevealBlock show={answerShown}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          {typed && <TypedPinyinVerdict result={typed} word={word} />}
           <HanziHero
             hanzi={word.hanzi}
             onPlay={audio.playWord}
@@ -3116,6 +3127,7 @@ function RecallProduceCard({ word, revealed, studiedIds = null }) {
           )}
         </div>
       </RevealBlock>
+      {typed && <ContinueButton onClick={finishTyped} grade={typed.grade} />}
     </div>
   );
 }
@@ -4752,6 +4764,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const [writingQuizDownAt, setWritingQuizDownAt] = useState(-1);
   // Per-card MC result (index → correct) for the "comes back in N days" line.
   const [comebackResults] = useState(() => new Map());
+  // Index of a card answered by typed pinyin (Say X in Chinese / Say it fallback):
+  // that card grades itself, so the footer and 1-4 keys step aside.
+  const [typedAt, setTypedAt] = useState(-1);
   // Meet-card beat 2: character is on screen. Beat 1 is sound-only (except
   // char-discover, which starts on form). Reset every card.
   const [teachForm, setTeachForm] = useState(false);
@@ -5276,6 +5291,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       if (SELF_GRADED_MODES.has(mode) || mode === MEET_CHECK_MODE) return;
       // Touch writing quiz grades itself (Enter → Continue lives in the card).
       if (mode === 'writing' && touchWriting && writingQuizDownAt !== idx) return;
+      if (typedAt === idx) return;
       if (e.key === ' ') {
         if (!revealed) { e.preventDefault(); doReveal(); }
         return;
@@ -5335,7 +5351,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard, touchWriting, writingQuizDownAt]);
+  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard, touchWriting, writingQuizDownAt, typedAt]);
 
   if (!vocabReady) return null;
 
@@ -5549,7 +5565,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   } : null;
   // Quick checks (meetCheck.js) are an internal MC mode with no DRILLS row, so
   // they sit outside SELF_GRADED_MODES but own their advance the same way.
-  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || mode === MEET_CHECK_MODE || writingQuiz;
+  const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || mode === MEET_CHECK_MODE || writingQuiz
+    || typedAt === viewIdx;
   // The 1…9 range chips flash on ANY digit (they stand for the whole row); the
   // 1-4 rate chips flash on their own exact digit.
   const digitFlash = pressedKey != null && /^[1-9]$/.test(pressedKey);
@@ -5736,8 +5753,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       onQuizDone={(key) => rate(key)}
       onQuizUnavailable={() => setWritingQuizDownAt(viewIdx)}
       related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
-    else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={viewRevealed} onAutoGrade={rate} sample={pickZeroLevelSentence(word, studiedIds)} />;
-    else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
+    else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={viewRevealed} onAutoGrade={rate} sample={pickZeroLevelSentence(word, studiedIds)}
+      onTypedGraded={() => setTypedAt(viewIdx)} onTypedDone={(g) => rate(g)} />;
+    else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds}
+      onTypedGraded={() => setTypedAt(viewIdx)} onTypedDone={(g) => rate(g)} />;
     else if (mode === 'char-meaning') cardBody = <CharMeaningCard key={word.id} word={word} revealed={viewRevealed} />;
     else if (mode === 'cloze')      cardBody = <ClozeCard      key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;
     else                             cardBody = <RecallCard     key={word.id} word={word} revealed={viewRevealed} studiedIds={studiedIds} />;

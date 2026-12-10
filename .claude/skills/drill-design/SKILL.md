@@ -233,6 +233,12 @@ Some drills start from English and ask for Chinese. Today:
 | `char-pick` | English | Tap the right hanzi (no pinyin cue) |
 | `assemble-word` | English | Build multi-char word from character tiles |
 
+**Optional typed pinyin** (`TypedPinyin.jsx` + pure `typedPinyin.js`): `recall-produce` offers a
+box on the front; `production` shows the same box only when speech recognition is unavailable.
+Self-grading stays the default. A typed answer grades the card: exact → good, right syllables with
+a tone off → hard (the verdict shows which tone), else → again; the runner hands that card's footer
+to Continue (`typedAt`). Accepts marks, numbers, `v`/`u:` for ü, any spacing/case.
+
 They are listed in `L1_PRODUCE_STUDY_MODES` and share one gate: **`canPromptFromEnglish(word)`**
 in `Study.jsx`. `canRenderStudyMode` rejects any of those modes when the gate fails.
 

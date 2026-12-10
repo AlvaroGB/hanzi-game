@@ -55,6 +55,12 @@ const UI_STRINGS = {
     'Comes back tomorrow': 'Vuelve mañana',
     'Comes back in {n} days': 'Vuelve dentro de {n} días',
     'Comes back in {n} months': 'Vuelve dentro de {n} meses',
+    // Typed pinyin (optional) on Say X in Chinese / Say it fallback
+    'Type the pinyin (optional)': 'Escribe el pinyin (opcional)',
+    'Exactly right': 'Exacto',
+    'Right sounds, check the tones:': 'Sonidos correctos; revisa los tonos:',
+    'you typed': 'has escrito',
+    'Not quite': 'No del todo',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',
