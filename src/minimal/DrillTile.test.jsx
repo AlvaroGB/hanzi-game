@@ -32,6 +32,12 @@ describe('DrillTile level', () => {
     expect(container.querySelector('.mn-drill-tile').getAttribute('title')).toContain('Level 10');
   });
 
+  it('explains LV on the chip and to screen readers', () => {
+    render({ wins: 0 });
+    expect(container.querySelector('.mn-drill-level').getAttribute('title')).toMatch(/LV is this drill’s level, 1 to 99/);
+    expect(container.querySelector('.mn-sr-only').textContent).toMatch(/goes up as you answer this drill correctly/);
+  });
+
   it('starts an untouched drill at level 1', () => {
     render({ wins: 0 });
     expect(container.querySelector('.mn-drill-level').className).toContain('is-start');
@@ -53,7 +59,7 @@ describe('DrillTile level', () => {
     expect(chip.textContent).toBe('New');
     expect(container.querySelector('.mn-drill-level-num')).toBeNull();
     expect(container.querySelectorAll('.mn-drill-level').length).toBe(1);
-    expect(container.querySelector('.mn-sr-only').textContent).toMatch(/^New · /);
+    expect(container.querySelector('button.mn-drill-tile .mn-sr-only').textContent).toMatch(/^New · /);
     expect(container.querySelector('.mn-drill-pin')).toBeTruthy();
   });
 

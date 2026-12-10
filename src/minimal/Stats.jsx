@@ -25,6 +25,7 @@ import {
   pipelineShapeFromDomainFunnels,
   pipelineStockLine,
 } from './homeProgress.js';
+import { LEARNED_DEFINITION } from './inventoryStatus.js';
 
 // HSK_TOTALS is the live object from vocabData (refreshed when packs 2/3 merge).
 const HSK_PALETTE = {
@@ -207,15 +208,16 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             domain={t('Meanings')}
             color="var(--mn-rank-dragon)"
             started={meaningsStarted || !progressReady}
-            next={t('Get a word right across a few spaced reviews and it lands here as Learned.')}
+            next={`${t('Learned')}: ${t(LEARNED_DEFINITION.meanings)}`}
             value={progressReady ? earnedLearnedCount : '—'}
             total={progressReady ? hskBankTotal : null}
             totalLabel={t('HSK 1–3 Learned')}
             progress={progressReady && hskBankTotal ? earnedLearnedCount / hskBankTotal : 0}
             stages={progressReady ? [
+              // Ladder order (Learning → Learned), then the review state.
               { n: funnelSlices.learningN, label: t('Learning'), color: 'var(--mn-tint)' },
+              { n: funnelSlices.masteredN, label: t('Learned'), color: 'var(--mn-success)', hint: `${t('Learned')}: ${t(LEARNED_DEFINITION.meanings)}` },
               { n: funnelSlices.forgottenN, label: t('To refresh'), color: 'var(--mn-warn)' },
-              { n: funnelSlices.masteredN, label: t('Learned'), color: 'var(--mn-success)' },
             ] : []}
             insight={progressReady
               ? t('{pct}% of the high-frequency word bank that unlocks everyday conversation', {
@@ -234,7 +236,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
             progress={charCounts.learned / Math.max(1, CHAR_TOTAL)}
             stages={[
               { n: charCounts.learning, label: t('Learning'), color: 'var(--mn-tint)' },
-              { n: charCounts.learned, label: t('Learned'), color: 'var(--mn-success)' },
+              { n: charCounts.learned, label: t('Learned'), color: 'var(--mn-success)', hint: `${t('Learned')}: ${t(LEARNED_DEFINITION.characters)}` },
             ]}
             insight={t('~{pct}% of everyday writing — Learning + Learned glyphs, by real Chinese frequency', {
               pct: Math.round(textReachPct * 100),
@@ -697,7 +699,7 @@ function KnowledgePillar({
           {liveStages.length > 0 && (
             <div className="mn-pillar-stages">
               {liveStages.map((s) => (
-                <span key={s.label} className="mn-pillar-stage">
+                <span key={s.label} className="mn-pillar-stage" title={s.hint || undefined}>
                   <span className="mn-inv-key-dot" aria-hidden="true" style={{ background: s.color || color }} />
                   <span className="mn-mono mn-pillar-stage-n">
                     {s.of != null ? `${s.n}/${s.of}` : s.n}

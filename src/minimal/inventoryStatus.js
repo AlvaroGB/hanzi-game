@@ -1,7 +1,8 @@
 // ── Shared inventory status colours (Characters map + Sounds map + Meanings) ─
-// One legend, three domains. Semantic keys are domain-neutral; UI labels differ
-// slightly (glyphs: "Learned" / ear: "Trained" / meanings: "Learned") but
-// colours never diverge.
+// One legend, three domains, ONE ladder: Not yet → Seen → Learning → Learned
+// (Sounds says "Heard" for Seen). Semantic keys are domain-neutral and the
+// colours never diverge. What earns "Learned" differs by domain; the legend's
+// help tip says so in one line (LEARNED_DEFINITION).
 //
 //   unseen   — never engaged
 //   exposed  — seen / weak / needs attention (orange --mn-warn)
@@ -15,8 +16,8 @@
 
 export const INVENTORY_STATUSES = ['unseen', 'exposed', 'learning', 'trained'];
 
-// Characters-only legend order includes a soft “parts known” swatch between
-// not-known and exposed — tint-kissed so it reads brighter than pure grey.
+// Characters' tile tints include a soft “parts known” swatch between not-yet and
+// seen. It is a filter and a tint, NOT a legend step (the legend is four steps).
 export const CHAR_LEGEND_STATUSES = ['unseen', 'hint', 'exposed', 'learning', 'trained'];
 
 export const INVENTORY_ACCENT = {
@@ -29,30 +30,45 @@ export const INVENTORY_ACCENT = {
   trained: 'var(--mn-success)',
 };
 
-/** Short labels for the shared colour key. */
+/** Short labels for the shared colour key — the same ladder on every map. */
 export const INVENTORY_LEGEND = {
+  // "Parts known" is a Characters filter and a tile tint, not a ladder step.
   characters: {
-    unseen: 'Not known',
-    hint: 'Parts known',
-    exposed: 'Exposed',
+    unseen: 'Not yet',
+    exposed: 'Seen',
     learning: 'Learning',
     trained: 'Learned',
   },
   sounds: {
-    unseen: 'Unheard',
-    exposed: 'Heard / refresh',
+    unseen: 'Not yet',
+    exposed: 'Heard',
     learning: 'Learning',
     trained: 'Learned',
   },
-  // Meanings shelf — same four colours as Characters/Sounds. "Seen" and
-  // "To refresh" share orange (met / needs attention); chips still name them.
-  // Green = Learned (domain sense), parallel to Characters — not Progress Mastered.
+  // Meanings: "To refresh" (lapsed) shares Seen's orange; it is a review
+  // state with its own filter, not a ladder step.
   meanings: {
     unseen: 'Not yet',
-    exposed: 'Seen / refresh',
+    exposed: 'Seen',
     learning: 'Learning',
     trained: 'Learned',
   },
+};
+
+/**
+ * What "Learned" means on each map, in one line. Each mirrors the real rule:
+ *  - meanings: knowledgeState.isMeaningLearned — reliable proof (≥2 right,
+ *    ≥80% of the last few) on LEARNED_SKILL_COUNT (3) of the 4 proof skills;
+ *    sticky once earned.
+ *  - characters: charLedger.srsStatusForChar — only a standalone one-character
+ *    word that is Learned turns a glyph green; compounds never do.
+ *  - sounds: phoneticsLedger — PASS_EL (5) right in the last WINDOW_EL (6)
+ *    Tone gym tries on that element; sticky once passed.
+ */
+export const LEARNED_DEFINITION = {
+  meanings: 'Right at least twice in 3 of 4 skills (recall, reading, listening, production). Earned in Study, and it stays.',
+  characters: 'Its own one-character word is Learned in Study. Knowing it inside longer words doesn’t count.',
+  sounds: '5 right in your last 6 Tone gym tries on that sound. It stays.',
 };
 
 /** Map Characters domain status → inventory key. */
@@ -91,17 +107,15 @@ export function meaningToInventory(card, preds) {
 }
 
 /**
- * Shared legend row for Characters / Sounds / Meanings maps.
- * Characters includes the visual-only “parts known” swatch; others stay at four.
+ * Shared legend row for Characters / Sounds / Meanings maps: the same four
+ * steps, same order, same colours on all three.
  */
 export function inventoryLegendItems(domain = 'characters') {
   const labels = INVENTORY_LEGEND[domain] || INVENTORY_LEGEND.characters;
-  const keys = domain === 'characters' ? CHAR_LEGEND_STATUSES : INVENTORY_STATUSES;
-  return keys.map((key) => ({
+  return INVENTORY_STATUSES.map((key) => ({
     key,
     label: labels[key],
     accent: INVENTORY_ACCENT[key],
-    // Only pure “not known” is fully dim; “parts known” uses the lighter grey accent.
     dim: key === 'unseen',
   }));
 }

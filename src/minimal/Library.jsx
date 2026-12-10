@@ -75,11 +75,13 @@ const GRID_PAGE = 96;
 // signal (orthogonal to the funnel). The 'new' key is the internal id for Seen.
 const STATUS_FILTERS = [
   { key: 'all',           label: 'Any' },
+  // The shared ladder first (Not yet → Seen → Learning → Learned), then the
+  // two cross-cutting states. Keys are stable for tests and e2e.
   { key: 'undiscovered',  label: 'Not yet' },
   { key: 'new',           label: 'Seen' },
   { key: 'learning',      label: 'Learning' },
-  { key: 'refresh',       label: 'To refresh' },
   { key: 'learned',       label: 'Learned' },
+  { key: 'refresh',       label: 'To refresh' },
   { key: 'confused',      label: 'Mixed-up' },
 ];
 
@@ -2097,8 +2099,8 @@ function CharBreakdown({ word, srsMap, compact = false }) {
               title={
                 st === 'learned' ? 'Learned on character map'
                   : st === 'learning' ? 'Learning'
-                    : st === 'exposed' ? 'Exposed — seen but not trained'
-                      : 'Not marked yet'
+                    : st === 'exposed' ? 'Seen — not studied yet'
+                      : 'Not yet'
               }
               style={{
                 display: 'flex', alignItems: 'center', gap: compact ? 6 : 8,

@@ -51,8 +51,9 @@ const STATUS_ACCENT = {
 
 const FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'unknown', label: 'Not known' },
-  { key: 'exposed', label: 'Exposed' },
+  // Keys are stable (tests, saved prefs); labels follow the shared ladder.
+  { key: 'unknown', label: 'Not yet' },
+  { key: 'exposed', label: 'Seen' },
   { key: 'learning', label: 'Learning' },
   { key: 'learned', label: 'Learned' },
 ];
@@ -584,7 +585,7 @@ export default function Characters({
                       : f.key === 'exposed' ? (counts.exposed || 0)
                         : f.key === 'learning' ? counts.learning
                           : counts.learned;
-                  return { value: f.key, label: `${f.label} (${n})` };
+                  return { value: f.key, label: `${t(f.label)} (${n})` };
                 })}
               />
               <FilterSelect
@@ -934,7 +935,7 @@ function CharactersFiltersSheet({
                   ...(active && accent ? { borderColor: accent, color: accent } : {}),
                 }}
               >
-                {f.label} ({n})
+                {t(f.label)} ({n})
               </button>
             );
           })}
@@ -1048,10 +1049,11 @@ function OverviewCard({ counts, coverage }) {
             {seg(exposed, STATUS_ACCENT.exposed)}
           </div>
           <div className="mn-chars-overview-stats">
-            <OverviewStat n={learned} label={t('Learned')} color={STATUS_ACCENT.learned} />
+            {/* Same ladder order as the legend: Not yet → Seen → Learning → Learned. */}
+            <OverviewStat n={counts.unknown || 0} label={t('Not yet')} />
+            <OverviewStat n={exposed} label={t('Seen')} color={STATUS_ACCENT.exposed} />
             <OverviewStat n={learning} label={t('Learning')} color={STATUS_ACCENT.learning} />
-            <OverviewStat n={exposed} label={t('Exposed')} color={STATUS_ACCENT.exposed} />
-            <OverviewStat n={counts.unknown || 0} label={t('Not known')} />
+            <OverviewStat n={learned} label={t('Learned')} color={STATUS_ACCENT.learned} />
           </div>
           <div className="mn-chars-overview-reach">
             <span className="mn-chars-overview-reach-num">{pct(reach)}</span>
@@ -1211,9 +1213,10 @@ function StudyNextCard({
 }
 
 const STATUS_LABEL = {
-  unknown: 'Not known',
-  hint: 'Parts known',
-  exposed: 'Exposed',
+  unknown: 'Not yet',
+  // Not a ladder step: a not-yet glyph whose parts you already know.
+  hint: 'Not yet · parts known',
+  exposed: 'Seen',
   learning: 'Learning',
   learned: 'Learned',
 };
@@ -1434,7 +1437,7 @@ function DetailSheet({
           <span aria-hidden="true" style={{
             width: 7, height: 7, borderRadius: 99, background: accent, flexShrink: 0,
           }} />
-          {STATUS_LABEL[displayStatus] || displayStatus}
+          {t(STATUS_LABEL[displayStatus] || displayStatus)}
         </span>
         <span style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{sourceLabel}</span>
       </div>

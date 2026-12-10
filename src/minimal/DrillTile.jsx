@@ -65,6 +65,8 @@ export default function DrillTile({
         drill: label, level: rank.level, wins: rank.wins,
       });
   const showNew = isNew && !locked;
+  // What "LV" is, for the chip's own tooltip and for screen readers.
+  const lvHelp = t('LV is this drill’s level, 1 to 99. It goes up as you answer this drill correctly.');
   const rankClass = [
     'mn-drill-level',
     rank.level <= 1 ? 'is-start' : '',
@@ -85,7 +87,7 @@ export default function DrillTile({
       onClick={locked ? undefined : onClick}
       disabled={locked}
       aria-disabled={locked || undefined}
-      title={title}
+      title={locked ? title : `${title}\n${lvHelp}`}
     >
       <span className="mn-hanzi mn-drill-tile-glyph">
         {drill.glyph || '练'}
@@ -111,13 +113,16 @@ export default function DrillTile({
       {locked ? null : showNew ? (
         <span className="mn-drill-level mn-drill-tile-new" aria-hidden="true">{t('New')}</span>
       ) : (
-        <span className={rankClass} aria-hidden="true">
+        <span className={rankClass} aria-hidden="true" title={lvHelp}>
           <span className="mn-drill-level-k">{t('Lv')}</span>
           <span className="mn-drill-level-num">{rank.level}</span>
         </span>
       )}
 
-      <span className="mn-sr-only">{showNew ? `${t('New')} · ${title}` : title}</span>
+      <span className="mn-sr-only">
+        {showNew ? `${t('New')} · ${title}` : title}
+        {!locked && `. ${lvHelp}`}
+      </span>
     </button>
   );
 
