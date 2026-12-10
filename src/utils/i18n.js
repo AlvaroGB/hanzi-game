@@ -61,6 +61,8 @@ const UI_STRINGS = {
     'Right sounds, check the tones:': 'Sonidos correctos; revisa los tonos:',
     'you typed': 'has escrito',
     'Not quite': 'No del todo',
+    // Smart Mix mini-batch header
+    'Next {n}: {label} · {blurb}': 'Las próximas {n}: {label} · {blurb}',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',

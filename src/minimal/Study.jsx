@@ -17,7 +17,7 @@ import {
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked, drillSkillColor } from './drills.js';
 import { pickCharFrontierWords, resolveLaunchWord } from './charFrontier.js';
 import { creditCharsFromGrade, buildStatusMap } from './charLedger.js';
-import { pickModeForSkill, recordModeServed, markStudyDay, clumpModesIntoRuns } from './modeMix.js';
+import { pickModeForSkill, recordModeServed, markStudyDay } from './modeMix.js';
 import { endlessPendingReturn, selectEndlessWords } from './endlessPool.js';
 import { collectLearnedPairs, nemesisPartnerIds } from '../systems/ErrorPatternEngine.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
@@ -115,6 +115,7 @@ import MeetCheckCard from './MeetCheckCard.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
+import { batchSession, reskinFamily } from './batchMix.js';
 import { ComebackContext, previewComebackDays, comebackCaption, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
@@ -2180,7 +2181,9 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       });
       const have = new Set(merged.map((w) => w.id));
       let added = 0;
-      for (const id of starterIds) {
+      // Aimed top-up keeps the level-based starter list (taleOrder's HSK 1 keep
+      // shapes Smart Mix discovery, not what an aimed drill pads with).
+      for (const id of starterIdsForLevels(allowed)) {
         if (merged.length >= focusCount || added >= maxFresh) break;
         const w = VOCAB_BY_ID[id];
         if (!w || have.has(w.id) || !allowed.includes(w.hsk)) continue;
@@ -2515,7 +2518,6 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
     if (modeToSkill(mode) === 'phonetics') phoneticsCount++;
     sessionModeCounts[mode] = (sessionModeCounts[mode] || 0) + 1;
     if (!sessionModesUsed.includes(mode)) sessionModesUsed.push(mode);
-    recordModeServed(mode, now);
     // prev tracks skill family for back-to-back avoidance across variant modes.
     prev = modeToSkill(mode) || mode;
     return { word: w, mode };
@@ -2526,11 +2528,48 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   if (!options.endless && !focusModes && !isNewcomer && !weakOnly && !refreshOnly && !reviewLearning) {
     cards = injectNemesisCard(cards, { srsMap, itemsStudied, now, studiedSet });
   }
-  // Group same drills into 3–5 card runs so Smart Mix isn't a new sport every card.
-  if (!options.endless && !focusModes) {
+  // Mini-batches (batchMix.js): one drill for ~3–5 cards, then a different one,
+  // so a mixed session isn't a new task every card. Applies to Smart Mix and to
+  // blended skill sessions; a single-drill session is one batch already.
+  // Teach cards (first meeting of a word) keep their own rhythm between batches.
+  if (!options.endless && (!focusModes || focusModes.length > 1)) {
     const bloom = cards.filter((c) => c.mode === 'bloom-taste');
     const rest = cards.filter((c) => c.mode !== 'bloom-taste');
-    cards = [...clumpModesIntoRuns(rest), ...bloom];
+    const isTeachCard = (c) => {
+      if (c.mode === 'char-discover' || isGrammarRuleWord(c.word)) return true;
+      const e = srsMap[c.word.id];
+      return !(e && (e.introduced === true || isStudied(e)));
+    };
+    const dueSkillsOf = (c) => {
+      const prefs = drillSkillPrefs(srsMap[c.word.id], now) || [];
+      const own = modeToSkill(c.mode);
+      return prefs.includes(own) ? prefs : [own, ...prefs];
+    };
+    const altsFor = (c) => {
+      const fam = reskinFamily(c.mode);
+      if (!fam) return [];
+      const w = c.word;
+      const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+      const modes = focusModes
+        ? focusModes
+        : isNewcomer
+          ? ['recall', 'listening', 'reading', 'production']
+          : [...new Set(dueSkillsOf(c).flatMap((sk) => liveModesForSkill(sk, itemsStudied)))];
+      return modes.filter((m) => reskinFamily(m) === fam
+        && canRenderMode(w, m, sample)
+        && (m !== 'measure-word' || measureWordMixAllowed(measureWordKeys(w)))
+        && (!isNewcomer || (m !== 'reading' || !!readingSample(w, studiedSet))));
+    };
+    cards = [...batchSession(rest, {
+      isFixed: isTeachCard,
+      altsFor,
+      dueSkillsFor: focusModes ? null : dueSkillsOf,
+      skillOf: modeToSkill,
+    }), ...bloom];
+  }
+  // Mode-mix bookkeeping (guest-star hits, cooldown days) for what is actually served.
+  if (!focusModes) {
+    for (const c of cards) if (c.mode !== 'bloom-taste') recordModeServed(c.mode, now);
   }
   // Newcomer default Study: one Sentence Bloom cameo so the first sitting is
   // not only flip-cards. Not a path homework drill; not graded.
@@ -5735,6 +5774,16 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     setIdx(i => i + 1);
   };
 
+  // Mini-batch header (batchMix.js): on the first card of a new batch, one quiet
+  // line in the beat slot names the drill and its instruction so the learner
+  // knows the task changed. It outranks the halfway/last beat (informative vs
+  // decorative). Never on teach cards, which keep their own rhythm.
+  const batchDrill = viewCard.batchStart && (viewCard.batchSize || 0) >= 2 && !isTeachFlow
+    ? getDrillByMode(mode) : null;
+  const batchHeader = batchDrill
+    ? t('Next {n}: {label} · {blurb}', { n: viewCard.batchSize, label: t(batchDrill.label), blurb: t(batchDrill.blurb) })
+    : null;
+
   // Stage tint follows the painted card so it doesn't jump mid-fade.
   const modeInfo = isTeachFlow
     ? (mode === 'char-discover'
@@ -5956,9 +6005,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               the account. Mobile needs no rule — both are in flow there, the
               banner above the card and the beat inside the card unit, so they
               stack instead of overlapping. */}
-          {episodeBeat && !(isDesktop && newDrill) && (
+          {(batchHeader || episodeBeat) && !(isDesktop && newDrill) && (
             <div
               className="mn-caption"
+              data-batch-header={batchHeader ? mode : undefined}
               style={{
                 textAlign: 'center', marginBottom: 8, color: modeInfo.tint,
                 fontWeight: 600, letterSpacing: '0.02em',
@@ -5968,7 +6018,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 } : null),
               }}
             >
-              {episodeBeat}
+              {batchHeader || episodeBeat}
             </div>
           )}
           {/* Card SLOT + fixed-size panel. On desktop the slot AND the card both

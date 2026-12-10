@@ -99,6 +99,18 @@ MIN_BONUS_ELIGIBLE   = 3    // Minimum cards to form a bonus batch
 
 Core batches (recall, recognition, listening) always appear. Bonus batches are selected based on which skill dimension has the most overdue cards across the learner's vocabulary. This ensures production, phonetics, and writing get practice time proportional to need.
 
+### Mini-batches (`batchMix.js`)
+
+Smart Mix and blended skill sessions run in batches of one drill (3–5 cards, default 4), never the
+same drill twice in a row as a batch. The batch's drill is chosen first (from the drills SRS
+assigned to the remaining cards, scored by capacity), then filled: cards already on that drill →
+cards whose drill trains the same skill and can render it (re-skinned, same track graded) →
+only to reach 3, cards whose word is due on that skill too. Only modes in a re-skin family
+(`FLEX_MODES`, or the tone pair phonetics/tone-marks) move; writing, grammar, register, nemesis
+look-alikes etc. stay as injected. Teach cards are lifted out and placed between batches; quick
+checks are added after. The runner shows "Next N: drill · blurb" in the beat slot on a batch's
+first card. Measured: ~8 drill switches per 20 cards before, ~5–5.5 after.
+
 ### New-word order (tale-led, `taleOrder.js`)
 
 Brand-new words are sorted for every learner by: curated starter list (list order) → the

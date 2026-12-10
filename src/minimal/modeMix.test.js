@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   modeWeight, pickWeighted, isGuestStar, isOnCooldown, recordModeServed,
   pickModeForSkill, _resetModeMixForTests, MAX_MODES_PER_SESSION,
-  MAX_SAME_MODE_PER_SESSION, clumpModesIntoRuns, MODE_RUN_MAX,
+  MAX_SAME_MODE_PER_SESSION,
   GUEST_STAR_HITS, markStudyDay, readModeMixMeta, writeModeMixMeta,
 } from './modeMix.js';
 
@@ -126,35 +126,5 @@ describe('markStudyDay', () => {
     markStudyDay();
     const meta = readModeMixMeta();
     expect(meta.studyDays.length).toBe(1);
-  });
-});
-
-describe('clumpModesIntoRuns', () => {
-  const card = (id, mode) => ({ word: { id }, mode });
-
-  it('keeps every card and groups same modes into short runs', () => {
-    const input = [
-      card('a', 'recall'), card('b', 'listening'), card('c', 'recall'),
-      card('d', 'listening'), card('e', 'recall'), card('f', 'listening'),
-      card('g', 'recall'), card('h', 'listening'), card('i', 'phonetics'),
-      card('j', 'recall'), card('k', 'listening'), card('l', 'phonetics'),
-    ];
-    const out = clumpModesIntoRuns(input, { rng: () => 0.4 });
-    expect(out).toHaveLength(input.length);
-    expect(out.map((c) => c.word.id).sort()).toEqual(input.map((c) => c.word.id).sort());
-    let run = 1;
-    let maxRun = 1;
-    for (let i = 1; i < out.length; i++) {
-      if (out[i].mode === out[i - 1].mode) run += 1;
-      else run = 1;
-      if (run > maxRun) maxRun = run;
-    }
-    expect(maxRun).toBeGreaterThanOrEqual(2);
-    expect(maxRun).toBeLessThanOrEqual(MODE_RUN_MAX);
-  });
-
-  it('leaves a single-mode sitting alone', () => {
-    const input = [card('a', 'recall'), card('b', 'recall'), card('c', 'recall')];
-    expect(clumpModesIntoRuns(input).map((c) => c.mode)).toEqual(['recall', 'recall', 'recall']);
   });
 });

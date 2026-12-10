@@ -54,7 +54,7 @@ primitive, don’t hand-roll a near-lookalike.
 
 ## Card jobs (perceived variety)
 
-Every card has a **job** (`src/minimal/cardJob.js`) — Meet / Meaning / Ear / Read / Say / Hand / Tones / Build / Grow. The runner paints the job chip in the session crest and pops it when Smart Mix switches sports. Two drills that share the Study shell must still feel like different jobs: different front, different payoff, not “hanzi → audio → English flip.”
+Every card has a **job** (`src/minimal/cardJob.js`) — Meet / Meaning / Ear / Read / Say / Hand / Tones / Build / Grow. The runner paints the job chip in the session crest and pops it when Smart Mix switches sports. Smart Mix serves drills in mini-batches (`batchMix.js`, see srs-tuning), so a job usually holds for 3–5 cards and a quiet "Next N: drill · blurb" line marks each change. Two drills that share the Study shell must still feel like different jobs: different front, different payoff, not “hanzi → audio → English flip.”
 
 - **Meet** (teach): sound → character → meaning. Not a graded flip.
 - **Meaning** (recall): silent hanzi. Audio is a hint, never autoplay.
