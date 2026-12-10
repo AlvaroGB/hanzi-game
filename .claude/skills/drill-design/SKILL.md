@@ -517,6 +517,11 @@ Two glosses clash when they:
    (long time / long ago, older brother / older sister, go out / go back). Parenthetical
    qualifiers, light verbs (get/make/take), pronouns, question words and meta frames
    ("measure word for …") don't count as content.
+   **Opposites are exempt:** when the words two glosses differ by are opposites (east / west
+   side, older / younger sister, gold / silver medal, last / next time) they are clear, good
+   discrimination and pass. `areOppositeWords` = the differing gloss words of `ANTONYM_MAP`
+   pairs plus `EXPLICIT_OPPOSITES` (directions/sides, comparatives/ranks, before/after).
+   Families and the subset rule are never exempted.
 
 Call sites: `fillMeaningDistractors` (Word listening, In context), mock-exam
 `wordFoils(..., { meaningFoils: true })` (on the displayed primary gloss),

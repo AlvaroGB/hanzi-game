@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_VOCAB, VOCAB_BY_ID } from '../constants/vocabData.js';
 import {
-  isAmbiguousMeaningFoil, clashesWithAny, glossFamilyId, sharedContentWord, glossProfile,
+  isAmbiguousMeaningFoil, clashesWithAny, glossFamilyId, sharedContentWord, glossProfile, areOppositeWords,
 } from './meaningFoils.js';
 import { fillMeaningDistractors } from './Study.jsx';
 import { generateExam, allItems } from './mockExam.js';
@@ -62,6 +62,32 @@ describe('meaning-option clash rule', () => {
     expect(clash('to get up', 'to get married')).toBe(false); // light verb
     expect(clash('measure word for books', 'measure word for flat things')).toBe(false);
     expect(clash('thank you', 'see you')).toBe(false);
+  });
+
+  it('allows pairs that differ by opposites (clear, good discrimination)', () => {
+    // Explicit list: sides, comparatives / ranks, before / after.
+    expect(clash('east side', 'west side')).toBe(false);
+    expect(clash('gold medal', 'silver medal')).toBe(false);
+    expect(clash('older sister', 'younger sister')).toBe(false);
+    expect(clash('last time', 'next time')).toBe(false);
+    expect(clash('older brother', 'younger brother')).toBe(false);
+    // Derived from the repo's antonym data (ANTONYM_MAP): 来 come / 去 go.
+    expect(areOppositeWords('come', 'go')).toBe(true);
+    expect(clash('to come back', 'to go back')).toBe(false);
+    // Real vocab glosses, end to end.
+    const g = (id) => VOCAB_BY_ID[id].english;
+    expect(clash(g('东边'), g('西边'))).toBe(false);
+    expect(clash(g('姐姐'), g('妹妹'))).toBe(false);
+    expect(clash(g('上次'), g('下次'))).toBe(false);
+  });
+
+  it('opposites never unblock near-equivalents or same-idea pairs', () => {
+    expect(clash('a long time', 'long ago')).toBe(true);
+    expect(clash('a bit', 'a little')).toBe(true);
+    expect(clash('often', 'usually')).toBe(true);
+    expect(clash('older brother', 'older sister')).toBe(true); // brother / sister are not opposites
+    expect(clash('east side', 'side')).toBe(true); // subset rule still applies
+    expect(areOppositeWords('long', 'ago')).toBe(false);
   });
 
   it('only counts a shared word when the glosses are short', () => {

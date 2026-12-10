@@ -9,10 +9,13 @@
 // Discrimination drills that deliberately TEACH a contrast (look-alikes,
 // confusables, collocation, register) do not use this rule for their foils.
 //
-// Kept dependency-free (no React, no vocab import) so plain .js builders
-// (mockExam.js) and small screens (PlacementCheck) can share it without pulling
-// in the Study runner. Study.jsx re-exports glossFamilyId / isNearSynonymGloss;
+// Kept free of React and the Study runner so plain .js builders (mockExam.js)
+// and small screens (PlacementCheck) can share it. Its one data import is the
+// boot vocab index (vocabData.js) for the antonym pairs below.
+// Study.jsx re-exports glossFamilyId / isNearSynonymGloss;
 // drillCards.jsx re-exports isAmbiguousMeaningFoil / compileGlossBlock.
+
+import { ANTONYM_MAP, VOCAB_BY_ID } from '../constants/vocabData.js';
 
 // ── Near-synonym families ────────────────────────────────────────────────────
 // When two glosses could both be honest answers (glad / happy, learn / study),
@@ -266,11 +269,84 @@ export function sharedContentWord(pa, pb) {
   return null;
 }
 
+// ── Opposites are good foils ─────────────────────────────────────────────────
+// Two short glosses that share a word but differ by OPPOSITES are clearly
+// distinguishable — east side / west side, older / younger sister, gold / silver
+// medal, last / next time — and make good discrimination. The shared-word rule
+// exempts them. Opposite word pairs come from the repo's antonym data
+// (ANTONYM_MAP: the differing gloss words of each antonym pair, e.g. 大 big /
+// 小 small) plus this explicit list for what that data doesn't spell out as
+// single words: directions and sides, comparatives and ranks, before / after.
+const EXPLICIT_OPPOSITES = [
+  // directions / sides
+  ['east', 'west'], ['north', 'south'], ['left', 'right'], ['front', 'back'],
+  ['front', 'behind'], ['up', 'down'], ['above', 'below'], ['inside', 'outside'],
+  ['top', 'bottom'], ['upstairs', 'downstairs'],
+  // comparatives / ages / ranks
+  ['older', 'younger'], ['elder', 'younger'], ['bigger', 'smaller'],
+  ['higher', 'lower'], ['earlier', 'later'], ['longer', 'shorter'],
+  ['gold', 'silver'], ['silver', 'bronze'], ['gold', 'bronze'],
+  // before / after
+  ['before', 'after'], ['last', 'next'], ['previous', 'next'], ['first', 'last'],
+  ['yesterday', 'tomorrow'], ['past', 'future'],
+];
+
+const oppositeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+const EXPLICIT_OPPOSITE_KEYS = new Set(EXPLICIT_OPPOSITES.map(([a, b]) => oppositeKey(a, b)));
+let derivedOpposites = null;
+let derivedFromSize = -1;
+
+// Antonym pairs from the vocab index, reduced to the one gloss word each side
+// differs by. Rebuilt when ANTONYM_MAP grows (HSK 2/3 packs merge lazily).
+function antonymWordKeys() {
+  if (derivedOpposites && derivedFromSize === ANTONYM_MAP.size) return derivedOpposites;
+  const keys = new Set();
+  const primary = (en) => String(en || '').split(/[,;]/)[0];
+  for (const [aId, others] of ANTONYM_MAP) {
+    const a = VOCAB_BY_ID[aId];
+    if (!a) continue;
+    const ca = glossProfile(primary(a.english)).content;
+    for (const bId of others || []) {
+      const b = VOCAB_BY_ID[bId];
+      if (!b) continue;
+      const cb = glossProfile(primary(b.english)).content;
+      const da = ca.filter((t) => !cb.includes(t));
+      const db = cb.filter((t) => !ca.includes(t));
+      if (da.length === 1 && db.length === 1) keys.add(oppositeKey(da[0], db[0]));
+    }
+  }
+  derivedOpposites = keys;
+  derivedFromSize = ANTONYM_MAP.size;
+  return keys;
+}
+
+/** True when two gloss words are opposites (explicit list or antonym data). */
+export function areOppositeWords(a, b) {
+  if (!a || !b || a === b) return false;
+  const k = oppositeKey(a, b);
+  return EXPLICIT_OPPOSITE_KEYS.has(k) || antonymWordKeys().has(k);
+}
+
+// The content words the two glosses do NOT share pair up one-to-one as opposites.
+function differsOnlyByOpposites(pa, pb) {
+  const da = pa.content.filter((t) => !pb.content.includes(t));
+  const db = pb.content.filter((t) => !pa.content.includes(t));
+  if (!da.length || da.length !== db.length) return false;
+  const left = [...db];
+  for (const x of da) {
+    const i = left.findIndex((y) => areOppositeWords(x, y));
+    if (i < 0) return false;
+    left.splice(i, 1);
+  }
+  return true;
+}
+
 function profilesClash(pa, pb) {
   if (familiesMeet(pa.families, pb.families)) return true;
   if (!pa.tokens.length || !pb.tokens.length) return false;
   if (tokenSubset(pa.tokens, pb.tokens) || tokenSubset(pb.tokens, pa.tokens)) return true;
-  return sharedContentWord(pa, pb) != null;
+  if (sharedContentWord(pa, pb) == null) return false;
+  return !differsOnlyByOpposites(pa, pb);
 }
 
 /**
@@ -279,7 +355,8 @@ function profilesClash(pa, pb) {
  * - same near-synonym family (glad / happy, already / long since)
  * - one gloss's words contained in the other's (eat / eat a meal)
  * - two short glosses sharing a content word (long time / long ago,
- *   older brother / older sister, go out / go back)
+ *   older brother / older sister, go out / go back) — UNLESS the words they
+ *   differ by are opposites (east side / west side, last time / next time)
  */
 export function isAmbiguousMeaningFoil(correctGloss, foilGloss) {
   if (!correctGloss || !foilGloss) return false;
