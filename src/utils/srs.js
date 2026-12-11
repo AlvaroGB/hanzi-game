@@ -155,7 +155,9 @@ export const EASY_BONUS = 1.4;
 const goodInterval = (card, initialInterval) => {
   let days;
   if (card.repetitions === 0) days = initialInterval;
-  else if (card.repetitions === 1) days = initialInterval * 3;
+  // Never shrink below the gap already earned (e.g. an Easy graduate at 4
+  // days must not drop to 3 on its next Got it).
+  else if (card.repetitions === 1) days = Math.max(initialInterval * 3, card.interval || 0);
   else days = Math.round((card.interval || 0) * card.easeFactor);
   // ≥ 1 so Got it never drops below Tough's 1 day (e.g. a healed card with
   // interval 0 but repetitions ≥ 2).

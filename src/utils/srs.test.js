@@ -240,6 +240,8 @@ describe('updateSrsSkill', () => {
   it('rating 4 uses initialInterval*3 for second repetition (reps === 1)', () => {
     const entry = studiedEntry();
     entry.recall.repetitions = 1;
+    // A real second rep follows a first Got it, so its gap is the initial one.
+    entry.recall.interval = SKILL_SRS_PARAMS.recall.initialInterval;
     const updated = updateSrsSkill(entry, 'recall', 4);
     expect(updated.recall.interval).toBe(SKILL_SRS_PARAMS.recall.initialInterval * 3);
   });

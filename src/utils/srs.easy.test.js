@@ -60,3 +60,15 @@ describe('Easy always schedules further out than Got it', () => {
     expect(sm2UpdateTuned(c, 5, p).easeFactor).toBeGreaterThan(sm2UpdateTuned(c, 4, p).easeFactor);
   });
 });
+
+describe('after an Easy graduation', () => {
+  it('the next Got it never shrinks the interval', async () => {
+    const { sm2UpdateTuned } = await import('./srs.js');
+    const fresh = { repetitions: 0, interval: 0, easeFactor: 2.5 };
+    for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
+      const afterEasy = sm2UpdateTuned(fresh, 5, skill);
+      const afterGood = sm2UpdateTuned(afterEasy, 4, skill);
+      expect(afterGood.interval).toBeGreaterThanOrEqual(afterEasy.interval);
+    }
+  });
+});
