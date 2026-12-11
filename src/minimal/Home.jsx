@@ -513,7 +513,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
           and on desktop in the sidebar. */}
       <PageHeader
         title={t('Today')}
-        subtitle={(
+        // The saying is a desktop flourish: on phones it costs a line above
+        // the hero for no study value.
+        subtitle={isDesktop && (
           <>
             <button
               type="button"
