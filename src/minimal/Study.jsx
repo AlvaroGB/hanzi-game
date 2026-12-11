@@ -116,7 +116,7 @@ import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { batchSession, reskinFamily } from './batchMix.js';
-import { ComebackContext, previewComebackDays, comebackCaption, comebackLine } from './comeback.js';
+import { ComebackContext, previewComebackDays, comebackLine, ratingCaption } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -6274,11 +6274,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     {RATINGS.map(r => {
                     // The real next interval for this grade, read-only (comeback.js):
                     // the tap advances at once, so the consequence shows before it.
-                    let cap = comebackCtx ? comebackCaption(previewComebackDays(comebackEntry, comebackSkill, r.key)) : null;
-                    // Easy can schedule the same interval as Got it; a repeated
-                    // caption reads like a bug, so Easy shows one only when it differs.
-                    if (cap && r.key === 'easy'
-                      && cap === comebackCaption(previewComebackDays(comebackEntry, comebackSkill, 'good'))) cap = null;
+                    // Easy shows a caption only when it differs from Got it's
+                    // (comeback.js ratingCaption).
+                    const cap = comebackCtx ? ratingCaption(comebackEntry, comebackSkill, r.key) : null;
                     return (
                     <button
                       key={r.key}

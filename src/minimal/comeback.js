@@ -39,6 +39,21 @@ export function comebackCaption(days) {
   return { key: '{n} months', vars: { n: Math.round(days / 30) } };
 }
 
+/**
+ * Caption for one rating button. Easy often schedules the same interval as
+ * Got it; a repeated caption reads like a bug, so Easy returns null whenever
+ * its caption would read the same as Got it's. Compares the rendered caption
+ * (key + n), not object identity — two fresh objects are never ===, which is
+ * how "8 days / 8 days" shipped.
+ */
+export function ratingCaption(entry, skill, ratingKey) {
+  const cap = comebackCaption(previewComebackDays(entry, skill, ratingKey));
+  if (!cap || ratingKey !== 'easy') return cap;
+  const good = comebackCaption(previewComebackDays(entry, skill, 'good'));
+  if (good && good.key === cap.key && good.vars.n === cap.vars.n) return null;
+  return cap;
+}
+
 /** The one line beside Continue on a graded MC card. `gentle` = no SRS write. */
 export function comebackLine(days, { gentle = false } = {}) {
   if (gentle) return { key: 'Comes back next session', vars: {} };
