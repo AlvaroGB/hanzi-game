@@ -2129,6 +2129,8 @@ export default function MinimalApp() {
       snapshot={snapshot}
       isDesktop={isDesktop}
       onStudy={() => goStudy()}
+      // Study has no single-rule session yet: "Practise this pattern" passes
+      // { ruleId } but lands in the focused grammar session (due first).
       onPracticeGrammar={() => goStudy(null, { focusDrill: 'grammar' })}
       onSelectLens={setTab}
     />;

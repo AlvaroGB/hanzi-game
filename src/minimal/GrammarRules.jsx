@@ -14,6 +14,8 @@ import HelpTip from './HelpTip.jsx';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
 import FilterSelect from './FilterSelect.jsx';
 import PageHeader from './PageHeader.jsx';
+import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton } from './KnowledgeDetail.jsx';
+import { useUiLanguage } from './useUiLanguage.js';
 import { speakSentence } from './audio.js';
 import {
   getUiLanguage,
@@ -185,11 +187,17 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             ? (lang === 'spanish' ? 'Conocimiento' : 'Knowledge')
             : (lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules')}
           actions={(
+            <>
+            <KnowledgeTabAction
+              label={lang === 'spanish' ? 'Practicar el siguiente patrón' : 'Practise next pattern'}
+              onClick={onPracticeGrammar ? () => onPracticeGrammar() : null}
+            />
             <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
                   {lang === 'spanish'
                     ? 'Patrones del chino en lenguaje claro. Los consejos comparan con el español (de España), no con el inglés. Solo se abren reglas de los niveles HSK de tu plan; dentro de cada nivel, según las palabras que hayas estudiado.'
                     : 'Core patterns from standard Chinese grammars, in plain language. Tips compare Chinese with your app language. Only rules for HSK levels in your study plan unlock; within a level, they open as your studied-word count grows.'}
             </HelpTip>
+            </>
           )}
         />
         {onSelectLens ? (
@@ -389,90 +397,117 @@ function RuleStatusIcon({ state }) {
   );
 }
 
+// Ladder for a rule: the same Not yet → Seen → Learning → Learned words as the
+// other lenses; To refresh and Locked are labels on top of a ladder colour.
+function ruleLadder(state, strength) {
+  if (state === 'locked') return { level: 'unseen', label: 'Locked' };
+  if (state === 'learned') return { level: 'trained', label: null };
+  if (state === 'refresh') return { level: 'exposed', label: 'To refresh' };
+  if (state === 'learning') {
+    return strength === 'seen' ? { level: 'exposed', label: null } : { level: 'learning', label: null };
+  }
+  return { level: 'unseen', label: null };
+}
+
 function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
+  const { t } = useUiLanguage();
+  // Examples sit behind the "Examples" secondary so the primary stays above
+  // the fold; reset per rule.
+  const [examplesFor, setExamplesFor] = useState(null);
   if (!rule) return null;
   const locked = !rule.unlocked;
+  const examplesOpen = examplesFor === rule.id;
+  const examples = Array.isArray(rule.examples) ? rule.examples : [];
+  const firstZh = examples.find((ex) => ex.zh)?.zh || null;
+  const ladder = ruleLadder(ruleState(rule), rule.strength);
   return (
     <div className="mn-card-lg mn-grammar-detail-card">
       <div className="mn-eyebrow">
         {rule.groupLabel ? `${rule.groupLabel} · ` : ''}HSK {rule.hsk}
-        {locked ? ` · ${labels.locked}` : ''}
       </div>
       <h2 className="mn-grammar-detail-title">{rule.title}</h2>
 
+      {!locked && (
+        <div className="mn-grammar-pattern" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+            <span className="mn-eyebrow">{labels.pattern}</span>
+            <span className="mn-grammar-pattern-text">{rule.pattern}</span>
+          </span>
+          {firstZh && <ListenButton onClick={() => speakSentence(firstZh)} label="Listen to an example" />}
+        </div>
+      )}
+
+      <KnowledgeStatusLine
+        level={ladder.level}
+        domain="meanings"
+        label={ladder.label}
+        detail={locked
+          ? (rule.lockedByLevel ? labels.opensAtHsk(rule.hsk) : labels.opensAfter(rule.wordsRequired))
+          : null}
+        testId="grammar-status"
+      />
+
       {locked ? (
         <div className="mn-grammar-detail-locked">
-          <div className="mn-grammar-detail-locked-head">
-            {rule.lockedByLevel
-              ? labels.opensAtHsk(rule.hsk)
-              : labels.opensAfter(rule.wordsRequired)}
-          </div>
           <p className="mn-grammar-detail-prose is-quiet">
             {rule.lockedByLevel ? labels.lockedByLevelBody : labels.lockedBody}
           </p>
           {!rule.lockedByLevel && onStudy && (
-            <button
-              type="button"
-              className="mn-cta"
-              style={{ width: 'auto', height: 40, fontSize: 14, padding: '0 18px', marginTop: 4 }}
-              onClick={() => onStudy()}
-            >
-              {labels.studyNow}
-            </button>
+            <KnowledgeActions primary={{ label: labels.studyNow, onClick: () => onStudy(), testId: 'grammar-study-now' }} />
           )}
         </div>
       ) : (
         <>
-          <div className="mn-grammar-pattern">
-            <span className="mn-eyebrow">{labels.pattern}</span>
-            <span className="mn-grammar-pattern-text">{rule.pattern}</span>
-          </div>
+          <KnowledgeActions
+            primary={onPracticeGrammar ? {
+              label: t('Practise this pattern'),
+              // Study has no single-rule session yet: this opens the focused
+              // grammar session (due patterns first). ruleId is passed so the
+              // launcher can pin it once Study supports it.
+              onClick: () => onPracticeGrammar({ ruleId: rule.id }),
+              testId: 'grammar-practise',
+            } : null}
+            secondary={[examples.length > 0 && {
+              key: 'examples',
+              label: t('Examples'),
+              onClick: () => setExamplesFor(examplesOpen ? null : rule.id),
+              active: examplesOpen,
+              expandable: true,
+              testId: 'grammar-examples-btn',
+            }]}
+          />
+
+          {examplesOpen && (
+            <div className="mn-grammar-examples" data-testid="grammar-examples" style={{ marginBottom: 14 }}>
+              {examples.map((ex, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="mn-grammar-example mn-pressable"
+                  onClick={() => ex.zh && speakSentence(ex.zh)}
+                  aria-label={ex.zh ? `Play: ${ex.zh}` : undefined}
+                >
+                  <span className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.35 }}>{ex.zh}</span>
+                  {ex.py && (
+                    <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+                      {ex.py}
+                    </span>
+                  )}
+                  {(ex.gloss || ex.en) && (
+                    <span style={{ fontSize: 13, color: 'var(--mn-text-3)', lineHeight: 1.4 }}>
+                      {ex.gloss || ex.en}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="mn-grammar-detail-label">{labels.whatItDoes}</div>
           <p className="mn-grammar-detail-prose is-quiet">{rule.function}</p>
 
           <div className="mn-grammar-detail-label">{labels.tip}</div>
           <p className="mn-grammar-detail-prose">{rule.tip}</p>
-
-          {Array.isArray(rule.examples) && rule.examples.length > 0 && (
-            <>
-              <div className="mn-grammar-detail-label">{labels.examples}</div>
-              <div className="mn-grammar-examples">
-                {rule.examples.map((ex, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="mn-grammar-example mn-pressable"
-                    onClick={() => ex.zh && speakSentence(ex.zh)}
-                    aria-label={ex.zh ? `Play: ${ex.zh}` : undefined}
-                  >
-                    <span className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.35 }}>{ex.zh}</span>
-                    {ex.py && (
-                      <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
-                        {ex.py}
-                      </span>
-                    )}
-                    {(ex.gloss || ex.en) && (
-                      <span style={{ fontSize: 13, color: 'var(--mn-text-3)', lineHeight: 1.4 }}>
-                        {ex.gloss || ex.en}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {onPracticeGrammar && (
-            <button
-              type="button"
-              className="mn-cta"
-              style={{ width: '100%', height: 44, fontSize: 15, marginTop: 20 }}
-              onClick={() => onPracticeGrammar()}
-            >
-              {labels.practicePatterns}
-            </button>
-          )}
         </>
       )}
     </div>
