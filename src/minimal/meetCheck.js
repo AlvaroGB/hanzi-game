@@ -29,7 +29,12 @@ const NOT_TEACH_MODES = new Set(['bloom-taste', 'char-discover', MEET_CHECK_MODE
  * (SM-2 'again' would also cut its ease). It stays met-but-ungraded instead.
  */
 export function gradeWritesSrs(mode, ratingKey) {
-  return !(mode === MEET_CHECK_MODE && ratingKey === 'again');
+  // Quick checks right after teaching never write SRS: a miss mustn't tank a
+  // just-taught word, and a hit seconds later isn't evidence it was learned
+  // (it would count toward Learned and stop the word being served first next
+  // session). The check is for retrieval practice, not scheduling.
+  void ratingKey;
+  return mode !== MEET_CHECK_MODE;
 }
 
 /**

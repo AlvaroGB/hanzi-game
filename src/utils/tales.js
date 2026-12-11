@@ -82,7 +82,7 @@ const isKnown = (srsMap, vocabIds) => vocabIds.some(id => srsMap?.[id]?.lastSeen
 // Share of a story's unique words the player has studied (0–1).
 export function knownShare(story, srsMap) {
   const seen = new Map();
-  for (const line of story.sentences) {
+  for (const line of story?.sentences || []) {
     for (const tok of segmentSentence(line.zh)) {
       if (tok.type === 'word' && !seen.has(tok.text)) seen.set(tok.text, isKnown(srsMap, tok.vocabIds));
     }

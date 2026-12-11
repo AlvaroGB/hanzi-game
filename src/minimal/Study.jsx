@@ -6187,7 +6187,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     {RATINGS.map(r => {
                     // The real next interval for this grade, read-only (comeback.js):
                     // the tap advances at once, so the consequence shows before it.
-                    const cap = comebackCtx ? comebackCaption(previewComebackDays(comebackEntry, comebackSkill, r.key)) : null;
+                    let cap = comebackCtx ? comebackCaption(previewComebackDays(comebackEntry, comebackSkill, r.key)) : null;
+                    // Easy can schedule the same interval as Got it; a repeated
+                    // caption reads like a bug, so Easy shows one only when it differs.
+                    if (cap && r.key === 'easy'
+                      && cap === comebackCaption(previewComebackDays(comebackEntry, comebackSkill, 'good'))) cap = null;
                     return (
                     <button
                       key={r.key}

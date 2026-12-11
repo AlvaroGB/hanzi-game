@@ -63,7 +63,7 @@ describe('insertMeetChecks', () => {
 describe('gradeWritesSrs (SRS-gentle miss)', () => {
   it('a missed quick check writes nothing; everything else writes', () => {
     expect(gradeWritesSrs(MEET_CHECK_MODE, 'again')).toBe(false);
-    expect(gradeWritesSrs(MEET_CHECK_MODE, 'good')).toBe(true);
+    expect(gradeWritesSrs(MEET_CHECK_MODE, 'good')).toBe(false);
     expect(gradeWritesSrs('recall', 'again')).toBe(true);
   });
 });

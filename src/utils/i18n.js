@@ -43,7 +43,6 @@ const UI_STRINGS = {
     'Only the vowel sound differs:': 'Solo cambia la vocal:',
     'The sounds differ:': 'Los sonidos son distintos:',
     'Same sound': 'Mismo sonido',
-    'vs': 'frente a',
     'Play': 'Escuchar',
     // Comes back in N days (rating step)
     'today': 'hoy',
