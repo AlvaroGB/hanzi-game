@@ -137,6 +137,41 @@ export const SKILL_SRS_PARAMS = {
 // tail once the interval would exceed one year.
 export const MAX_INTERVAL_DAYS = 365;
 
+// --- Easy vs Got it -----------------------------------------------------------
+// Easy (quality 5) used to share Got it's (quality 4) interval at every stage:
+// the step table (rep 0 → initialInterval, rep 1 → ×3) ignored quality, and in
+// review Easy only nudged the ease, which pays off one review LATER. So the
+// rating row read "tomorrow / tomorrow", "8 days / 8 days". Now Easy always
+// lands strictly further out than Got it for the same card:
+//   • new card (rep 0): graduate straight to initialInterval × EASY_GRADUATE
+//     (recall: Got it 1 day → Easy 4 days);
+//   • otherwise: Got it's interval × EASY_BONUS, and at least one day more.
+// Both clamp to MAX_INTERVAL_DAYS; only when Got it already sits at the cap
+// do the two meet. The ease boost (+0.1 on quality 5) still applies on top.
+// Speed-adjusted 4.5 counts as Got it; only a full 5 is Easy.
+export const EASY_GRADUATE = 4;
+export const EASY_BONUS = 1.4;
+
+const goodInterval = (card, initialInterval) => {
+  let days;
+  if (card.repetitions === 0) days = initialInterval;
+  else if (card.repetitions === 1) days = initialInterval * 3;
+  else days = Math.round((card.interval || 0) * card.easeFactor);
+  // ≥ 1 so Got it never drops below Tough's 1 day (e.g. a healed card with
+  // interval 0 but repetitions ≥ 2).
+  return Math.min(Math.max(1, days), MAX_INTERVAL_DAYS);
+};
+
+// Interval (days) for a successful rep (quality ≥ 3.5). Pure.
+const successInterval = (card, quality, initialInterval) => {
+  const good = goodInterval(card, initialInterval);
+  if (quality < 5) return good;
+  const easy = card.repetitions === 0
+    ? Math.round(initialInterval * EASY_GRADUATE)
+    : Math.round(good * EASY_BONUS);
+  return Math.min(Math.max(easy, good + 1), MAX_INTERVAL_DAYS);
+};
+
 // --- Flat SM-2 card (still used internally per skill track) ---
 // Pass skill name to seed easeFactor from per-skill params.
 export const newSrsCard = (skill = null) => {
@@ -151,10 +186,7 @@ export const sm2Update = (card, quality) => {
   if (quality < 3) {
     c.repetitions = 0; c.interval = 0; c.nextReview = Date.now();
   } else {
-    if (c.repetitions === 0) c.interval = 1;
-    else if (c.repetitions === 1) c.interval = 3;
-    else c.interval = Math.round(c.interval * c.easeFactor);
-    c.interval = Math.min(c.interval, MAX_INTERVAL_DAYS); // clamp runaway growth
+    c.interval = successInterval(c, quality, 1);
     c.repetitions++;
     c.easeFactor = Math.max(1.3, c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
     c.nextReview = Date.now() + c.interval * 86400000;
@@ -185,7 +217,8 @@ export const sm2Update = (card, quality) => {
 
 // SM-2 with per-skill tuning parameters (see SKILL_SRS_PARAMS above)
 // params shape: { initialInterval, easeFloor }
-// rep 0 → initialInterval days; rep 1 → initialInterval*3 days; rep n → prev*easeFactor
+// Got it: rep 0 → initialInterval days; rep 1 → initialInterval*3 days; rep n → prev*easeFactor
+// Easy:   always further out than Got it (see successInterval above)
 export const sm2UpdateTuned = (card, quality, params = {}) => {
   const c = { ...(card || newSrsCard()) };
   c.lastSeen = Date.now();
@@ -198,10 +231,7 @@ export const sm2UpdateTuned = (card, quality, params = {}) => {
     c.easeFactor = Math.max(easeFloor, c.easeFactor - 0.15);
     c.nextReview = Date.now() + c.interval * 86400000;
   } else {
-    if (c.repetitions === 0) c.interval = initialInterval;
-    else if (c.repetitions === 1) c.interval = initialInterval * 3;
-    else c.interval = Math.round(c.interval * c.easeFactor);
-    c.interval = Math.min(c.interval, MAX_INTERVAL_DAYS); // clamp runaway growth
+    c.interval = successInterval(c, quality, initialInterval);
     c.repetitions++;
     c.easeFactor = Math.max(easeFloor,
       c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));

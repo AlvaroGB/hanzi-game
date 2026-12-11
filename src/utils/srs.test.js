@@ -1409,9 +1409,10 @@ describe('interval cap (MAX_INTERVAL_DAYS)', () => {
 
   it('early-rep schedule is unchanged by the clamp (still well below the ceiling)', () => {
     const params = SKILL_SRS_PARAMS.reading; // initialInterval 2
-    let card = sm2UpdateTuned(newSrsCard('reading'), 5, params);
+    // Got it (quality 4) walks the step table; Easy jumps ahead (srs.easy.test.js).
+    let card = sm2UpdateTuned(newSrsCard('reading'), 4, params);
     expect(card.interval).toBe(2);            // rep 0 → initialInterval
-    card = sm2UpdateTuned(card, 5, params);
+    card = sm2UpdateTuned(card, 4, params);
     expect(card.interval).toBe(6);            // rep 1 → initialInterval * 3
   });
 });

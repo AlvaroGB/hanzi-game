@@ -34,6 +34,28 @@ describe('previewComebackDays matches the real scheduler (read-only)', () => {
       }
     });
   }
+  it('matches for all four ratings on every skill over a grid of states', () => {
+    const skills = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+    const tracks = [
+      null,
+      { repetitions: 1, interval: 1 },
+      { repetitions: 2, interval: 3, easeFactor: 2.5 },
+      { repetitions: 4, interval: 12, easeFactor: 1.3 },
+      { repetitions: 8, interval: 120, easeFactor: 2.8 },
+      { repetitions: 10, interval: 365, easeFactor: 2.5 },
+    ];
+    for (const skill of skills) {
+      for (const track of tracks) {
+        const entry = track ? entryWith(skill, { ...track, nextReview: Date.now() - DAY }) : null;
+        for (const key of ['again', 'hard', 'good', 'easy']) {
+          const real = updateSrsSkill(entry, skill, RATING_QUALITY[key])[skill].interval;
+          expect(previewComebackDays(entry, skill, key), `${skill} ${JSON.stringify(track)} ${key}`).toBe(real);
+        }
+      }
+    }
+    // 'recognition' alias previews the reading track
+    expect(previewComebackDays(null, 'recognition', 'easy')).toBe(updateSrsSkill(null, 'reading', 5).reading.interval);
+  });
   it('does not mutate the entry', () => {
     const e = entryWith('recall', { repetitions: 2, interval: 3, easeFactor: 2.5 });
     const before = JSON.stringify(e);

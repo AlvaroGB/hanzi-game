@@ -1,8 +1,8 @@
 /* @vitest-environment jsdom */
-// Regression: Easy showed the same caption as Got it ("8 days" / "8 days")
-// because Study compared two fresh caption objects with ===. Render the four
-// rating captions the way Study does and require Easy's text never to repeat
-// Got it's.
+// Regression: Easy showed the same caption as Got it ("8 days" / "8 days").
+// The scheduler now always puts Easy further out than Got it (srs.js
+// successInterval), so Easy's caption is shown and differs on every fixture;
+// ratingCaption's hide-if-equal stays only as a guard.
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -35,9 +35,8 @@ describe('rating captions', () => {
     entryWith('recall', { repetitions: 6, interval: 40, easeFactor: 2.6, nextReview: Date.now() - DAY }),
   ];
   it('never shows the same caption on Easy and Got it', () => {
-    let sawSameDays = false;
     for (const entry of cases) {
-      if (previewComebackDays(entry, 'recall', 'easy') === previewComebackDays(entry, 'recall', 'good')) sawSameDays = true;
+      expect(previewComebackDays(entry, 'recall', 'easy')).toBeGreaterThan(previewComebackDays(entry, 'recall', 'good'));
       container = document.createElement('div');
       document.body.appendChild(container);
       const root = createRoot(container);
@@ -45,11 +44,10 @@ describe('rating captions', () => {
       const good = container.querySelector('[data-cap="good"]').textContent;
       const easy = container.querySelector('[data-cap="easy"]').textContent;
       expect(good).not.toBe('');
+      expect(easy).not.toBe('');
       expect(easy).not.toBe(good);
       act(() => root.unmount());
       container.remove(); container = null;
     }
-    // The fixture must exercise the collision the bug was about.
-    expect(sawSameDays).toBe(true);
   });
 });
