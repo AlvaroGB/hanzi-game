@@ -7700,6 +7700,123 @@
   }
 }
 
+/* Tales reader — comprehension questions after the last line. One question at
+   a time; options reuse the drill MC beat (.mn-opt / -correct / -wrong). */
+.mn-tale-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--mn-surface);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  box-shadow: var(--mn-shadow-1);
+  scroll-margin: 16px;
+}
+.mn-tale-quiz-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mn-tale-quiz-count { color: var(--mn-text-3); font-size: 12px; }
+.mn-tale-quiz-q {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--mn-text);
+}
+.mn-tale-quiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mn-tale-quiz-opt {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 40px 12px 14px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--mn-text);
+  background: var(--mn-surface-2);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 200ms ease, background 200ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.mn-tale-quiz-opt:not(:disabled):hover {
+  border-color: color-mix(in oklab, var(--mn-tint) 32%, transparent);
+}
+.mn-tale-quiz-opt:focus-visible { outline: 2px solid var(--mn-tint); outline-offset: 2px; }
+.mn-tale-quiz-opt:disabled { cursor: default; }
+.mn-tale-quiz-opt.is-right {
+  border-color: var(--mn-success);
+  background: color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2));
+}
+.mn-tale-quiz-opt.is-wrong {
+  border-color: var(--mn-danger);
+  background: color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2));
+}
+.mn-tale-quiz-opt:disabled:not(.is-right):not(.is-wrong) { opacity: 0.6; }
+.mn-tale-quiz-feedback {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.mn-tale-quiz-feedback.is-right { color: var(--mn-success); }
+.mn-tale-quiz-feedback.is-wrong { color: var(--mn-text-2); }
+.mn-tale-quiz-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.mn-tale-quiz-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.mn-tale-quiz-dot { color: var(--mn-text-3); }
+.mn-tale-quiz-link {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mn-tint);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.mn-tale-quiz-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mn-tale-quiz-link:focus-visible { outline: 2px solid var(--mn-tint); outline-offset: 1px; }
+.mn-tale-quiz.is-done {
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.mn-tale-quiz-check {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-success);
+}
+.mn-tale-quiz-score { font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--mn-text); }
+.mn-tale-quiz-sub { color: var(--mn-text-2); }
+.mn-tale-quiz-cta { width: 100%; margin-top: 4px; }
+
 /* Tales reader — each speaker keeps a tint; live line intensifies it. */
 .mn-tale-line {
   --mn-tale-speaker: var(--mn-text-2);

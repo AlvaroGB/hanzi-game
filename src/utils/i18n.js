@@ -1568,11 +1568,26 @@ const UI_STRINGS = {
     'Synced {when}': 'Sincronizado {when}',
     'Uploaded {when}': 'Subido {when}',
     'Nothing new to save yet': 'Nada nuevo que guardar todavía',
+
     // Session Results — a tale released by this sitting
     'New story unlocked': 'Nueva historia desbloqueada',
     'Read it': 'Léela',
     'New story unlocked: {title}. Read it': 'Nueva historia desbloqueada: {title}. Léela',
 
+    // Tales reader — comprehension questions (the questions themselves are English-only)
+    'Check your understanding': 'Comprueba si lo has entendido',
+    'Question {n} of {total}': 'Pregunta {n} de {total}',
+    'Right': '¡Bien!',
+    'Not quite — it’s “{answer}”': 'Casi: es «{answer}»',
+    'Next question': 'Siguiente pregunta',
+    'See how you did': 'Ver cómo te ha ido',
+    'Back to the story': 'Volver a la historia',
+    'Skip': 'Saltar',
+    '{n} of {total} — nice reading': '{n} de {total}: ¡bien leído!',
+    '{n} of {total} — good reading': '{n} de {total}: buena lectura',
+    '{n} of {total} — worth a re-read': '{n} de {total}: merece otra lectura',
+    'Marked as read': 'Marcada como leída',
+    'Answer the questions': 'Responder a las preguntas',
   },
 };
 

@@ -13,6 +13,8 @@ import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
 import { annotateTaleLine, taleCharStats } from './taleCharHighlight.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import TalesQuiz from './TalesQuiz.jsx';
+import { quizForStory } from './taleQuiz.js';
 
 // How many more of a tale's unique words must be studied before it becomes
 // eligible to unlock (the unlock MODEL itself lives in utils/tales.js and is
@@ -229,6 +231,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         isRead={read.has(story.id)}
         onToggleRead={() => toggleRead(story.id)}
         srsMap={srsMap}
+        overlayOpen={overlayOpen}
       />
     );
   }
@@ -523,7 +526,7 @@ function SealedTaleCard({ story, share, counts }) {
   );
 }
 
-function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }) {
+function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, overlayOpen = false }) {
   const { t } = useUiLanguage();
   const [pinyin, setPinyin] = useState(true);
   const [highlightUnknown, setHighlightUnknown] = useState(loadHighlightUnknown);
@@ -578,6 +581,25 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
     seenDoneRef.current = true;
     const added = markTaleStorySeen(story);
     setNewWordCount(added.length);
+  };
+
+  // Comprehension questions after the last line. Offered on a first read (a
+  // tale already marked read starts on the plain Read toggle, with a link to
+  // try them again). Finishing — Skip or reaching the summary — goes through
+  // the SAME path as "Mark as read" (markSeenOnce + onToggleRead), only ever
+  // marking, never un-marking.
+  const hasQuiz = useMemo(() => quizForStory(story).length > 0, [story]);
+  const [quizOpen, setQuizOpen] = useState(() => hasQuiz && !isRead);
+  const [quizAttempt, setQuizAttempt] = useState(0);
+  const finishRead = () => {
+    markSeenOnce();
+    if (!isRead) onToggleRead();
+  };
+  const backToStory = () => {
+    const el = lineRefs.current[0];
+    if (!el) return;
+    scrollCancelRef.current?.();
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* */ }
   };
 
   // Stop any playback when leaving the reader or switching story; and credit the
@@ -811,8 +833,21 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
         </div>
       )}
 
-      {/* Mark-as-read */}
+      {/* Questions, then mark-as-read */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginBottom: 32 }}>
+        {quizOpen ? (
+          <TalesQuiz
+            key={quizAttempt}
+            story={story}
+            attempt={quizAttempt}
+            overlayOpen={overlayOpen}
+            onFinish={finishRead}
+            onSkip={() => setQuizOpen(false)}
+            onDone={onClose}
+            onBackToStory={backToStory}
+          />
+        ) : (
+        <>
         <button
           onClick={() => { markSeenOnce(); onToggleRead(); }}
           className="mn-cta"
@@ -823,6 +858,19 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {} }
         >
           {isRead ? <><ReadCheck /> {t('Read')}</> : 'Mark as read'}
         </button>
+        {hasQuiz && (
+          <div style={{ marginTop: 10, textAlign: 'center' }}>
+            <button
+              type="button"
+              className="mn-tale-quiz-link"
+              onClick={() => { setQuizAttempt((n) => n + 1); setQuizOpen(true); }}
+            >
+              {t('Answer the questions')}
+            </button>
+          </div>
+        )}
+        </>
+        )}
         {/* Subtle "added to Library" feedback — only when this reading actually
             introduced new words (a re-read adds nothing, so we stay silent). */}
         {newWordCount > 0 && (
