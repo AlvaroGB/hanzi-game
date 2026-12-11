@@ -16,6 +16,8 @@ import {
   charStatusInfo,
   charExposureStats,
   mapComponentsOf,
+  readLedger,
+  setCharStatus,
 } from './charLedger.js';
 import CharPartsPanel from './CharPartsPanel.jsx';
 import { charNavDirection, isTypingTarget } from './charNav.js';
@@ -28,7 +30,8 @@ import {
 import HelpTip from './HelpTip.jsx';
 import { speak } from './audio.js';
 import { foldPinyin } from './pinyinTone.js';
-import { INVENTORY_ACCENT } from './inventoryStatus.js';
+import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
+import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton } from './KnowledgeDetail.jsx';
 import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
@@ -404,6 +407,30 @@ export default function Characters({
   const openDetail = (item) => setDetail(item);
   const closeDetail = () => setDetail(null);
 
+  // "I know this" / "Undo" — the one status control on the character sheet.
+  // Same write as the old "Move to Learning": a manual Learning mark in the
+  // char ledger (hanzi_char_ledger, cloud-synced by charLedger.js) via
+  // cycleCharStatus, which also ticks the Today path's mark step. Green stays
+  // SRS-earned. Undo puts back the exact ledger entry from before the tap
+  // (this visit), or removes the manual mark so status falls back to evidence.
+  const priorCharRef = useRef(new Map());
+  const knowChar = (ch) => {
+    const prior = readLedger().chars?.[ch] || null;
+    priorCharRef.current.set(ch, prior ? { ...prior } : null);
+    cycleCharStatus(ch, srsMap);
+    bump();
+  };
+  const undoKnowChar = (ch) => {
+    const prior = priorCharRef.current.has(ch) ? priorCharRef.current.get(ch) : null;
+    priorCharRef.current.delete(ch);
+    if (prior && prior.status && !(prior.source === 'manual' && prior.status === 'learning')) {
+      setCharStatus(ch, prior.status, { source: prior.source || 'manual' });
+    } else {
+      setCharStatus(ch, 'unknown');
+    }
+    bump();
+  };
+
   // Arrow keys and a clear horizontal swipe move within the visible filtered
   // list. They stop at the ends, ignore typing, and do nothing while the
   // sheet is closed. Vertical scrolling is left alone.
@@ -459,8 +486,6 @@ export default function Characters({
       <StudyNextCard
         suggestions={suggestions}
         learningCount={counts.learning || 0}
-        onStudyWord={onStudyWord}
-        onDiscoverChars={onDiscoverChars}
         onNotebookCopy={onNotebookCopy}
         onReviewLearning={onReviewLearning ? () => {
           onFilter('learning');
@@ -495,9 +520,16 @@ export default function Characters({
         <PageHeader
           title={onSelectLens ? t('Knowledge') : t('Characters')}
           actions={(
+            <>
+            <KnowledgeTabAction
+              label={t('Learn new characters')}
+              onClick={onDiscoverChars}
+              disabled={overlayOpen}
+            />
             <HelpTip title={t('Characters')}>
               Frequency-ordered HSK glyphs. Tap opens detail; hold (or right-click) cycles Unknown → Exposed → Learning → Learned. Orange = exposed (seen, not trained). Marks are a manual self-assessment — they never change SRS grading or count toward Progress “Mastered,” which is only earned through Study. HSK, status, component, and frequency are the dropdowns.
             </HelpTip>
+            </>
           )}
         />
         <div className="mn-inv-title-row">
@@ -753,7 +785,8 @@ export default function Characters({
             statusMap={statusMap}
             isDesktop={isDesktop}
             onClose={closeDetail}
-            onCycle={() => { cycleCharStatus(detail.char, srsMap); bump(); }}
+            onKnow={() => knowChar(detail.char)}
+            onUndo={() => undoKnowChar(detail.char)}
             onStudyWord={onStudyWord}
             onSelectChar={(ch) => {
               const it = CHAR_LIST.find((c) => c.char === ch);
@@ -1120,8 +1153,6 @@ function CoverageBar({ coverage }) {
 function StudyNextCard({
   suggestions,
   learningCount = 0,
-  onStudyWord,
-  onDiscoverChars,
   onNotebookCopy,
   onReviewLearning,
   onOpenDetail,
@@ -1130,11 +1161,10 @@ function StudyNextCard({
 }) {
   const { t } = useUiLanguage();
   const hasReview = !!(onReviewLearning && learningCount > 0);
-  // One primary action (the app's blue .mn-cta); any others are tonal.
-  // Primary = review what's in progress if there is any, else learn new.
+  // "Learn new characters" is the tab-level action (PageHeader, top right) —
+  // not repeated here. Rail actions are tonal so the page keeps one primary.
   const actions = [
-    hasReview && { key: 'review', label: 'Review Learning', onClick: () => onReviewLearning() },
-    onDiscoverChars && { key: 'discover', label: t('Learn new characters'), onClick: () => onDiscoverChars() },
+    hasReview && { key: 'review', label: t('Review Learning'), onClick: () => onReviewLearning() },
     onNotebookCopy && learningCount > 0 && { key: 'notebook', label: t('Handwriting'), onClick: () => onNotebookCopy() },
   ].filter(Boolean);
   return (
@@ -1145,11 +1175,11 @@ function StudyNextCard({
           {/* No live count on Review — learningCount recomputes on every SRS
               save anywhere in the app, so a number here visibly ticked
               mid-session. It's a nav CTA, not a live counter. */}
-          {actions.map((a, i) => (
+          {actions.map((a) => (
             <button
               key={a.key}
               type="button"
-              className={i === 0 ? 'mn-cta' : 'mn-cta mn-cta-tonal'}
+              className="mn-cta mn-cta-tonal"
               disabled={overlayOpen}
               onClick={a.onClick}
               style={{ height: 40, fontSize: 14 }}
@@ -1161,7 +1191,7 @@ function StudyNextCard({
       )}
       {suggestions.length === 0 ? (
         <div style={{ fontSize: 13, color: 'var(--mn-text-3)' }}>
-          {hasReview || onDiscoverChars || onNotebookCopy
+          {hasReview || onNotebookCopy
             ? 'Or mark glyphs above · all set in this slice.'
             : 'All set in this range.'}
         </div>
@@ -1172,16 +1202,9 @@ function StudyNextCard({
               key={s.char}
               type="button"
               className="mn-chars-next-row mn-pressable"
-              onClick={() => {
-                const w = resolveLaunchWord(s.singleIds?.[0], s.char);
-                if (w && onStudyWord) {
-                  onStudyWord({ id: w.id, hanzi: w.hanzi });
-                } else if (s.singleIds?.[0] && onStudyWord) {
-                  onStudyWord({ id: s.singleIds[0], hanzi: s.char });
-                } else {
-                  onOpenDetail?.(s.char);
-                }
-              }}
+              // Opens the character's detail (hear it, status, Practise this
+              // character) — same as a grid tile; no instant session.
+              onClick={() => onOpenDetail?.(s.char)}
             >
               <span
                 className="mn-chars-next-glyph"
@@ -1258,10 +1281,95 @@ function DetailMiniStat({ value, label, color, bg }) {
   );
 }
 
+/**
+ * "Write it": the glyph's stroke order, animated in place (hanzi-writer, the
+ * same engine as the Writing card). Replay re-runs it; if the stroke data
+ * can't load (offline), say so instead of leaving an empty box.
+ */
+function CharStrokeOrder({ char }) {
+  const { t } = useUiLanguage();
+  const boxRef = useRef(null);
+  const writerRef = useRef(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || !char) return undefined;
+    let cancelled = false;
+    el.innerHTML = '';
+    // Resolve theme colours inside .mn-root (tokens don't exist on <body>).
+    let ink = '#2a241c';
+    let outline = 'rgba(128, 120, 110, 0.25)';
+    try {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mn-skill-writing)';
+      el.parentElement.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      if (c) {
+        ink = c;
+        const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (m) outline = `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0.2)`;
+      }
+    } catch { /* keep defaults */ }
+    const timer = setTimeout(() => { if (!cancelled && !el.querySelector('path')) setFailed(true); }, 6000);
+    import('hanzi-writer').then(({ default: HanziWriter }) => {
+      if (cancelled) return;
+      try {
+        writerRef.current = HanziWriter.create(el, char, {
+          width: 160,
+          height: 160,
+          padding: 10,
+          showOutline: true,
+          strokeColor: ink,
+          outlineColor: outline,
+          strokeAnimationSpeed: 0.9,
+          delayBetweenStrokes: 180,
+          onLoadCharDataError: () => { if (!cancelled) setFailed(true); },
+        });
+        writerRef.current.animateCharacter();
+      } catch { setFailed(true); }
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      writerRef.current = null;
+    };
+  }, [char]);
+
+  return (
+    <div className="mn-char-write" data-testid="char-write-panel">
+      <div
+        ref={boxRef}
+        className="mn-char-write-canvas"
+        aria-label={t('Stroke order')}
+        role="img"
+        style={failed ? { display: 'none' } : undefined}
+      />
+      {failed ? (
+        <div className="mn-caption" style={{ fontSize: 12 }}>
+          {t('Stroke order needs a connection — try again later.')}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="mn-kd-know mn-pressable"
+          onClick={() => { try { writerRef.current?.animateCharacter(); } catch { /* */ } }}
+        >
+          {t('Replay')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function DetailSheet({
-  item, status, srsMap, statusMap, isDesktop, onClose, onCycle, onStudyWord, preferHsk,
+  item, status, srsMap, statusMap, isDesktop, onClose, onKnow, onUndo, onStudyWord, preferHsk,
   paintStatus = null, onSelectChar,
 }) {
+  // Stroke-order panel is per glyph: opening another character closes it.
+  const [writeOpenFor, setWriteOpenFor] = useState(null);
+  const writeOpen = writeOpenFor === item.char;
   const { t } = useUiLanguage();
   // From our HSK 1–3 bank only (never invented). Prefer the learner's HSK levels.
   const words = useMemo(
@@ -1286,13 +1394,22 @@ function DetailSheet({
     return out.slice(0, 8);
   }, [item.char]);
 
-  const canStudyStandalone = !!(item.singleIds?.[0] && onStudyWord);
+  // Practise this character: its own one-character meaning when the bank has
+  // one; otherwise the most useful word that contains it (named in the hint).
+  const practiseLaunch = useMemo(() => {
+    if (!onStudyWord) return null;
+    if (item.singleIds?.[0]) {
+      const w = resolveLaunchWord(item.singleIds[0], item.char);
+      return { id: w?.id || item.singleIds[0], hanzi: w?.hanzi || item.char, via: false };
+    }
+    const w = words[0];
+    return w ? { id: w.id, hanzi: w.hanzi, via: true } : null;
+  }, [item.char, item.singleIds, onStudyWord, words]);
   const info = useMemo(() => charStatusInfo(item.char, srsMap), [item.char, srsMap, status]);
   const exposure = useMemo(() => charExposureStats(item.char, srsMap, 4), [item.char, srsMap]);
   // Visual paint may be "hint" while domain status stays unknown.
   const displayStatus = paintStatus || status;
   const accent = STATUS_ACCENT[displayStatus] || STATUS_ACCENT.unknown;
-  const statusActionLabel = charLearningActionLabel(status);
   const sourceLabel = info.source === 'manual'
     ? 'You marked this'
     : info.source === 'drill'
@@ -1396,13 +1513,16 @@ function DetailSheet({
           {item.char}
         </button>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{
-            fontFamily: 'var(--mn-font-mono)',
-            fontSize: 20, fontWeight: 600, letterSpacing: '0.02em',
-            color: 'var(--mn-text)',
-            lineHeight: 1.2,
-          }}>
-            {item.pinyin || '—'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              fontFamily: 'var(--mn-font-mono)',
+              fontSize: 20, fontWeight: 600, letterSpacing: '0.02em',
+              color: 'var(--mn-text)',
+              lineHeight: 1.2,
+            }}>
+              {item.pinyin || '—'}
+            </div>
+            <ListenButton onClick={() => speak(item.char)} size={32} />
           </div>
           {item.gloss && (
             <div style={{
@@ -1423,24 +1543,42 @@ function DetailSheet({
         </div>
       </div>
 
-      {/* Status row */}
-      <div style={{
-        display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
-        marginBottom: 16,
-      }}>
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '5px 11px', borderRadius: 999,
-          background: `color-mix(in oklab, ${accent} 16%, ${panelBg2})`,
-          color: accent, fontSize: 12, fontWeight: 600,
-        }}>
-          <span aria-hidden="true" style={{
-            width: 7, height: 7, borderRadius: 99, background: accent, flexShrink: 0,
-          }} />
-          {t(STATUS_LABEL[displayStatus] || displayStatus)}
-        </span>
-        <span style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{sourceLabel}</span>
-      </div>
+      {/* Status line — the one status control lives here */}
+      <KnowledgeStatusLine
+        level={displayStatus === 'hint' ? 'unseen' : charToInventory(status)}
+        domain="characters"
+        label={displayStatus === 'hint' ? STATUS_LABEL.hint : null}
+        accent={accent}
+        detail={exposure.seenCount > 0
+          ? t('seen {n}×', { n: exposure.seenCount })
+          : t(sourceLabel)}
+        control={status === 'learning' && info.source === 'manual'
+          ? 'undo'
+          : (status === 'unknown' || status === 'exposed') ? 'know' : null}
+        onKnow={onKnow}
+        onUndo={onUndo}
+      />
+
+      {/* One primary (this character) + Write it */}
+      <KnowledgeActions
+        primary={practiseLaunch ? {
+          label: t('Practise this character'),
+          onClick: () => onStudyWord(practiseLaunch),
+          testId: 'char-practise',
+          hint: practiseLaunch.via
+            ? t('Through {w} — it has no word of its own', { w: practiseLaunch.hanzi })
+            : null,
+        } : null}
+        secondary={[{
+          key: 'write',
+          label: t('Write it'),
+          onClick: () => setWriteOpenFor(writeOpen ? null : item.char),
+          active: writeOpen,
+          expandable: true,
+          testId: 'char-write',
+        }]}
+      />
+      {writeOpen && <CharStrokeOrder key={item.char} char={item.char} />}
 
       {/* Personal exposure — compact evidence from saved study words. */}
       <div style={{ marginBottom: 14 }}>
@@ -1503,39 +1641,6 @@ function DetailSheet({
           )}
         </div>
       </div>
-
-      {/* Actions */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="mn-pill mn-pressable"
-          onClick={onCycle}
-          style={{
-            background: panelBg2, flex: '1 1 auto', justifyContent: 'center',
-            height: 44, minHeight: 44, boxSizing: 'border-box',
-          }}
-        >
-          {statusActionLabel}
-        </button>
-      </div>
-      {canStudyStandalone && (
-        <button
-          type="button"
-          className="mn-cta"
-          style={{ width: '100%', height: 46, fontSize: 15, marginBottom: 18 }}
-          onClick={() => {
-            const w = resolveLaunchWord(item.singleIds?.[0], item.char);
-            onStudyWord({ id: w?.id || item.singleIds[0], hanzi: w?.hanzi || item.char });
-          }}
-        >
-          {t('Study this meaning')}
-        </button>
-      )}
-      {!canStudyStandalone && words.length > 0 && (
-        <div className="mn-callout" style={{ marginBottom: 14, color: 'var(--mn-text-3)', fontSize: 12 }}>
-          {t('No standalone meaning in the bank — study a related word below.')}
-        </div>
-      )}
 
       <CharPartsPanel
         key={item.char}

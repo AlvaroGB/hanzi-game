@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
-import { SKILLS, isStudied, isWordLearned, isWordForgotten, everStudied, isWordSeen, markKnownMeaning, currentHskTarget } from './data.js';
+import { SKILLS, isStudied, isWordLearned, isWordForgotten, everStudied, isWordSeen, currentHskTarget } from './data.js';
 import {
   cycleMeaningOverride,
-  toggleMeaningLearning,
-  meaningLearningActionLabel,
   effectiveMeaningStatus,
+  getMeaningOverrideStatus,
+  setMeaningOverride,
+  clearMeaningOverride,
   meaningShelfFilterKey,
   meaningShelfSeen,
   meaningStatusToInventory,
@@ -32,7 +33,9 @@ import HelpTip from './HelpTip.jsx';
 import { useListNav } from './keyboard/useListNav.js';
 import { charStatus } from './charLedger.js';
 import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
-import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
+import { INVENTORY_ACCENT, INVENTORY_LEGEND, charToInventory } from './inventoryStatus.js';
+import { qualifyingMeaningProofSkills } from './knowledgeState.js';
+import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction } from './KnowledgeDetail.jsx';
 import InventoryLegend from './InventoryLegend.jsx';
 import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
@@ -235,7 +238,7 @@ function masteryFor(card) {
 }
 
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false, onSelectLens = null }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onStudyNewWords = null, onStudyGrammarWord, onBloomWord, onProGate, overlayOpen = false, onSelectLens = null }) {
   const { t } = useUiLanguage();
   const hskTarget = useMemo(
     () => currentHskTarget(snapshot?.srsMap, snapshot?.hskFocusLevel),
@@ -514,11 +517,26 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     setDensity('grid');
   };
 
-  const markKnown = useCallback((w) => {
-    if (!w?.id || isSeen(srsMap[w.id])) return;
-    markKnownMeaning(w.id);
-    // Snapshot refresh arrives via LOCAL_SAVE_UPDATED_EVENT on MinimalApp.
-  }, [srsMap]);
+  // "I know this" / "Undo" — the one status control on the word detail.
+  // Writes ONLY the meaning-overrides ledger (hanzi_meaning_overrides, synced
+  // by that module): a manual Learning mark. Never touches srsMap; Learned
+  // stays SRS-earned. Undo restores whatever mark was there before the tap
+  // (this visit), or clears the mark so status falls back to Study evidence.
+  const priorMarkRef = useRef(new Map());
+  const knowWord = useCallback((w) => {
+    if (!w?.id) return;
+    priorMarkRef.current.set(w.id, getMeaningOverrideStatus(w.id));
+    setMeaningOverride(w.id, 'learning');
+    setOverrideTick((n) => n + 1);
+  }, []);
+  const undoKnowWord = useCallback((w) => {
+    if (!w?.id) return;
+    const prior = priorMarkRef.current.get(w.id);
+    priorMarkRef.current.delete(w.id);
+    if (prior && prior !== 'learning') setMeaningOverride(w.id, prior);
+    else clearMeaningOverride(w.id);
+    setOverrideTick((n) => n + 1);
+  }, []);
 
   // Left-click / tap → detail. Right-click / long-press → manual shelf cycle
   // (Not yet → Seen → Learning); SRS study is the sole route to green Learned.
@@ -532,15 +550,6 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const applyCycle = useCallback((w) => {
     if (!w?.id) return;
     cycleMeaningOverride(w.id, srsMap[w.id]);
-    setOverrideTick((n) => n + 1);
-  }, [srsMap]);
-
-  // Detail popup button: the deliberate two-state Learning toggle, matching the
-  // Characters detail sheet. Separate from applyCycle on purpose — a labelled
-  // button must do exactly what it says, not advance an invisible ring.
-  const applyLearningToggle = useCallback((w) => {
-    if (!w?.id) return;
-    toggleMeaningLearning(w.id, srsMap[w.id]);
     setOverrideTick((n) => n + 1);
   }, [srsMap]);
 
@@ -646,9 +655,16 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         <PageHeader
           title={onSelectLens ? t('Knowledge') : t('Meanings')}
           actions={(
+            <>
+            <KnowledgeTabAction
+              label={t('Study new words')}
+              onClick={onStudyNewWords}
+              disabled={overlayOpen}
+            />
             <HelpTip title={t('Meanings')} size={16}>
               Same colour key as Characters and Sounds. Tap opens detail; hold (or right-click) cycles Not yet → Seen → Learning. Learned is earned through Study and is the same official green count used on Today and Progress. HSK defaults to your current focus. Status and HSK are the dropdowns; More holds grouping, type, and sort.
             </HelpTip>
+            </>
           )}
         />
         <div className="mn-inv-title-row">
@@ -1031,8 +1047,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     onStudyGrammarWord={onStudyGrammarWord}
                     onBloomWord={onBloomWord}
                     onSelectWord={setSelected}
-                    onMarkKnown={markKnown}
-                    onCycleStatus={() => applyLearningToggle(detailWord)}
+                    onKnow={knowWord}
+                    onUndo={undoKnowWord}
                     compact
                   />
                 </div>
@@ -1051,8 +1067,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onStudyGrammarWord={onStudyGrammarWord}
           onBloomWord={onBloomWord}
           onSelectWord={setSelected}
-          onMarkKnown={markKnown}
-          onCycleStatus={() => applyLearningToggle(selected)}
+          onKnow={knowWord}
+          onUndo={undoKnowWord}
         />
       )}
     </div>
@@ -1519,45 +1535,18 @@ function CycleChevron({ back = false }) {
 
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
 // `compact`: desktop split-pane — centered column, hero plate, section bands.
-// Mobile keeps a looser stacked sheet layout.
+// Mobile keeps a looser stacked sheet layout. Both follow the Knowledge detail
+// order (KnowledgeDetail.jsx): item + listen → status line → ONE primary
+// (Practise this word) → ≤2 secondaries → reference.
 function WordDetail({
   word, srsMap, onStudyWord, onStudyGrammarWord, onBloomWord, onSelectWord,
-  onMarkKnown, onCycleStatus, compact = false,
+  onKnow, onUndo, compact = false,
 }) {
   const { t } = useUiLanguage();
   const card = srsMap?.[word.id];
   const studied = isSeen(card);
   const hasGrammar = hasWordGrammar(word.hanzi);
-  // Mirrors the Characters detail sheet: the button names its outcome rather
-  // than saying "Cycle status". A meaning Learned through Study is SRS-earned,
-  // so the annotation cannot move it — show that instead of a no-op button.
-  const meaningStatus = effectiveMeaningStatus(word.id, card);
-  const learnedInStudy = meaningStatus === 'learned';
-  const statusActions = onCycleStatus && (
-    <div style={{
-      display: 'flex', gap: 8, flexWrap: 'wrap',
-      marginBottom: compact ? 0 : 4,
-    }}>
-      <button
-        type="button"
-        className="mn-pill mn-pressable"
-        onClick={learnedInStudy ? undefined : onCycleStatus}
-        disabled={learnedInStudy}
-        title={learnedInStudy
-          ? 'Earned in Study — manual marks never change this'
-          : undefined}
-        style={{
-          flex: '1 1 auto', justifyContent: 'center',
-          background: 'var(--mn-surface-2)',
-          minHeight: 40,
-          opacity: learnedInStudy ? 0.55 : 1,
-          cursor: learnedInStudy ? 'default' : 'pointer',
-        }}
-      >
-        {learnedInStudy ? 'Learned in Study' : meaningLearningActionLabel(meaningStatus)}
-      </button>
-    </div>
-  );
+  const status = wordStatusSummary(word.id, card, t);
 
   const metaPills = (
     <>
@@ -1608,10 +1597,10 @@ function WordDetail({
     />
   );
 
-  // Ultra-compact skill strip (one row). Full labels only on demand so it
-  // never burns half a viewport the way the old 6-row list did.
+  // Per-skill status, labelled, behind one "Skills" drawer — replaces the old
+  // unlabelled 意读听说声写 strip.
   const progressBlock = studied && (
-    <ProgressStrip
+    <SkillsDrawer
       card={card}
       expanded={openSection === 'progress'}
       onToggle={() => setOpenSection((prev) => (prev === 'progress' ? null : 'progress'))}
@@ -1619,10 +1608,40 @@ function WordDetail({
     />
   );
 
+  const statusLine = (
+    <KnowledgeStatusLine
+      level={status.level}
+      domain="meanings"
+      label={status.label}
+      detail={status.detail}
+      control={status.control}
+      onKnow={onKnow ? () => onKnow(word) : undefined}
+      onUndo={onUndo ? () => onUndo(word) : undefined}
+    />
+  );
+
+  const actions = (
+    <KnowledgeActions
+      primary={onStudyWord ? {
+        label: t('Practise this word'),
+        onClick: () => onStudyWord(word),
+        testId: 'word-practise',
+      } : null}
+      secondary={[
+        onBloomWord && {
+          key: 'bloom', label: t('Grow a sentence'), onClick: () => onBloomWord(word), testId: 'word-bloom',
+        },
+        hasGrammar && onStudyGrammarWord && {
+          key: 'grammar', label: t('Drill this pattern'), onClick: () => onStudyGrammarWord(word), testId: 'word-grammar',
+        },
+      ]}
+    />
+  );
+
   if (compact) {
     return (
       <div className="mn-wd">
-        {/* Zone 1 — identity */}
+        {/* Zone 1 — identity + listen */}
         <header className="mn-wd-hero">
           <button
             type="button"
@@ -1647,61 +1666,14 @@ function WordDetail({
           <div className="mn-wd-meta">{metaPills}</div>
         </header>
 
-        {/* Zone 2 — do something */}
-        {(statusActions || onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
-          <div className="mn-wd-actions">
-            {statusActions}
-            {!studied && onMarkKnown && (
-              <button
-                type="button"
-                className="mn-cta"
-                onClick={() => onMarkKnown(word)}
-              >
-                {t('I know this')}
-              </button>
-            )}
-            {onStudyWord && (
-              <button
-                type="button"
-                className="mn-cta"
-                onClick={() => onStudyWord(word)}
-              >
-                {t('Study this word')}
-              </button>
-            )}
-            {hasGrammar && onStudyGrammarWord && (
-              <button
-                type="button"
-                className="mn-wd-secondary"
-                onClick={() => onStudyGrammarWord(word)}
-              >
-                <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
-                <span className="mn-wd-secondary-label">{t('Drill this pattern')}</span>
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-                  <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            )}
-            {onBloomWord && (
-              <button
-                type="button"
-                className="mn-wd-secondary"
-                onClick={() => onBloomWord(word)}
-              >
-                <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">长</span>
-                <span className="mn-wd-secondary-label">{t('Grow a sentence')}</span>
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-                  <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            )}
-          </div>
-        )}
+        {/* Zone 2 — status, then one primary + secondaries */}
+        {statusLine}
+        {actions}
 
-        {/* Zone 3 — progress (only if studied) */}
+        {/* Zone 3 — skills (only if met) */}
         {progressBlock}
 
-        {/* Zone 4 — learn more (examples + full reference stack) */}
+        {/* Zone 4 — reference (examples + full stack) */}
         <div className="mn-wd-body">
           {learnMore}
         </div>
@@ -1709,10 +1681,10 @@ function WordDetail({
     );
   }
 
-  // Mobile / sheet — original looser stack
+  // Mobile / sheet — looser stack, same order.
   return (
     <>
-      <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+      <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
         <button
           onClick={() => speak(word.hanzi)}
           aria-label={`Play ${word.hanzi}`}
@@ -1750,53 +1722,8 @@ function WordDetail({
         </div>
       </div>
 
-      {(statusActions || onStudyWord || onStudyGrammarWord || onBloomWord || (!studied && onMarkKnown)) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
-          {statusActions}
-          {!studied && onMarkKnown && (
-            <button type="button" className="mn-cta" onClick={() => onMarkKnown(word)}>
-              {t('I know this')}
-            </button>
-          )}
-          {onStudyWord && (
-            <button className="mn-cta" onClick={() => onStudyWord(word)}>
-              {t('Study this word')}
-            </button>
-          )}
-          {hasGrammar && onStudyGrammarWord && (
-            <button
-              type="button"
-              className="mn-wd-secondary"
-              onClick={() => onStudyGrammarWord(word)}
-              style={{ height: 48, borderRadius: 14, justify: '1px solid color-mix(in oklab, var(--mn-text) 12%, transparent)' }}
-            >
-              <span className="mn-hanzi mn-wd-secondary-glyph" aria-hidden="true">语</span>
-              <span className="mn-wd-secondary-label">{t('Drill this pattern')}</span>
-            </button>
-          )}
-          {onBloomWord && (
-            <button
-              className="mn-row mn-row-tap"
-              style={{ width: '100%', borderRadius: 14 }}
-              onClick={() => onBloomWord(word)}
-            >
-              <div className="mn-hanzi" style={{
-                width: 30, height: 30, borderRadius: 8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'color-mix(in oklab, var(--mn-skill-production) 18%, transparent)',
-                color: 'var(--mn-skill-production)', fontSize: 16, fontWeight: 500,
-              }}>长</div>
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.2 }}>{t('Grow a sentence')}</div>
-                <div className="mn-caption" style={{ marginTop: 1 }}>{t('Bloom this word into a sentence')}</div>
-              </div>
-              <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
-                <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          )}
-        </div>
-      )}
+      {statusLine}
+      {actions}
 
       {progressBlock}
 
@@ -1805,21 +1732,72 @@ function WordDetail({
   );
 }
 
-// Single-row skill strip. Expanded mode shows full labels; only one of
-// progress / drawers can be expanded at a time (parent owns openSection).
-function ProgressStrip({ card, expanded, onToggle, compact = false }) {
+/**
+ * One status summary for the Meanings detail: ladder level, optional label
+ * override (To refresh), a short evidence line, and which status control fits.
+ * "I know this" only on Not yet / Seen; "Undo" only on the learner's own mark.
+ */
+function wordStatusSummary(vocabId, card, t) {
+  const eff = effectiveMeaningStatus(vocabId, card);
+  const manual = getMeaningOverrideStatus(vocabId);
+  const reps = SKILLS.reduce((n, s) => n + (card?.[s.key]?.repetitions || 0), 0);
+  const level = meaningStatusToInventory(eff);
+  let label = null;
+  if (eff !== 'learned' && !manual && isWordForgotten(card)) label = 'To refresh';
+  let detail;
+  if (eff === 'learned') detail = t('earned in Study');
+  else if (manual === 'learning' && eff === 'learning') detail = t('you marked it known');
+  else if (reps > 0) detail = reps === 1 ? t('1 review') : t('{n} reviews', { n: reps });
+  else if (eff === 'seen') detail = t('met, not practised yet');
+  else detail = t('not met yet');
+  let control = null;
+  if (eff !== 'learned') {
+    if (manual === 'learning') control = 'undo';
+    else if (eff === 'unseen' || eff === 'seen') control = 'know';
+  }
+  return { level, label, detail, control };
+}
+
+const SKILL_LABELS = {
+  recall: 'Recall',
+  reading: 'Reading',
+  listening: 'Listening',
+  production: 'Speaking',
+  phonetics: 'Phonetics',
+  writing: 'Writing',
+};
+
+/** Per-skill ladder level: Learned only from reliable proof; never invented. */
+function skillLevel(card, key, proof) {
+  if (proof.has(key)) return 'trained';
+  if ((card?.[key]?.repetitions || 0) > 0) return 'learning';
+  if ((card?.[key]?.lastSeen || 0) > 0) return 'exposed';
+  return 'unseen';
+}
+
+// Labelled skills drawer: each skill named (Recall, Reading, Listening,
+// Speaking, Phonetics, Writing) with its own ladder status. Collapsed by
+// default so it never competes with the actions; the header carries a summary.
+function SkillsDrawer({ card, expanded, onToggle, compact = false }) {
   const { t } = useUiLanguage();
+  const proof = new Set(qualifyingMeaningProofSkills(card));
   const skills = SKILLS.map((s) => {
-    const sk = card[s.key];
-    const reps = sk?.repetitions || 0;
-    const mastery = Math.min(1, reps / 7);
-    return { ...s, mastery, reps };
+    const reps = card?.[s.key]?.repetitions || 0;
+    return {
+      ...s,
+      label: SKILL_LABELS[s.key] || s.label,
+      level: skillLevel(card, s.key, proof),
+      mastery: Math.min(1, reps / 7),
+    };
   });
+  const active = skills.filter((s) => s.level === 'learning' || s.level === 'trained').length;
+  const ladder = INVENTORY_LEGEND.meanings;
 
   return (
     <section
       className={`mn-wd-progress${expanded ? ' is-open' : ''}`}
-      aria-label={t('Your progress')}
+      aria-label={t('Skills')}
+      data-testid="word-skills"
     >
       <button
         type="button"
@@ -1827,36 +1805,31 @@ function ProgressStrip({ card, expanded, onToggle, compact = false }) {
         onClick={onToggle}
         aria-expanded={expanded}
       >
-        <span className="mn-wd-progress-title">{t('Progress')}</span>
-        {!expanded && (
-          <span className="mn-wd-progress-strip" aria-hidden="true">
-            {skills.map((s) => (
-              <span
-                key={s.key}
-                className="mn-wd-progress-cell"
-                title={`${s.label}: ${Math.round(s.mastery * 100)}%`}
-              >
-                <span className="mn-wd-progress-glyph" style={{ color: s.color }}>{s.glyph}</span>
-                <span className="mn-wd-progress-track">
-                  <span style={{ width: `${s.mastery * 100}%`, background: s.color }} />
-                </span>
-              </span>
-            ))}
-          </span>
-        )}
+        <span className="mn-wd-progress-title">{t('Skills')}</span>
+        <span className="mn-caption" style={{ flex: 1, fontSize: 12, textAlign: 'left' }}>
+          {t('{n} of 6 in progress', { n: active })}
+        </span>
         <span className="mn-wd-progress-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
       </button>
       {expanded && (
         <div className="mn-wd-progress-body">
           {skills.map((s) => (
-            <div key={s.key} className="mn-wd-progress-row">
-              <span className="mn-wd-progress-row-glyph" style={{ color: s.color }}>{s.glyph}</span>
-              <span className="mn-wd-progress-row-label">{s.label}</span>
-              <MasteryBar value={s.mastery} color={s.color} compact={compact} />
+            <div key={s.key} className="mn-kd-skill-row" title={t(s.hint)}>
+              <span className="mn-hanzi mn-kd-skill-row-glyph" aria-hidden="true" style={{ color: s.color }}>{s.glyph}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <span style={{ fontWeight: 560 }}>{t(s.label)}</span>
+                <MasteryBar value={s.mastery} color={s.color} compact={compact} />
+              </span>
+              <span
+                className="mn-kd-skill-row-status"
+                style={{ color: INVENTORY_ACCENT[s.level] }}
+              >
+                {t(ladder[s.level])}
+              </span>
             </div>
           ))}
           <p className="mn-caption mn-wd-progress-hint">
-            {t('Bars fill as you review each skill. The scheduler decides when each returns.')}
+            {t('Learned needs reliable right answers in that skill. Bars fill as you review.')}
           </p>
         </div>
       )}
@@ -3156,7 +3129,7 @@ function WordBlooms({ word, compact = false }) {
 
 function WordSheet({
   word, srsMap, onClose, onStudyWord, onStudyGrammarWord, onBloomWord,
-  onSelectWord, onMarkKnown, onCycleStatus,
+  onSelectWord, onKnow, onUndo,
 }) {
   const { t } = useUiLanguage();
   // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
@@ -3213,8 +3186,8 @@ function WordSheet({
             onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
             onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
             onSelectWord={onSelectWord}
-            onMarkKnown={onMarkKnown}
-            onCycleStatus={onCycleStatus}
+            onKnow={onKnow}
+            onUndo={onUndo}
           />
         </div>
       </div>

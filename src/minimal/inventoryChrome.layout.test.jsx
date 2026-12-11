@@ -163,7 +163,7 @@ describe('Characters mobile chrome', () => {
     expect(c.querySelector('[data-testid="char-filters-btn"]').textContent).toMatch(/Filters\s*1/);
   });
 
-  it('opens character detail with exposure stats and a promote label for Exposed', () => {
+  it('opens character detail with exposure stats and I know this for Exposed', () => {
     const item = CHAR_LIST.find((c) => c.singleIds?.length);
     expect(item).toBeTruthy();
     const srsMap = {
@@ -181,11 +181,12 @@ describe('Characters mobile chrome', () => {
 
     expect(document.body.textContent).toContain('1time seen');
     expect(document.body.textContent).toContain('1word');
-    expect(document.body.textContent).toContain('Move to Learning');
+    expect(document.querySelector('[data-testid="knowledge-know"]')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Move to Learning');
     expect(document.body.textContent).not.toContain('Review status');
   });
 
-  it('opens character detail with a remove label for Learning', () => {
+  it('opens character detail with Undo for a manual Learning mark', () => {
     const item = CHAR_LIST[0];
     localStorage.setItem(CHAR_LEDGER_KEY, JSON.stringify({
       version: 1,
@@ -201,7 +202,8 @@ describe('Characters mobile chrome', () => {
 
     act(() => { tile.click(); });
 
-    expect(document.body.textContent).toContain('Remove from Learning');
+    expect(document.querySelector('[data-testid="knowledge-undo"]')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Remove from Learning');
     expect(document.body.textContent).not.toContain('Review status');
   });
 

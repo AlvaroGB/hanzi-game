@@ -2084,6 +2084,7 @@ export default function MinimalApp() {
       preselect={pendingWord}
       onConsumePreselect={() => setPendingWord(null)}
       onStudyWord={(w) => goStudy(null, { wordId: w.id, wordHanzi: w.hanzi })}
+      onStudyNewWords={() => goStudy(null, { wordPractice: true })}
       onStudyGrammarWord={(w) => goStudy(null, { wordId: w.id, focusDrill: 'grammar' })}
       onBloomWord={(w) => goBloom(w)}
       // HSK 2/3 are Pro. When a free user reaches for that (locked) content, open
