@@ -262,6 +262,8 @@ export default function MinimalApp() {
   const [pendingTaleId, setPendingTaleId] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
   const [focusDrill, setFocusDrill] = useState(null);
+  // Knowledge → Grammar "Practise this pattern": the one rule to drill.
+  const [studyRuleId, setStudyRuleId] = useState(null);
   const [weakOnly, setWeakOnly] = useState(false);
   const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
@@ -1466,6 +1468,7 @@ export default function MinimalApp() {
       beginSessionRankWatch();
       setFocusSkill(skill);
       setFocusDrill(drillId);
+      setStudyRuleId(drillId === 'grammar' ? (opts.ruleId || null) : null);
       setWeakOnly(!!opts.weakOnly);
       setRefreshOnly(!!opts.refreshOnly);
       setStudyWordId(opts.wordId || null);
@@ -1566,7 +1569,7 @@ export default function MinimalApp() {
         }
       }
       clearDailyRun();
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setStudyRuleId(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false);
       commitStreakIfActive();
       finishSessionRankWatch(refresh());
       return;
@@ -1582,7 +1585,7 @@ export default function MinimalApp() {
         markPathStepDone(k);
       }
     }
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setStudyRuleId(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null); setWordPractice(false); setExtraSmartMix(false); setStartEndless(false); setPostPathExtra(false); setReviewLearning(false); setStudySessionComplete(false);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   // "Study again" from the session-complete screen. Study freezes its pool from
@@ -1835,7 +1838,7 @@ export default function MinimalApp() {
         continuePath: true,
         continueTitle: target.title || null,
       });
-      setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null);
+      setStudying(false); setFocusSkill(null); setFocusDrill(null); setStudyRuleId(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null); setStudyWordHanzi(null); setStudyPathKeyOverride(null);
       // Advance only when earned; launch the phase frozen on the button (not a
       // freshly recomputed checklist row).
       if (!pathEarned || !dailyRunRef.current) {
@@ -2046,7 +2049,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying && !showOverview && !justOnboarded) {
-    body = <ResultsTaleContext.Provider value={resultsTaleApi}><Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} wordPractice={wordPractice} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} /></ResultsTaleContext.Provider>;
+    body = <ResultsTaleContext.Provider value={resultsTaleApi}><Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} ruleId={studyRuleId} wordPractice={wordPractice} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} /></ResultsTaleContext.Provider>;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {
@@ -2141,9 +2144,9 @@ export default function MinimalApp() {
       snapshot={snapshot}
       isDesktop={isDesktop}
       onStudy={() => goStudy()}
-      // Study has no single-rule session yet: "Practise this pattern" passes
-      // { ruleId } but lands in the focused grammar session (due first).
-      onPracticeGrammar={() => goStudy(null, { focusDrill: 'grammar' })}
+      // "Practise this pattern" passes { ruleId } for a single-rule session;
+      // the header's "Practise next pattern" passes nothing (due first).
+      onPracticeGrammar={(o) => goStudy(null, { focusDrill: 'grammar', ruleId: o?.ruleId || null })}
       onSelectLens={setTab}
     />;
   } else if (tab === 'tales') {

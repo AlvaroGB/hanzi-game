@@ -131,7 +131,6 @@ import { NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictati
 import { STARTER_WORD_IDS, starterIdsForLevels } from '../constants/starterWords.js';
 import { buildGrammarApplyCards, GRAMMAR_APPLY_COUNT } from './grammarApply.js';
 import { buildGrammarRuleSession, grammarRuleSessionLabel, findGrammarIndexEntry } from './grammarRuleSession.js';
-import { peekGrammarRule, clearGrammarRule, armGrammarRule } from './grammarRuleHandoff.js';
 import {
   ListenChoiceCard, PhoneticsCard, AntonymCard, SynonymCard, MeasureWordCard,
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
@@ -4808,10 +4807,9 @@ function AdminAudioFlag({ user, word, sample }) {
 
 export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, ruleId: ruleIdProp = null, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
   const { t } = useUiLanguage();
-  // Knowledge → Grammar "Practise this pattern": the rule id comes as a prop or
-  // through the one-shot handoff (grammarRuleHandoff.js). Frozen at mount.
-  const [ruleId] = useState(() => (focusDrill === 'grammar' ? (ruleIdProp || peekGrammarRule() || null) : null));
-  useEffect(() => { clearGrammarRule(); }, []);
+  // Knowledge → Grammar "Practise this pattern": the rule id comes from
+  // MinimalApp's study state (kept across "Study again"). Frozen at mount.
+  const [ruleId] = useState(() => (focusDrill === 'grammar' ? (ruleIdProp || null) : null));
   // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
   // A Characters / Library tap may name an HSK 2/3 id while the learner's focus
   // is still HSK 1 — load the full bank so that sitting is never empty.
@@ -5640,7 +5638,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       <SessionResults
         stats={statsRef.current}
         onExit={() => onExit?.({ completed: true })}
-        onAgain={onAgain && ruleSession ? () => { armGrammarRule(ruleId); onAgain(); } : onAgain}
+        onAgain={onAgain}
         onComplete={onSessionComplete}
         itemsStudied={startSnapshot.itemsStudied || getItemsStudied(startSnapshot.srsMap) || 0}
         pathContinue={pathContinue}

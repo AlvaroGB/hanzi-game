@@ -7,14 +7,13 @@ import {
 } from './grammarRuleSession.js';
 import { rateGrammarEvidence } from './grammarTruth.js';
 import { getGrammarCard, loadGrammarSrs } from '../systems/GrammarSrs.js';
-import { armGrammarRule, peekGrammarRule, clearGrammarRule } from './grammarRuleHandoff.js';
 import { ensureHskLevels } from '../constants/vocabData.js';
 
 await ensureHskLevels([1, 2, 3]);
 
 const ownId = (rule) => `hsk_${rule}`;
 
-beforeEach(() => { localStorage.clear(); clearGrammarRule(); });
+beforeEach(() => { localStorage.clear(); });
 
 describe('single-rule grammar session', () => {
   it('a pool with ruleId holds only that rule’s cards when the rule has enough material', () => {
@@ -64,11 +63,4 @@ describe('single-rule grammar session', () => {
     expect(grammarRuleSessionLabel('ye_also')).toBe('也 — Me too');
   });
 
-  it('the handoff is read once and expires', () => {
-    armGrammarRule('ye_also', 1000);
-    expect(peekGrammarRule(2000)).toBe('ye_also');
-    expect(peekGrammarRule(1000 + 31_000)).toBe(null);
-    clearGrammarRule();
-    expect(peekGrammarRule(2000)).toBe(null);
-  });
 });
