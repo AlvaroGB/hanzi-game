@@ -72,8 +72,8 @@ describe('MC line follows the pick', () => {
     await act(async () => { btn.click(); });
     return host.querySelector('[data-comeback]')?.textContent;
   }
-  it('right pick → tomorrow for a fresh recall track', async () => {
-    expect(await play(true)).toBe('Comes back tomorrow');
+  it('right quick check → next session (checks never schedule)', async () => {
+    expect(await play(true)).toBe('Comes back next session');
   });
   it('missed quick check → next session (no lapse written)', async () => {
     expect(await play(false)).toBe('Comes back next session');
