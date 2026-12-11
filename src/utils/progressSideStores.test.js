@@ -4,7 +4,13 @@ import {
   hydrateSideProgress,
   mergeSideProgress,
   sideProgressHasData,
+  PINNED_DRILLS_KEY,
+  mergePinnedDrills,
+  normalizePinnedDrillsRecord,
+  readPinnedDrillsRecord,
+  writePinnedDrillsRecord,
 } from './progressSideStores.js';
+import { getScopedStorageKey, setActiveSaveScope } from './saveLoad.js';
 import { syllableStatus } from '../minimal/phoneticsLedger.js';
 
 const createStorage = () => {
@@ -207,5 +213,72 @@ describe('progressSideStores', () => {
 
     hydrateSideProgress({ errorPairs: { '大|太': 3 } });
     expect(JSON.parse(localStorage.getItem('hanzi_samurai_error_pairs'))['大|太']).toBe(3);
+  });
+});
+
+describe('pinned drills sync', () => {
+  beforeEach(() => {
+    globalThis.localStorage = createStorage();
+    setActiveSaveScope({ uid: 'pin-user' });
+  });
+  const scopedKey = () => getScopedStorageKey(PINNED_DRILLS_KEY);
+
+  it('embeds and hydrates pins round-trip under the account-scoped key', () => {
+    writePinnedDrillsRecord(['recall', 'listening'], { now: 1000 });
+    const bag = collectSideProgress();
+    expect(bag.pinnedDrills).toEqual({ ids: ['recall', 'listening'], updatedAt: 1000 });
+
+    globalThis.localStorage = createStorage(); // fresh device, same account
+    hydrateSideProgress(bag);
+    expect(JSON.parse(localStorage.getItem(scopedKey()))).toEqual({ ids: ['recall', 'listening'], updatedAt: 1000 });
+    expect(readPinnedDrillsRecord()).toEqual({ ids: ['recall', 'listening'], updatedAt: 1000 });
+    expect(localStorage.getItem(PINNED_DRILLS_KEY)).toBeNull();
+  });
+
+  it('newer updatedAt wins; an unpin is not resurrected by an older list', () => {
+    const deviceA = { pinnedDrills: { ids: ['recall'], updatedAt: 2000 } }; // unpinned listening
+    const deviceB = { pinnedDrills: { ids: ['recall', 'listening'], updatedAt: 1000 } };
+    expect(mergeSideProgress(deviceA, deviceB).pinnedDrills).toEqual({ ids: ['recall'], updatedAt: 2000 });
+    expect(mergeSideProgress(deviceB, deviceA).pinnedDrills).toEqual({ ids: ['recall'], updatedAt: 2000 });
+    // Unpinning everything is a real state and still wins.
+    const cleared = { pinnedDrills: { ids: [], updatedAt: 3000 } };
+    expect(mergeSideProgress(deviceB, cleared).pinnedDrills).toEqual({ ids: [], updatedAt: 3000 });
+  });
+
+  it('hydrating an older cloud list keeps the newer local unpin', () => {
+    writePinnedDrillsRecord(['recall'], { now: 5000 });
+    hydrateSideProgress({ pinnedDrills: { ids: ['recall', 'listening'], updatedAt: 4000 } });
+    expect(readPinnedDrillsRecord()).toEqual({ ids: ['recall'], updatedAt: 5000 });
+  });
+
+  it('reads the legacy bare array and lets any stamped list beat it', () => {
+    localStorage.setItem(PINNED_DRILLS_KEY, JSON.stringify(['recall', 'recall', 7, 'tone-gym']));
+    expect(readPinnedDrillsRecord()).toEqual({ ids: ['recall', 'tone-gym'], updatedAt: 0 });
+    const bag = collectSideProgress();
+    expect(bag.pinnedDrills).toEqual({ ids: ['recall', 'tone-gym'], updatedAt: 0 });
+    expect(mergePinnedDrills(bag.pinnedDrills, { ids: ['writing'], updatedAt: 1 }))
+      .toEqual({ ids: ['writing'], updatedAt: 1 });
+    // Writing retires the bare legacy copy.
+    writePinnedDrillsRecord(['writing'], { now: 10 });
+    expect(localStorage.getItem(PINNED_DRILLS_KEY)).toBeNull();
+  });
+
+  it('tolerates junk and does not upload another account\'s pins', () => {
+    localStorage.setItem(scopedKey(), '{not json');
+    expect(normalizePinnedDrillsRecord({ nope: 1 })).toBeNull();
+    expect(readPinnedDrillsRecord()).toBeNull();
+    localStorage.setItem(getScopedStorageKey(PINNED_DRILLS_KEY, { key: 'hanziSamurai_save_user_other' }),
+      JSON.stringify({ ids: ['recall'], updatedAt: 9 }));
+    expect(collectSideProgress().pinnedDrills).toBeUndefined();
+  });
+
+  it('pins never drop other stores in a merge', () => {
+    const merged = mergeSideProgress(
+      { belts: { recall: 2 }, pinnedDrills: { ids: ['recall'], updatedAt: 2 } },
+      { grammarSeen: ['g1'], pinnedDrills: ['listening'] },
+    );
+    expect(merged.belts).toEqual({ recall: 2 });
+    expect(merged.grammarSeen).toEqual(['g1']);
+    expect(merged.pinnedDrills).toEqual({ ids: ['recall'], updatedAt: 2 });
   });
 });

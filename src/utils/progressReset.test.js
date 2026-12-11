@@ -315,3 +315,15 @@ describe('claimDeviceSideStoresForAccount', () => {
     expect(localStorage.getItem('hanzi_samurai_grammar_srs')).toBeNull();
   });
 });
+
+describe('pinned drills hygiene', () => {
+  it('sign-out clears bare and per-account pinned drill keys', () => {
+    localStorage.setItem('hanzi_pinned_drills', '["recall"]');
+    localStorage.setItem('hanzi_pinned_drills__hanziSamurai_save_user_a', '{"ids":["recall"],"updatedAt":1}');
+    localStorage.setItem('hanzi_pinned_drills__hanziSamurai_save_guest', '{"ids":["listening"],"updatedAt":2}');
+    clearOnSignOut();
+    expect(localStorage.getItem('hanzi_pinned_drills')).toBeNull();
+    expect(localStorage.getItem('hanzi_pinned_drills__hanziSamurai_save_user_a')).toBeNull();
+    expect(localStorage.getItem('hanzi_pinned_drills__hanziSamurai_save_guest')).toBeNull();
+  });
+});

@@ -5,7 +5,8 @@
 // them, loadGame hydrates them, and mergeSaves unions them across devices.
 //
 // Preferences (theme, volume, session length, daily goal minutes, pinyin toggle)
-// stay device-local on purpose.
+// stay device-local on purpose. Home drill pins are NOT a preference here: they
+// are the learner's chosen shelf and follow the account (pinnedDrills below).
 
 // saveLoad.js imports this module, so this is a cycle — safe because nothing
 // here calls into saveLoad at module-evaluation time, only inside functions
@@ -43,6 +44,9 @@ const JSON_KEYS = {
   dailyWords: 'hanziSamurai_daily_words',
   streak: 'hanziSamurai_streak',
   dailyMinutes: 'hanziSamurai_daily',
+  // Home "Your drills" pins (the learner's chosen shelf). Stored as
+  // { ids, updatedAt } and merged last-writer-wins — see mergePinnedDrills.
+  pinnedDrills: 'hanzi_pinned_drills',
 };
 
 // streak.js stores these PER ACCOUNT (`<base>__<saveKey>`) and deletes the bare
@@ -52,7 +56,69 @@ const JSON_KEYS = {
 // first, then the bare name as a pre-scoping legacy fallback. Never scan for
 // other accounts' scoped keys: that would upload one learner's stats into
 // another's save.
-const SCOPED_JSON_FIELDS = new Set(['streak', 'dailyMinutes', 'studyActivity', 'dailyWords']);
+// pinnedDrills is scoped too: two accounts on one device must never share (or
+// cross-upload) each other's pinned shelf. The bare key is the pre-sync legacy
+// copy and is still read as a fallback, then retired on the next write.
+const SCOPED_JSON_FIELDS = new Set(['streak', 'dailyMinutes', 'studyActivity', 'dailyWords', 'pinnedDrills']);
+
+// ── Pinned drills ────────────────────────────────────────────────────────────
+// An ordered list with removals, so a union across devices would resurrect
+// drills the learner unpinned. Record format { ids: string[], updatedAt: ms };
+// the legacy format is a bare string[] (treated as updatedAt 0, so any real
+// toggle on any device beats it). Ids are only shape-checked here — drills.js
+// filters them against the live catalogue on read.
+export const PINNED_DRILLS_KEY = 'hanzi_pinned_drills';
+const PINNED_DRILLS_CAP = 6; // HOME_DRILL_ROW in drills.js
+
+export function normalizePinnedDrillsRecord(raw) {
+  let ids;
+  let updatedAt = 0;
+  if (Array.isArray(raw)) {
+    ids = raw;
+  } else if (raw && typeof raw === 'object' && Array.isArray(raw.ids)) {
+    ids = raw.ids;
+    const t = Number(raw.updatedAt);
+    updatedAt = Number.isFinite(t) && t > 0 ? t : 0;
+  } else {
+    return null;
+  }
+  const out = [];
+  const seen = new Set();
+  for (const id of ids) {
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= PINNED_DRILLS_CAP) break;
+  }
+  return { ids: out, updatedAt };
+}
+
+/** Last-writer-wins by updatedAt. Tie → `a` (local) unless it is empty. Pure. */
+export function mergePinnedDrills(a, b) {
+  const na = normalizePinnedDrillsRecord(a);
+  const nb = normalizePinnedDrillsRecord(b);
+  if (!na) return nb;
+  if (!nb) return na;
+  if (nb.updatedAt > na.updatedAt) return nb;
+  if (na.updatedAt > nb.updatedAt) return na;
+  return na.ids.length || !nb.ids.length ? na : nb;
+}
+
+/** Active account's pins: scoped key first, bare legacy key as fallback. */
+export function readPinnedDrillsRecord() {
+  const scoped = normalizePinnedDrillsRecord(readJsonKey(getScopedStorageKey(PINNED_DRILLS_KEY)));
+  if (scoped) return scoped;
+  return normalizePinnedDrillsRecord(readJsonKey(PINNED_DRILLS_KEY));
+}
+
+/** Write the active account's pins (stamped now) and retire the bare copy. */
+export function writePinnedDrillsRecord(ids, { now = Date.now() } = {}) {
+  const rec = normalizePinnedDrillsRecord({ ids: Array.isArray(ids) ? ids : [], updatedAt: now })
+    || { ids: [], updatedAt: now };
+  writeJsonKey(getScopedStorageKey(PINNED_DRILLS_KEY), rec);
+  try { localStorage.removeItem(PINNED_DRILLS_KEY); } catch { /* */ }
+  return rec;
+}
 
 const SCALAR_KEYS = {
   wordsStudied: 'hanzi_words_studied',
@@ -125,6 +191,12 @@ export function collectSideProgress() {
       ? (readJsonKey(getScopedStorageKey(key)) ?? readJsonKey(key))
       : readJsonKey(key);
     if (v != null) bag[field] = v;
+  }
+  if (bag.pinnedDrills != null) {
+    // Legacy bare array → { ids, updatedAt: 0 }; junk → dropped.
+    const rec = normalizePinnedDrillsRecord(bag.pinnedDrills);
+    if (rec) bag.pinnedDrills = rec;
+    else delete bag.pinnedDrills;
   }
   for (const [field, key] of Object.entries(SCALAR_KEYS)) {
     try {
@@ -591,6 +663,11 @@ export function mergeSideProgress(local, cloud) {
 
   const st = mergeStreak(a.streak, b.streak);
   if (st) out.streak = st;
+  // Pins: last-writer-wins (an unpin must not be resurrected by a union).
+  if (a.pinnedDrills != null || b.pinnedDrills != null) {
+    const pins = mergePinnedDrills(a.pinnedDrills, b.pinnedDrills);
+    if (pins) out.pinnedDrills = pins;
+  }
   if (a.dailyMinutes || b.dailyMinutes) {
     // Prefer the day that matches; max minutes
     const da = isPlainObject(a.dailyMinutes) ? a.dailyMinutes : {};

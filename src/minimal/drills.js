@@ -41,6 +41,7 @@
 //      (ascending unlockAt = value order).
 import { numberTimeReady } from '../utils/numberDictation.js';
 import { lookAlikesReady } from '../constants/confusables.js';
+import { readPinnedDrillsRecord, writePinnedDrillsRecord } from '../utils/progressSideStores.js';
 
 export const DRILLS = [
   // ——— Live: ported to the minimal Study runner ———
@@ -329,7 +330,8 @@ export function nextLockedDrill(itemsStudied = 0) {
 export const HOME_DRILL_CAPACITY = 18;
 /** One desktop row. Pins occupy this many leading slots; the rest still rotates. */
 export const HOME_DRILL_ROW = 6;
-const PINNED_DRILLS_KEY = 'hanzi_pinned_drills';
+// Pins ride the account save (progressSideStores `pinnedDrills`, scoped per
+// account, last-writer-wins across devices). Storage format lives there.
 
 /** Live catalogue ids, pin order, at most one row. Unknown ids are dropped. */
 export function normalizePinnedDrillIds(ids) {
@@ -348,11 +350,28 @@ export function normalizePinnedDrillIds(ids) {
 
 export function readPinnedDrillIds() {
   try {
-    const raw = JSON.parse(localStorage.getItem(PINNED_DRILLS_KEY) || '[]');
-    return normalizePinnedDrillIds(Array.isArray(raw) ? raw : []);
+    return normalizePinnedDrillIds(readPinnedDrillsRecord()?.ids || []);
   } catch {
     return [];
   }
+}
+
+// Debounced cloud push (same pattern as charLedger/meaningOverrides): saveGame
+// re-collects sideProgress, so the fresh pins ride the normal save path with
+// all its clobber/shrink guards. Rapid toggles collapse into one write.
+let _pinsCloudSyncTimer = null;
+function schedulePinnedDrillsCloudSync() {
+  if (typeof window === 'undefined') return;
+  if (_pinsCloudSyncTimer) clearTimeout(_pinsCloudSyncTimer);
+  _pinsCloudSyncTimer = setTimeout(() => {
+    _pinsCloudSyncTimer = null;
+    import('../utils/saveLoad.js').then(({ saveGame, readLocalSaveData }) => {
+      try {
+        const existing = readLocalSaveData() || {};
+        saveGame(existing.srsMap || {}, undefined, undefined);
+      } catch { /* ignore */ }
+    }).catch(() => {});
+  }, 800);
 }
 
 /** Pin adds at the end of the row. A seventh pin drops the oldest. */
@@ -361,7 +380,8 @@ export function togglePinnedDrill(id) {
   const next = cur.includes(id)
     ? cur.filter((x) => x !== id)
     : [...cur, id].slice(-HOME_DRILL_ROW);
-  try { localStorage.setItem(PINNED_DRILLS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  try { writePinnedDrillsRecord(next); } catch { /* private mode */ }
+  schedulePinnedDrillsCloudSync();
   return next;
 }
 const HOME_SHELF_SEED_KEY = 'hanzi_home_drill_shelf_seed';

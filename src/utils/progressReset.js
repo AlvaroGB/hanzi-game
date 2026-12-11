@@ -52,6 +52,7 @@ const DRILLS = [
   'hanzi_drills_dismissed',
   'hanzi_drills_new',          // unlocked-but-not-yet-practised drill ids (nav badge)
   'hanzi_drills_practised',    // drills ever practised (PRACTISED_KEY) — surviving it kept re-unlocked drills from re-flagging as "New"
+  'hanzi_pinned_drills',       // Home drill pins (cloud-synced via sideProgress.pinnedDrills); bare legacy + per-account `__` variants, so a new account on a shared device doesn't inherit the last user's shelf
 ];
 
 // Feature progress: Sentence Bloom history, grammar SRS, Tales unlock/read
