@@ -94,12 +94,12 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
   // the whole card clears the viewport. Still a comfortable trace target at 176px.
   // Also scales with viewport HEIGHT (read once per card) so a short laptop or
   // phone doesn't push the rating row below the fold: 220/176 at full size,
-  // never under 160/120.
+  // never under 160/112.
   const box = useMemo(() => {
     const h = typeof window !== 'undefined' ? window.innerHeight || 900 : 900;
     return isDesktop
       ? Math.max(160, Math.min(220, Math.round(h * 0.26)))
-      : Math.max(120, Math.min(176, Math.round(h * 0.19)));
+      : Math.max(112, Math.min(176, Math.round(h * 0.17)));
   }, [isDesktop]);
 
   useEffect(() => {

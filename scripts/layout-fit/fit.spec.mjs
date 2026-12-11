@@ -47,6 +47,7 @@ const SCENARIOS = [
   { name: 'writing', skill: 'Writing', label: 'Stroke order', cards: 2 },
   { name: 'pick-character', skill: 'Writing', label: 'Pick the character', cards: 2 },
   { name: 'production', skill: 'Production', label: 'Say it out loud', cards: 2 },
+  { name: 'grammar', skill: 'Reading', label: 'Grammar points', cards: 4 },
 ];
 
 const BLOCKED = /fonts\.googleapis|fonts\.gstatic|accounts\.google|jsdelivr/;
@@ -149,11 +150,11 @@ async function revealCard(page) {
     await settle(page, 900);
     return 'option';
   }
-  // Tile modes (sentence builder, tone marks, assemble…): tap unlabeled rack
-  // tiles until the card grades itself and offers Continue / a grade.
+  // Tile modes (sentence builder, tone marks, assemble, dictation…): tap
+  // unlabeled rack tiles (never the Slow pill, speaker or CTAs) until the card grades itself and offers Continue / a grade.
   for (let n = 0; n < 12; n++) {
     if (await visibleBtn(page, /^(Continue|Got it|Good)$/)) break;
-    const tile = page.locator('.mn-stage .mn-drill-panel-body button:not([disabled]):not([aria-label])').first();
+    const tile = page.locator('.mn-stage .mn-drill-panel-body button:not([disabled]):not([aria-label]):not(.mn-pill):not(.mn-listen-disc):not(.mn-disclosure-toggle):not(.mn-cta)').first();
     if (!(await tile.isVisible().catch(() => false))) break;
     await tile.click().catch(() => {});
     await settle(page, 220);
@@ -239,6 +240,13 @@ for (const group of GROUPS) {
         await measureAll(page, vps, { sc: sc.name, scName: sc, i, phase: 'front' });
         const how = await revealCard(page);
         await measureAll(page, vps, { sc: sc.name, scName: sc, i, phase: 'back', how });
+        // Disclosures ("See the full rule"): the expanded state must fit too.
+        const disc = page.locator('.mn-stage .mn-disclosure-toggle[aria-expanded="false"]').first();
+        if (await disc.isVisible().catch(() => false)) {
+          await disc.click();
+          await settle(page, 500);
+          await measureAll(page, vps, { sc: sc.name, scName: sc, i, phase: 'expanded', how });
+        }
         if (!(await advance(page))) break;
       }
       await context.close();

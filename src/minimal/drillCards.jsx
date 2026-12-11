@@ -2028,7 +2028,9 @@ export function PickCharacterCard({ word, onDone }) {
           {formHint}
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+      {/* `mn-opt-list-fold`: answered on a phone, the untouched characters
+          fold away (tokens.css) so Continue stays above the fold. */}
+      <div className="mn-opt-list-fold" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
           const showWrong = picked === i && !opt.correct;

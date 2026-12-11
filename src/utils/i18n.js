@@ -1313,6 +1313,8 @@ const UI_STRINGS = {
     'Back': 'Atrás',
     'Show meaning': 'Ver el significado',
     'Show answer': 'Ver la respuesta',
+    'Show pinyin and meaning': 'Mostrar pinyin y significado',
+    'Hide pinyin and meaning': 'Ocultar pinyin y significado',
     'See the full rule': 'Ver la regla completa',
     'Hide the full rule': 'Ocultar la regla completa',
     'Play pronunciation': 'Reproducir la pronunciación',

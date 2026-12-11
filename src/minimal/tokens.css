@@ -2764,11 +2764,13 @@
    windows compress it with height (only there — tall windows keep each card's
    own gap). !important because the gap is inline. */
 @media (min-width: 900px) and (max-height: 860px) {
-  .mn-stage .mn-drill-panel-body > :first-child { row-gap: clamp(10px, 1.6vh, 16px) !important; }
+  .mn-stage { --mn-card-gap: clamp(10px, 1.6vh, 16px); }
+  .mn-stage .mn-drill-panel-body > :first-child { row-gap: var(--mn-card-gap) !important; }
   .mn-stage .mn-opt { padding-top: clamp(10px, 1.5vh, 14px) !important; padding-bottom: clamp(10px, 1.5vh, 14px) !important; }
 }
 @media (max-width: 899px) {
-  .mn-stage .mn-drill-panel-body > :first-child { row-gap: clamp(8px, 1.5dvh, 14px) !important; }
+  .mn-stage { --mn-card-gap: clamp(8px, 1.5dvh, 14px); }
+  .mn-stage .mn-drill-panel-body > :first-child { row-gap: var(--mn-card-gap) !important; }
   .mn-stage .mn-opt { padding-top: clamp(9px, 1.5dvh, 14px) !important; padding-bottom: clamp(9px, 1.5dvh, 14px) !important; }
   /* Speaker discs (`.mn-listen-disc`, sized inline at 108–112px) scale with
      height, and step down to a small replay button once the card is answered —
@@ -2806,6 +2808,9 @@
 @media (max-width: 899px) and (max-height: 760px) {
   .mn-stage .mn-card-lg:has(.mn-opt-correct, .mn-split-aside) .mn-drill-head-note { display: none; }
   .mn-stage .mn-card-lg:has(.mn-opt-correct, .mn-split-aside) .mn-drill-head-slot { min-height: 0; }
+  /* Mnemonic / coach box after a miss: tighter box, smaller type. */
+  .mn-stage .mn-drill-tip { padding: 8px 12px; margin-top: 0; }
+  .mn-stage .mn-drill-tip-body { font-size: 14px; line-height: 1.4; }
   /* Writing "Appears in": pinyin rides on the hanzi line; smaller heading. */
   .mn-stage [data-appears-in] {
     flex-direction: row !important;
@@ -2859,12 +2864,25 @@
   padding: 12px 14px;
   border-radius: 12px;
   background: color-mix(in oklab, var(--mn-text) 3%, transparent);
-  max-height: clamp(140px, 32vh, 360px);
-  max-height: clamp(140px, 32dvh, 360px);
+  /* Capped by what is left of the viewport once the card chrome (crest, drill
+     head, question, title, summary, toggle, rating row) is laid out — measured
+     with scripts/layout-fit at 375×667, 390×844 and 1366×768. */
+  max-height: max(96px, min(32vh, calc(100vh - 480px), 360px));
+  max-height: max(96px, min(32dvh, calc(100dvh - 480px), 360px));
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: mn-fade-up 240ms var(--mn-ease-out) both;
 }
+
+@media (max-width: 899px) {
+  .mn-disclosure-body {
+    max-height: max(96px, min(32vh, calc(100vh - 520px), 360px));
+    max-height: max(96px, min(32dvh, calc(100dvh - 520px), 360px));
+  }
+}
+/* Grammar card: with the full rule open, the example box steps aside — the
+   expanded body carries the examples — so the rating row stays on screen. */
+.mn-stage :has(> .mn-disclosure > .mn-disclosure-toggle[aria-expanded="true"]) > .mn-grammar-example { display: none; }
 
 /* Example-sentence box (Study `SampleBox`). Same look as the old inline box;
    the chevron toggle only exists on phones up to 860px tall (390×844 incl.). */
@@ -2965,8 +2983,10 @@
   }
 }
 /* Stacked (phones, narrow windows): the second of two reveal blocks rejoins
-   the first at its old 6px inner rhythm instead of the card's 18px gap. */
-.mn-split-join { margin-top: -12px; }
+   the first at its old 6px inner rhythm instead of the card's gap. The gap is
+   18px inline but compressed on short windows (--mn-card-gap above), so the
+   pull-up is derived from it rather than hard-coded. */
+.mn-split-join { margin-top: calc(6px - var(--mn-card-gap, 18px)); }
 @media (min-width: 1000px) {
   .mn-app.is-desktop .mn-split-join { margin-top: 0; }
 }

@@ -115,6 +115,7 @@ import MeetCheckCard from './MeetCheckCard.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
+import { grammarSummary } from './grammarSummary.js';
 import { batchSession, reskinFamily } from './batchMix.js';
 import { ComebackContext, previewComebackDays, comebackLine, ratingCaption } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
@@ -4032,23 +4033,6 @@ function RadicalRecallCard({ word, revealed }) {
 // the word; the learner recalls how it works in a sentence, then reveals its
 // function, the pattern, a usage tip, and worked examples. Sentence-pattern
 // comprehension → graded on reading.
-// The one-sentence gist a grammar card leads with: the rule's curated
-// `summary` (hskGrammar.js) when present, else the first sentence of its tip
-// (or its function line), trimmed to ~110 characters on a word boundary.
-export function grammarSummary(g, { max = 110 } = {}) {
-  if (!g) return '';
-  const curated = String(g.summary || '').trim();
-  if (curated) return curated;
-  const text = String(g.tip || g.function || '').replace(/\s+/g, ' ').trim();
-  if (!text) return '';
-  const m = text.match(/^.+?[.!?。！？](?=\s|$)/);
-  const first = (m ? m[0] : text).trim();
-  if (first.length <= max) return first;
-  const cut = first.slice(0, max - 1);
-  const sp = cut.lastIndexOf(' ');
-  return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:—-]+$/, '')}…`;
-}
-
 // Quiet inline disclosure: a text button that expands its children in place.
 // The expanded body scrolls inside the card (tokens.css `.mn-disclosure-body`)
 // so the full text never pushes the rating row off screen.
@@ -4060,7 +4044,7 @@ export function Disclosure({ label, hideLabel, children, id }) {
         type="button"
         className="mn-disclosure-toggle"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <span>{open ? (hideLabel || label) : label}</span>
@@ -4131,7 +4115,7 @@ export function GrammarCard({ word, revealed, studiedIds = null }) {
             </div>
           )}
           {best && (
-            <div style={{ padding: '10px 14px', borderRadius: 12,
+            <div className="mn-grammar-example" style={{ padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
               <SentenceLine zh={best.zh} py={best.py} hanziStyle={{ fontSize: isDesktop ? 26 : 22 }} style={{ marginBottom: 2 }}
                 onPlay={best === ex0 ? audio.playSentence : () => speakSentence(best.zh)}

@@ -11,7 +11,8 @@ vi.mock('./audio.js', async (importOriginal) => {
   return { ...actual, speakSentence: vi.fn(), speak: vi.fn(), stopSpeaking: vi.fn() };
 });
 
-import { GrammarCard, grammarSummary } from './Study.jsx';
+import { GrammarCard } from './Study.jsx';
+import { grammarSummary } from './grammarSummary.js';
 import { ALL_VOCAB } from '../constants/vocabData.js';
 import { resolveWordGrammar, splitTeachingTip } from '../constants/wordGrammarResolve.js';
 
