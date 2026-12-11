@@ -33,9 +33,12 @@
       },
       {
         "speaker": "学生",
-        "zh": "喝！谢谢你。",
-        "py": "Hē! Xièxie nǐ.",
-        "en": "Yes, please! Thank you."
+        "zh": "好，谢谢！",
+        "py": "Hǎo, xièxie!",
+        "en": "Yes, please. Thanks!",
+        "sense": {
+          "好": "好"
+        }
       },
       {
         "speaker": "同学",
@@ -63,7 +66,7 @@
         "answerIndex": 0
       },
       {
-        "q": "What does the classmate say after \"thank you\"?",
+        "q": "What does the classmate say after being thanked?",
         "options": [
           "You're welcome",
           "Sorry",
@@ -219,9 +222,9 @@
     "sentences": [
       {
         "speaker": "同学",
-        "zh": "你喝什么？",
-        "py": "Nǐ hē shénme?",
-        "en": "What would you like to drink?"
+        "zh": "大山，你喝什么？",
+        "py": "Dàshān, nǐ hē shénme?",
+        "en": "Dashan, what would you like to drink?"
       },
       {
         "speaker": "学生",
@@ -242,7 +245,7 @@
         "speaker": "学生",
         "zh": "好。一杯茶，一杯水！",
         "py": "Hǎo. Yì bēi chá, yì bēi shuǐ!",
-        "en": "OK. One tea and one water!",
+        "en": "OK. One tea and one water, please!",
         "sense": {
           "好": "好",
           "杯": "杯_mw"
@@ -252,7 +255,7 @@
         "speaker": "同学",
         "zh": "谢谢你！",
         "py": "Xièxie nǐ!",
-        "en": "Thank you!"
+        "en": "Thanks!"
       },
       {
         "speaker": "学生",
@@ -274,12 +277,12 @@
         "answerIndex": 0
       },
       {
-        "q": "Why doesn't the classmate have tea?",
+        "q": "What does the classmate say about tea?",
         "options": [
-          "She doesn't drink tea",
-          "She's busy",
-          "She's going home",
-          "It is too hot"
+          "I don't drink tea",
+          "I love tea",
+          "The tea is too hot",
+          "There's no tea left"
         ],
         "answerIndex": 0
       }
@@ -343,9 +346,9 @@
         "q": "When will they see each other again?",
         "options": [
           "Tomorrow",
-          "Today",
+          "Later today",
           "Next week",
-          "Never"
+          "On Monday"
         ],
         "answerIndex": 0
       }
