@@ -1313,6 +1313,8 @@ const UI_STRINGS = {
     'Back': 'Atrás',
     'Show meaning': 'Ver el significado',
     'Show answer': 'Ver la respuesta',
+    'See the full rule': 'Ver la regla completa',
+    'Hide the full rule': 'Ocultar la regla completa',
     'Play pronunciation': 'Reproducir la pronunciación',
     'Play audio': 'Reproducir el audio',
     'Replay what you heard': 'Volver a oír',

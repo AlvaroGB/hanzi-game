@@ -64,6 +64,8 @@ export function normalizeGrammarRule(rule, { kind = 'hsk', ruleId = null, hanzi 
     function: loc.function || loc.title || rule.function || rule.title,
     pattern: loc.pattern || rule.pattern || '',
     tip: loc.tip || rule.tip || '',
+    // One-sentence gist (hskGrammar.js `summary`); drill cards lead with it.
+    summary: loc.summary || rule.summary || '',
     examples: (loc.examples || rule.examples || []).map((ex) => ({
       zh: ex.zh,
       py: ex.py,

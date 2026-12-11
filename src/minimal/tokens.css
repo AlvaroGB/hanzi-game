@@ -2826,6 +2826,46 @@
   .mn-stage .mn-split-aside:has([data-appears-in]) > .mn-title-3 { display: none; }
 }
 
+/* Inline disclosure (Study `Disclosure`) — "See the full rule" on grammar
+   cards. A quiet text button; the expanded body scrolls inside the card so
+   the full rule never pushes the rating row below the fold. */
+.mn-disclosure { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.mn-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mn-text-2);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--mn-dur-fast) ease, color var(--mn-dur-fast) ease;
+}
+.mn-disclosure-toggle svg { transition: transform var(--mn-dur-fast) var(--mn-ease-out); }
+.mn-disclosure-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) {
+  .mn-disclosure-toggle:hover { color: var(--mn-text); background: color-mix(in oklab, var(--mn-text) 6%, transparent); }
+}
+.mn-disclosure-toggle:focus-visible {
+  outline: 2px solid var(--mn-tint);
+  outline-offset: 2px;
+}
+.mn-disclosure-body {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--mn-text) 3%, transparent);
+  max-height: clamp(140px, 32vh, 360px);
+  max-height: clamp(140px, 32dvh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: mn-fade-up 240ms var(--mn-ease-out) both;
+}
+
 /* Example-sentence box (Study `SampleBox`). Same look as the old inline box;
    the chevron toggle only exists on phones up to 860px tall (390×844 incl.). */
 .mn-sample-box {

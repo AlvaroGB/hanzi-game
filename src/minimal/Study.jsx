@@ -4032,7 +4032,52 @@ function RadicalRecallCard({ word, revealed }) {
 // the word; the learner recalls how it works in a sentence, then reveals its
 // function, the pattern, a usage tip, and worked examples. Sentence-pattern
 // comprehension → graded on reading.
-function GrammarCard({ word, revealed, studiedIds = null }) {
+// The one-sentence gist a grammar card leads with: the rule's curated
+// `summary` (hskGrammar.js) when present, else the first sentence of its tip
+// (or its function line), trimmed to ~110 characters on a word boundary.
+export function grammarSummary(g, { max = 110 } = {}) {
+  if (!g) return '';
+  const curated = String(g.summary || '').trim();
+  if (curated) return curated;
+  const text = String(g.tip || g.function || '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  const m = text.match(/^.+?[.!?。！？](?=\s|$)/);
+  const first = (m ? m[0] : text).trim();
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:—-]+$/, '')}…`;
+}
+
+// Quiet inline disclosure: a text button that expands its children in place.
+// The expanded body scrolls inside the card (tokens.css `.mn-disclosure-body`)
+// so the full text never pushes the rating row off screen.
+export function Disclosure({ label, hideLabel, children, id }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mn-disclosure">
+      <button
+        type="button"
+        className="mn-disclosure-toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{open ? (hideLabel || label) : label}</span>
+        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div id={id} className="mn-disclosure-body">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GrammarCard({ word, revealed, studiedIds = null }) {
   const { t } = useUiLanguage();
   const { isDesktop } = useViewport();
   const g = grammarInfoFor(word);
@@ -4051,6 +4096,10 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
   });
   if (!g) return <RecallCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   const prompt = g.drillPrompt || {};
+  const summary = grammarSummary(g);
+  // The single best example: the grounded worked example (built from words the
+  // learner knows), else the rule-question's own example.
+  const best = ex0 || (prompt.example?.zh ? prompt.example : null);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <DrillHeading label={t('Grammar')} color="var(--mn-skill-reading)"
@@ -4067,58 +4116,56 @@ function GrammarCard({ word, revealed, studiedIds = null }) {
       }}>
         {prompt.question || g.function}
       </div>
+      {/* Reveal = the rule in one breath: title, ONE summary sentence, the best
+          example. The full teaching text (answer, pattern, tip, more examples)
+          waits behind "See the full rule" — collapsed by default, so the card
+          fits the viewport; expanded, it scrolls inside the card. */}
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, width: '100%' }}>
-          {prompt.example?.zh && (
-            <div style={{ textAlign: 'center' }}>
-              <div className="mn-hanzi" style={{ fontSize: isDesktop ? 28 : 24, lineHeight: 1.2 }}>{prompt.example.zh}</div>
-              {prompt.example.py ? (
-                <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{prompt.example.py}</div>
-              ) : null}
-              {prompt.example.en ? (
-                <div className="mn-gloss" style={{ marginTop: 2 }}>{prompt.example.en}</div>
-              ) : null}
+          <div className="mn-title-3" data-grammar-title style={{ color: 'var(--mn-skill-reading)', textAlign: 'center', lineHeight: 1.3 }}>
+            {g.title || g.function}
+          </div>
+          {summary && (
+            <div className="mn-body" data-grammar-summary style={{ color: 'var(--mn-text)', textAlign: 'center', lineHeight: 1.45 }}>
+              {summary}
             </div>
           )}
-          <div className="mn-title-3" style={{ color: 'var(--mn-skill-reading)', textAlign: 'center', lineHeight: 1.3 }}>
-            {prompt.answer || g.function}
-          </div>
-          {g.pattern && (
-            <div className="mn-mono" style={{
-              color: 'var(--mn-text-2)',
-              textAlign: 'center',
-              fontSize: isDesktop ? 18 : 16,
-              fontWeight: 500,
-              lineHeight: 1.35,
-            }}>{g.pattern}</div>
+          {best && (
+            <div style={{ padding: '10px 14px', borderRadius: 12,
+              background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
+              <SentenceLine zh={best.zh} py={best.py} hanziStyle={{ fontSize: isDesktop ? 26 : 22 }} style={{ marginBottom: 2 }}
+                onPlay={best === ex0 ? audio.playSentence : () => speakSentence(best.zh)}
+                speaking={best === ex0 && audio.playing === 'sentence'} />
+              {best.en && <div className="mn-gloss">{best.en}</div>}
+            </div>
           )}
-          {tipChunks.length > 0 && (
-            <div style={{
-              display: 'flex', flexDirection: 'column', gap: isDesktop ? 14 : 12,
-              textAlign: 'left',
-              maxWidth: '100%',
-            }}>
+          <Disclosure id={`grammar-full-${word.id}`} label={t('See the full rule')} hideLabel={t('Hide the full rule')}>
+            <div data-grammar-full style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
+              {prompt.answer && (
+                <div className="mn-callout" style={{ color: 'var(--mn-text)' }}>{prompt.answer}</div>
+              )}
+              {g.pattern && (
+                <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, lineHeight: 1.35 }}>{g.pattern}</div>
+              )}
               {tipChunks.map((chunk, i) => (
-                <div key={i} className="mn-body" style={{
-                  color: 'var(--mn-text-2)',
-                  lineHeight: 1.6,
-                  fontSize: isDesktop ? 17 : 16,
-                }}>{chunk}</div>
+                <div key={i} className="mn-body" style={{ color: 'var(--mn-text-2)', lineHeight: 1.6 }}>{chunk}</div>
+              ))}
+              {prompt.example?.zh && best !== prompt.example && (
+                <div>
+                  <div className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1.3 }}>{prompt.example.zh}</div>
+                  {prompt.example.py && <div className="mn-mono mn-caption" style={{ marginTop: 2 }}>{prompt.example.py}</div>}
+                  {prompt.example.en && <div className="mn-gloss" style={{ fontSize: 16 }}>{prompt.example.en}</div>}
+                </div>
+              )}
+              {examples.slice(1).map((ex, i) => (
+                <div key={ex.zh + i}>
+                  <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 22 }} style={{ marginBottom: 2 }}
+                    onPlay={() => speakSentence(ex.zh)} />
+                  <div className="mn-gloss" style={{ fontSize: 16 }}>{ex.en}</div>
+                </div>
               ))}
             </div>
-          )}
-          {/* Two worked examples on desktop; ONE on mobile so the reveal (function
-              + pattern + tip + example) clears the viewport. One example is enough
-              to anchor the pattern — grading is unchanged. */}
-          {examples.map((ex, i) => (
-            <div key={ex.zh + i} style={{ marginTop: i === 0 ? 4 : 0, padding: '10px 14px', borderRadius: 12,
-              background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }}
-                onPlay={i === 0 ? audio.playSentence : () => speakSentence(ex.zh)}
-                speaking={i === 0 && audio.playing === 'sentence'} />
-              <div className="mn-gloss">{ex.en}</div>
-            </div>
-          ))}
+          </Disclosure>
         </div>
       </RevealBlock>
     </div>
