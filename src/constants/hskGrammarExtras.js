@@ -15,6 +15,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 18,
     function: "Say you have (or don’t have) a thing or a person in your life",
     pattern: "Who + 有 + thing",
+    summary: "有 means “have”; say no with 没有, never 不有.",
     tip: "有 is the plain “have” verb: 我有时间, 她有一个妹妹. English “have” also means “must” and “experience”; this 有 is ownership or belonging in a broad sense, including family and time. Negate with 没, not 不: 我没有车. Putting 不有 on the page is a beginner classic and always wrong. When the thing is countable, the counting word still sits in its usual seat: 我有两本书.",
     examples: [
       { zh: "我有很多朋友。", py: "Wǒ yǒu hěn duō péngyou.", en: "I have a lot of friends." },
@@ -29,6 +30,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 24,
     function: "Say what exists in a place",
     pattern: "Place + 有 + thing",
+    summary: "Place + 有 + thing says what’s there: 桌子上有一本书。",
     tip: "Flip the English habit. English often starts with “there is/are”; Chinese often starts with the place, then 有, then the thing: 桌子上有一本书. You’re naming a location and reporting what lives there. This is different from 在, which parks a known thing at a place (书在桌子上). Unknown inventory → 有. Known thing’s address → 在. Negation is still 没有: 房间里没有人.",
     examples: [
       { zh: "桌子上有一杯茶。", py: "Zhuōzi shàng yǒu yì bēi chá.", en: "There’s a cup of tea on the table." },
@@ -43,6 +45,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 32,
     function: "State someone’s age",
     pattern: "Who + number + 岁",
+    summary: "Number + 岁 gives an age, with no 是 needed: 我二十岁。",
     tip: "Age is a number plus 岁 with no “to be” in the middle: 我三十岁. English needs “years old”; Chinese needs 岁 and nothing else. Asking is 你几岁？ for kids and 你多大？ for adults — both land on the same answer shape. Don’t invent 我是三十岁 for a plain age report; 是 shows up only in heavier patterns you’ll meet later.",
     examples: [
       { zh: "我二十五岁。", py: "Wǒ èrshíwǔ suì.", en: "I’m twenty-five." },
@@ -57,6 +60,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 42,
     function: "Say what time it is or when something happens",
     pattern: "Number + 点 (+ number + 分)",
+    summary: "Number + 点 tells the hour: 现在三点。",
     tip: "Hours are 点: 三点, 十一点. Minutes can follow with 分: 三点二十分. 半 is the friendly half-hour (三点半). Time still behaves like other time words — it sits before the verb when it patterns an action: 我们九点开会. For “now” questions, 现在几点？ is the everyday opener. Don’t paste English “o’clock” thinking onto 钟 unless you mean the full “o’clock” style 三点钟.",
     examples: [
       { zh: "现在三点半。", py: "Xiànzài sān diǎn bàn.", en: "It’s half past three." },
@@ -71,6 +75,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 50,
     function: "Name a day on the calendar or in the week",
     pattern: "Year + 月 + 日/号  ·  星期 + number",
+    summary: "Dates go from big to small, month before day: 五月八号。",
     tip: "Dates run big to small: year, month, day — 二〇二六年八月十一号. Weekdays are 星期 plus a number (星期一 … 星期六), with 星期天/日 for Sunday. English is happy to reverse the order; Chinese isn’t. When the date patterns an action, it still sits before the verb like any other time word: 星期三我有课.",
     examples: [
       { zh: "今天是星期三。", py: "Jīntiān shì xīngqīsān.", en: "Today is Wednesday." },
@@ -85,6 +90,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 58,
     function: "Say prices in everyday speech",
     pattern: "Number + 块 (+ number + 毛)",
+    summary: "Say prices with 块 for yuan and 毛 for tenths: 三块五。",
     tip: "In speech, yuan is usually 块: 五块, 十二块五. 毛 (or 角 in writing) is the smaller unit: 三块两毛. You can trail 钱 for clarity (五块钱), but the number-plus-unit shape is what matters. counting words for goods still sit with the thing you’re buying (一瓶水三块), not instead of 块.",
     examples: [
       { zh: "这个多少钱？", py: "Zhège duōshao qián?", en: "How much is this?" },
@@ -99,6 +105,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 62,
     function: "Ask for a small countable number",
     pattern: "几 + counting word (+ noun)",
+    summary: "几 + counting word asks “how many” for small numbers: 几个人？",
     tip: "几 expects a modest count and always wants its counting word: 几个人, 几本书. 多少 is the broader “how much / how many” when the number might be large or vague (多少钱, 多少人). English “how many” doesn’t force that little word; Chinese does. Answer with a number plus the same counting word: 三个人.",
     examples: [
       { zh: "你们几个人？", py: "Nǐmen jǐ ge rén?", en: "How many of you are there?" },
@@ -113,6 +120,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 70,
     function: "Ask about degree — how tall, how far, how expensive",
     pattern: "Who/thing + 多 + adjective？",
+    summary: "多 + adjective asks “how…?”: 你多高？",
     tip: "多 before an adjective turns it into a measurement question: 多高, 多远, 多贵. You’re not asking “is it tall?” — you’re asking for the scale. English rebuilds with “how” at the front; Chinese parks 多 right on the adjective and leaves word order alone. Answers often come back as number + unit (一米八) or a soft estimate (不太贵).",
     examples: [
       { zh: "你多高？", py: "Nǐ duō gāo?", en: "How tall are you?" },
@@ -127,6 +135,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 78,
     function: "Soften a negative description or preference",
     pattern: "不太 + adjective / verb",
+    summary: "不太 + adjective is a softer “not very”: 不太好。",
     tip: "不太 is the polite dimmer switch. 不太高兴 isn’t “not happy at all”; it’s “not especially happy.” 我不太喜欢… is a soft pass rather than a slam. English “not very” is close, and the tone is the same: you’re leaving room, not declaring war. For a hard no, drop back to plain 不.",
     examples: [
       { zh: "我今天不太舒服。", py: "Wǒ jīntiān bú tài shūfu.", en: "I’m not feeling great today." },
@@ -141,6 +150,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 84,
     function: "Talk about an indefinite amount",
     pattern: "一些 + noun",
+    summary: "一些 + noun means “some”: 我买了一些水果。",
     tip: "一些 is “some / a few” without locking a number: 一些问题, 一些朋友. It sits where a “number + counting word” phrase would sit, but it doesn’t need a separate counting word. English “some” is a decent map; just don’t double up with 个 unless you’re doing something else. For “a little too…” before a description, you’ll meet 有点 — different job.",
     examples: [
       { zh: "我想买一些水果。", py: "Wǒ xiǎng mǎi yìxiē shuǐguǒ.", en: "I’d like to buy some fruit." },
@@ -155,6 +165,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 92,
     function: "Anchor an event relative to a time or another action",
     pattern: "Time/event + 以前 / 以后",
+    summary: "以前 and 以后 go after the time or event: 吃饭以后。",
     tip: "以前 and 以后 hang after the landmark, not before it: 吃饭以前, 下课后以后 feels overbuilt — 以后 alone or 以后 after a concrete time works (三点以后). English “before dinner” puts “before” first; Chinese finishes the dinner first. They also work as broad eras: 以前我不会说中文 (in the past…), 以后你自己决定 (from now on…).",
     examples: [
       { zh: "睡觉以前先洗澡。", py: "Shuìjiào yǐqián xiān xǐzǎo.", en: "Shower before sleeping." },
@@ -169,6 +180,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 98,
     function: "Move toward a place (去) or toward here (来)",
     pattern: "去 / 来 + place",
+    summary: "去 + place means going there, 来 + place means coming here.",
     tip: "去 aims away from the speaker’s current vantage; 来 aims toward it. 我去学校 is leaving for school; 他来我家 is him arriving at my place. English “come/go” is close but messier with phone calls and plans — Chinese stays ruthlessly speaker-centred. Place follows the verb: 去北京, 来中国. You’ll stack more direction later; this is the bare travel verb.",
     examples: [
       { zh: "我明天去上海。", py: "Wǒ míngtiān qù Shànghǎi.", en: "I’m going to Shanghai tomorrow." },
@@ -183,6 +195,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 104,
     function: "Ask or give a name",
     pattern: "叫 + name",
+    summary: "叫 + name says what someone is called: 我叫王明。",
     tip: "叫 is the everyday name verb: 我叫…, 你叫什么名字？ English “I’m called” is the closest spirit. 姓 is the family-name cousin (我姓王) and doesn’t replace 叫 for full names. Don’t build 我的名字是… every time — 我叫 is shorter and more natural for introductions.",
     examples: [
       { zh: "我叫李华。", py: "Wǒ jiào Lǐ Huá.", en: "I’m called Li Hua." },
@@ -197,6 +210,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 110,
     function: "Soften a request or invitation",
     pattern: "请 + verb",
+    summary: "请 + verb makes a polite request: 请坐。",
     tip: "请 is politeness before the action: 请坐, 请进, 请再说一遍. English “please” can float almost anywhere; Chinese 请 prefers the front of the request. It’s not a full sentence on its own in the same way — you still need the verb. For offering things, 请 also pairs with 吃/喝 in host speech, but start with the request shape.",
     examples: [
       { zh: "请坐。", py: "Qǐng zuò.", en: "Please have a seat." },
@@ -211,6 +225,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 118,
     function: "Turn a statement into a soft suggestion or check",
     pattern: "…吧",
+    summary: "吧 at the end turns a statement into a suggestion: 我们走吧。",
     tip: "吧 takes the edge off. 我们走吧 is “let’s go,” not a barked order. 好吧 is reluctant agreement. After a guess it means “right?”: 你是老师吧？ English does this with tone and tags; Chinese hangs one syllable on the end. Don’t stack 吧 with 吗 — pick one softener.",
     examples: [
       { zh: "我们休息一下吧。", py: "Wǒmen xiūxi yíxià ba.", en: "Let’s rest a bit." },
@@ -225,6 +240,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 128,
     function: "Ask for a general evaluation",
     pattern: "Topic + 怎么样？",
+    summary: "Topic + 怎么样？ asks what it’s like: 这个菜怎么样？",
     tip: "怎么样 is the open “how’s …?” that invites a quality answer, not a method. 这个菜怎么样？ 最近怎么样？ English “how” confuses method and evaluation; Chinese splits them — 怎么 + verb for method, 怎么样 for “what do you think / how’s it going.” Answers are usually adjectives or short reactions: 不错, 还可以, 太棒了.",
     examples: [
       { zh: "这家餐厅怎么样？", py: "Zhè jiā cāntīng zěnmeyàng?", en: "How’s this restaurant?" },
@@ -239,6 +255,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 134,
     function: "Ask about method or manner",
     pattern: "怎么 + verb？",
+    summary: "怎么 + verb asks how to do it: 这个字怎么写？",
     tip: "怎么 before a verb asks for the route: 怎么去, 怎么写, 怎么说. Keep it where the method belongs — before the action — instead of dragging it to the front the English way every time. 为什么 is “why”; 怎么 is “how / how come” depending on tone. For pure evaluation, use 怎么样 instead.",
     examples: [
       { zh: "这个字怎么写？", py: "Zhège zì zěnme xiě?", en: "How do you write this character?" },
@@ -253,6 +270,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 142,
     function: "Say a previous situation has stopped",
     pattern: "不 / 没 + verb + 了",
+    summary: "不…了 says something has stopped: 我不喝了。",
     tip: "不…了 marks a change into “not doing that now”: 我不吃了 (I’m done / I’m not eating more). The 了 is the change marker; the 不 is the new refusal. English “not anymore” is the spirit. Compare plain 我不吃 (habit or plan) with 我不吃了 (stopping). With past non-events you’ll lean on 没, but the “stopped situation” feel still often keeps 了 at the end of the new state.",
     examples: [
       { zh: "我不喝了。", py: "Wǒ bù hē le.", en: "I’m not drinking any more." },
@@ -267,6 +285,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 148,
     function: "Drop 的 with close people and obvious pairs",
     pattern: "Pronoun + person-noun (no 的)",
+    summary: "Drop 的 with close people: 我妈妈, not 我的妈妈.",
     tip: "的 is the default glue, but Chinese often drops it with close relationships: 我妈妈, 我朋友, 你哥. Keeping 的 (我的妈妈) isn’t wrong, just a bit stiff, like itemising a person as property. With plain objects you usually keep 的: 我的手机. When in doubt with things, leave 的 in; with family and intimates, try dropping it.",
     examples: [
       { zh: "我妈妈是老师。", py: "Wǒ māma shì lǎoshī.", en: "My mom is a teacher." },
@@ -281,6 +300,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 115,
     function: "Tell someone not to do something",
     pattern: "别 / 不要 + verb",
+    summary: "别 or 不要 + verb means “don’t”: 别说话！",
     tip: "别 is the short stop sign: 别走, 别担心. 不要 is a touch fuller and also covers “don’t want to” in other patterns, but as a command it’s the same family. English “don’t” is the map. Negating a habit about yourself is still 不 (我不喝酒), not 别 — 别 is aimed at someone else’s action right now.",
     examples: [
       { zh: "别着急。", py: "Bié zháojí.", en: "Don’t worry / hurry." },
@@ -295,6 +315,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 125,
     function: "Mark that something is already the case",
     pattern: "已经 + verb/description + 了",
+    summary: "已经…了 means “already”: 他已经走了。",
     tip: "已经…了 is the “already” pattern: 他已经走了, 我已经知道了. The 了 is not optional decoration — it closes the change. English “already” floats freely; Chinese likes the pair. You can sometimes hear 了 alone with an “already” feel, but learning the full 已经…了 pair first keeps the meaning clear.",
     examples: [
       { zh: "我已经吃过了。", py: "Wǒ yǐjīng chī guo le.", en: "I’ve already eaten." },
@@ -309,6 +330,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 135,
     function: "Do something again in the future or next time",
     pattern: "再 + verb",
+    summary: "再 + verb means again, at a later time: 明天再来。",
     tip: "再 looks forward: 下次再来, 再说一遍. It’s the “again” of plans and requests, not of past repeats. For “it happened again” in the past, Chinese reaches for 又. English collapses both into “again,” which is why 再/又 feels arbitrary until you sort by time direction: future/next → 再; past/unexpected repeat → 又.",
     examples: [
       { zh: "请再说一遍。", py: "Qǐng zài shuō yí biàn.", en: "Please say it once more." },
@@ -323,6 +345,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 145,
     function: "Mark that something happened again",
     pattern: "又 + verb (+ 了)",
+    summary: "又 + verb means it happened again: 他又迟到了。",
     tip: "又 is the “here we go again” word of the past: 他又迟到了. It often carries a slight complaint or surprise. Pair it with 了 when the repeat has landed as a new fact. Don’t use 又 for “see you again tomorrow” — that’s 再 territory.",
     examples: [
       { zh: "今天又下雨了。", py: "Jīntiān yòu xià yǔ le.", en: "It’s raining again today." },
@@ -337,6 +360,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 160,
     function: "Say something is about to happen",
     pattern: "快 + verb/adjective + 了",
+    summary: "快…了 means something is about to happen: 快下雨了。",
     tip: "快…了 is the approaching change: 快下雨了, 快好了. You’re not in the middle of the action yet — you’re on the doorstep. 要…了 and 就要…了 live in the same neighbourhood. English “about to” / “almost” is the spirit. Keep the 了; without it the “imminent change” feel collapses.",
     examples: [
       { zh: "天快黑了。", py: "Tiān kuài hēi le.", en: "It’s almost dark." },
@@ -351,6 +375,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 175,
     function: "Raise the degree one notch",
     pattern: "更 + adjective/verb",
+    summary: "更 + adjective means even more so: 今天更冷。",
     tip: "更 is a clean upgrade: 更好, 更喜欢. In comparisons it often rides after 比: 他比我更高. English “even more / -er” is close. Don’t stack it with a pointless 很 (更很好 is overbuilt). When the whole point is a 比 sentence, the adjective can stand alone — 更 is for when you want the extra push.",
     examples: [
       { zh: "今天更冷。", py: "Jīntiān gèng lěng.", en: "It’s even colder today." },
@@ -365,6 +390,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 185,
     function: "Mark the top of a scale",
     pattern: "最 + adjective (+ 了)",
+    summary: "最 + adjective means the most: 我最喜欢茶。",
     tip: "最 is the superlative tag: 最好, 最忙, 最喜欢. English “-est / most” maps cleanly. It sits before the quality, not after. 了 sometimes tags along in exclamations (最好了), but the core is 最 + description. Group words like 都 can still appear: 我们都最喜欢这个.",
     examples: [
       { zh: "这是最好的选择。", py: "Zhè shì zuì hǎo de xuǎnzé.", en: "This is the best choice." },
@@ -379,6 +405,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 195,
     function: "Soft complaint about degree",
     pattern: "有点(儿) + adjective",
+    summary: "有点 + adjective is a mild complaint: 这个有点贵。",
     tip: "有点 before an adjective usually means “a little too…” with a mild negative lean: 有点贵, 有点累. English “a bit” is close when the bit is unwelcome. For “a little happier,” Chinese prefers other tools (一点 after the adjective in some patterns). 有点 is your go-to for soft dissatisfaction, not pure praise.",
     examples: [
       { zh: "今天有点热。", py: "Jīntiān yǒudiǎn rè.", en: "It’s a bit hot today." },
@@ -393,6 +420,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 205,
     function: "Say how far A is from B",
     pattern: "A + 离 + B + 近/远 / measure",
+    summary: "A 离 B + 远 or 近 says how far apart they are: 学校离家很近。",
     tip: "离 sits between two places: 家离公司很近. English “from” often follows “far/near”; Chinese puts 离 in the middle and the evaluation at the end. You can also attach a measure: 离这儿两公里. Don’t invent 从 for pure distance between two static points — 从 is a path start, 离 is separation.",
     examples: [
       { zh: "我家离地铁站很近。", py: "Wǒ jiā lí dìtiě zhàn hěn jìn.", en: "My home is close to the metro station." },
@@ -407,6 +435,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 215,
     function: "Add genuine feeling to a description",
     pattern: "真 + adjective",
+    summary: "真 + adjective adds real feeling: 真好吃！",
     tip: "真 is reaction, not cold measurement: 真好, 真漂亮, 真难吃. 很 can be quiet filler holding a sentence up; 真 is you meaning it. English “really / so” in exclamations is the neighbourhood. It prefers feelings and descriptions more than busy action chains.",
     examples: [
       { zh: "这里真安静。", py: "Zhèlǐ zhēn ānjìng.", en: "It’s really quiet here." },
@@ -421,6 +450,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 225,
     function: "Build a “when …” time phrase",
     pattern: "…的时候，…",
+    summary: "…的时候 means “when…”: 吃饭的时候，别看手机。",
     tip: "的时候 turns an event into a time backdrop: 我小的时候, 下雨的时候. English “when” often opens the sentence; Chinese can put the whole 的时候 phrase first or after the subject, but 的时候 stays attached to the event it times. Don’t drop 的 — 时候 alone is just the noun “time,” not the same glue.",
     examples: [
       { zh: "我小的时候住在农村。", py: "Wǒ xiǎo de shíhou zhù zài nóngcūn.", en: "When I was little I lived in the countryside." },
@@ -435,6 +465,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 240,
     function: "Mark a span of place or time",
     pattern: "从 A 到 B",
+    summary: "从 A 到 B marks a span of time or place: 从八点到十点。",
     tip: "从 opens the start; 到 closes the end: 从周一到周五, 从家到公司. English “from… to…” is a rare clean map. The whole span usually sits before the main verb: 我从早到晚都在忙. You can use 从 alone for origin (从北京来) without 到 when no endpoint is needed.",
     examples: [
       { zh: "我从九点工作到六点。", py: "Wǒ cóng jiǔ diǎn gōngzuò dào liù diǎn.", en: "I work from nine to six." },
@@ -449,6 +480,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 255,
     function: "Mark the person who receives the action",
     pattern: "给 + person + verb  ·  verb + 给 + person",
+    summary: "给 + person marks who receives the action: 给我打电话。",
     tip: "给 flags the recipient: 给你打电话, 给我一瓶水. English splits “give / to / for”; Chinese often sets 给 + person before the verb. After some verbs it can follow: 送给朋友. If the person is the target of help, calls, or gifts, drag them into view with 给 early.",
     examples: [
       { zh: "我给妈妈买了礼物。", py: "Wǒ gěi māma mǎi le lǐwù.", en: "I bought a gift for Mom." },
@@ -463,6 +495,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 265,
     function: "Do an action jointly",
     pattern: "一起 + verb",
+    summary: "一起 + verb means doing it together: 我们一起吃饭吧。",
     tip: "一起 parks before the verb: 一起去, 一起吃. English “together” often trails at the end; Chinese wants it before the action. Pair it with 跟/和 for the partner: 跟我一起走. Alone, it still means joint action among the people already in the subject.",
     examples: [
       { zh: "我们一起吃饭吧。", py: "Wǒmen yìqǐ chīfàn ba.", en: "Let’s eat together." },
@@ -477,6 +510,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 275,
     function: "Soften or shorten an action",
     pattern: "Verb + 一下",
+    summary: "Verb + 一下 makes it quick and casual: 等一下。",
     tip: "一下 after a verb makes the action lighter: 看一下, 等一下, 试一下. English “have a quick…” / “for a second” is the feel. It’s politeness and brevity more than a stopwatch. You can also hear number + 下 for counts of hits, but start with the softener use.",
     examples: [
       { zh: "你看一下这个。", py: "Nǐ kàn yíxià zhège.", en: "Take a quick look at this." },
@@ -491,6 +525,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 285,
     function: "Reduplicate a verb to soften or shorten it",
     pattern: "Verb + verb (看看 / 试试)",
+    summary: "Repeat a verb to make it light and brief: 你看看。",
     tip: "Repeating a short verb softens it: 看看, 想想, 试试. It’s related in spirit to 一下 — casual, brief, low pressure. Not every verb loves this; one-syllable verbs are the sweet spot. English doesn’t have a clean twin, so learn a few high-frequency ones whole rather than inventing doubles at random.",
     examples: [
       { zh: "让我想想。", py: "Ràng wǒ xiǎngxiang.", en: "Let me think." },
@@ -505,6 +540,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 300,
     function: "Talk about each unit in a set",
     pattern: "每 + unit/time (+ noun) (+ 都)",
+    summary: "每 + counting word means “every”, often with 都: 他每天都来。",
     tip: "每 needs a unit: 每天, 每个人, 每次. English “every” glues to the noun; Chinese often wants the counting word visible. 都 frequently tags along to underline the full set: 每个人都知道. Without a unit, 每 hangs incomplete.",
     examples: [
       { zh: "我每天喝咖啡。", py: "Wǒ měi tiān hē kāfēi.", en: "I drink coffee every day." },
@@ -519,6 +555,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 320,
     function: "Make ordinal numbers",
     pattern: "第 + number (+ counting word)",
+    summary: "第 + number makes first, second, third: 第一次。",
     tip: "第 turns a number into a rank: 第一, 第二次, 第三页. English “-st/-nd/-th” is the job. The counting word often follows when you’re ordering items: 第一个问题. Don’t put 第 after the noun.",
     examples: [
       { zh: "这是我第一次来。", py: "Zhè shì wǒ dì yī cì lái.", en: "This is my first time coming." },
@@ -533,6 +570,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 340,
     function: "Ask by offering both poles of the verb",
     pattern: "Verb + 不 + verb",
+    summary: "Verb + 不 + verb asks yes or no without 吗: 你去不去？",
     tip: "去不去？ 好不好？ is a yes/no question built by splitting the verb around 不. No 吗 needed. English doesn’t do this, so it feels mechanical until it clicks. Answers usually echo one half: 去 / 不去. Descriptions work the same: 忙不忙？",
     examples: [
       { zh: "你去不去？", py: "Nǐ qù bu qù?", en: "Are you going or not?" },
@@ -547,6 +585,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 355,
     function: "Make free-choice “any/every” statements",
     pattern: "什么 / 谁 / 哪儿 + 都 / 也 + (不) verb",
+    summary: "什么 or 谁 + 都 means anything or anyone: 我什么都吃。",
     tip: "Question words plus 都/也 become “any/every”: 什么都吃, 谁都知道. Add 不/没 and they flip to “nothing/nobody”: 什么都不想做. English needs separate words; Chinese reuses the question word as a free-choice place. Keep 都/也 before the verb.",
     examples: [
       { zh: "他什么都喜欢。", py: "Tā shénme dōu xǐhuan.", en: "He likes everything." },
@@ -561,6 +600,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 375,
     function: "Say an action is easy or pleasant to do",
     pattern: "好 + verb",
+    summary: "好 + verb means easy or nice to do: 这个字好写。",
     tip: "好 before a verb can mean “easy/pleasant to”: 好听, 好看, 好懂. This is not the “good” adjective alone — it’s a compact evaluation of the action’s experience. 难 works as the mirror: 难说, 难找. Learn common pairs as chunks.",
     examples: [
       { zh: "这首歌很好听。", py: "Zhè shǒu gē hěn hǎotīng.", en: "This song is great to listen to." },
@@ -575,6 +615,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 290,
     function: "Set a minimum condition that triggers the result",
     pattern: "只要 + condition，就 + result",
+    summary: "只要 A，就 B means “as long as A, then B”.",
     tip: "只要 opens a low bar: meet this, and 就 the result follows. 只要努力，就能进步. English “as long as” is the spirit. Contrast 只有…才, which is stricter — only if. 就 still sits before the result verb.",
     examples: [
       { zh: "只要有时间，我就运动。", py: "Zhǐyào yǒu shíjiān, wǒ jiù yùndòng.", en: "As long as I have time, I exercise." },
@@ -589,6 +630,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 320,
     function: "Mark a necessary condition",
     pattern: "只有 + condition，才 + result",
+    summary: "只有 A，才 B means “only if A, then B”.",
     tip: "只有…才 is the narrow gate: only under this condition does the result happen. 只有多练习，才能说好. English “only if / only when” is close. 才 (not 就) carries the “not until / only then” pressure. Don’t swap in 就 or you soften it into ordinary if-then.",
     examples: [
       { zh: "只有你同意，我才签字。", py: "Zhǐyǒu nǐ tóngyì, wǒ cái qiānzì.", en: "I’ll sign only if you agree." },
@@ -603,6 +645,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 350,
     function: "Set something aside, then talk about the rest",
     pattern: "除了 A (以外)，… 都/也/还 …",
+    summary: "除了 A 以外 sets A aside: 都 leaves it out, 也 adds it in.",
     tip: "除了 parks an exception or an addition at the front: 除了他，大家都来了 (except). With 还/也 it can mean “besides also”: 除了中文，他还学日语. English “except / besides” are both possible readings — the second half of the sentence tells you which. 以外 is optional padding in speech.",
     examples: [
       { zh: "除了今天，我每天都有空。", py: "Chúle jīntiān, wǒ měi tiān dōu yǒu kòng.", en: "Except today, I’m free every day." },
@@ -617,6 +660,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 380,
     function: "State the purpose of an action",
     pattern: "为了 + purpose，subject + verb",
+    summary: "为了 + goal comes first, then the action: 为了学中文，我去中国。",
     tip: "为了 puts the goal up front: 为了健康，他天天跑步. English “in order to / for the sake of” is the map. The purpose can be a noun or a verb phrase. Don’t confuse it with 因为 (reason why it happened) — 为了 is why you’re doing it on purpose.",
     examples: [
       { zh: "为了学中文，我搬到了北京。", py: "Wèile xué Zhōngwén, wǒ bān dào le Běijīng.", en: "I moved to Beijing to study Chinese." },
@@ -631,6 +675,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 410,
     function: "Say two things match on a quality",
     pattern: "A 跟/和 B 一样 + adjective",
+    summary: "A 跟 B 一样 + adjective says they’re equally so: 我跟他一样高。",
     tip: "一样 is the equal sign: 跟他一样高, 和以前一样忙. English “as… as / the same as” splits into two shapes; Chinese keeps 一样 after the pair. Negate with 不一样. You can also stop at 一样 without an adjective when “the same” is enough: 我们一样.",
     examples: [
       { zh: "我跟你一样高。", py: "Wǒ gēn nǐ yíyàng gāo.", en: "I’m as tall as you." },
@@ -645,6 +690,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 440,
     function: "Say A doesn’t reach B’s level",
     pattern: "A + 没有 + B + adjective",
+    summary: "A 没有 B + adjective means A isn’t as… as B: 我没有他高。",
     tip: "没有 comparisons are the everyday negative of 比: 我没有他高 (I’m not as tall as him). English “not as… as” is the clean map. Avoid 不比 when you simply mean “not as” — 不比 is a different, more argumentative move. The adjective stays positive; the 没有 does the negating.",
     examples: [
       { zh: "我没有你忙。", py: "Wǒ méiyǒu nǐ máng.", en: "I’m not as busy as you." },
@@ -659,6 +705,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 470,
     function: "Give advice or state what’s expected",
     pattern: "应该 + verb",
+    summary: "应该 + verb means “should”: 你应该休息。",
     tip: "应该 is duty, expectation, or sensible advice: 你应该休息. English “should / ought to” fits. 该 is the shorter cousin in speech. Negate as 不应该. It’s softer than a command and stronger than a mere wish (想).",
     examples: [
       { zh: "你应该多喝水。", py: "Nǐ yīnggāi duō hē shuǐ.", en: "You should drink more water." },
@@ -673,6 +720,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 495,
     function: "Point at a high degree you can feel",
     pattern: "这么 / 那么 + adjective",
+    summary: "这么 or 那么 + adjective means “so”: 这么贵！",
     tip: "这么 is “this degree (near us)”; 那么 is “that degree (over there / as you said)”: 这么贵, 那么远. English “so / that” in complaints and surprises is the vibe. They sit before the adjective, not after.",
     examples: [
       { zh: "你怎么这么忙？", py: "Nǐ zěnme zhème máng?", en: "How are you so busy?" },
@@ -687,6 +735,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 515,
     function: "Reduplicate adjectives for vivid, often softer description",
     pattern: "高高的 / 慢慢地 / 干干净净",
+    summary: "Doubling an adjective makes it vivid: 慢慢地走。",
     tip: "Short descriptions often double: 高高的个子, 慢慢地走. Forms like 干干净净 feel lively and complete. English doesn’t copy this well — treat common ones as set colouring, not free chemistry lab. Many take 的 before nouns and 地 before verbs.",
     examples: [
       { zh: "他高高的，很瘦。", py: "Tā gāogāo de, hěn shòu.", en: "He’s tall and quite thin." },
@@ -701,6 +750,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 535,
     function: "Turn a description into how an action is done",
     pattern: "Description + 地 + verb",
+    summary: "Description + 地 + verb says how it’s done: 他高兴地笑了。",
     tip: "地 is the manner hinge: 高兴地笑, 认真地听. English “-ly” is the cousin. Beginners mix 的/地/得 because they can all sound like “de.” Split by seat: 的 before nouns, 地 before verbs, 得 after verbs to grade how well something went.",
     examples: [
       { zh: "他安静地坐下。", py: "Tā ānjìng de zuò xià.", en: "He sat down quietly." },
@@ -715,6 +765,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 555,
     function: "Split a group into parts",
     pattern: "有的…，有的…",
+    summary: "有的…，有的… splits a group into some and others.",
     tip: "有的 picks subsets: 有的人喜欢茶，有的人喜欢咖啡. English “some… others…” is the map. It needs a noun after it (有的人 / 有的时候) more often than bare 有的 alone in careful speech. Different job from 一些, which is a plain indefinite amount.",
     examples: [
       { zh: "有的同学来了，有的还在路上。", py: "Yǒude tóngxué lái le, yǒude hái zài lùshang.", en: "Some classmates arrived; some are still on the way." },
@@ -729,6 +780,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 570,
     function: "Count halves of units",
     pattern: "Number + counting word + 半 · 半 + counting word",
+    summary: "半 after the counting word adds a half: 一个半小时。",
     tip: "半 is half a unit: 半个小时, 三个半小时 (three and a half hours — note 半 after the counting word when it’s “and a half”). English “half” moves around; Chinese ties it to the unit word. 半天 is the useful chunk “half a day / a long while” depending on tone of voice.",
     examples: [
       { zh: "我等了半个小时。", py: "Wǒ děng le bàn ge xiǎoshí.", en: "I waited half an hour." },
@@ -743,6 +795,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 590,
     function: "Emphasise a total zero",
     pattern: "一 + counting word (+ noun) + 也/都 + 不/没 + verb",
+    summary: "一 + counting word + 也/都 + 不/没 means not a single one: 一个人也没有。",
     tip: "The “not even one” pattern piles a minimal unit with 也/都 and a negative: 一句中文也不会说. English “not even…” is the punch. The number is almost always 一. Drop the pattern and you get a plain negative without the dramatic zero.",
     examples: [
       { zh: "我一个朋友也没有。", py: "Wǒ yí ge péngyou yě méiyǒu.", en: "I don’t even have one friend." },
@@ -757,6 +810,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 610,
     function: "Point at the very recent past",
     pattern: "刚才 + verb",
+    summary: "刚才 means just now, a moment ago: 他刚才来过。",
     tip: "刚才 is a time word for “a moment ago”: 刚才谁打电话？ It sits where time words sit — before the verb. 刚 is shorter and often right before the verb as “just (did)”: 他刚到. English “just” covers both; Chinese splits the time-noun feel (刚才) from the adverb (刚).",
     examples: [
       { zh: "刚才下雨了。", py: "Gāngcái xià yǔ le.", en: "It rained just now." },
@@ -771,6 +825,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 640,
     function: "Say something continues without break",
     pattern: "一直 + verb",
+    summary: "一直 + verb means all along, without a break: 雨一直下。",
     tip: "一直 is continuous stretch: 我一直在等你, 他一直住在这儿. English “all along / the whole time” is closer than “always” (总是 is habit). Put it before the verb, after the subject. It likes ongoing or habitual-through-a-period situations more than one-off spikes.",
     examples: [
       { zh: "我一直想学书法。", py: "Wǒ yìzhí xiǎng xué shūfǎ.", en: "I’ve always wanted to learn calligraphy." },
@@ -785,6 +840,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 670,
     function: "Order two steps in a plan",
     pattern: "先 + step 1，再 + step 2",
+    summary: "先 A，再 B means “first A, then B”: 先吃饭，再看书。",
     tip: "先 marks the first move; 再 marks the next: 先洗手，再吃饭. English “first… then…” is clean here. This 再 is sequencing, not “again” — same character, job told by structure. Both halves want real actions.",
     examples: [
       { zh: "先看说明，再开始。", py: "Xiān kàn shuōmíng, zài kāishǐ.", en: "Read the instructions first, then start." },
@@ -799,6 +855,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 690,
     function: "Offer alternatives in a question",
     pattern: "A 还是 B？",
+    summary: "还是 means “or” in questions: 你喝茶还是咖啡？",
     tip: "还是 is the choice-or inside questions: 茶还是咖啡？ English “or” does double duty; Chinese splits. Use 还是 when you’re asking someone to pick. In statements of alternatives, 或者 is the usual tool. Mixing them is the classic intermediate slip.",
     examples: [
       { zh: "你今天来还是明天来？", py: "Nǐ jīntiān lái háishi míngtiān lái?", en: "Are you coming today or tomorrow?" },
@@ -813,6 +870,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 710,
     function: "List alternatives outside a forced choice question",
     pattern: "A 或者 B",
+    summary: "或者 means “or” in statements: 今天或者明天都可以。",
     tip: "或者 offers options in statements and open suggestions: 周末我看书或者看电影. It’s not asking the listener to pick on the spot the way 还是 does. If your sentence ends with a genuine alternative question, reach for 还是 instead.",
     examples: [
       { zh: "你可以打电话或者发邮件。", py: "Nǐ kěyǐ dǎ diànhuà huòzhě fā yóujiàn.", en: "You can call or email." },
@@ -827,6 +885,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 730,
     function: "Aim an action at a direction or person",
     pattern: "向 + direction/person + verb",
+    summary: "向 + direction or person aims the action: 向左走。",
     tip: "向 points the action: 向右拐, 向老师提问, 向他学习. English “toward / to” is nearby. 对 also aims attitudes at people; 向 is cleaner for physical direction and formal “toward someone” actions. Keep the 向-phrase before the verb.",
     examples: [
       { zh: "请向左看。", py: "Qǐng xiàng zuǒ kàn.", en: "Please look left." },
@@ -841,6 +900,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 750,
     function: "Give an impression based on appearance",
     pattern: "看起来 + description",
+    summary: "看起来 + description means “it looks…”: 看起来很好吃。",
     tip: "看起来 is a ready-made “it looks / seems”: 看起来不错, 他看起来很累. You’re reporting an impression, not a lab result. Related cousins (听起来, 闻起来) work the same way for other senses. Don’t over-literalise 起来 as “rise up” here — the chunk is the unit.",
     examples: [
       { zh: "这道菜看起来很好吃。", py: "Zhè dào cài kàn qǐlái hěn hǎochī.", en: "This dish looks delicious." },
@@ -855,6 +915,7 @@ export const HSK_GRAMMAR_EXTRAS = [
     wordsRequired: 770,
     function: "Pick the right de for nouns, manner, or degree",
     pattern: "的 noun  ·  地 verb  ·  verb 得",
+    summary: "的 comes before nouns, 地 before verbs, 得 after verbs.",
     tip: "One sound, three jobs. 的 sticks descriptions to nouns (红的车). 地 sticks manner to verbs (慢慢地走). 得 sticks a grade after verbs (跑得快). If you only remember seats — before noun / before verb / after verb — you win most of the battles. Mixing them is normal at first; repair by asking what the de is attaching.",
     examples: [
       { zh: "这是新的手机。", py: "Zhè shì xīn de shǒujī.", en: "This is a new phone." },
