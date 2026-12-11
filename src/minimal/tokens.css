@@ -8349,3 +8349,191 @@
     transform: translateY(-50%);
   }
 }
+
+/* ── Knowledge detail pattern (Meanings · Characters · Sounds · Grammar) ──────
+   item + listen → status line → ONE primary → ≤2 secondaries → reference.
+   KnowledgeDetail.jsx owns the markup; every lens uses these classes. */
+.mn-kd-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 2px 0 12px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.mn-kd-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.mn-kd-status-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-kd-status-label { font-weight: 650; }
+.mn-kd-status-detail { color: var(--mn-text-3); }
+.mn-kd-know {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 10%, transparent);
+  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 28%, transparent);
+  cursor: pointer;
+}
+.mn-kd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mn-kd-actions .mn-cta.mn-kd-primary {
+  height: 44px;
+  font-size: 15px;
+  border-radius: 14px;
+  width: 100%;
+}
+.mn-kd-hint {
+  margin-top: -2px;
+  font-size: 12px;
+  color: var(--mn-text-3);
+  text-align: center;
+}
+.mn-kd-secondary-row {
+  display: flex;
+  gap: 8px;
+}
+.mn-kd-secondary {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--mn-text);
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mn-kd-secondary.is-active {
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2));
+  border-color: color-mix(in oklab, var(--mn-tint) 30%, transparent);
+}
+.mn-kd-secondary:disabled { opacity: 0.5; cursor: default; }
+.mn-kd-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 99px;
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2));
+  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 24%, transparent);
+  cursor: pointer;
+}
+/* Tab-level action: compact primary in the PageHeader actions slot. */
+.mn-cta.mn-kn-tab-action {
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .mn-cta.mn-kn-tab-action { height: 34px; padding: 0 12px; font-size: 13px; }
+}
+/* Skills drawer rows (Meanings): label + ladder word per skill. */
+.mn-kd-skill-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.mn-kd-skill-row-glyph { font-size: 14px; text-align: center; }
+.mn-kd-skill-row-status { font-size: 12px; font-weight: 600; }
+/* Sound detail: popover (desktop) / sheet (phone). */
+.mn-sound-pop {
+  position: fixed;
+  z-index: 72;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  background: var(--mn-surface);
+  color: var(--mn-text);
+  box-shadow: var(--mn-shadow-3);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
+  box-sizing: border-box;
+  animation: mn-pop 200ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mn-sound-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.mn-sound-detail-glyph {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+.mn-sound-detail-sub { font-size: 12px; color: var(--mn-text-3); margin-top: 2px; }
+.mn-sound-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.mn-sound-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mn-surface-2);
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
+  color: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.mn-sound-chip-hanzi { font-size: 16px; font-weight: 600; }
+.mn-sound-chip-py { font-size: 12px; color: var(--mn-text-2); }
+.mn-sound-pairs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.mn-sound-pair-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mn-sound-pair-row .mn-sound-chip { flex: 1 1 0; justify-content: center; }
+.mn-sound-pair-vs { font-size: 12px; color: var(--mn-text-3); }
+/* Character "Write it" stroke-order panel */
+.mn-char-write {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--mn-surface-2);
+}
+.mn-char-write-canvas { width: 160px; height: 160px; }

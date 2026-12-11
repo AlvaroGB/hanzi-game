@@ -14,6 +14,42 @@ const SOURCE_UI_STRING_OVERRIDES = {
 
 const UI_STRINGS = {
   spanish: {
+    // >>> frontend-engineer: Knowledge detail actions (all four lenses)
+    'Undo': 'Deshacer',
+    'Practise this word': 'Practicar esta palabra',
+    'Practise this character': 'Practicar este carácter',
+    'Practise this sound': 'Practicar este sonido',
+    'Practise this pattern': 'Practicar este patrón',
+    'Study new words': 'Estudiar palabras nuevas',
+    'Continue Tone gym': 'Seguir en el gimnasio de tonos',
+    'Write it': 'Escríbelo',
+    'Confused with…': 'Se confunde con…',
+    'Through {w} — it has no word of its own': 'A través de {w}: no tiene palabra propia',
+    'seen {n}×': 'visto {n}×',
+    'earned in Study': 'conseguido estudiando',
+    'you marked it known': 'lo has marcado como sabido',
+    '1 review': '1 repaso',
+    '{n} reviews': '{n} repasos',
+    'met, not practised yet': 'visto, aún sin practicar',
+    'not met yet': 'aún no lo has visto',
+    '{n} of 6 in progress': '{n} de 6 en marcha',
+    'Speaking': 'Expresión oral',
+    'Learned needs reliable right answers in that skill. Bars fill as you review.': 'Aprendido exige aciertos fiables en esa habilidad. Las barras se llenan al repasar.',
+    'Stroke order needs a connection — try again later.': 'El orden de los trazos necesita conexión: inténtalo más tarde.',
+    '{right} of {tries} right lately': '{right} de {tries} aciertos recientes',
+    'no Tone gym tries yet': 'aún sin intentos en el gimnasio de tonos',
+    'Listen to an example': 'Escuchar un ejemplo',
+    'Neutral tone': 'Tono neutro',
+    'Ending': 'Final',
+    'You marked this': 'Lo has marcado tú',
+    'From drills': 'De los ejercicios',
+    'Seen in a compound': 'Visto en una palabra compuesta',
+    'Seen, not trained': 'Visto, sin practicar',
+    'From study': 'Del estudio',
+    'Components you already know': 'Componentes que ya conoces',
+    'Not marked yet': 'Sin marcar todavía',
+    'Tap any tile (tones, initials, endings, pairs) to hear it and see how you’re doing; Practise this sound opens Tone gym on it. Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables for audio preview of every base — colours there update from Tone gym answers, not browsing.': 'Toca cualquier casilla (tonos, iniciales, finales, pares) para oírla y ver cómo vas; «Practicar este sonido» abre el gimnasio de tonos con ella. Las flechas son contornos; el par resaltado es el sandhi del tercer tono. Abre «Todas las sílabas posibles» para escuchar cada base: los colores cambian con tus respuestas en el gimnasio de tonos, no al explorar.',
+    // <<< frontend-engineer
     // >>> drill-designer: drills that teach (wave 2)
     // Writing card — meaning-first prompt, touch quiz
     'Write the character for this meaning': 'Escribe el carácter de este significado',
