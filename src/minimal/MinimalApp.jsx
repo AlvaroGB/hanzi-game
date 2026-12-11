@@ -88,6 +88,7 @@ import {
   getUnseenUnlocked, markTalesSeen, seedTaleReadBaseline,
   getReleasedIds, knownShare, UNLOCK_THRESHOLD,
 } from '../utils/tales.js';
+import { ResultsTaleContext } from './taleResultsNotice.js';
 import stories from '../stories.json';
 import {
   seedDrillBaseline, collectNewlyUnlockedDrills,
@@ -1104,6 +1105,21 @@ export default function MinimalApp() {
   // crossed the unlock threshold (study sessions feed this). collectNewlyUnlocked
   // is idempotent — it only ever returns a given story once — so calling it on
   // every refresh is safe and keeps the badge/card current.
+  const releaseTales = (srsMap) => {
+    const freshTales = collectNewlyUnlocked(srsMap);
+    if (freshTales.length) {
+      setUnseenTales(getUnseenUnlocked());
+      logTaleUnlocks(freshTales);          // mirror the unlock into the Today log
+    }
+    return freshTales;
+  };
+  // Session Results runs the same release pass the moment a sitting ends (a
+  // first session's micro-tale would otherwise only release back on Today) and
+  // can open the named tale. See taleResultsNotice.js.
+  const resultsTaleApi = {
+    releaseTales: () => releaseTales(loadSnapshot().srsMap),
+    openTale: (id) => { setPendingTaleId(id); setTab('tales'); },
+  };
   const refresh = () => {
     // An explicit onboarding focus advances at the same 90%-learned threshold,
     // but it stays a single active study band. This lets an HSK-2 starter begin
@@ -1129,11 +1145,7 @@ export default function MinimalApp() {
     }
     const snap = loadSnapshot();
     setSnapshot(snap);
-    const freshTales = collectNewlyUnlocked(snap.srsMap);
-    if (freshTales.length) {
-      setUnseenTales(getUnseenUnlocked());
-      logTaleUnlocks(freshTales);          // mirror the unlock into the Today log
-    }
+    releaseTales(snap.srsMap);
     // Same idempotent pass for drills earned on the items-studied ladder and for
     // study-streak milestones — both log themselves into the notification feed.
     // The studied-word Set holds back data-gated drills (e.g. Numbers & time
@@ -2034,7 +2046,7 @@ export default function MinimalApp() {
   // keep the normal shared page scroll. Study/Bloom take over `body` entirely.
   let scrollFixed = false;
   if (studying && !showOverview && !justOnboarded) {
-    body = <Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} wordPractice={wordPractice} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} />;
+    body = <ResultsTaleContext.Provider value={resultsTaleApi}><Study key={`study-${studyRunId}`} snapshot={snapshot} onExit={exitStudy} onAgain={goStudyAgain} onSessionComplete={() => setStudySessionComplete(true)} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} wordHanzi={studyWordHanzi} focusDrill={focusDrill} wordPractice={wordPractice} extraSmartMix={extraSmartMix} startEndless={startEndless} postPathExtra={postPathExtra} reviewLearning={reviewLearning} user={user} onRankClimb={handleRankClimb} sessionLabel={dailyRun ? phaseLabel(dailyRun) : null} pathContinue={studyPathContinueMeta} onContinuePath={studyPathContinueMeta ? continuePathFromStudy : null} onOpenFeedback={(cardCtx) => { setFeedbackCardCtx(cardCtx || null); setFeedbackKick((n) => n + 1); }} /></ResultsTaleContext.Provider>;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} user={user} onUpgrade={() => setPaywallFor('bloom')} />;
   } else if (toneGym) {

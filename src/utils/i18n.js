@@ -1568,6 +1568,11 @@ const UI_STRINGS = {
     'Synced {when}': 'Sincronizado {when}',
     'Uploaded {when}': 'Subido {when}',
     'Nothing new to save yet': 'Nada nuevo que guardar todavía',
+    // Session Results — a tale released by this sitting
+    'New story unlocked': 'Nueva historia desbloqueada',
+    'Read it': 'Léela',
+    'New story unlocked: {title}. Read it': 'Nueva historia desbloqueada: {title}. Léela',
+
   },
 };
 

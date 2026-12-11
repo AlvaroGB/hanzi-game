@@ -10,7 +10,7 @@
 // 0% ring there is wrong and demoralising, so it leads with the words met.
 // ============================================================
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyGoal } from './data.js';
 import { SKILLS } from './data.js';
 import { nextLockedDrill } from './drills.js';
@@ -23,6 +23,8 @@ import { sessionComeback, comebackLine } from './sessionComeback.js';
 // Read-only: the results line reports the schedule, it never writes it.
 import { loadGame } from '../utils/saveLoad.js';
 import { HANZI_TO_IDS } from '../constants/vocabData.js';
+import { ResultsTaleContext, pickResultsTale, markResultsTaleShown } from './taleResultsNotice.js';
+import { isHskLevelLocked } from './plan.js';
 
 /** Fewer graded cards than this and a percentage says nothing useful. */
 export const MIN_GRADED_FOR_SCORE = 3;
@@ -184,6 +186,32 @@ export default function SessionResults({
     onComplete?.();
     playUiSfx('session_done');
   }, [onComplete]);
+  // "New story unlocked": ask the shell to run its normal tale-release pass now
+  // (it otherwise only runs on the way back to Today, too late for a first
+  // session), then name the released — or an older, never-announced unseen —
+  // tale. Once per mount; the ref also absorbs StrictMode's double effect.
+  const taleApi = useContext(ResultsTaleContext);
+  const [newTale, setNewTale] = useState(null);
+  const taleChecked = useRef(false);
+  useEffect(() => {
+    if (taleChecked.current || !taleApi?.openTale) return;
+    taleChecked.current = true;
+    let fresh = [];
+    try { fresh = taleApi.releaseTales?.() || []; } catch { fresh = []; }
+    const tale = pickResultsTale(fresh, { canOpen: (s) => !isHskLevelLocked(s.hsk) });
+    if (!tale) return;
+    markResultsTaleShown(tale.id);
+    // Syncing from an external system (the shell's release pass + localStorage)
+    // once on mount — the effect is the right home for it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNewTale(tale);
+  }, [taleApi]);
+  const openNewTale = () => {
+    if (!newTale) return;
+    // Leave the sitting exactly as "Go to Today" does, then open the reader.
+    onExit?.();
+    taleApi?.openTale?.(newTale.id);
+  };
   // Skill tallies only move on a graded answer (teach cards add nothing), so
   // their sum is the graded-card count the accuracy is taken over.
   const total = (stats.recall || 0) + (stats.reading || 0) + (stats.listening || 0)
@@ -446,6 +474,24 @@ export default function SessionResults({
             </div>
           )}
         </div>
+
+        {newTale && (
+          <button
+            type="button"
+            className="mn-results-tale mn-result-in"
+            data-testid="results-new-tale"
+            style={{ '--mn-stagger': '740ms' }}
+            onClick={openNewTale}
+            aria-label={t('New story unlocked: {title}. Read it', { title: newTale.title })}
+          >
+            <span className="mn-results-tale-glyph mn-hanzi" aria-hidden="true">书</span>
+            <span className="mn-results-tale-text">
+              {t('New story unlocked')}:{' '}
+              <span className="mn-hanzi mn-results-tale-title">{newTale.title}</span>
+            </span>
+            <span className="mn-results-tale-go" aria-hidden="true">{t('Read it')} ›</span>
+          </button>
+        )}
 
         <div className="mn-results-ctas mn-result-in" style={{ '--mn-stagger': '780ms' }}>
           {pathDoneNow ? (

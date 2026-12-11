@@ -2165,6 +2165,69 @@
 }
 .mn-results-alt-btn:active { transform: scale(0.98); }
 
+/* "New story unlocked" — one calm row above the CTAs. A quiet surface row
+   (never a filled button), so Back to Today / Continue stays the main action. */
+.mn-results-tale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--mn-text);
+  background: color-mix(in oklab, var(--mn-tint) 7%, var(--mn-surface));
+  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 26%, transparent);
+  box-shadow: var(--mn-shadow-1);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.mn-results-tale:hover {
+  border-color: color-mix(in oklab, var(--mn-tint) 46%, transparent);
+  background: color-mix(in oklab, var(--mn-tint) 11%, var(--mn-surface));
+}
+.mn-results-tale:active { transform: scale(0.99); }
+.mn-results-tale:focus-visible { outline: 2px solid var(--mn-tint); outline-offset: 2px; }
+.mn-results-tale-glyph {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--mn-tint);
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+}
+.mn-results-tale-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mn-text-2);
+}
+.mn-results-tale-title {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--mn-text);
+}
+.mn-results-tale-go {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--mn-tint);
+  white-space: nowrap;
+}
+/* Short phones: tuck the row up against the meta cards so it costs ~48px. */
+@media (max-height: 760px) {
+  .mn-results-tale { min-height: 44px; padding-block: 6px; margin-top: -10px; }
+}
+
 .mn-results.is-sharp .mn-results-wash { filter: saturate(1.28) brightness(1.04); }
 .mn-results.is-solid .mn-results-wash { filter: saturate(1.18); }
 
