@@ -25,6 +25,7 @@ import {
 } from '../utils/grammarLocale.js';
 import { countDueGrammarPatterns, grammarRuleStrength, isGrammarRuleUnlocked } from './grammarTruth.js';
 import { allowedHskLevels } from './plan.js';
+import { armGrammarRule, clearGrammarRule } from './grammarRuleHandoff.js';
 
 export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeGrammar, onSelectLens = null }) {
   const studied = useMemo(
@@ -190,7 +191,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
             <>
             <KnowledgeTabAction
               label={lang === 'spanish' ? 'Practicar el siguiente patrón' : 'Practise next pattern'}
-              onClick={onPracticeGrammar ? () => onPracticeGrammar() : null}
+              onClick={onPracticeGrammar ? () => { clearGrammarRule(); onPracticeGrammar(); } : null}
             />
             <HelpTip title={lang === 'spanish' ? 'Reglas de gramática' : 'Grammar rules'}>
                   {lang === 'spanish'
@@ -461,10 +462,10 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
           <KnowledgeActions
             primary={onPracticeGrammar ? {
               label: t('Practise this pattern'),
-              // Study has no single-rule session yet: this opens the focused
-              // grammar session (due patterns first). ruleId is passed so the
-              // launcher can pin it once Study supports it.
-              onClick: () => onPracticeGrammar({ ruleId: rule.id }),
+              // One-rule sitting (grammarRuleSession.js). The rule rides the
+              // handoff module because the launcher forwards only focusDrill.
+              // Locked rules never reach here: they show the lock reason instead.
+              onClick: () => { armGrammarRule(rule.id); onPracticeGrammar({ ruleId: rule.id }); },
               testId: 'grammar-practise',
             } : null}
             secondary={[examples.length > 0 && {

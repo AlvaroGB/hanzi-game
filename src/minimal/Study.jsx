@@ -130,6 +130,8 @@ import { segmentSentence } from '../utils/segmentSentence.js';
 import { NUMBER_TIME_CATEGORY, NUMBER_TIME_DIGITS } from '../utils/numberDictation.js';
 import { STARTER_WORD_IDS, starterIdsForLevels } from '../constants/starterWords.js';
 import { buildGrammarApplyCards, GRAMMAR_APPLY_COUNT } from './grammarApply.js';
+import { buildGrammarRuleSession, grammarRuleSessionLabel, findGrammarIndexEntry } from './grammarRuleSession.js';
+import { peekGrammarRule, clearGrammarRule, armGrammarRule } from './grammarRuleHandoff.js';
 import {
   ListenChoiceCard, PhoneticsCard, AntonymCard, SynonymCard, MeasureWordCard,
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
@@ -1880,6 +1882,12 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
       allowedHsk: allowed,
     });
     return words.map((w) => ({ word: w, mode: 'char-discover' }));
+  }
+
+  if (focusDrill === 'grammar' && options.ruleId) {
+    // "Practise this pattern" (Knowledge → Grammar): one rule's question + its
+    // Apply-it blanks; graded through the same GrammarSrs path as below.
+    return buildGrammarRuleSession(options.ruleId, { studiedWordCount: itemsStudied, allowedHsk: allowed });
   }
 
   if (focusDrill === 'grammar' || focusDrill === 'grammar-apply') {
@@ -4798,8 +4806,12 @@ function AdminAudioFlag({ user, word, sample }) {
   );
 }
 
-export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
+export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, ruleId: ruleIdProp = null, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
   const { t } = useUiLanguage();
+  // Knowledge → Grammar "Practise this pattern": the rule id comes as a prop or
+  // through the one-shot handoff (grammarRuleHandoff.js). Frozen at mount.
+  const [ruleId] = useState(() => (focusDrill === 'grammar' ? (ruleIdProp || peekGrammarRule() || null) : null));
+  useEffect(() => { clearGrammarRule(); }, []);
   // Ensure HSK 2/3 entries are merged before building the pool (boot only has HSK ≤1).
   // A Characters / Library tap may name an HSK 2/3 id while the learner's focus
   // is still HSK 1 — load the full bank so that sitting is never empty.
@@ -4873,6 +4885,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         postPathExtra,
         reviewLearning,
         wordHanzi,
+        ruleId,
       });
       // Retrieval after teaching: a quick meaning check after every 2–3 new words.
       return withMeetChecks(cards, startSnapshot.srsMap);
@@ -4908,7 +4921,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const [wantsDrillIntro] = useState(() => sessionWantsDrillIntro({
     focusDrill, focusSkill, weakOnly, refreshOnly, wordId, reviewLearning,
   }));
-  const allowEndless = sessionAllowsEndlessMode({ focusDrill, wordId });
+  // A one-rule grammar sitting is a closed set, like single-word focus.
+  const ruleSession = focusDrill === 'grammar' && !!ruleId && !!findGrammarIndexEntry(ruleId);
+  const ruleLabel = ruleSession ? grammarRuleSessionLabel(ruleId) : null;
+  const allowEndless = !ruleSession && sessionAllowsEndlessMode({ focusDrill, wordId });
   // Per-round only — set on the flash curtain, never persisted.
   const [endlessMode, setEndlessMode] = useState(!!startEndless);
   const [drillIntroDone, setDrillIntroDone] = useState(!wantsDrillIntro);
@@ -5503,7 +5519,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     let glyph = wordPractice ? '词' : '学';
     let tint = wordPractice ? 'var(--mn-skill-recall)' : 'var(--mn-tint)';
     let floatGlyphs = wordPractice ? [] : ['意', '听', '读', '写'];
-    if (drill) {
+    if (drill && ruleLabel) {
+      title = ruleLabel;
+      sub = t('Practise this one pattern: the rule, then use it');
+      tag = t('Grammar');
+      glyph = drill.glyph || '练';
+      tint = drillSkillColor(drill);
+      floatGlyphs = [];
+    } else if (drill) {
       title = t(drill.label);
       sub = t(drill.blurb);
       tag = t('Drill');
@@ -5617,7 +5640,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       <SessionResults
         stats={statsRef.current}
         onExit={() => onExit?.({ completed: true })}
-        onAgain={onAgain}
+        onAgain={onAgain && ruleSession ? () => { armGrammarRule(ruleId); onAgain(); } : onAgain}
         onComplete={onSessionComplete}
         itemsStudied={startSnapshot.itemsStudied || getItemsStudied(startSnapshot.srsMap) || 0}
         pathContinue={pathContinue}
@@ -5979,6 +6002,12 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
         endless={endlessMode}
         pulse={crestPulse}
         runNote={runNote}
+        startExtra={ruleLabel ? (
+          <span className="mn-caption" data-testid="study-rule-label"
+            style={{ color: 'var(--mn-text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+            {t('Practising: {rule}', { rule: ruleLabel })}
+          </span>
+        ) : null}
         progress={endlessMode
           ? (((Math.min(idx, Math.max(0, pool.length - 1))) % Math.max(1, getSessionLength() || 12)) + 1)
             / Math.max(1, getSessionLength() || 12)

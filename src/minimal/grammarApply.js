@@ -32,11 +32,13 @@ function foilHanzi(target) {
     .filter((h) => h && h !== target);
 }
 
-export function buildGrammarApplyItem(word, rng = Math.random) {
+// `opts.example` pins the sentence to blank (the single-rule session walks every
+// example of one rule); default is the rule's first example that holds the target.
+export function buildGrammarApplyItem(word, rng = Math.random, opts = {}) {
   const target = applyTargetHanzi(word);
   if (!target) return null;
   const examples = word?._grammarRule?.data?.examples || word?.examples || [];
-  const ex = examples.find((e) => e?.zh && e.zh.includes(target)) || examples[0];
+  const ex = opts.example || examples.find((e) => e?.zh && e.zh.includes(target)) || examples[0];
   if (!ex?.zh || !ex.zh.includes(target)) return null;
   const foils = shuffle(
     foilHanzi(target).filter((h) => h.length <= Math.max(2, target.length) + 1),

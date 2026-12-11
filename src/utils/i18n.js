@@ -20,6 +20,8 @@ const UI_STRINGS = {
     'Practise this character': 'Practicar este carácter',
     'Practise this sound': 'Practicar este sonido',
     'Practise this pattern': 'Practicar este patrón',
+    'Practising: {rule}': 'Practicando: {rule}',
+    'Practise this one pattern: the rule, then use it': 'Practica solo este patrón: la regla y luego úsala',
     'Study new words': 'Estudiar palabras nuevas',
     'Continue Tone gym': 'Seguir en el gimnasio de tonos',
     'Write it': 'Escríbelo',
