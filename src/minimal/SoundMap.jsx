@@ -151,16 +151,18 @@ function plainFinalLabel(id, fallbackNote) {
  * Tap plays a sample; train opens Tone Gym focused on that pair.
  */
 function FinalContrastChip({
-  label, status, sampleId, trainKey, onTrain, compact,
+  label, status, sampleId, trainKey, onTrain, onSelect, detail, compact,
 }) {
   const accent = accentForSoundStatus(status);
   const dim = status === 'unseen';
-  const canTrain = !!(trainKey && onTrain);
+  const canSelect = !!(onSelect && detail);
+  const canTrain = !canSelect && !!(trainKey && onTrain);
   const canPlay = !!sampleId;
   const a11y = label;
 
-  const onActivate = () => {
-    if (canTrain) onTrain(trainKey);
+  const onActivate = (e) => {
+    if (canSelect) onSelect(detail, e?.currentTarget?.getBoundingClientRect?.() || null);
+    else if (canTrain) onTrain(trainKey);
     else if (canPlay) playSyllable(sampleId);
   };
 
@@ -169,9 +171,10 @@ function FinalContrastChip({
       type="button"
       className="mn-row-tap mn-pressable"
       onClick={onActivate}
-      disabled={!canTrain && !canPlay}
-      aria-label={canTrain ? `Train ${a11y}` : `Play ${a11y}`}
-      title={canTrain ? `Train ${a11y}` : undefined}
+      disabled={!canSelect && !canTrain && !canPlay}
+      aria-label={canSelect ? a11y : canTrain ? `Train ${a11y}` : `Play ${a11y}`}
+      aria-haspopup={canSelect ? 'dialog' : undefined}
+      title={canSelect ? undefined : canTrain ? `Train ${a11y}` : undefined}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -216,13 +219,17 @@ function FinalContrastChip({
 function Tile({
   glyph, glyphFont = 'mono', caption, status, sampleId, trainKey, onTrain, compact,
   highlight = false, title, playLabel, center = false, dense = false,
+  onSelect, detail,
 }) {
   const accent = highlight ? 'var(--mn-warn)' : accentForSoundStatus(status);
   const dim = status === 'unseen' && !highlight;
   const pad = dense
     ? (compact ? '6px 4px' : '8px 5px')
     : (compact ? '7px 6px' : '9px 8px');
-  const canTrain = !!(trainKey && onTrain);
+  // With onSelect (the Sounds tab), a tap opens the sound's detail panel —
+  // never an instant session. ToneGym's overlay map still trains on tap.
+  const canSelect = !!(onSelect && detail);
+  const canTrain = !canSelect && !!(trainKey && onTrain);
   const canPlay = !!sampleId;
   const a11y = playLabel || (typeof glyph === 'string' ? glyph : title) || 'sound';
   const glyphLen = typeof glyph === 'string' ? glyph.length : 1;
@@ -233,7 +240,11 @@ function Tile({
       : (glyphLen > 1 ? 13 : 15))
     : (compact ? 15 : 17);
 
-  const onActivate = () => {
+  const onActivate = (e) => {
+    if (canSelect) {
+      onSelect(detail, e?.currentTarget?.getBoundingClientRect?.() || null);
+      return;
+    }
     if (canTrain) {
       onTrain(trainKey);
       return;
@@ -246,8 +257,9 @@ function Tile({
       type="button"
       className="mn-row-tap mn-pressable"
       onClick={onActivate}
-      disabled={!canTrain && !canPlay}
-      aria-label={canTrain ? `Train ${a11y}` : `Play ${a11y}`}
+      disabled={!canSelect && !canTrain && !canPlay}
+      aria-label={canSelect ? a11y : canTrain ? `Train ${a11y}` : `Play ${a11y}`}
+      aria-haspopup={canSelect ? 'dialog' : undefined}
       title={title || (canTrain ? `Train ${a11y}` : undefined)}
       style={{
         display: 'flex',
@@ -334,7 +346,7 @@ function EvenGrid({ children, cols, compact, min = 0, tight = false }) {
   );
 }
 
-export default function SoundMap({ onTrain, isDesktop, compact = false }) {
+export default function SoundMap({ onTrain, onSelect = null, isDesktop, compact = false }) {
   const model = soundMapModel();
   const pad = isDesktop ? 0 : (compact ? '0 16px' : '0 20px');
   const sectionGap = compact ? 16 : 20;
@@ -379,6 +391,11 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 sampleId={t.id}
                 trainKey={trainKey}
                 onTrain={onTrain}
+                onSelect={onSelect}
+                detail={{
+                  kind: 'tone', key: trainKey, tone: t.tone, status, sampleId: t.id,
+                  glyph: markArrow, title: name ? `${toneName(t.tone)} tone` : 'Neutral tone',
+                }}
                 title={name ? `${toneName(t.tone)} tone (${markArrow})` : 'Neutral tone'}
                 playLabel={name ? `${name} tone` : 'neutral tone'}
               />
@@ -403,6 +420,13 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
               sampleId={initialSampleId(tile.initial, tile.contrasts)}
               trainKey={tile.contrasts[0] || null}
               onTrain={onTrain}
+              onSelect={onSelect}
+              detail={tile.contrasts[0] ? {
+                kind: 'initial', key: tile.contrasts[0], initial: tile.initial,
+                contrasts: tile.contrasts, status: tile.status,
+                sampleId: initialSampleId(tile.initial, tile.contrasts),
+                glyph: tile.initial, title: `Initial ${tile.initial}`,
+              } : null}
             />
           ))}
         </EvenGrid>
@@ -422,6 +446,12 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 sampleId={setSampleId(f.id)}
                 trainKey={f.key}
                 onTrain={onTrain}
+                onSelect={onSelect}
+                detail={{
+                  kind: 'final', key: f.key, setId: f.id, status: f.status,
+                  sampleId: setSampleId(f.id),
+                  glyph: plainFinalLabel(f.id, f.label), title: 'Ending',
+                }}
               />
             ))}
           </EvenGrid>
@@ -456,6 +486,12 @@ export default function SoundMap({ onTrain, isDesktop, compact = false }) {
                 sampleId={pairSampleId(pattern)}
                 trainKey={el?.key || `pair:${pattern}`}
                 onTrain={onTrain}
+                onSelect={onSelect}
+                detail={{
+                  kind: 'pair', key: el?.key || `pair:${pattern}`, pattern, status,
+                  sampleId: pairSampleId(pattern), glyph: pairMarks(pattern),
+                  title: sandhi ? 'Third-tone sandhi pair' : patternLabel(pattern),
+                }}
                 highlight={sandhi}
                 title={
                   sandhi

@@ -42,19 +42,17 @@ describe('Sounds layout', () => {
     expect(c.querySelector('.mn-inv-rail')).toBeTruthy();
   });
 
-  it('keeps Start Tone gym at a 44px tap target', () => {
+  it('offers Tone gym once, as the tab-level action (not in the rail)', () => {
     const c = render();
-    const start = [...c.querySelectorAll('button')].find((b) => b.textContent === 'Start Tone gym');
-    expect(start).toBeTruthy();
-    expect(start.style.height).toBe('44px');
+    expect(c.querySelectorAll('[data-testid="knowledge-tab-action"]')).toHaveLength(1);
+    expect([...c.querySelectorAll('button')].find((b) => b.textContent === 'Start Tone gym')).toBeFalsy();
   });
 
-  it('keeps mobile Ear and Gym at 44px tap targets', () => {
+  it('keeps the mobile Ear button at a 44px tap target', () => {
     const c = render({ isDesktop: false });
     const ear = c.querySelector('[data-testid="sounds-ear-btn"]');
-    const gym = c.querySelector('[data-testid="sounds-gym-btn"]');
     expect(ear.style.height).toBe('44px');
-    expect(gym.style.height).toBe('44px');
+    expect(c.querySelector('[data-testid="sounds-gym-btn"]')).toBeNull();
   });
 
   it('keeps Reinforce rows at a 44px tap target', () => {

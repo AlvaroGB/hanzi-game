@@ -15,6 +15,8 @@ import { LEGAL_SYLLABLE_LIST } from '../constants/pinyinSyllables.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
 import PageHeader from './PageHeader.jsx';
+import SoundMapDetail from './SoundMapDetail.jsx';
+import { KnowledgeTabAction } from './KnowledgeDetail.jsx';
 
 function reinforceLabel(key) {
   if (!key) return 'sounds';
@@ -46,31 +48,36 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
   const [syllablesOpen, setSyllablesOpen] = useState(false);
   // Mobile: full “Your ear” card lives in a sheet so the map owns the viewport.
   const [earOpen, setEarOpen] = useState(false);
+  // Tapping a map tile opens its detail (hear it, accuracy, examples) — the
+  // session starts only from "Practise this sound".
+  const [soundSel, setSoundSel] = useState(null); // { sel, rect } | null
+  const practiseSound = (key) => {
+    setSoundSel(null);
+    if (overlayOpen) return;
+    try { if (key) consumeSuggestion(key); } catch { /* */ }
+    onToneGym?.({ focus: key });
+  };
+  const helpCopy = t('Tap any tile (tones, initials, endings, pairs) to hear it and see how you’re doing; Practise this sound opens Tone gym on it. Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables for audio preview of every base — colours there update from Tone gym answers, not browsing.');
+  const tabAction = (
+    <KnowledgeTabAction
+      label={t('Continue Tone gym')}
+      onClick={onToneGym ? () => onToneGym() : null}
+      disabled={overlayOpen}
+    />
+  );
 
-  // Phone actions: open the ear sheet, or jump into Tone gym. They sit in the
-  // toolbar slot under the lens tabs (same rhythm as the other lenses).
+  // Phone toolbar: the ear sheet. Tone gym itself is the tab-level action in
+  // the header (same place on every Knowledge lens).
   const mobileActions = (
-    <>
-      <button
-        type="button"
-        className="mn-inv-btn mn-pressable"
-        data-testid="sounds-ear-btn"
-        onClick={() => setEarOpen(true)}
-        style={{ height: 44, minHeight: 44, fontVariantNumeric: 'tabular-nums' }}
-      >
-        {t('Your ear')} {summary.passed}/{summary.total}
-      </button>
-      <button
-        type="button"
-        className="mn-cta"
-        data-testid="sounds-gym-btn"
-        style={{ height: 44, minHeight: 44, width: 'auto', flex: '1 1 auto', fontSize: 15, padding: '0 16px' }}
-        disabled={overlayOpen}
-        onClick={() => onToneGym?.()}
-      >
-        {t('Tone gym')}
-      </button>
-    </>
+    <button
+      type="button"
+      className="mn-inv-btn mn-pressable"
+      data-testid="sounds-ear-btn"
+      onClick={() => setEarOpen(true)}
+      style={{ height: 44, minHeight: 44, fontVariantNumeric: 'tabular-nums' }}
+    >
+      {t('Your ear')} {summary.passed}/{summary.total}
+    </button>
   );
 
   const rail = (
@@ -155,15 +162,6 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
             Next: {nextLabel}
           </div>
         )}
-        <button
-          type="button"
-          className="mn-cta"
-          style={{ marginTop: 12, width: '100%', height: 44, minHeight: 44, fontSize: 14 }}
-          disabled={overlayOpen}
-          onClick={() => onToneGym?.()}
-        >
-          Start Tone gym
-        </button>
       </div>
 
       {suggestions.length > 0 && (
@@ -216,11 +214,10 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
           <PageHeader
             title={t('Knowledge')}
             actions={(
-              <HelpTip title={t('Sounds')}>
-                Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
-                Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
-                for audio preview of every base — colours there update from Tone gym answers, not browsing.
-              </HelpTip>
+              <>
+                {tabAction}
+                <HelpTip title={t('Sounds')}>{helpCopy}</HelpTip>
+              </>
             )}
           />
           <div className="mn-inv-title-row">
@@ -250,12 +247,11 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
                       fontSize: isDesktop ? 28 : 22, lineHeight: 1.15,
                     }}>
                       {t('Sounds')}
-                      <HelpTip title={t('Sounds')}>
-                        Tap any map tile (tones, initials, endings, pairs) to train it in Tone gym.
-                        Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables
-                        for audio preview of every base — colours there update from Tone gym answers, not browsing.
-                      </HelpTip>
+                      <HelpTip title={t('Sounds')}>{helpCopy}</HelpTip>
                     </div>
+                  )}
+                  {!onSelectLens && (
+                    <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>{tabAction}</div>
                   )}
                   {!isDesktop && !onSelectLens && (
                     <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
@@ -268,11 +264,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
               )}
 
               <SoundMap
-                onTrain={(focus) => {
-                  if (overlayOpen) return;
-                  try { if (focus) consumeSuggestion(focus); } catch { /* */ }
-                  onToneGym?.({ focus });
-                }}
+                onSelect={(sel, rect) => { if (!overlayOpen) setSoundSel({ sel, rect }); }}
                 isDesktop={isDesktop}
                 compact
               />
@@ -309,6 +301,16 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
           </aside>
         )}
       </div>
+
+      {soundSel && (
+        <SoundMapDetail
+          sel={soundSel.sel}
+          anchorRect={soundSel.rect}
+          isDesktop={isDesktop}
+          onClose={() => setSoundSel(null)}
+          onPractise={practiseSound}
+        />
+      )}
 
       {earOpen && !isDesktop && (
         <SoundsEarSheet onClose={() => setEarOpen(false)} rail={rail} />
