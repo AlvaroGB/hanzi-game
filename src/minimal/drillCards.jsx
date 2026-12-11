@@ -315,6 +315,7 @@ export function ListenChoiceCard({ word, onDone }) {
       <button
         onClick={() => speak(word.hanzi)}
         aria-label={t('Play audio')}
+        className="mn-listen-disc"
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -330,7 +331,7 @@ export function ListenChoiceCard({ word, onDone }) {
       </button>
       <button
         onClick={() => speak(word.hanzi, { rate: SLOW_RATE })}
-        className="mn-pill"
+        className="mn-pill mn-listen-slow"
         style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
                  color: 'var(--mn-skill-listening)' }}
       >
@@ -372,22 +373,26 @@ export function ListenChoiceCard({ word, onDone }) {
           );
         })}
       </div>
+      {/* Feedback panel: docks right of the options on wide desktops
+          (tokens.css "Split reveal"); stacked everywhere else. */}
       {picked != null && (() => {
         // Always name the sound difference — against the pick when it was wrong,
         // else against the closest sound-alike — with both words replayable.
         const other = built.options[picked].correct ? built.closest : built.options[picked].word;
         return (
-          <ContrastLine
-            a={word.pinyin}
-            b={other.pinyin}
-            playA={() => speak(word.hanzi)}
-            playB={() => speak(other.hanzi)}
-          />
+          <div className="mn-split-aside" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+            <ContrastLine
+              a={word.pinyin}
+              b={other.pinyin}
+              playA={() => speak(word.hanzi)}
+              playB={() => speak(other.hanzi)}
+            />
+            {!built.options[picked].correct && (
+              <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
+            )}
+          </div>
         );
       })()}
-      {picked != null && !built.options[picked].correct && (
-        <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
-      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -475,6 +480,7 @@ export function PhoneticsCard({ word, onDone }) {
       <button
         onClick={() => playKey(plan.targetKey)}
         aria-label={t('Replay what you heard')}
+        className="mn-listen-disc"
         style={{
           width: 108, height: 108, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',

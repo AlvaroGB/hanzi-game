@@ -2772,6 +2772,37 @@ function SentenceLine({ zh, py, hanziStyle, style, onPlay, speaking = false }) {
   );
 }
 
+// The example-sentence box shared by the reveal panels (Recall, Recall word,
+// Word listening, teach cards). On phones (tokens.css `.mn-sample-box`, up to
+// 860px tall) it collapses to the one Chinese line with a chevron that
+// expands pinyin + English; everywhere else the toggle is hidden and the box
+// shows in full, exactly as before.
+function SampleBox({ sample, onPlay, speaking = false, style }) {
+  const { t } = useUiLanguage();
+  const [open, setOpen] = useState(false);
+  if (!sample) return null;
+  return (
+    <div className={`mn-sample-box${open ? ' is-open' : ''}`} style={style}>
+      <div className="mn-sample-box-row">
+        <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4, minWidth: 0, flex: '1 1 auto' }}
+          onPlay={onPlay} speaking={speaking} />
+        <button
+          type="button"
+          className="mn-sample-box-toggle"
+          aria-expanded={open}
+          aria-label={open ? t('Hide pinyin and meaning') : t('Show pinyin and meaning')}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div className="mn-gloss">{sample.en}</div>
+    </div>
+  );
+}
+
 function Reveal({ word, sample, listening = false, hideSample = false, show = true, bare = false,
   onPlayWord, speakingWord = false, onPlaySentence, speakingSentence = false }) {
   const body = (
@@ -2790,18 +2821,16 @@ function Reveal({ word, sample, listening = false, hideSample = false, show = tr
       <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
       <div className="mn-title-2">{word.english}</div>
       {sample && !hideSample && (
-        <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
-          background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
-            onPlay={onPlaySentence} speaking={speakingSentence} />
-          <div className="mn-gloss">{sample.en}</div>
-        </div>
+        <SampleBox sample={sample} onPlay={onPlaySentence} speaking={speakingSentence}
+          style={{ marginTop: 18 }} />
       )}
     </div>
   );
   // bare: content only when a parent already owns the expand shell (e.g. Intro).
   if (bare) return body;
-  return <RevealBlock show={show}>{body}</RevealBlock>;
+  // `mn-split-aside`: on wide desktops the answer panel docks to the RIGHT of the
+  // prompt column instead of stacking under it (tokens.css "Split reveal").
+  return <RevealBlock show={show} className="mn-split-aside">{body}</RevealBlock>;
 }
 
 function exactPinyinKey(pinyin) {
@@ -3071,7 +3100,7 @@ function IntroCard({ word, revealed, prior, srsMap, charFocus = false, studiedId
         </div>
       </RevealBlock>
       </div>
-      <RevealBlock show={revealed}>
+      <RevealBlock show={revealed} className="mn-split-aside">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <Reveal bare word={word} sample={sample}
             onPlaySentence={audio.playSentence} speakingSentence={audio.playing === 'sentence'} />
@@ -3174,6 +3203,10 @@ export function RecallProduceCard({ word, revealed, studiedIds = null, onTypedGr
       {!answerShown && onTypedDone && (
         <TypedPinyinBox word={word} onGraded={(r) => { setTyped(r); onTypedGraded?.(); }} />
       )}
+      {/* Two reveal blocks on one clock: the produced hanzi stays in the prompt
+          column; meta, pinyin and the example form the answer panel, which on
+          wide desktops docks to the right (tokens.css "Split reveal"). Stacked,
+          `mn-split-join` pulls the second block up to the old 6px rhythm. */}
       <RevealBlock show={answerShown}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           {typed && <TypedPinyinVerdict result={typed} word={word} />}
@@ -3183,15 +3216,15 @@ export function RecallProduceCard({ word, revealed, studiedIds = null, onTypedGr
             speaking={audio.playing === 'word'}
             className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
           />
+        </div>
+      </RevealBlock>
+      <RevealBlock show={answerShown} className="mn-split-aside mn-split-join">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <WordMeta word={word} />
           <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
           {sample && (
-            <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 12,
-              background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
-                onPlay={audio.playSentence} speaking={audio.playing === 'sentence'} />
-              <div className="mn-gloss">{sample.en}</div>
-            </div>
+            <SampleBox sample={sample} onPlay={audio.playSentence}
+              speaking={audio.playing === 'sentence'} style={{ marginTop: 14 }} />
           )}
         </div>
       </RevealBlock>
@@ -3231,7 +3264,7 @@ function CharMeaningCard({ word, revealed }) {
             describe it; for a component of a longer word it would mislead. */}
         <WordMeta word={word} showType={word.hanzi.length === 1} />
       </div>
-      <RevealBlock show={revealed}>
+      <RevealBlock show={revealed} className="mn-split-aside">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <div className="mn-title-2" style={{ color: 'var(--mn-skill-recall)' }}>{target.meaning}</div>
           {!target.parts && (
@@ -3314,7 +3347,7 @@ function ClozeCard({ word, revealed, studiedIds = null }) {
         </div>
       )}
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
-      <RevealBlock show={revealed}>
+      <RevealBlock show={revealed} className="mn-split-aside">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <button onClick={audio.playWord} className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
             aria-label={t('Play pronunciation')}
@@ -3493,7 +3526,7 @@ function ListeningAnswer({
         }}
       />
       <PinyinLabel hanzi={selectedWord.hanzi} pinyin={selectedWord.pinyin} />
-      <div className="mn-title-2">{selectedWord.english}</div>
+      <div className="mn-title-2 mn-listen-answer-gloss">{selectedWord.english}</div>
       {matches.length > 1 && setSelectedId && (
         <div
           aria-label={t('Studied words with the same pinyin')}
@@ -3527,14 +3560,8 @@ function ListeningAnswer({
         </div>
       )}
       {sample && (
-        <div style={{
-          marginTop: 18, padding: '14px 16px', borderRadius: 12,
-          background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left',
-        }}>
-          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }}
-            onPlay={audio.playSentence} speaking={audio.playing === 'sentence'} />
-          <div className="mn-gloss">{sample.en}</div>
-        </div>
+        <SampleBox sample={sample} onPlay={audio.playSentence}
+          speaking={audio.playing === 'sentence'} style={{ marginTop: 18 }} />
       )}
     </div>
   );
@@ -3575,7 +3602,7 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
         <button
           onClick={audio.playWord}
           aria-label={t('Play audio')}
-          className={audio.playing === 'word' ? 'mn-speaking' : undefined}
+          className={`mn-listen-disc${audio.playing === 'word' ? ' mn-speaking' : ''}`}
           style={{
             width: disc, height: disc, borderRadius: '50%',
             background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -3612,7 +3639,7 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
       <button
         onClick={audio.playWord}
         aria-label={t('Play audio')}
-        className={audio.playing === 'word' ? 'mn-speaking' : undefined}
+        className={`mn-listen-disc is-word${audio.playing === 'word' ? ' mn-speaking' : ''}`}
         style={{
           width: disc, height: disc, borderRadius: '50%',
           background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
@@ -3638,7 +3665,9 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
           {t('Slow')}
         </button>
       )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+      {/* `mn-opt-list-fold`: once answered, phones fold away the untouched
+          meanings — the answer panel below names the word (tokens.css). */}
+      <div className="mn-opt-list-fold" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
           const showWrong = picked === i && !opt.correct;
@@ -3670,14 +3699,16 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
       </div>
       {picked != null && !options[picked]?.correct && <PickedMeaningNote word={options[picked]?.word} />}
       {picked != null && (
-        <ListeningAnswer
-          word={word}
-          studiedIds={studiedIds}
-          selectedId={selectedId}
-          setSelectedId={setSelectedId}
-          audio={audio}
-          compact
-        />
+        <div className="mn-split-aside">
+          <ListeningAnswer
+            word={word}
+            studiedIds={studiedIds}
+            selectedId={selectedId}
+            setSelectedId={setSelectedId}
+            audio={audio}
+            compact
+          />
+        </div>
       )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
@@ -5966,8 +5997,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             // FOR a large screen rather than a phone card centred in a void.
             // Match-twins needs more width so multi-glyph tiles can grow.
             width: '100%',
+            // Desktop widths go through --mn-unit-max so tokens.css can widen
+            // the unit when a revealed card splits into two columns.
             maxWidth: isDesktop
-              ? (mode === 'lookalike-match' ? 560 : mode === 'grammar' ? 720 : 600)
+              ? `var(--mn-unit-max, ${mode === 'lookalike-match' ? 560 : mode === 'grammar' ? 720 : 600}px)`
               : (mode === 'lookalike-match' ? '100%' : mode === 'grammar' ? '100%' : 560),
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             // Positioning parent for the out-of-flow episode beat below. Set
@@ -6042,12 +6075,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 // Match-twins needs a wider stage so 3–4 glyphs can sit at reading size.
                 // Grammar tips are long teaching paragraphs — give them a reading column.
                 maxWidth: isDesktop
-                  ? (mode === 'lookalike-match' ? 520 : mode === 'grammar' ? 680 : 520)
+                  ? `var(--mn-card-max, ${mode === 'lookalike-match' ? 520 : mode === 'grammar' ? 680 : 520}px)`
                   : (mode === 'lookalike-match' ? 480 : mode === 'grammar' ? 520 : 480),
                 textAlign: mode === 'grammar' ? 'left' : 'center',
+                // Padding reads tokens.css vars that shrink with viewport HEIGHT
+                // ("Drill card fits the viewport"); fallbacks are the old values.
                 padding: isDesktop
-                  ? (mode === 'grammar' ? '20px 32px 24px' : '20px 28px 32px')
-                  : (mode === 'grammar' ? '16px 18px 18px' : '16px 18px 20px'),
+                  ? (mode === 'grammar' ? 'var(--mn-card-pad-grammar, 20px 32px 24px)' : 'var(--mn-card-pad, 20px 28px 32px)')
+                  : (mode === 'grammar' ? 'var(--mn-card-pad-grammar, 16px 18px 18px)' : 'var(--mn-card-pad, 16px 18px 20px)'),
               }}
             >
               <div className="mn-drill-head-slot" aria-live="polite">
@@ -6105,9 +6140,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           </div>
 
           <div
+            className="mn-stage-foot"
             style={{
-              flex: '0 0 auto', padding: isDesktop ? '12px 20px 28px' : '10px 20px 16px',
-              minHeight: isDesktop ? 64 : 56, maxWidth: 560, width: '100%',
+              flex: '0 0 auto',
+              minHeight: isDesktop ? 64 : 56, width: '100%',
               // marginInline (not the `0 auto` shorthand) so the block margins stay
               // unset: on mobile tokens.css gives this footer `margin-top: auto` to
               // drop it into the thumb zone, and a shorthand here would set
@@ -6165,6 +6201,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     <button className="mn-cta" tabIndex={viewRevealed ? -1 : 0} onClick={doReveal}>{t('Show answer')}</button>
                   </div>
                 )}
+                {/* Desktop reserves the rating block's height even on the front
+                    (tokens.css `.mn-rate-reserve`), so revealing never grows the
+                    card + footer unit — and the centred card never shifts up. */}
+                <div className="mn-rate-reserve">
                 <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
                   {/* Quiet context line — names the dimension being rated for THIS card. */}
                   <div style={{
@@ -6222,6 +6262,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     })}
                   </div>
                 </RevealBlock>
+                </div>
               </>
             )}
             {isDesktop && (

@@ -2662,6 +2662,275 @@
   padding-top: 20px;
 }
 
+/* ── Drill card fits the viewport ──────────────────────────────────────────
+   GOAL: every drill card, front AND revealed, fits the viewport with the
+   rating row on screen — no scrolling — at 1366×768 through 1920×1080 and on
+   375×667 / 390×844 phones. Measured with scripts/layout-fit (element rects,
+   not scrollHeight: the desktop stage clips overflow, so scrollHeight lies).
+
+   Three levers, all on the shared shell so every mode benefits:
+     1. Vertical rhythm scales with viewport HEIGHT (vh/dvh clamps), not just
+        width: card padding, drill-head strip, footer, rating buttons, hero.
+        Each clamp tops out at the previous fixed value, so tall windows look
+        exactly as before; only short ones compress.
+     2. Split reveal (wide desktop): the answer panel (`.mn-split-aside`) docks
+        to the RIGHT of the prompt column instead of stacking beneath it, and
+        the card widens into the side space to hold both. See below.
+     3. Phones: example box collapses to its Chinese line on short screens,
+        the footer is sticky as a safety net, and the keyboard legend is
+        hover-capable devices only.
+   The fixed slot reserve above is untouched: the footer still docks to the
+   slot's bottom edge, and the card's top edge (and the hanzi under it) never
+   moves between front and reveal. */
+.mn-app.is-desktop .mn-stage {
+  --mn-card-pad: clamp(14px, 2.2vh, 20px) clamp(20px, 2.2vw, 28px) clamp(14px, 3vh, 32px);
+  --mn-card-pad-grammar: clamp(14px, 2.2vh, 20px) 32px clamp(14px, 2.4vh, 24px);
+}
+.mn-app:not(.is-desktop) .mn-stage {
+  --mn-card-pad: clamp(12px, 1.9dvh, 16px) 18px clamp(12px, 2.4dvh, 20px);
+  --mn-card-pad-grammar: clamp(12px, 1.9dvh, 16px) 18px clamp(12px, 2.2dvh, 18px);
+}
+/* Drill-head strip ("Recall / Recall it from memory"): ~85px at full size —
+   the single biggest fixed cost above the prompt. Compress with height. */
+.mn-stage .mn-drill-head-slot {
+  min-height: clamp(40px, 5.8vh, 52px);
+  margin-bottom: clamp(8px, 1.8vh, 16px);
+  padding-bottom: clamp(8px, 1.6vh, 14px);
+}
+.mn-stage .mn-drill-head-name { font-size: clamp(17px, 2.3vh, 20px); }
+.mn-stage .mn-drill-head-note { font-size: clamp(13px, 1.75vh, 15px); }
+.mn-stage .mn-drill-head { gap: clamp(2px, 0.6vh, 6px); }
+
+/* Hero hanzi capped against viewport height. Max = the old fixed size. */
+.mn-app.is-desktop .mn-stage .mn-hanzi-hero-1 { font-size: clamp(88px, 15vh, 144px); }
+.mn-app.is-desktop .mn-stage .mn-hanzi-hero-2 { font-size: clamp(76px, 12.5vh, 120px); }
+.mn-app.is-desktop .mn-stage .mn-hanzi-hero-3 { font-size: clamp(60px, 9.5vh, 88px); }
+.mn-app.is-desktop .mn-stage .mn-hanzi-hero-4 { font-size: clamp(50px, 7.5vh, 68px); }
+.mn-app.is-desktop .mn-stage .mn-hanzi-hero-5 { font-size: clamp(42px, 6.2vh, 56px); }
+.mn-app:not(.is-desktop) .mn-stage .mn-hanzi-hero-1 { font-size: clamp(72px, 12.4dvh, 104px); }
+.mn-app:not(.is-desktop) .mn-stage .mn-hanzi-hero-2 { font-size: clamp(62px, 10.4dvh, 88px); }
+.mn-app:not(.is-desktop) .mn-stage .mn-hanzi-hero-3 { font-size: clamp(52px, 8.5dvh, 72px); }
+.mn-app:not(.is-desktop) .mn-stage .mn-hanzi-hero-4 { font-size: clamp(44px, 6.6dvh, 56px); }
+.mn-app:not(.is-desktop) .mn-stage .mn-hanzi-hero-5 { font-size: clamp(40px, 5.7dvh, 48px); }
+
+/* Action footer (rating question + 4 buttons + legend). */
+.mn-stage-foot {
+  max-width: 560px;
+  padding: 10px 20px 16px;
+}
+.mn-app.is-desktop .mn-stage-foot {
+  max-width: 640px;
+  padding: clamp(8px, 1.4vh, 12px) 20px clamp(10px, 2.6vh, 28px);
+}
+.mn-app.is-desktop .mn-stage { --mn-rate-h: clamp(44px, 6.2vh, 52px); }
+.mn-app.is-desktop .mn-stage .mn-cta.mn-rate-btn { height: var(--mn-rate-h); }
+/* Rating block reserve (desktop): rating question (14px × 1.25 + 10px margin)
+   plus one button row, held even while the front shows. The stage centres the
+   card + footer unit, so a footer that grew on reveal used to lift the whole
+   card 40–80px between Show answer and the grade — measured on the baseline
+   sweep. With the reserve the unit's height, and so the card's top edge, stays
+   put; the legend below it stops moving too. */
+.mn-app.is-desktop .mn-rate-reserve { min-height: calc(28px + var(--mn-rate-h)); }
+/* Phones: the rating row never leaves the thumb. If a card ever outgrows the
+   screen the footer sticks to the bottom of the stage scroller instead of
+   scrolling away. A no-op whenever the card fits (the normal case). */
+.mn-app:not(.is-desktop) .mn-stage-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: clamp(6px, 1.2dvh, 10px) 16px clamp(8px, 1.6dvh, 16px);
+}
+
+/* Keyboard legend: one compact line, hover-capable (keyboard) devices only.
+   It may run wider than the footer column — centred on it, never wrapping. */
+.mn-stage .mn-kbd-bar {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 0 12px;
+  width: max-content;
+  max-width: none;
+  margin: clamp(6px, 1.2vh, 12px) 0 0;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  font-size: 12px;
+}
+@media not all and (hover: hover) {
+  .mn-kbd-bar { display: none; }
+}
+
+/* Card-body rhythm. Every card root sets an inline 10–18px gap; on short
+   windows compress it with height (only there — tall windows keep each card's
+   own gap). !important because the gap is inline. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .mn-stage .mn-drill-panel-body > :first-child { row-gap: clamp(10px, 1.6vh, 16px) !important; }
+  .mn-stage .mn-opt { padding-top: clamp(10px, 1.5vh, 14px) !important; padding-bottom: clamp(10px, 1.5vh, 14px) !important; }
+}
+@media (max-width: 899px) {
+  .mn-stage .mn-drill-panel-body > :first-child { row-gap: clamp(8px, 1.5dvh, 14px) !important; }
+  .mn-stage .mn-opt { padding-top: clamp(9px, 1.5dvh, 14px) !important; padding-bottom: clamp(9px, 1.5dvh, 14px) !important; }
+  /* Speaker discs (`.mn-listen-disc`, sized inline at 108–112px) scale with
+     height, and step down to a small replay button once the card is answered —
+     the answer panel's hanzi replays the word too. */
+  .mn-stage .mn-listen-disc {
+    width: clamp(72px, 13dvh, 108px) !important;
+    height: clamp(72px, 13dvh, 108px) !important;
+    transition: width 240ms var(--mn-ease-out), height 240ms var(--mn-ease-out);
+  }
+  .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-disc {
+    width: 56px !important;
+    height: 56px !important;
+  }
+  .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-disc svg {
+    width: 28px;
+    height: 28px;
+  }
+  .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-slow { display: none; }
+  /* Word listening: once answered, the untouched meanings fold away — the
+     answer panel below already names the word; the pick and the right answer
+     stay, marked. */
+  .mn-stage .mn-opt-list-fold:has(.mn-opt-correct) > .mn-opt:not(.mn-opt-correct):not(.mn-opt-wrong) { display: none; }
+  /* Word listening, answered: the answer panel's hanzi is now the replay
+     control, and the marked option already carries the meaning — drop the
+     disc and the duplicate gloss. */
+  .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-disc.is-word { display: none; }
+  .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) .mn-listen-answer-gloss { display: none; }
+  /* Self-advancing cards (options + their own Continue) leave the footer
+     empty on phones; its 56px floor was pure dead height under the card. */
+  .mn-stage-foot:empty { display: none; }
+}
+/* Short phones, once a card is answered (a marked option, or the answer panel
+   `.mn-split-aside` is up): the instruction line under the drill name has done
+   its job — the rating question restates it — so its row goes to the answer. */
+@media (max-width: 899px) and (max-height: 760px) {
+  .mn-stage .mn-card-lg:has(.mn-opt-correct, .mn-split-aside) .mn-drill-head-note { display: none; }
+  .mn-stage .mn-card-lg:has(.mn-opt-correct, .mn-split-aside) .mn-drill-head-slot { min-height: 0; }
+  /* Writing "Appears in": pinyin rides on the hanzi line; smaller heading. */
+  .mn-stage [data-appears-in] {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: baseline !important;
+    column-gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+  .mn-stage [data-appears-in] > :last-child { flex-basis: 100%; }
+  .mn-stage [data-appears-in] > .mn-mono {
+    min-width: 0;
+    flex: 1 1 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The highlighted glyph inside each tile already says what the row is. */
+  .mn-stage .mn-split-aside:has([data-appears-in]) > .mn-title-3 { display: none; }
+}
+
+/* Example-sentence box (Study `SampleBox`). Same look as the old inline box;
+   the chevron toggle only exists on phones up to 860px tall (390×844 incl.). */
+.mn-sample-box {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mn-surface-2);
+  text-align: left;
+}
+.mn-sample-box-row { display: flex; align-items: flex-start; gap: 8px; }
+.mn-sample-box-toggle {
+  display: none;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: -2px -6px 0 0;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  color: var(--mn-text-2);
+  background: color-mix(in oklab, var(--mn-text) 6%, transparent);
+  transition: transform var(--mn-dur-fast) var(--mn-ease-out);
+}
+.mn-sample-box.is-open .mn-sample-box-toggle { transform: rotate(180deg); }
+@media (max-width: 899px) and (max-height: 860px) {
+  .mn-stage .mn-sample-box { padding: 8px 12px; }
+  .mn-stage .mn-sample-box-toggle { display: inline-flex; }
+  .mn-stage .mn-sample-box:not(.is-open) .mn-sample-box-row .mn-hanzi {
+    display: block;
+    font-size: 22px !important; /* SentenceLine sets 28px inline */
+    line-height: 1.35 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mn-stage .mn-sample-box:not(.is-open) .mn-sample-box-row button { min-width: 0; overflow: hidden; }
+  .mn-stage .mn-sample-box:not(.is-open) .mn-mono,
+  .mn-stage .mn-sample-box:not(.is-open) .mn-gloss { display: none; }
+}
+
+/* ── Split reveal (wide desktop) ──
+   A card body whose answer panel is marked `.mn-split-aside` becomes a
+   two-column grid once that panel mounts: column 1 keeps the prompt / hero /
+   options in their original order, column 2 holds the answer panel. Opt-in by
+   marking the panel (Reveal, Recall word, teach cards, Character meaning,
+   Cloze, Word listening, Writing "Appears in"); unmarked cards are untouched.
+
+   Grid mechanics: 15 `auto` rows + one `1fr` row, row-gap 0. Column-1 items
+   auto-place one per row (spacing comes from margins, below); the aside spans
+   every row, and only the trailing 1fr row absorbs its extra height — so a
+   tall answer panel never spreads the prompt column apart. The panel centres
+   against the prompt column when it is the shorter of the two. The card root's
+   inline `display:flex` / `gap` are why two declarations need !important.
+
+   Width: the unit and the paper card widen through --mn-unit-max /
+   --mn-card-max (Study.jsx reads them inline). The transition lives ONLY on the
+   split state, so widening glides with the reveal while the next card's front
+   snaps straight back to its compact width instead of shrinking on screen. */
+@media (min-width: 1000px) {
+  .mn-app.is-desktop .mn-card-swap-unit:has(.mn-drill-panel-body > :first-child > .mn-split-aside) {
+    --mn-unit-max: 960px;
+    transition: max-width 320ms var(--mn-ease-out);
+  }
+  /* CardSwap's keyed inner wrapper is a shrink-to-fit flex item, so the card
+     sizes to its content; a split card must take the full widened unit. */
+  .mn-app.is-desktop .mn-card-swap-unit:has(.mn-drill-panel-body > :first-child > .mn-split-aside) > div {
+    width: 100%;
+  }
+  .mn-app.is-desktop .mn-drill-slot > .mn-card-lg:has(.mn-drill-panel-body > :first-child > .mn-split-aside) {
+    --mn-card-max: 920px;
+    transition: max-width 320ms var(--mn-ease-out);
+  }
+  .mn-app.is-desktop .mn-drill-panel-body > :first-child:has(> .mn-split-aside) {
+    --mn-split-gap: clamp(10px, 1.8vh, 18px);
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(15, auto) 1fr;
+    row-gap: 0 !important;
+    column-gap: clamp(28px, 3.5vw, 56px);
+    justify-items: center;
+    align-content: start;
+    width: 100%;
+  }
+  .mn-app.is-desktop .mn-drill-panel-body > :first-child:has(> .mn-split-aside) > * {
+    grid-column: 1;
+    max-width: 100%;
+  }
+  .mn-app.is-desktop .mn-drill-panel-body > :first-child:has(> .mn-split-aside) > :not(.mn-split-aside) ~ :not(.mn-split-aside) {
+    margin-top: var(--mn-split-gap);
+  }
+  .mn-app.is-desktop .mn-drill-panel-body > :first-child:has(> .mn-split-aside) > .mn-split-aside {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    width: 100%;
+    margin-top: 0;
+  }
+}
+/* Stacked (phones, narrow windows): the second of two reveal blocks rejoins
+   the first at its old 6px inner rhythm instead of the card's 18px gap. */
+.mn-split-join { margin-top: -12px; }
+@media (min-width: 1000px) {
+  .mn-app.is-desktop .mn-split-join { margin-top: 0; }
+}
+
 /* ── Session crest ─────────────────────────────────────────────────────────
    Close · ink ticks · "3 of 12". Two stacked rows, same chrome on Study,
    Tone Gym, Bloom, Notebook, Mock Exam. No orbs, pills, hairlines, or
@@ -3617,12 +3886,12 @@
 @media (max-height: 800px) {
   .mn-app.is-desktop .mn-stage-card { padding-top: clamp(12px, 2.5vh, 28px); padding-bottom: 12px; }
   .mn-app.is-desktop .mn-cta.mn-rate-btn { height: 46px; }
-  .mn-app.is-desktop .mn-kbd-bar { margin-top: 10px; padding: 5px 12px; }
 }
 /* Below that, the shortcut bar is the cheapest thing left to give up — it's the
-   least load-bearing chrome (a discoverability aid, not the primary controls)
-   and reclaiming its ~53px measurably helps the rating grid clear the fold. */
-@media (max-height: 740px) {
+   least load-bearing chrome (a discoverability aid, not the primary controls).
+   Since it became one compact ~26px line (see "Drill card fits the viewport")
+   it survives down to 700px of height instead of 740px. */
+@media (max-height: 700px) {
   .mn-app.is-desktop .mn-kbd-bar { display: none; }
 }
 

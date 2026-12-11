@@ -118,3 +118,57 @@ test.describe('baseline drill layout', () => {
     }
   }
 });
+
+// Viewport fit: a revealed card, its rating question and all four rating
+// buttons sit inside the viewport WITHOUT scrolling (tokens.css "Drill card
+// fits the viewport"). Measured from element rects at scroll 0 — the desktop
+// stage clips overflow, so scrollHeight would report a spilled card as fine.
+// The full sweep across modes and sizes is scripts/layout-fit.
+const FIT_VIEWPORTS = [
+  { name: 'laptop 1366x768', width: 1366, height: 768 },
+  { name: 'phone 375x667', width: 375, height: 667 },
+];
+const FIT_DRILLS = [
+  { skill: 'Recall', label: 'Recall meaning', heading: /Recall/i },
+  { skill: 'Recall', label: 'Recall word', heading: /Recall/i },
+];
+
+async function lowestSpill(page) {
+  return page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const stage = document.querySelector('.mn-stage');
+    for (const n of [stage, document.querySelector('.mn-scroll')]) if (n) n.scrollTop = 0;
+    const H = window.innerHeight;
+    const bottom = (sel) => Math.max(...[...document.querySelectorAll(sel)]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => r.bottom), -Infinity);
+    return {
+      card: bottom('.mn-stage .mn-drill-slot > .mn-card-lg') - H,
+      rate: bottom('.mn-stage .mn-rate-btn') - H,
+    };
+  });
+}
+
+test.describe('revealed drill card fits the viewport', () => {
+  for (const vp of FIT_VIEWPORTS) {
+    for (const drill of FIT_DRILLS) {
+      test(`${vp.name}: ${drill.label} reveal needs no scroll`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await seedStudiedGuest(page, { sessionLength: 4, studiedCount: 50 });
+        await page.goto('/app/index.html');
+        await expectToday(page);
+        await launchFocusedDrill(page, { skill: drill.skill, label: drill.label });
+        await skipTeachCards(page, drill.heading);
+        const show = page.getByRole('button', { name: 'Show answer' }).first();
+        await expect(show).toBeVisible({ timeout: 10_000 });
+        await show.click();
+        await expect(page.getByRole('button', { name: /^(Got it|Good)$/ }).first()).toBeVisible({ timeout: 8_000 });
+        await page.waitForTimeout(600); // reveal expand settles
+        const spill = await lowestSpill(page);
+        expect(spill.rate, 'rating buttons below the fold').toBeLessThanOrEqual(1);
+        expect(spill.card, 'revealed card below the fold').toBeLessThanOrEqual(1);
+      });
+    }
+  }
+});

@@ -92,7 +92,15 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
 
   // The canvas is the tallest fixed element on the card; on mobile it's shrunk so
   // the whole card clears the viewport. Still a comfortable trace target at 176px.
-  const box = isDesktop ? 220 : 176;
+  // Also scales with viewport HEIGHT (read once per card) so a short laptop or
+  // phone doesn't push the rating row below the fold: 220/176 at full size,
+  // never under 160/120.
+  const box = useMemo(() => {
+    const h = typeof window !== 'undefined' ? window.innerHeight || 900 : 900;
+    return isDesktop
+      ? Math.max(160, Math.min(220, Math.round(h * 0.26)))
+      : Math.max(120, Math.min(176, Math.round(h * 0.19)));
+  }, [isDesktop]);
 
   useEffect(() => {
     if (!canvasOn) return undefined;
@@ -322,7 +330,7 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
           character is anchored in the words it builds. Prints the glyph, so it
           waits for the answer. Tap a word to hear it. */}
       {answerShown && (
-        <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 12 : 8, marginTop: 2 }}>
+        <div className="mn-split-aside" style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isDesktop ? 12 : 8, marginTop: 2 }}>
           <div className="mn-title-3" style={{ color: 'var(--mn-text-2)' }}>{t('Appears in')}</div>
           <div
             style={{
