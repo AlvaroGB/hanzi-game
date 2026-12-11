@@ -85,6 +85,7 @@ export function localizeGrammarRule(rule, lang) {
     function: es.function || rule.function,
     pattern: es.pattern || rule.pattern,
     tip: es.tip || rule.tip,
+    summary: es.summary || rule.summary,
     examples,
     drillPrompt: drillPrompt
       ? {

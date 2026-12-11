@@ -62,4 +62,19 @@ describe('grammarLocale', () => {
     expect(bei.examples[0].gloss).toMatch(/móvil/);
     expect(bei.examples[0].gloss).not.toMatch(/celular/);
   });
+
+  it('localizes the one-sentence summary (Spanish for es, English for en)', () => {
+    const base = HSK_GRAMMAR.find((r) => r.id === 'ye_also');
+    expect(localizeGrammarRule(base, 'es').summary).toBe(HSK_GRAMMAR_ES.ye_also.summary);
+    expect(localizeGrammarRule(base, 'es').summary).not.toBe(base.summary);
+    expect(localizeGrammarRule(base, 'en').summary).toBe(base.summary);
+  });
+
+  it('every rule has a short Spanish summary', () => {
+    const bad = HSK_GRAMMAR.filter((r) => {
+      const s = String(HSK_GRAMMAR_ES[r.id]?.summary || '').trim();
+      return !s || s.length > 110;
+    }).map((r) => r.id);
+    expect(bad).toEqual([]);
+  });
 });
