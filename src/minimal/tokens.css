@@ -2045,7 +2045,7 @@
   justify-content: center;
   gap: 6px;
   min-height: 96px;
-  padding: 12px 6px 10px;
+  padding: 10px 6px;
   border-radius: var(--mn-r-md);
   border: 0;
   font: inherit;
@@ -2080,7 +2080,7 @@
   display: grid;
   width: 100%;
   min-height: 32px;
-  align-items: start;
+  align-items: center;
 }
 .mn-results-word-pinyin,
 .mn-results-word-gloss {
