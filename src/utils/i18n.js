@@ -99,7 +99,7 @@ const UI_STRINGS = {
     'you typed': 'has escrito',
     'Not quite': 'No del todo',
     // Smart Mix mini-batch header
-    'Next {n}: {label} · {blurb}': 'Las próximas {n}: {label} · {blurb}',
+    'Next {n} cards': 'Las próximas {n} tarjetas',
     // <<< drill-designer
     'Settings': 'Configuración',
     'Switch to day mode': 'Cambiar a modo día',

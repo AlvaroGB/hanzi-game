@@ -117,7 +117,7 @@ import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { grammarSummary } from './grammarSummary.js';
 import { batchSession, reskinFamily } from './batchMix.js';
-import { ComebackContext, previewComebackDays, comebackLine, ratingCaption } from './comeback.js';
+import { ComebackContext, previewComebackDays, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -5864,7 +5864,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const batchDrill = viewCard.batchStart && (viewCard.batchSize || 0) >= 2 && !isTeachFlow
     ? getDrillByMode(mode) : null;
   const batchHeader = batchDrill
-    ? t('Next {n}: {label} · {blurb}', { n: viewCard.batchSize, label: t(batchDrill.label), blurb: t(batchDrill.blurb) })
+    // Count only: the card right below already shows the drill name and its
+    // instruction, so repeating them here read twice.
+    ? t('Next {n} cards', { n: viewCard.batchSize })
     : null;
 
   // Stage tint follows the painted card so it doesn't jump mid-fade.
@@ -6283,11 +6285,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8 }}>
                     {RATINGS.map(r => {
-                    // The real next interval for this grade, read-only (comeback.js):
-                    // the tap advances at once, so the consequence shows before it.
-                    // Easy shows a caption only when it differs from Got it's
-                    // (comeback.js ratingCaption).
-                    const cap = comebackCtx ? ratingCaption(comebackEntry, comebackSkill, r.key) : null;
+                    // Label only: the owner found the day captions ("8 days") noise.
+                    // The interval still shows after the tap (comeback line).
                     return (
                     <button
                       key={r.key}
@@ -6304,15 +6303,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       // height would outrank any media query.
                       // Accessible name stays the grade ("Got it"); the interval is
                       // a description, so name-based selectors and AT read cleanly.
-                      aria-description={cap ? t(cap.key, cap.vars) : undefined}
                       style={{ '--mn-rate': r.color, flexDirection: 'column', gap: 1 }}
                     >
                       <span style={{ color: r.color, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>{r.label}</span>
-                      {cap && (
-                        <span data-comeback-caption={r.key} aria-hidden="true" style={{ color: 'var(--mn-text-2)', fontSize: 12, fontWeight: 500, lineHeight: 1.15 }}>
-                          {t(cap.key, cap.vars)}
-                        </span>
-                      )}
                     </button>
                     );
                     })}
