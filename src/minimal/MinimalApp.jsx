@@ -2197,10 +2197,22 @@ export default function MinimalApp() {
   }
 
   // Dev-only: ?previewResults=1 skips the app shell and mounts the post-round
-  // payoff with sample stats — used to iterate on SessionResults visuals.
+  // payoff with sample stats — used to iterate on SessionResults visuals. The
+  // sample crosses every milestone at once (a new story, a drill unlocked this
+  // sitting, a rank-up) so the celebratory states can be seen;
+  // ?previewResults=calm shows the same round with none reached (a long rung,
+  // the owner's 809 → Word families case); ?previewResults=almost shows a
+  // drill a few meanings away.
   if (import.meta.env.DEV
       && typeof window !== 'undefined'
       && new URLSearchParams(window.location.search).has('previewResults')) {
+    const variant = new URLSearchParams(window.location.search).get('previewResults');
+    const calm = variant === 'calm' || variant === 'almost';
+    const almost = variant === 'almost';
+    const previewTaleApi = calm ? null : {
+      releaseTales: () => [{ id: 'preview-tale', title: '我叫大山', hsk: 1 }],
+      openTale: () => {},
+    };
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div
@@ -2208,19 +2220,23 @@ export default function MinimalApp() {
           style={{ width: '100%', justifyContent: 'center' }}
         >
           <Suspense fallback={<LazyScreenFallback />}>
-            <SessionResults
-              stats={{
-                recall: 10, reading: 1, listening: 0, phonetics: 1,
-                writing: 0, production: 2, correct: 11, introduced: 2, newLearning: 3,
-                met: ['也', '在', '飞', '会', '吃饭', '朋友', '喜欢', '学生', '今天', '医生', '漂亮', '电视']
-                  .map((hanzi, i) => ({ hanzi, introduced: i < 2, missed: i === 2 || i === 6 || i === 9 })),
-              }}
-              onExit={() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}
-              onAgain={() => {}}
-              itemsStudied={50}
-              pathContinue={{ eyebrow: "Today's path", cta: 'Continue · Word listening' }}
-              onContinuePath={() => {}}
-            />
+            <ResultsTaleContext.Provider value={previewTaleApi}>
+              <SessionResults
+                stats={{
+                  recall: 10, reading: 1, listening: 0, phonetics: 1,
+                  writing: 0, production: 2, correct: 11, introduced: 2, newLearning: 3, newLearned: 1,
+                  met: ['也', '在', '飞', '会', '吃饭', '朋友', '喜欢', '学生', '今天', '医生', '漂亮', '电视']
+                    .map((hanzi, i) => ({ hanzi, introduced: i < 2, missed: i === 2 || i === 6 || i === 9 })),
+                }}
+                onExit={() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}
+                onAgain={() => {}}
+                itemsStudied={almost ? 938 : calm ? 809 : 46}
+                itemsStudiedAfter={almost ? 946 : calm ? 818 : 58}
+                dailyCounts={almost ? { before: 44, now: 52 } : calm ? { before: 24, now: 32 } : { before: 30, now: 38 }}
+                pathContinue={{ eyebrow: "Today's path", cta: 'Continue · Next characters' }}
+                onContinuePath={() => {}}
+              />
+            </ResultsTaleContext.Provider>
           </Suspense>
         </div>
       </div>

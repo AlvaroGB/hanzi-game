@@ -97,7 +97,7 @@ describe('SessionResults', () => {
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
   });
 
-  it('shows new Learning and Learned deltas when present', () => {
+  it('shows new / learning / learned deltas, all lowercase', () => {
     const c = render({
       stats: {
         recall: 4,
@@ -113,8 +113,10 @@ describe('SessionResults', () => {
       },
     });
     expect(c.textContent).toMatch(/\+2\s*new/);
-    expect(c.textContent).toMatch(/\+3\s*Learning/);
-    expect(c.textContent).toMatch(/\+1\s*Learned/);
+    const line = c.querySelector('.mn-results-knowledge').textContent;
+    expect(line).toMatch(/\+3\s*learning/);
+    expect(line).toMatch(/\+1\s*learned/);
+    expect(line).not.toMatch(/Learn/);
   });
 
   it('shows every word met as a tile, marks misses, and reveals the meaning on tap', () => {
@@ -149,18 +151,43 @@ describe('SessionResults', () => {
     expect(tiles[1].getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('teases the next unlock with the words-studied distance that actually gates it', () => {
-    // itemsStudied 50: the next drill opens at its focusAt, and the row says
-    // how many more words that is — never a raw, unexplained number.
+  it('teases the next unlock with a meter whose bar and number agree', () => {
+    // itemsStudied 50: the meter covers one rung of the ladder (last unlock →
+    // next), so "N meanings to go" and the ring fill describe the same gap.
     const c = render();
     const row = c.querySelector('.mn-results-unlock');
     expect(row).toBeTruthy();
+    expect(row.classList.contains('is-reward')).toBe(false);
     expect(row.textContent).toMatch(/Next unlock/);
     const bar = row.querySelector('[role="progressbar"]');
-    const total = Number(bar.getAttribute('aria-valuemax'));
-    expect(Number(bar.getAttribute('aria-valuenow'))).toBe(50);
-    expect(total).toBeGreaterThan(50);
-    expect(row.textContent).toContain(`${total - 50} more meanings`);
+    const min = Number(bar.getAttribute('aria-valuemin'));
+    const max = Number(bar.getAttribute('aria-valuemax'));
+    const now = Number(bar.getAttribute('aria-valuenow'));
+    expect(now).toBe(50);
+    expect(min).toBeGreaterThan(0);
+    expect(min).toBeLessThanOrEqual(50);
+    expect(max).toBeGreaterThan(50);
+    const left = max - now;
+    expect(row.textContent).toContain(left === 1 ? '1 meaning to go' : `${left} meanings to go`);
+    expect(row.textContent).not.toMatch(/more meanings/);
+  });
+
+  it('celebrates a drill unlocked this sitting and names the next one', () => {
+    // Started at 50, ended at 60: crossed the rung at 55.
+    const c = render({ itemsStudiedAfter: 60 });
+    const card = c.querySelector('.mn-results-unlock');
+    expect(card.classList.contains('is-reward')).toBe(true);
+    expect(card.textContent).toMatch(/New drill unlocked/);
+    expect(card.textContent).toMatch(/Ready in All drills/);
+    expect(card.textContent).toMatch(/Next: .+ · \d+ meanings? to go/);
+    expect(card.querySelector('.mn-ms-sparkles')).toBeTruthy();
+  });
+
+  it('shows what the sitting added to the drill meter', () => {
+    const c = render({ itemsStudied: 36, itemsStudiedAfter: 40 });
+    const card = c.querySelector('.mn-results-unlock');
+    expect(card.classList.contains('is-reward')).toBe(false);
+    expect(card.textContent).toMatch(/\+4 this session/);
   });
 
   it('leads with the words met, not 0%, when a sitting was all teach cards', () => {
@@ -182,8 +209,9 @@ describe('SessionResults', () => {
     expect(c.textContent).not.toMatch(/%/);
     expect(c.textContent).not.toMatch(/first try/);
     expect(c.textContent).toMatch(/Good start/);
-    expect(c.querySelector('.mn-results-comeback').textContent)
-      .toBe('These 6 meanings come back in your next session');
+    // No "these meanings come back …" line — it read as unclear.
+    expect(c.querySelector('.mn-results-comeback')).toBeNull();
+    expect(c.textContent).not.toMatch(/come back/);
   });
 
   it('keeps the accuracy ring once enough cards were graded', () => {
@@ -193,14 +221,28 @@ describe('SessionResults', () => {
     expect(mark.textContent).toMatch(/11\/14\s*first try/);
   });
 
-  it('shows the daily rank as one compact row (no ladder of arrows)', () => {
+  it('celebrates a rank reached this sitting (no ladder of arrows)', () => {
+    // 40 cards today, 14 of them this sitting: 26 before (Alligator) → Panda now.
     const c = render();
     const row = c.querySelector('.mn-results-rank');
-    expect(row.textContent).toMatch(/Daily rank/);
+    expect(row.classList.contains('is-reward')).toBe(true);
+    expect(row.textContent).toMatch(/New rank today/);
     // 40 cards at a goal of 20 → Panda (1.75×), Monk next.
     expect(row.textContent).toMatch(/Panda/);
     expect(row.textContent).toMatch(/more to Monk/);
     expect(c.textContent).not.toMatch(/→/);
+  });
+
+  it('shows the daily rank calmly when the sitting did not climb', () => {
+    // 3 graded cards: 37 before, still Panda.
+    const c = render({
+      stats: { recall: 3, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 3 },
+    });
+    const row = c.querySelector('.mn-results-rank');
+    expect(row.classList.contains('is-reward')).toBe(false);
+    expect(row.textContent).toMatch(/Daily rank/);
+    expect(row.textContent).toMatch(/Panda/);
+    expect(row.querySelector('.mn-ms-sparkles')).toBeNull();
   });
 
   it('continues Today’s path from one CTA and passes the frozen meta on click', () => {

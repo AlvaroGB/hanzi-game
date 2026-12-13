@@ -4,8 +4,10 @@
 // After a study sitting this is the beat that has to land. One hero (ring +
 // first-try score + headline, skills as one quiet line), then the words met as
 // a grid of hanzi tiles (tap/hover for meaning; missed ones marked), then one
-// grouped "what's next" list (new story, next unlock, daily rank), then a
-// single primary CTA with quiet text actions.
+// set of milestone cards (new story as a gift, the drill ladder, the daily
+// rank) — each with its own emblem, tint and a ring that fills from where the
+// sitting started to where it ended — then a single primary CTA with quiet
+// text actions.
 //
 // Accuracy is only shown when the sitting graded enough cards to mean
 // something. A first sitting is mostly "New word" teach cards: leading with a
@@ -13,19 +15,17 @@
 // ============================================================
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getDailyGoal } from './data.js';
+import { getDailyGoal, getItemsStudied } from './data.js';
 import { SKILLS } from './data.js';
-import { nextLockedDrill } from './drills.js';
-import { resultWords, unlockProgress } from './sessionResultsData.js';
+import { drillSkillColor } from './drills.js';
+import { resultWords, unlockMilestone, unlockProgress, dailyCountBefore } from './sessionResultsData.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { playUiSfx } from './uiSfx.js';
-import { sessionComeback, comebackLine } from './sessionComeback.js';
-// Read-only: the results line reports the schedule, it never writes it.
+// Read-only: Results reports progress, it never writes the save.
 import { loadGame } from '../utils/saveLoad.js';
-import { HANZI_TO_IDS } from '../constants/vocabData.js';
 import { ResultsTaleContext, pickResultsTale, markResultsTaleShown } from './taleResultsNotice.js';
 import { isHskLevelLocked } from './plan.js';
 
@@ -131,6 +131,66 @@ function PileFullIcon({ size = 20 }) {
   );
 }
 
+/**
+ * Progress ring around a milestone emblem. Fills from `from` to `to` (0..1)
+ * once on entry — the distance this sitting covered — then holds.
+ */
+function MilestoneRing({ from = 0, to = 0, size = 64, delay = 700, children, progress = null }) {
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const clamp = (v) => Math.max(0, Math.min(1, v || 0));
+  const off = (v) => circ * (1 - clamp(v));
+  return (
+    <span
+      className="mn-ms-ring"
+      style={{ width: size, height: size }}
+      {...(progress ? {
+        role: 'progressbar',
+        'aria-label': progress.label,
+        'aria-valuemin': progress.min,
+        'aria-valuemax': progress.max,
+        'aria-valuenow': progress.now,
+      } : { 'aria-hidden': true })}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle className="mn-ms-ring-track" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
+        <circle
+          className="mn-ms-ring-arc"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{
+            strokeDasharray: circ,
+            '--ms-from': off(from),
+            '--ms-to': off(to),
+            '--ms-delay': `${delay}ms`,
+            opacity: clamp(to) > 0 ? undefined : 0,
+          }}
+        />
+      </svg>
+      <span className="mn-ms-ring-inner">{children}</span>
+    </span>
+  );
+}
+
+/** A few four-point sparkles that twinkle over a just-reached milestone. */
+function Sparkles() {
+  return (
+    <span className="mn-ms-sparkles" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} className={`mn-ms-sparkle is-${i}`} viewBox="0 0 12 12">
+          <path d="M6 0c.5 3 2.5 5.5 6 6-3.5.5-5.5 3-6 6-.5-3-2.5-5.5-6-6 3.5-.5 5.5-3 6-6Z" fill="currentColor" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
 function WordTile({ w, index, open, onToggle, t }) {
   const label = [w.hanzi, w.pinyin, w.gloss].filter(Boolean).join(', ')
     + (w.missed ? ` — ${t('needs another look')}` : '');
@@ -165,7 +225,12 @@ function WordTile({ w, index, open, onToggle, t }) {
  *   pathContinue?: { cta?: string, eyebrow?: string, action?: object } | null,
  *   onContinuePath?: ((meta: object) => void) | null,
  *   srsMap?: Record<string, object> | null,  // progress after the sitting; read from the save when omitted
+ *   itemsStudiedAfter?: number | null,  // meanings studied after the sitting; derived from srsMap when omitted
+ *   dailyCounts?: { before: number, now: number } | null,  // today's card count around the sitting; estimated when omitted
  * }} props
+ *
+ * `itemsStudied` is the count when the sitting STARTED (the drill ladder's
+ * meter animates from it to the count after).
  */
 export default function SessionResults({
   stats,
@@ -176,6 +241,8 @@ export default function SessionResults({
   pathContinue = null,
   onContinuePath = null,
   srsMap = null,
+  itemsStudiedAfter = null,
+  dailyCounts = null,
 }) {
   const { t, isSpanish } = useUiLanguage();
   // Last open step of Today’s path just finished: lead back to Today.
@@ -233,12 +300,6 @@ export default function SessionResults({
   const heroValue = wordsLead ? wordsN : correct;
   const heroShown = useCountUp(heroValue, 900, 280);
 
-  const comeback = useMemo(() => {
-    try {
-      const map = srsMap || loadGame()?.srsMap || null;
-      return comebackLine(sessionComeback(stats.met, map, HANZI_TO_IDS), t);
-    } catch { return ''; }
-  }, [srsMap, stats.met, t]);
   const hasKnowledgeDelta = newLearning > 0 || newLearned > 0 || (introduced > 0 && !wordsLead);
   // Digestion nudge: Learning grew, nothing became Learned, and stock is already high.
   const stockLevel = stats.learningStockLevel || null;
@@ -253,17 +314,43 @@ export default function SessionResults({
     : pct >= 45 ? t('Good work')
     : t('Keep going');
 
-  const rank = useMemo(() => {
+  // Today's rank now, and before this sitting (so the ring fills the distance
+  // this sitting covered, and a climb is celebrated).
+  const { rank, rankBefore } = useMemo(() => {
     const daily = getDailyWordProgress();
     const goal = getDailyGoal();
-    return getDailyTier(daily.count || 0, goal > 0 ? goal : 20);
-  }, []);
+    const g = goal > 0 ? goal : 20;
+    const now = Number.isFinite(dailyCounts?.now) ? dailyCounts.now : (daily.count || 0);
+    const before = Number.isFinite(dailyCounts?.before) ? dailyCounts.before : dailyCountBefore(now, total);
+    return {
+      rank: getDailyTier(now, g),
+      rankBefore: getDailyTier(Math.min(before, now), g),
+    };
+  }, [dailyCounts?.before, dailyCounts?.now, total]);
+  const rankUp = !!rank.current && rank.index > rankBefore.index;
+  // The next rank is within a few cards: worth a nudge.
+  const rankAlmost = !rankUp && !rank.atApex && rank.toNext > 0
+    && (rank.toNext <= 3 || rank.ringValue >= 0.8);
 
-  // The next drill the learner can earn, and how far along they are. Ordered
-  // and gated by drillFocusAt (same as nextLockedDrill), so the distance shown
-  // matches when it actually opens.
-  const nextUnlock = useMemo(() => nextLockedDrill(itemsStudied || 0), [itemsStudied]);
-  const unlock = useMemo(() => unlockProgress(nextUnlock, itemsStudied), [nextUnlock, itemsStudied]);
+  // The drill ladder. `itemsStudied` is the count when the sitting started
+  // (Study freezes it at mount); the count after comes from the saved progress,
+  // unless the caller passes it. Gated by drillFocusAt (same as
+  // nextLockedDrill), so the distance shown matches when a drill opens.
+  const itemsAfter = useMemo(() => {
+    if (Number.isFinite(itemsStudiedAfter)) return Math.max(itemsStudied || 0, itemsStudiedAfter);
+    try {
+      const map = srsMap || loadGame()?.srsMap || {};
+      return Math.max(itemsStudied || 0, getItemsStudied(map) || 0);
+    } catch { return itemsStudied || 0; }
+  }, [itemsStudied, itemsStudiedAfter, srsMap]);
+  const ladder = useMemo(() => unlockMilestone(itemsStudied || 0, itemsAfter), [itemsStudied, itemsAfter]);
+  const nextUnlock = ladder.next;
+  const unlock = ladder.progress;
+  const justUnlocked = ladder.justUnlocked;
+  const justUnlockedRing = useMemo(
+    () => (justUnlocked ? unlockProgress(justUnlocked, itemsAfter, { before: itemsStudied || 0 }) : null),
+    [justUnlocked, itemsAfter, itemsStudied],
+  );
 
   // Skills fed: one quiet line, biggest first.
   const bySkill = SKILLS
@@ -345,10 +432,10 @@ export default function SessionResults({
                 <span><strong className="mn-mono">+{introduced}</strong> {t('new')}</span>
               )}
               {newLearning > 0 && (
-                <span><strong className="mn-mono">+{newLearning}</strong> {t('Learning')}</span>
+                <span><strong className="mn-mono">+{newLearning}</strong> {t('learning')}</span>
               )}
               {newLearned > 0 && (
-                <span><strong className="mn-mono">+{newLearned}</strong> {t('Learned')}</span>
+                <span><strong className="mn-mono">+{newLearned}</strong> {t('learned')}</span>
               )}
             </p>
           )}
@@ -392,89 +479,120 @@ export default function SessionResults({
                 />
               ))}
             </ul>
-            <div className="mn-results-words-foot">
-              {comeback && <p className="mn-results-comeback">{comeback}</p>}
-              <p className="mn-results-words-hint">{t('Tap a word to see its meaning')}</p>
-            </div>
+            <p className="mn-results-words-hint">{t('Tap a word to see its meaning')}</p>
           </section>
-        ) : comeback ? (
-          <p className="mn-results-comeback mn-result-in" style={step(400)}>{comeback}</p>
         ) : null}
 
-        {(newTale || nextUnlock || rankTier) && (
-          <section className="mn-results-next mn-result-in" style={step(520)} aria-label={t('What’s next')}>
-            {newTale && (
-              <button
-                type="button"
-                className="mn-results-row mn-results-tale"
-                data-testid="results-new-tale"
-                onClick={openNewTale}
-                aria-label={t('New story unlocked: {title}. Read it', { title: newTale.title })}
-              >
-                <span className="mn-results-row-glyph mn-hanzi is-tint" aria-hidden="true">书</span>
-                <span className="mn-results-row-body">
-                  <span className="mn-results-row-label">{t('New story unlocked')}</span>
-                  <span className="mn-results-row-title mn-hanzi">{newTale.title}</span>
-                </span>
-                <span className="mn-results-row-go" aria-hidden="true">{t('Read it')} ›</span>
-              </button>
-            )}
+        <section className="mn-results-next mn-result-in" style={step(520)} aria-label={t('What’s next')}>
+          {newTale && (
+            <button
+              type="button"
+              className="mn-ms mn-ms-tale is-reward"
+              data-testid="results-new-tale"
+              onClick={openNewTale}
+              aria-label={t('New story unlocked: {title}. Read it', { title: newTale.title })}
+            >
+              <Sparkles />
+              <span className="mn-ms-gift mn-hanzi" aria-hidden="true">书</span>
+              <span className="mn-ms-body" aria-hidden="true">
+                <span className="mn-ms-label">{t('New story unlocked')}</span>
+                <span className="mn-ms-title mn-hanzi">{newTale.title}</span>
+              </span>
+              <span className="mn-ms-go" aria-hidden="true">{t('Read it')} ›</span>
+            </button>
+          )}
 
-            {nextUnlock && unlock && (
-              <div className="mn-results-row mn-results-unlock">
-                <span className="mn-results-row-glyph mn-hanzi" aria-hidden="true">{nextUnlock.glyph}</span>
-                <span className="mn-results-row-body">
-                  <span className="mn-results-row-label">
-                    {unlock.left === 0 ? t('Unlocked') : t('Next unlock')}
+          <div className="mn-ms-grid">
+            {justUnlocked ? (
+              <div
+                className="mn-ms mn-results-unlock is-reward"
+                style={{ '--ms-accent': drillSkillColor(justUnlocked) }}
+              >
+                <Sparkles />
+                <MilestoneRing from={justUnlockedRing?.fromRatio ?? 0} to={1}>
+                  <span className="mn-ms-glyph mn-hanzi">{justUnlocked.glyph}</span>
+                </MilestoneRing>
+                <span className="mn-ms-body">
+                  <span className="mn-ms-label">
+                    {ladder.alsoUnlocked > 0
+                      ? t('New drills unlocked')
+                      : t('New drill unlocked')}
                   </span>
-                  <span className="mn-results-row-title">{t(nextUnlock.label)}</span>
-                  {nextUnlock.blurb && (
-                    <span className="mn-results-row-sub">{t(nextUnlock.blurb)}</span>
+                  <span className="mn-ms-title">{t(justUnlocked.label)}</span>
+                  <span className="mn-ms-meter">{t('Ready in All drills')}</span>
+                  {nextUnlock && unlock && (
+                    <span className="mn-ms-then">
+                      {t('Next: {drill}', { drill: t(nextUnlock.label) })}
+                      {' · '}
+                      <span className="mn-ms-nowrap">
+                        {unlock.left === 1
+                          ? t('1 meaning to go')
+                          : t('{n} meanings to go', { n: unlock.left })}
+                      </span>
+                    </span>
                   )}
                 </span>
-                <span className="mn-results-row-side">
-                  <span className="mn-results-row-meter">
-                    {unlock.left === 0
-                      ? t('Ready in All drills')
-                      : unlock.left === 1
-                        ? t('1 more meaning')
-                        : t('{n} more meanings', { n: unlock.left })}
+              </div>
+            ) : nextUnlock && unlock ? (
+              <div
+                className={`mn-ms mn-results-unlock${unlock.almost ? ' is-almost' : ''}`}
+                style={{ '--ms-accent': drillSkillColor(nextUnlock) }}
+              >
+                <MilestoneRing
+                  from={unlock.fromRatio}
+                  to={unlock.ratio}
+                  progress={{
+                    label: t('{n} of {total} meanings studied', { n: unlock.studied, total: unlock.total }),
+                    min: unlock.from,
+                    max: unlock.total,
+                    now: unlock.studied,
+                  }}
+                >
+                  <span className="mn-ms-glyph mn-hanzi" aria-hidden="true">{nextUnlock.glyph}</span>
+                </MilestoneRing>
+                <span className="mn-ms-body">
+                  <span className="mn-ms-label">
+                    {t('Next unlock')}
+                    {unlock.almost && <span className="mn-ms-badge">{t('Almost there')}</span>}
                   </span>
-                  <span
-                    className="mn-results-unlock-track"
-                    role="progressbar"
-                    aria-label={t('{n} of {total} meanings studied', { n: unlock.studied, total: unlock.total })}
-                    aria-valuemin={0}
-                    aria-valuemax={unlock.total}
-                    aria-valuenow={unlock.studied}
-                  >
-                    <span className="mn-results-unlock-fill" style={{ '--p': unlock.ratio }} />
+                  <span className="mn-ms-title">{t(nextUnlock.label)}</span>
+                  <span className="mn-ms-meter">
+                    {unlock.left === 1
+                      ? t('1 meaning to go')
+                      : t('{n} meanings to go', { n: unlock.left })}
+                    {ladder.gained > 0 && (
+                      <span className="mn-ms-gain"> · {t('+{n} this session', { n: ladder.gained })}</span>
+                    )}
                   </span>
                 </span>
               </div>
-            )}
+            ) : null}
 
-            <div className={`mn-results-row mn-results-rank${rank.current ? '' : ' is-unearned'}`}>
-              <span className="mn-results-row-emblem" aria-hidden="true">
-                <TierEmblem id={rankTier.id} size={36} active={!!rank.current} />
-              </span>
-              <span className="mn-results-row-body">
-                <span className="mn-results-row-label">{t('Daily rank')}</span>
-                <span className="mn-results-row-title">
+            <div
+              className={`mn-ms mn-results-rank${rank.current ? '' : ' is-unearned'}${rankUp ? ' is-reward' : ''}${rankAlmost ? ' is-almost' : ''}`}
+              style={{ '--ms-accent': rankTier.color }}
+            >
+              {rankUp && <Sparkles />}
+              <MilestoneRing
+                from={rankUp ? 0 : rankBefore.ringValue}
+                to={rank.atApex ? 1 : rank.ringValue}
+                delay={820}
+              >
+                <TierEmblem id={rankTier.id} size={44} active={!!rank.current} />
+              </MilestoneRing>
+              <span className="mn-ms-body">
+                <span className="mn-ms-label">
+                  {rankUp ? t('New rank today') : t('Daily rank')}
+                  {rankAlmost && <span className="mn-ms-badge">{t('Almost there')}</span>}
+                </span>
+                <span className="mn-ms-title">
                   <span className="mn-hanzi">{rankTier.hanzi}</span> {t(rankTier.en)}
                 </span>
-              </span>
-              <span className="mn-results-row-side">
-                <span className="mn-results-row-meter">{rankLine}</span>
-                {!rank.atApex && rank.current && (
-                  <span className="mn-results-unlock-track" aria-hidden="true">
-                    <span className="mn-results-unlock-fill" style={{ '--p': rank.ringValue || 0 }} />
-                  </span>
-                )}
+                <span className="mn-ms-meter">{rankLine}</span>
               </span>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
         <div className="mn-results-ctas mn-result-in" style={step(600)}>
           {pathDoneNow ? (
