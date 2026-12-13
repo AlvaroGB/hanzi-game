@@ -2112,10 +2112,10 @@
 /* Missed this sitting: a small warm dot, not a red stamp. */
 .mn-results-word-dot {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 7px;
-  height: 7px;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--mn-warn);
 }

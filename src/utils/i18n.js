@@ -144,8 +144,8 @@ const UI_STRINGS = {
     'First rank today: {rank}': 'Primer rango hoy: {rank}',
     // Results — words-met hero, come-back line, daily rank card
     'Good start': 'Buen comienzo',
-    'new': 'nuevas',
-    'met': 'vistas',
+    'new': 'nuevos',
+    'met': 'vistos',
     '{n} new meanings': '{n} significados nuevos',
     '{n} meanings met': '{n} significados vistos',
     'Daily rank': 'Rango del día',
@@ -176,11 +176,11 @@ const UI_STRINGS = {
     'Meanings this session': 'Significados de esta sesión',
     '1 meaning this session': '1 significado en esta sesión',
     '{n} meanings this session': '{n} significados en esta sesión',
-    '{n} new': '{n} nuevas',
+    '{n} new': '{n} nuevos',
     'needs another look': 'necesita otro repaso',
     'Tap a word to see its meaning': 'Toca una palabra para ver su significado',
     'What’s next': 'Lo siguiente',
-    'Ready in All drills': 'Lista en Todos los ejercicios',
+    'Ready in All drills': 'Listo en Todos los ejercicios',
     '1 more meaning': '1 significado más',
     '{n} more meanings': '{n} significados más',
     '{n} of {total} meanings studied': '{n} de {total} significados estudiados',
@@ -1586,9 +1586,9 @@ const UI_STRINGS = {
     'Nothing new to save yet': 'Nada nuevo que guardar todavía',
 
     // Session Results — a tale released by this sitting
-    'New story unlocked': 'Nueva historia desbloqueada',
-    'Read it': 'Léela',
-    'New story unlocked: {title}. Read it': 'Nueva historia desbloqueada: {title}. Léela',
+    'New story unlocked': 'Nuevo relato desbloqueado',
+    'Read it': 'Léelo',
+    'New story unlocked: {title}. Read it': 'Nuevo relato desbloqueado: {title}. Léelo',
 
     // Tales reader — comprehension questions (the questions themselves are English-only)
     'Check your understanding': 'Comprueba si lo has entendido',
@@ -1597,12 +1597,12 @@ const UI_STRINGS = {
     'Not quite — it’s “{answer}”': 'Casi: es «{answer}»',
     'Next question': 'Siguiente pregunta',
     'See how you did': 'Ver cómo te ha ido',
-    'Back to the story': 'Volver a la historia',
+    'Back to the story': 'Volver al relato',
     'Skip': 'Saltar',
     '{n} of {total} — nice reading': '{n} de {total}: ¡bien leído!',
     '{n} of {total} — good reading': '{n} de {total}: buena lectura',
     '{n} of {total} — worth a re-read': '{n} de {total}: merece otra lectura',
-    'Marked as read': 'Marcada como leída',
+    'Marked as read': 'Marcado como leído',
     'Answer the questions': 'Responder a las preguntas',
   },
 };

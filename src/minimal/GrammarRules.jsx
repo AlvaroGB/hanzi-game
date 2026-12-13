@@ -461,8 +461,8 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
           <KnowledgeActions
             primary={onPracticeGrammar ? {
               label: t('Practise this pattern'),
-              // One-rule sitting (grammarRuleSession.js). The rule rides the
-              // handoff module because the launcher forwards only focusDrill.
+              // One-rule sitting (grammarRuleSession.js); the rule id travels
+              // as onPracticeGrammar({ ruleId }) → MinimalApp → Study's ruleId.
               // Locked rules never reach here: they show the lock reason instead.
               onClick: () => onPracticeGrammar({ ruleId: rule.id }),
               testId: 'grammar-practise',
