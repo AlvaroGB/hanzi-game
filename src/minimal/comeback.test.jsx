@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
-// "Comes back in N days": the preview must equal what rateWord would schedule,
-// and the MC line must follow the pick (gentle quick-check misses say "next session").
+// previewComebackDays must equal what rateWord would schedule. The in-card
+// "Comes back in N days" line was removed (owner request); Results still uses
+// the session-level line (sessionComeback.js).
 import './__testReactGlobal.js';
 import React, { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -75,32 +76,19 @@ describe('copy', () => {
   });
 });
 
-describe('MC line follows the pick', () => {
+describe('answered cards carry no comeback line', () => {
   let host; let root;
   afterEach(() => { act(() => root?.unmount()); host?.remove(); });
-  async function play(pickRight, mode = 'meet-check') {
+  it('a picked quick check shows Continue without a "Comes back" line', async () => {
     const word = vocabAll.find((v) => v.id === '朋友');
-    const results = new Map();
-    const ctx = {
-      entry: undefined, skill: 'recall', mode,
-      report: (ok) => results.set(0, ok), result: () => results.get(0),
-    };
+    const ctx = { entry: undefined, skill: 'recall', mode: 'meet-check', report: () => {}, result: () => true };
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => { root.render(<ComebackContext.Provider value={ctx}><MeetCheckCard word={word} onDone={() => {}} /></ComebackContext.Provider>); });
-    expect(host.querySelector('[data-comeback]')).toBeNull();
-    const btn = [...host.querySelectorAll('.mn-opt')].find((b) => (b.textContent.trim() === word.english) === pickRight);
+    const btn = [...host.querySelectorAll('.mn-opt')].find((b) => b.textContent.trim() === word.english);
     await act(async () => { btn.click(); });
-    return host.querySelector('[data-comeback]')?.textContent;
-  }
-  it('right quick check → next session (checks never schedule)', async () => {
-    expect(await play(true)).toBe('Comes back next session');
-  });
-  it('missed quick check → next session (no lapse written)', async () => {
-    expect(await play(false)).toBe('Comes back next session');
-  });
-  it('missed ordinary MC → later today', async () => {
-    expect(await play(false, 'listening')).toBe('Comes back later today');
+    expect(host.querySelector('[data-comeback]')).toBeNull();
+    expect(host.textContent).not.toMatch(/Comes back/);
   });
 });

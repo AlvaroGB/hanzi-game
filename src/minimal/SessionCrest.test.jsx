@@ -54,14 +54,22 @@ describe('SessionCrest', () => {
     expect(btn.getAttribute('aria-label')).toBe('Exit session');
   });
 
-  it('paints one tick per card and marks the live one', () => {
+  it('paints one continuous track filled to the live card', () => {
     renderCrest({ current: 3, total: 12 });
-    const ticks = container.querySelectorAll('.mn-session-crest-tick');
-    expect(ticks).toHaveLength(12);
-    expect(container.querySelectorAll('.mn-session-crest-tick.is-done')).toHaveLength(3);
-    expect(container.querySelectorAll('.mn-session-crest-tick.is-now')).toHaveLength(1);
-    expect(ticks[2].classList.contains('is-now')).toBe(true);
-    expect(container.querySelector('.mn-session-crest-ink')).toBeNull();
+    expect(container.querySelectorAll('.mn-session-crest-tick')).toHaveLength(0);
+    const bar = container.querySelector('.mn-session-crest-ink[role="progressbar"]');
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute('aria-valuemax')).toBe('12');
+    expect(bar.getAttribute('aria-valuenow')).toBe('3');
+    expect(container.querySelector('.mn-session-crest-ink-fill').style.width).toBe('25%');
+  });
+
+  it('keeps close, track and actions on one row', () => {
+    renderCrest({ current: 3, total: 12, end: <button type="button" data-end>fb</button> });
+    const row = container.querySelector('.mn-session-crest-row');
+    expect(row.querySelector('.mn-session-back')).toBeTruthy();
+    expect(row.querySelector('.mn-session-crest-track')).toBeTruthy();
+    expect(row.querySelector('[data-end]')).toBeTruthy();
   });
 
   it('swaps the count for a run line without dropping the progress name', () => {
@@ -103,5 +111,6 @@ describe('SessionCrest', () => {
     expect(end).toBeTruthy();
     expect(end.closest('.mn-session-crest-row')).toBeTruthy();
     expect(end.closest('.mn-session-crest-track')).toBeNull();
+    expect(end.closest('.mn-session-crest-slot.is-end')).toBeTruthy();
   });
 });

@@ -1487,7 +1487,7 @@ export function LookAlikesCard({ word, onDone }) {
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
         {word.pinyin}
       </button>
-      <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
           const showWrong = picked === i && !opt.correct;
@@ -1503,7 +1503,9 @@ export function LookAlikesCard({ word, onDone }) {
               className={optFeedbackClass(showCorrect, showWrong)}
               data-n={i + 1}
               style={{
-                flex: 1, padding: '20px 12px', borderRadius: 16, background: bg,
+                // A floor that fits a 1–3 word gloss ("even more") on one line,
+                // so a short pair can't shrink the tiles until glosses break.
+                flex: 1, minWidth: 140, padding: '20px 12px', borderRadius: 16, background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                 transition: 'border-color 200ms ease, background 200ms ease',
@@ -1512,7 +1514,7 @@ export function LookAlikesCard({ word, onDone }) {
             >
               <span className="mn-hanzi" style={{ fontSize: 52, fontWeight: 400, lineHeight: 1 }}>{opt.hanzi}</span>
               {picked != null && (
-                <span className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <span className="mn-enter mn-tile-gloss">
                   {opt.py && <span className="mn-mono mn-caption">{opt.py}</span>}
                   {opt.en && <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{opt.en}</span>}
                 </span>

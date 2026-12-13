@@ -117,7 +117,6 @@ import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { grammarSummary } from './grammarSummary.js';
 import { batchSession, reskinFamily } from './batchMix.js';
-import { ComebackContext, previewComebackDays, comebackLine } from './comeback.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -2603,9 +2602,7 @@ function seedTeachSkills(word) {
   if (makeMultiTonePair(word.pinyin)) markSeen(word.id, 'phonetics');
 }
 
-// Grade labels are human first. Under each label the runner prints the REAL next
-// interval for that grade (comeback.js: "tomorrow", "3 days") — concrete numbers
-// from the scheduler, unlike the old vague Soon / Days / Weeks copy.
+// Grade labels are human first (no interval captions — the owner found them noise).
 // Keys stay again/hard/good/easy for the scheduler — only the face changes.
 const RATINGS = [
   { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
@@ -2749,7 +2746,7 @@ export function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
     <button
       onClick={onPlay || (() => speak(hanzi))}
       aria-label={`Play pronunciation of ${hanzi}`}
-      className="mn-mono"
+      className="mn-mono mn-answer-pinyin"
       style={{ background: 'transparent', color: 'var(--mn-text-2)', fontSize, fontWeight: 500 }}
     >
       {pinyin}
@@ -2827,7 +2824,7 @@ function Reveal({ word, sample, listening = false, hideSample = false, show = tr
         />
       )}
       <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
-      <div className="mn-title-2">{word.english}</div>
+      <div className="mn-title-2 mn-answer-meaning">{word.english}</div>
       {sample && !hideSample && (
         <SampleBox sample={sample} onPlay={onPlaySentence} speaking={speakingSentence}
           style={{ marginTop: 18 }} />
@@ -3002,7 +2999,7 @@ function TeachConnect({ word, srsMap }) {
   if (!anchor) return null;
 
   return (
-    <div className="mn-caption" style={{ width: '100%', color: 'var(--mn-text-2)', textAlign: 'center', lineHeight: 1.45 }}>
+    <div className="mn-caption mn-answer-note" style={{ width: '100%', color: 'var(--mn-text-2)', textAlign: 'center', lineHeight: 1.45 }}>
       You already know{' '}
       <span className="mn-hanzi" style={{ fontSize: 15, color: 'var(--mn-teach)', fontWeight: 500 }}>{anchor.char}</span>
       {' '}from{' '}
@@ -3274,12 +3271,12 @@ function CharMeaningCard({ word, revealed }) {
       </div>
       <RevealBlock show={revealed} className="mn-split-aside">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <div className="mn-title-2" style={{ color: 'var(--mn-skill-recall)' }}>{target.meaning}</div>
+          <div className="mn-title-2 mn-answer-meaning" style={{ color: 'var(--mn-skill-recall)' }}>{target.meaning}</div>
           {!target.parts && (
             <PinyinLabel hanzi={target.char} pinyin={word.pinyin} onPlay={() => speak(target.char)} />
           )}
           {target.parts && (
-            <div style={{ marginTop: 12, padding: '14px 16px', borderRadius: 12,
+            <div className="mn-answer-box" style={{ marginTop: 12, padding: '14px 16px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'center' }}>
               <div className="mn-hanzi" style={{ fontSize: 24 }}>
                 {target.parts.map((p, i) => (
@@ -3357,12 +3354,12 @@ function ClozeCard({ word, revealed, studiedIds = null }) {
       <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
       <RevealBlock show={revealed} className="mn-split-aside">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <button onClick={audio.playWord} className={`mn-mono${audio.playing === 'word' ? ' mn-speaking' : ''}`}
+          <button onClick={audio.playWord} className={`mn-mono mn-answer-pinyin${audio.playing === 'word' ? ' mn-speaking' : ''}`}
             aria-label={t('Play pronunciation')}
             style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500, cursor: 'pointer' }}>
             {word.pinyin}
           </button>
-          <div className="mn-title-3">{word.english}</div>
+          <div className="mn-title-3 mn-answer-meaning">{word.english}</div>
           <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{sample.py}</div>
         </div>
       </RevealBlock>
@@ -3954,31 +3951,22 @@ export function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {})
 }
 
 // The explicit "next card" control for self-grading drills. Sits below the
-// revealed answer so the learner advances at their own pace.
-// When the runner provides ComebackContext and the card's grade is known (the
-// pick reported via useGradedAdvance, or an explicit `grade`), one quiet line
-// above it says when the word comes back (comeback.js, read-only).
+// revealed answer so the learner advances at their own pace. (The old "Comes
+// back in N days" line above it was removed at the owner's request; `grade` is
+// still accepted so call sites stay unchanged.)
+// eslint-disable-next-line no-unused-vars
 export function ContinueButton({ onClick, grade = null }) {
   const { t } = useUiLanguage();
-  const cb = useContext(ComebackContext);
-  let line = null;
-  if (cb) {
-    const ok = grade ? null : cb.result?.();
-    const key = grade || (ok == null ? null : ok ? 'good' : 'again');
-    if (key) {
-      line = comebackLine(previewComebackDays(cb.entry, cb.skill, key), { gentle: !gradeWritesSrs(cb.mode, key) });
-    }
-  }
   return (
-    <RevealBlock style={{ width: '100%' }}>
-      {line && (
-        <div data-comeback className="mn-caption" style={{ textAlign: 'center', color: 'var(--mn-text-2)', marginBottom: 6 }}>
-          {t(line.key, line.vars)}
-        </div>
-      )}
-      <button className="mn-cta" onClick={onClick} style={{ marginTop: 4 }}>
+    <RevealBlock style={{ width: '100%' }} className="mn-continue">
+      {/* Padding, not a button margin: the shell measures its inner box, and a
+          collapsed margin (plus the button's drop shadow) used to clip the
+          bottom of the button. */}
+      <div style={{ padding: '4px 0 6px' }}>
+      <button className="mn-cta" onClick={onClick}>
         {t('Continue')}
       </button>
+      </div>
     </RevealBlock>
   );
 }
@@ -4903,8 +4891,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // self-grading (index held here so the next writing card tries the quiz again).
   const [touchWriting] = useState(() => prefersTouchQuiz());
   const [writingQuizDownAt, setWritingQuizDownAt] = useState(-1);
-  // Per-card MC result (index → correct) for the "comes back in N days" line.
-  const [comebackResults] = useState(() => new Map());
   // Index of a card answered by typed pinyin (Say X in Chinese / Say it fallback):
   // that card grades itself, so the footer and 1-4 keys step aside.
   const [typedAt, setTypedAt] = useState(-1);
@@ -5705,18 +5691,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const showWord = !audioGated && wordOnScreen(mode, viewRevealed, isTeachFlow, formOnScreen);        // Q + W
   const showSentence = !audioGated && sentenceOnScreen(mode, viewRevealed, isTeachFlow) && hasExample; // E + R
   const writingQuiz = mode === 'writing' && !isTeachFlow && touchWriting && writingQuizDownAt !== viewIdx;
-  // "Comes back in N days" (comeback.js): the SRS entry as of session start, the
-  // skill this card rates. Not for teach cards, Bloom, or grammar-rule cards
-  // (those schedule in GrammarSrs, not the word's track).
-  const comebackEntry = startSnapshot.srsMap?.[word.id];
-  const comebackSkill = modeToSkill(mode);
-  const comebackCtx = (!isTeachFlow && mode !== 'bloom-taste' && !isGrammarRuleWord(word)) ? {
-    entry: comebackEntry,
-    skill: comebackSkill,
-    mode,
-    report: (ok) => { comebackResults.set(viewIdx, !!ok); },
-    result: () => comebackResults.get(viewIdx),
-  } : null;
   // Quick checks (meetCheck.js) are an internal MC mode with no DRILLS row, so
   // they sit outside SELF_GRADED_MODES but own their advance the same way.
   const cardOwnsAdvance = SELF_GRADED_MODES.has(mode) || mode === 'bloom-taste' || mode === MEET_CHECK_MODE || writingQuiz
@@ -6160,9 +6134,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               <StudyDrillHeadProvider setHead={setDrillHead}>
               <CardReplayContext.Provider value={replayRef}>
                 <div className="mn-drill-panel-body" key={`${word.id}:${mode}:${viewIdx}`}>
-                  <ComebackContext.Provider value={comebackCtx}>
-                    {cardBody}
-                  </ComebackContext.Provider>
+                  {cardBody}
                   {/* Desktop only: front reveal CTA lives inside the panel,
                       packed under the prompt (tokens.css `.mn-drill-panel-foot`).
                       Hanzi stays top-anchored; leftover panel height sits below
@@ -6242,9 +6214,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     </button>
                   </div>
                   <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
-                    <button className="mn-cta" onClick={advanceIntro} style={{ marginTop: 4 }}>
-                      {t('Continue')}
-                    </button>
+                    <div style={{ padding: '4px 0 6px' }}>
+                      <button className="mn-cta" onClick={advanceIntro}>
+                        {t('Continue')}
+                      </button>
+                    </div>
                   </RevealBlock>
                 </>
               ) : null
@@ -6289,7 +6263,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8 }}>
                     {RATINGS.map(r => {
                     // Label only: the owner found the day captions ("8 days") noise.
-                    // The interval still shows after the tap (comeback line).
                     return (
                     <button
                       key={r.key}

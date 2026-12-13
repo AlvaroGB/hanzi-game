@@ -1,11 +1,12 @@
 // Shared session toolbar — Study, Tone Gym, Bloom, Notebook, Mock Exam.
-// Close · segmented ink ticks (or a capsule when the sitting is long / endless)
-// · quiet "3 of 12". One primitive so every drill surface matches.
+// One slim row: close · continuous progress track · quiet "3 of 12" · actions.
+// One primitive so every drill surface matches.
 
 import { useMemo } from 'react';
 import { useUiLanguage } from './useUiLanguage.js';
 
-/** Ticks stay legible on a 390px phone up to this many cards. */
+/** Legacy: the crest used per-card ticks up to this many cards. Kept for
+ *  callers/tests; the crest itself now always paints one continuous track. */
 export const SESSION_TICK_MAX = 16;
 
 /**
@@ -70,7 +71,6 @@ export default function SessionCrest({
   const safeTotal = Math.max(0, Number(total) || 0);
   const safeCurrent = Math.max(0, Number(current) || 0);
   const showTrack = endless || safeTotal >= 1;
-  const useTicks = sessionUsesTicks(safeTotal, endless);
 
   const fillPct = useMemo(() => {
     if (progress != null && Number.isFinite(progress)) {
@@ -86,22 +86,35 @@ export default function SessionCrest({
       ? t('{n} of {total}', { n: Math.min(Math.max(1, safeCurrent), safeTotal), total: safeTotal })
       : '';
 
-  const ticks = useMemo(() => {
-    if (!useTicks) return null;
-    const now = Math.min(Math.max(1, safeCurrent), safeTotal) - 1;
-    const nodes = [];
-    for (let i = 0; i < safeTotal; i += 1) {
-      const done = i <= now;
-      const isNow = i === now;
-      nodes.push(
+  // One continuous track for every sitting (the old per-card tick row read as
+  // dated). Finite sessions report card n of total; endless / custom fills
+  // report a percentage.
+  const finite = !endless && safeTotal >= 1 && progress == null;
+  const nowCard = Math.min(Math.max(1, safeCurrent), safeTotal);
+
+  const track = showTrack ? (
+    <div className="mn-session-crest-track">
+      <div
+        className={`mn-session-crest-ink${pulse ? ' is-pulse' : ''}`}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={finite ? safeTotal : 100}
+        aria-valuenow={finite ? nowCard : Math.round(fillPct)}
+        aria-label={countLabel || t('Session progress')}
+      >
+        <div className="mn-session-crest-ink-fill" style={{ width: `${fillPct}%` }} />
+      </div>
+      {countLabel ? (
         <span
-          key={i}
-          className={`mn-session-crest-tick${done ? ' is-done' : ''}${isNow ? ' is-now' : ''}${pulse && isNow ? ' is-pulse' : ''}`}
-        />,
-      );
-    }
-    return nodes;
-  }, [useTicks, safeTotal, safeCurrent, pulse]);
+          className={`mn-session-crest-count${pulse ? ' is-tick' : ''}${runNote ? ' is-run' : ''}`}
+          aria-hidden={runNote ? undefined : true}
+          aria-live={runNote ? 'polite' : undefined}
+        >
+          {runNote || countLabel}
+        </span>
+      ) : null}
+    </div>
+  ) : null;
 
   return (
     <div
@@ -120,54 +133,11 @@ export default function SessionCrest({
           </button>
           {startExtra}
         </div>
+        {track}
         <div className="mn-session-crest-slot is-end">
           {end}
         </div>
       </div>
-
-      {showTrack && (
-        <div className="mn-session-crest-track">
-          {useTicks ? (
-            <div
-              className="mn-session-crest-ticks"
-              style={{
-                '--mn-tick-n': String(safeTotal),
-                gridTemplateColumns: `repeat(${safeTotal}, minmax(0, 1fr))`,
-              }}
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={safeTotal}
-              aria-valuenow={Math.min(Math.max(1, safeCurrent), safeTotal)}
-              aria-label={countLabel}
-            >
-              {ticks}
-            </div>
-          ) : (
-            <div
-              className={`mn-session-crest-ink${pulse ? ' is-pulse' : ''}`}
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(fillPct)}
-              aria-label={countLabel || t('Session progress')}
-            >
-              <div
-                className="mn-session-crest-ink-fill mn-ink-fill"
-                style={{ width: `${fillPct}%` }}
-              />
-            </div>
-          )}
-          {countLabel ? (
-            <span
-              className={`mn-session-crest-count${pulse ? ' is-tick' : ''}${runNote ? ' is-run' : ''}`}
-              aria-hidden={runNote ? undefined : true}
-              aria-live={runNote ? 'polite' : undefined}
-            >
-              {runNote || countLabel}
-            </span>
-          ) : null}
-        </div>
-      )}
       {children}
     </div>
   );
