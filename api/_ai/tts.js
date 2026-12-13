@@ -114,7 +114,44 @@ export function padMp3Head(buf, ms = 250) {
   return Buffer.concat([buf.subarray(0, start), silence, buf.subarray(sync)]);
 }
 
+// Seconds of audio in a CBR MP3 buffer (Grok returns constant bit rate), or null.
+export function mp3DurationSec(buf) {
+  const parsed = parseFirstMp3Frame(buf);
+  if (!parsed) return null;
+  const frames = (buf.length - parsed.sync) / parsed.frameLen;
+  return (frames * parsed.spf) / parsed.sr;
+}
+
+// Grok occasionally returns only the first syllable or two of a sentence
+// ("小狗喜欢闻地上的东西。" came back as just "xiǎo"). Natural Mandarin runs
+// ~0.2–0.25 s per character; anything under 0.12 s/char (scaled by speed) is
+// cut off. Short lines (< 4 hanzi) are never judged.
+export function looksTruncated(buf, text, speed = 1) {
+  const n = (String(text || '').match(/[\u3400-\u9fff]/g) || []).length;
+  if (n < 4) return false;
+  const sec = mp3DurationSec(buf);
+  if (sec == null) return false;
+  return sec < (n * 0.12) / Math.max(0.7, speed);
+}
+
+const TTS_ATTEMPTS = 3;
+
+// Retries a truncated synthesis; returns the longest clip. If every attempt
+// came back cut, the result carries `truncated = true` so the caller can tell
+// the client not to keep it.
 export async function synthesizeYun(text, speed = 1.0, voice = DEFAULT_VOICE) {
+  let best = null;
+  for (let i = 0; i < TTS_ATTEMPTS; i++) {
+    const buf = await synthesizeOnce(text, speed, voice);
+    if (!looksTruncated(buf, text, speed)) return padMp3Head(padMp3Tail(buf), 250);
+    if (!best || buf.length > best.length) best = buf;
+  }
+  const out = padMp3Head(padMp3Tail(best), 250);
+  out.truncated = true;
+  return out;
+}
+
+async function synthesizeOnce(text, speed, voice) {
   const voiceId = VOICES.includes(voice) ? voice : DEFAULT_VOICE;
   const resp = await fetch(XAI_TTS_URL, {
     method: 'POST',
@@ -137,6 +174,5 @@ export async function synthesizeYun(text, speed = 1.0, voice = DEFAULT_VOICE) {
     err.status = resp.status;
     throw err;
   }
-  const buf = Buffer.from(await resp.arrayBuffer());
-  return padMp3Head(padMp3Tail(buf), 250);
+  return Buffer.from(await resp.arrayBuffer());
 }

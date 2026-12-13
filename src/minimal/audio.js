@@ -374,8 +374,10 @@ let activePrefetch = null; // { cacheKey, controller, promise }
 // after the session ended.
 let prefetchSeq = 0;
 
+// `v2`: clips cached before the truncation guard (api/_ai/tts.js) may be cut
+// off after the first syllable; the new prefix makes every device fetch fresh.
 function clipCacheKey(voice, rate, text) {
-  return `${voice || 'eve'}::${rate}::${text}`;
+  return `v2::${voice || 'eve'}::${rate}::${text}`;
 }
 
 function rememberClip(cacheKey, url) {
@@ -406,7 +408,9 @@ function adoptBlob(cacheKey, blob) {
 
 // Fire-and-forget. Playback must not wait on Cache Storage, and a quota error
 // must not fail the line the learner just tapped.
+const noPersistBlobs = new WeakSet();
 function persistClip(cacheKey, blob) {
+  if (noPersistBlobs.has(blob)) return;
   try {
     const pending = ttsClipCache.put(cacheKey, blob);
     if (pending && typeof pending.catch === 'function') pending.catch(() => {});
@@ -424,6 +428,9 @@ async function fetchTtsBlob({ text, rate, voice, signal, headers }) {
   if (!resp.ok) throw new Error(`TTS ${resp.status}`);
   const blob = await resp.blob();
   if (!blob || !blob.size) throw new Error('empty audio');
+  // Server retried and the clip is still cut off (api/_ai/tts.js): play it
+  // this time, but never keep it in Cache Storage.
+  if (resp.headers?.get?.('X-TTS-Truncated')) noPersistBlobs.add(blob);
   return blob;
 }
 

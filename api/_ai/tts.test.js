@@ -113,3 +113,60 @@ describe("padMp3Head", () => {
     expect(padMp3Head(garbage)).toBe(garbage);
   });
 });
+
+describe('looksTruncated', () => {
+  // One silent MPEG-1 L3 frame at 48 kHz / 192 kbps: 576 bytes, 24 ms.
+  const frame = () => { const b = Buffer.alloc(576); b[0] = 0xFF; b[1] = 0xFB; b[2] = 0xB4; b[3] = 0x00; return b; };
+  const clip = (sec) => Buffer.concat(Array.from({ length: Math.round(sec / 0.024) }, frame));
+  const text = '小狗喜欢闻地上的东西。';
+
+  it('measures a CBR clip', async () => {
+    const { mp3DurationSec } = await import('./tts.js');
+    expect(mp3DurationSec(clip(2))).toBeCloseTo(2, 1);
+  });
+  it('flags a sentence cut after the first syllable', async () => {
+    const { looksTruncated } = await import('./tts.js');
+    expect(looksTruncated(clip(0.4), text, 1)).toBe(true);
+  });
+  it('accepts a full-length sentence, even fast', async () => {
+    const { looksTruncated } = await import('./tts.js');
+    expect(looksTruncated(clip(2.4), text, 1)).toBe(false);
+    expect(looksTruncated(clip(1.3), text, 1.5)).toBe(false);
+  });
+  it('never judges short lines', async () => {
+    const { looksTruncated } = await import('./tts.js');
+    expect(looksTruncated(clip(0.2), '你好', 1)).toBe(false);
+  });
+});
+
+describe('synthesizeYun retries a cut-off clip', () => {
+  const frame = () => { const b = Buffer.alloc(576); b[0] = 0xFF; b[1] = 0xFB; b[2] = 0xB4; return b; };
+  const clip = (sec) => Buffer.concat(Array.from({ length: Math.round(sec / 0.024) }, frame));
+  const reply = (buf) => ({ ok: true, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) });
+
+  it('asks again and returns the full clip', async () => {
+    const { synthesizeYun, mp3DurationSec } = await import('./tts.js');
+    const calls = [clip(0.4), clip(2.4)];
+    const orig = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = async () => reply(calls[n++]);
+    try {
+      const out = await synthesizeYun('小狗喜欢闻地上的东西。', 1, '33g9t0jl');
+      expect(n).toBe(2);
+      expect(out.truncated).toBeUndefined();
+      expect(mp3DurationSec(out)).toBeGreaterThan(2.4);
+    } finally { globalThis.fetch = orig; }
+  });
+
+  it('marks the result when every attempt is cut', async () => {
+    const { synthesizeYun } = await import('./tts.js');
+    const orig = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = async () => { n++; return reply(clip(0.4)); };
+    try {
+      const out = await synthesizeYun('小狗喜欢闻地上的东西。', 1, '33g9t0jl');
+      expect(n).toBe(3);
+      expect(out.truncated).toBe(true);
+    } finally { globalThis.fetch = orig; }
+  });
+});

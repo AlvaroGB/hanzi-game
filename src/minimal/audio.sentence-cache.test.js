@@ -76,7 +76,7 @@ function mp3Blob() {
 }
 
 function cacheKey(text, rate = 1, voice) {
-  return `${voice || voiceForSentence(text)}::${rate}::${text}`;
+  return `v2::${voice || voiceForSentence(text)}::${rate}::${text}`;
 }
 
 const flush = async () => {

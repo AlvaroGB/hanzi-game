@@ -73,6 +73,8 @@ export default async function handler(req, res) {
       if (!text) return res.status(400).json({ error: 'Missing text' });
       const audio = await synthesizeYun(text, speed, voice);
       res.setHeader('Content-Type', 'audio/mpeg');
+      // Every retry came back cut off: play it, but the client must not cache it.
+      if (audio.truncated) res.setHeader('X-TTS-Truncated', '1');
       res.setHeader('Cache-Control', 'public, max-age=86400'); // cache 24h
       return res.send(audio);
     }
