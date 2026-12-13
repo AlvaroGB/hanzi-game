@@ -23,7 +23,7 @@ export function drillJobLine(drill) {
 }
 
 export function drillPickLine(drill) {
-  if (!drill) return 'Due skills first, then words that need care.';
+  if (!drill) return 'Due skills first, then meanings that need care.';
   switch (drill.id) {
     case 'tone-gym':
       return 'No vocabulary — just tones and sound pairs.';
@@ -41,7 +41,7 @@ export function drillPickLine(drill) {
     case 'tone-match':
       return 'A word from this sitting — one you just met, or a starter.';
     default:
-      return 'Words you already met that this drill can actually use.';
+      return 'Meanings you already met that this drill can actually use.';
   }
 }
 

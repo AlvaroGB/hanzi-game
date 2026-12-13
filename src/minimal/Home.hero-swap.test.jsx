@@ -154,7 +154,7 @@ describe('Home hero swap — empty ledger (meanings first, ear as side step)', (
     expect(c.textContent).not.toContain('Your first session starts HSK 1');
     expect(c.textContent).not.toContain('Progress toward HSK 1');
     expect(hero.querySelector('.mn-today-lede')?.textContent)
-      .toMatch(/^\d+ short steps today, starting with your first HSK 1 words\.$/);
+      .toMatch(/^\d+ short steps today, starting with your first HSK 1 meanings\.$/);
     // No progress yet → no progress bars, no unlock notch, no ghost rank badge.
     expect(hero.querySelectorAll('.mn-today-track').length).toBe(0);
     expect(hero.querySelector('.mn-today-unlock-mark')).toBeNull();

@@ -135,7 +135,7 @@ describe('SessionResults', () => {
     // All of them — no "+N" overflow hiding the reward.
     expect(tiles.map((b) => b.querySelector('.mn-results-word-hanzi').textContent))
       .toEqual(['你', '的', '好', '是', '我', '他']);
-    expect(c.textContent).toMatch(/6 words this session/);
+    expect(c.textContent).toMatch(/6 meanings this session/);
     const missed = tiles.filter((b) => b.classList.contains('is-missed'));
     expect(missed).toHaveLength(1);
     expect(missed[0].getAttribute('aria-label')).toMatch(/needs another look/);
@@ -160,7 +160,7 @@ describe('SessionResults', () => {
     const total = Number(bar.getAttribute('aria-valuemax'));
     expect(Number(bar.getAttribute('aria-valuenow'))).toBe(50);
     expect(total).toBeGreaterThan(50);
-    expect(row.textContent).toContain(`${total - 50} more words`);
+    expect(row.textContent).toContain(`${total - 50} more meanings`);
   });
 
   it('leads with the words met, not 0%, when a sitting was all teach cards', () => {
@@ -178,12 +178,12 @@ describe('SessionResults', () => {
     });
     const mark = c.querySelector('.mn-results-mark');
     expect(mark.className).toContain('is-count');
-    expect(mark.getAttribute('aria-label')).toBe('6 new words');
+    expect(mark.getAttribute('aria-label')).toBe('6 new meanings');
     expect(c.textContent).not.toMatch(/%/);
     expect(c.textContent).not.toMatch(/first try/);
     expect(c.textContent).toMatch(/Good start/);
     expect(c.querySelector('.mn-results-comeback').textContent)
-      .toBe('These 6 words come back in your next session');
+      .toBe('These 6 meanings come back in your next session');
   });
 
   it('keeps the accuracy ring once enough cards were graded', () => {

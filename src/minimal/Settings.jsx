@@ -827,7 +827,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
 
           <PrefRow
             label={t('HSK level')}
-            tip={t('Choose where new words come from. Words you already know stay in your memory and still come up for review.')}
+            tip={t('Choose where new meanings come from. Meanings you already know stay in your memory and still come up for review.')}
           >
             <div className="mn-seg" role="radiogroup" aria-label={t('HSK level')}>
               {[1, 2, 3].map((level) => {
@@ -959,7 +959,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{t('Undo the reset')}</div>
                 <div className="mn-caption" style={{ marginTop: 3, lineHeight: 1.5 }}>
                   {resetHint.words > 0
-                    ? `You cleared ${resetHint.words} word${resetHint.words === 1 ? '' : 's'}. `
+                    ? `You cleared ${resetHint.words} meaning${resetHint.words === 1 ? '' : 's'}. `
                     : 'You cleared your progress. '}
                   {user?.uid
                     ? 'Your account kept a copy from just before the wipe — bring it back below.'
@@ -1100,7 +1100,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
           <div className="mn-caption" style={{ marginTop: 2, lineHeight: 1.45 }}>
             {studiedWords > 0
-              ? `This will clear ${studiedWords} studied word${studiedWords === 1 ? '' : 's'}, plus your streak, characters and daily progress`
+              ? `This will clear ${studiedWords} studied meaning${studiedWords === 1 ? '' : 's'}, plus your streak, characters and daily progress`
               : 'Wipes SRS, streak, and daily progress'}
             {user ? ', including your cloud save' : ''}.
             {user
@@ -1352,7 +1352,7 @@ function DailyLadder({ goal }) {
                     )}
                   </div>
                   <div className="mn-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)', flexShrink: 0 }}>
-                    {need === 1 ? '1 word' : `${need} words`}
+                    {need === 1 ? '1 meaning' : `${need} meanings`}
                   </div>
                 </div>
               );

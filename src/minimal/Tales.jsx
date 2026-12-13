@@ -254,7 +254,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             ? `${readCount} of ${stories.length} read`
             : unlockedTotal > 0
             ? `${unlockedTotal} of ${stories.length} unlocked · keep studying for more`
-            : `Study words to unlock your first tale`}
+            : `Study meanings to unlock your first tale`}
         </div>
       </div>
 
@@ -424,7 +424,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                     }} />
                   </div>
                   <span className="mn-caption" style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
-                    {t('Study more words to unlock')}
+                    {t('Study more meanings to unlock')}
                   </span>
                 </div>
               )}
@@ -488,7 +488,7 @@ function SealedTaleCard({ story, share, counts }) {
   const pct = Math.round(Math.min(share, 1) * 100);
   // Prefer the concrete count; fall back to % if segmentation yields nothing.
   const hint = counts.needed > 0
-    ? `${counts.needed} more ${counts.needed === 1 ? 'word' : 'words'} to unlock`
+    ? `${counts.needed} more ${counts.needed === 1 ? 'meaning' : 'meanings'} to unlock`
     : counts.total > 0
     ? 'Ready — unlocking soon'
     : `${pct}% studied`;
@@ -689,7 +689,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, 
           {' · '}
           {charStats.unknown + charStats.learning} still unmarked
           <HelpTip title={t('Unknown characters')}>
-            Underlines use your Characters map. Only SRS-mastered glyphs stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on words studied, not this map.
+            Underlines use your Characters map. Only SRS-mastered glyphs stay plain. Learning and unknown both get a mark so you can see what still needs recognition practice. Tale unlocks still depend on meanings studied, not this map.
           </HelpTip>
         </div>
       )}
@@ -879,7 +879,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, 
             role="status"
             style={{ marginTop: 12, textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 13 }}
           >
-            {newWordCount} new {newWordCount === 1 ? 'word' : 'words'} added to your Library
+            {newWordCount} new {newWordCount === 1 ? 'meaning' : 'meanings'} added to your Library
           </div>
         )}
       </div>

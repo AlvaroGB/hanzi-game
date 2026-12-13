@@ -3151,7 +3151,7 @@ function BloomTasteCard({ word, onDone }) {
           <div className="mn-mono" style={{ color: 'var(--mn-text-2)' }}>{taste.py}</div>
           <div className="mn-title-3">{taste.en}</div>
           <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 320, lineHeight: 1.4 }}>
-            {t('More of this when you have a few words.')}
+            {t('More of this once you have studied a few more meanings.')}
           </div>
         </>
       )}
@@ -5542,7 +5542,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       tint = 'var(--mn-warn)';
       floatGlyphs = [];
     } else if (weakOnly) {
-      title = t('Weak words');
+      title = t('Weak meanings');
       sub = t('Train the skills that need care');
       tag = t('Session');
       glyph = '炼';
@@ -5604,13 +5604,13 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     const title = focusNotReady
       ? 'Not ready yet'
       : refreshOnly ? 'Nothing to refresh'
-      : weakOnly ? 'No words need work'
+      : weakOnly ? 'No meanings need work'
       : reviewLearning ? 'Nothing to quiz yet'
       : wordId ? "Couldn't open that meaning"
-      : 'No words to study yet';
+      : 'No meanings to study yet';
     const body = focusNotReady
       ? (focusMeta?.readyHint
-        || 'Study a few more words this drill can use, then try again.')
+        || 'Study a few more meanings this drill can use, then try again.')
       : refreshOnly
       ? 'Nothing has slipped right now — keep it up.'
       : weakOnly

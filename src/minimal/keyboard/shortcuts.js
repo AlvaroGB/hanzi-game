@@ -19,7 +19,7 @@
 export const SHORTCUTS = [
   // ── Global (app shell) ────────────────────────────────────────────────────
   { id: 'palette',   keys: ['⌘', 'K'], label: 'Quick find — jump anywhere or search words', context: 'global' },
-  { id: 'home-study', keys: ['Space'], label: 'On Today: start Smart Mix (review due words)', context: 'global' },
+  { id: 'home-study', keys: ['Space'], label: 'On Today: start Smart Mix (review due meanings)', context: 'global' },
   { id: 'tabs',      keys: ['1', '–', '9'], label: 'Jump to a section', context: 'global', dynamic: 'tabs' },
   { id: 'search',    keys: ['/'], label: 'Search this screen (or open Quick find)', context: 'global' },
   { id: 'settings',  keys: [','], label: 'Open Settings', context: 'global' },

@@ -69,11 +69,11 @@ describe('DrillTile level', () => {
   });
 
   it('shows a lock and no bar or level on a locked drill', () => {
-    render({ locked: true, lockHint: 'Unlocks at 20 words studied' });
+    render({ locked: true, lockHint: 'Unlocks at 20 meanings studied' });
     expect(container.querySelector('.mn-drill-level')).toBeNull();
     expect(container.querySelector('.mn-drill-unlock')).toBeNull();
     expect(container.querySelector('.mn-drill-tile-lock-badge')).toBeTruthy();
-    expect(container.querySelector('.mn-drill-tile').getAttribute('title')).toContain('Unlocks at 20 words studied');
+    expect(container.querySelector('.mn-drill-tile').getAttribute('title')).toContain('Unlocks at 20 meanings studied');
   });
 });
 

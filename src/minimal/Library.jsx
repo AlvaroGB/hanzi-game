@@ -657,7 +657,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           actions={(
             <>
             <KnowledgeTabAction
-              label={t('Study new words')}
+              label={t('Study new meanings')}
               onClick={onStudyNewWords}
               disabled={overlayOpen}
             />
@@ -855,7 +855,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                       : status === 'confused'
                         ? {
                           title: t('No mix-ups yet'),
-                          body: t('Words you confuse in drills collect here. Keep studying.'),
+                          body: t('Meanings you confuse in drills collect here. Keep studying.'),
                           cta: t('Show all meanings'),
                           onClick: () => setStatus('all'),
                           testid: 'lib-empty-all',
@@ -879,7 +879,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                       : status === 'learning'
                         ? {
                           title: t('Nothing in progress'),
-                          body: t('Words you are actively learning will land here.'),
+                          body: t('Meanings you are actively learning will land here.'),
                           cta: t('Show all meanings'),
                           onClick: () => setStatus('all'),
                           testid: 'lib-empty-all',
@@ -894,7 +894,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                         }
                         : {
                           title: t('Your shelf is waiting'),
-                          body: t('Study a round, or mark words you already know in Not yet.'),
+                          body: t('Study a round, or mark meanings you already know in Not yet.'),
                           cta: t('Browse Not yet'),
                           onClick: () => setStatus('undiscovered'),
                           testid: 'lib-empty-notyet',

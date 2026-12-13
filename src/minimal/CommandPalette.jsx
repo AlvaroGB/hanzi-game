@@ -40,7 +40,7 @@ export default function CommandPalette({
   const ACTIONS = useMemo(() => ([
     { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', icon: '◐', accent: 'var(--mn-tint)', symbol: true },
     ...(weakCount > 0
-      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
+      ? [{ key: 'weak', label: 'Review weak meanings', hint: `${weakCount} need work`, icon: '!', accent: 'var(--mn-skill-production)', symbol: true }]
       : []),
     { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
     { key: 'tones',      label: 'Tone gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },

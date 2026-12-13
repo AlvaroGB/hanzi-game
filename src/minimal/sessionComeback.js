@@ -89,12 +89,12 @@ export function sessionComeback(met, srsMap, hanziToIds, now = Date.now()) {
 
 /** English source strings for each kind (also the i18n keys). */
 export const COMEBACK_COPY = {
-  next: ['This word comes back in your next session', 'These {n} words come back in your next session'],
-  today: ['This word comes back later today', 'These {n} words come back later today'],
-  tomorrow: ['This word comes back tomorrow', 'These {n} words come back tomorrow'],
-  by: ['This word comes back by tomorrow', 'These {n} words come back by tomorrow'],
-  in: ['This word comes back in {d} days', 'These {n} words come back in {d} days'],
-  over: ['This word comes back within {d} days', 'These {n} words come back over the next {d} days'],
+  next: ['This meaning comes back in your next session', 'These {n} meanings come back in your next session'],
+  today: ['This meaning comes back later today', 'These {n} meanings come back later today'],
+  tomorrow: ['This meaning comes back tomorrow', 'These {n} meanings come back tomorrow'],
+  by: ['This meaning comes back by tomorrow', 'These {n} meanings come back by tomorrow'],
+  in: ['This meaning comes back in {d} days', 'These {n} meanings come back in {d} days'],
+  over: ['This meaning comes back within {d} days', 'These {n} meanings come back over the next {d} days'],
 };
 
 export function comebackLine(plan, t = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '')) {

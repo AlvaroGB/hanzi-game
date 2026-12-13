@@ -432,16 +432,16 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
     if (pathComplete) {
       // Close the day and say what's next, instead of inviting more.
       const back = dueTomorrowCount(srsMap);
-      if (back === 1) return t('Done for today. 1 word comes back tomorrow.');
+      if (back === 1) return t('Done for today. 1 meaning comes back tomorrow.');
       return back > 1
-        ? t('Done for today. {n} words come back tomorrow.', { n: back })
+        ? t('Done for today. {n} meanings come back tomorrow.', { n: back })
         : t('Done for today. See you tomorrow.');
     }
     if (campaignFresh && todayEffort.current === 0 && steps.length) {
       // The default first step meets new words; a Today's focus can put a
       // different drill first, so name it rather than promise new words.
       return steps[0].launch?.kind === 'daily'
-        ? t('{n} short steps today, starting with your first HSK {lvl} words.', {
+        ? t('{n} short steps today, starting with your first HSK {lvl} meanings.', {
           n: steps.length, lvl: hsk.level,
         })
         : t('{n} short steps today, starting with {first}.', {
@@ -453,8 +453,8 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // Under the level title: the size of the level, then how much of it is Learned.
   const levelSub = hsk.total > 0
     ? ((campaign.learned || 0) > 0
-      ? t('{n} of {total} words learned', { n: campaign.learned, total: hsk.total })
-      : t('{total} words in this level', { total: hsk.total }))
+      ? t('{n} of {total} meanings learned', { n: campaign.learned, total: hsk.total })
+      : t('{total} meanings in this level', { total: hsk.total }))
     : null;
   // Before the first card: one honest line tying the due pile to the goal, so
   // "80 due" and "0 / 20 cards" don't read as two competing targets. Once the
@@ -637,7 +637,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
               <span className="mn-today-meter-label">
                 {t('Daily goal')}
                 <HelpTip title={t('Daily goal')}>
-                  Every card you finish today counts — reviews and new words. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.
+                  Every card you finish today counts — reviews and new meanings. Reach the goal for a strong day; climb ranks from 蛇 to 龙. Resets each morning.
                 </HelpTip>
               </span>
               <span className="mn-today-meter-value mn-today-effort-count">

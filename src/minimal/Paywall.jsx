@@ -13,7 +13,7 @@ import { CHECKOUT_UNAVAILABLE_COPY } from './checkout.js';
 const PRO_PERKS = [
   { glyph: '茶', title: 'Tea House', body: 'Unlimited chat with Yun — your patient Chinese friend.' },
   { glyph: '花', title: 'Sentence Bloom', body: 'Grow sentences from your own words, again and again.' },
-  { glyph: '级', title: 'HSK 2 & 3', body: 'Every word, drill and tale across HSK 1–3, not just the basics.' },
+  { glyph: '级', title: 'HSK 2 & 3', body: 'Every meaning, drill and tale across HSK 1–3, not just the basics.' },
   { glyph: '∞', title: 'Everything, always', body: 'New features as they land. One simple subscription.' },
 ];
 

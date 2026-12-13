@@ -15,7 +15,7 @@ import {
 
 const BLOOM_READY_STUDIED = 5;
 
-export const DEFAULT_READY_HINT = 'Study a few more words this drill can use first';
+export const DEFAULT_READY_HINT = 'Study a few more meanings this drill can use first';
 
 /** @type {null | ((drill: object, srsMap: object, hskLevels?: number[]) => boolean)} */
 let studyDrillHasContent = null;

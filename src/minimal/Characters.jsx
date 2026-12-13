@@ -1092,7 +1092,7 @@ function OverviewCard({ counts, coverage }) {
             <span className="mn-chars-overview-reach-num">{pct(reach)}</span>
             <span>
               {t('of everyday Chinese text uses characters you are learning or know')}
-              <HelpTip text="Share of HSK 1–3 character occurrences in real text: Learned plus Learning. Not the same as words studied." />
+              <HelpTip text="Share of HSK 1–3 character occurrences in real text: Learned plus Learning. Not the same as meanings studied." />
             </span>
           </div>
         </>

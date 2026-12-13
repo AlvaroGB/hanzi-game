@@ -25,24 +25,24 @@ describe('sessionComeback', () => {
     const srsMap = Object.fromEntries(met.map((m) => [m.hanzi, taught()]));
     const plan = sessionComeback(met, srsMap, {}, NOW);
     expect(plan).toEqual({ n: 3, kind: 'next', days: 0 });
-    expect(comebackLine(plan)).toBe('These 3 words come back in your next session');
+    expect(comebackLine(plan)).toBe('These 3 meanings come back in your next session');
   });
 
   it('names one day when every word lands on it', () => {
     const met = [{ hanzi: '你' }, { hanzi: '好' }];
     const srsMap = { 你: graded(1), 好: graded(1) };
-    expect(comebackLine(sessionComeback(met, srsMap, {}, NOW))).toBe('These 2 words come back tomorrow');
+    expect(comebackLine(sessionComeback(met, srsMap, {}, NOW))).toBe('These 2 meanings come back tomorrow');
   });
 
   it('spreads over the furthest day', () => {
     const met = [{ hanzi: '你' }, { hanzi: '好' }, { hanzi: '是' }];
     const srsMap = { 你: graded(1), 好: graded(3), 是: taught() };
-    expect(comebackLine(sessionComeback(met, srsMap, {}, NOW))).toBe('These 3 words come back over the next 3 days');
+    expect(comebackLine(sessionComeback(met, srsMap, {}, NOW))).toBe('These 3 meanings come back over the next 3 days');
   });
 
   it('uses the singular for one word', () => {
     expect(comebackLine(sessionComeback([{ hanzi: '你' }], { 你: graded(4) }, {}, NOW)))
-      .toBe('This word comes back in 4 days');
+      .toBe('This meaning comes back in 4 days');
   });
 
   it('picks the meaning touched most recently and skips unknown ids', () => {

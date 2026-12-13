@@ -34,7 +34,7 @@ export const FOCUS_DUE_TITLES = {
   writing: 'Writing — due & new',
 };
 
-export const FOCUS_DUE_BLURB = 'Due reviews first, then new words';
+export const FOCUS_DUE_BLURB = 'Due reviews first, then new meanings';
 
 function daySuffix() {
   const d = new Date();

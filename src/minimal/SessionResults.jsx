@@ -314,8 +314,8 @@ export default function SessionResults({
               value={heroShown}
               unit={introduced > 0 ? t('new') : t('met')}
               label={introduced > 0
-                ? t('{n} new words', { n: wordsN })
-                : t('{n} words met', { n: wordsN })}
+                ? t('{n} new meanings', { n: wordsN })
+                : t('{n} meanings met', { n: wordsN })}
             />
           ) : showScore ? (
             <ResultMark
@@ -365,10 +365,10 @@ export default function SessionResults({
         </header>
 
         {words.length > 0 ? (
-          <section className="mn-results-words mn-result-in" style={step(400)} aria-label={t('Words this session')}>
+          <section className="mn-results-words mn-result-in" style={step(400)} aria-label={t('Meanings this session')}>
             <div className="mn-results-words-head">
               <span className="mn-results-section-label">
-                {words.length === 1 ? t('1 word this session') : t('{n} words this session', { n: words.length })}
+                {words.length === 1 ? t('1 meaning this session') : t('{n} meanings this session', { n: words.length })}
                 {newN > 0 && !wordsLead && (
                   <span className="mn-results-words-new"> · {t('{n} new', { n: newN })}</span>
                 )}
@@ -437,13 +437,13 @@ export default function SessionResults({
                     {unlock.left === 0
                       ? t('Ready in All drills')
                       : unlock.left === 1
-                        ? t('1 more word')
-                        : t('{n} more words', { n: unlock.left })}
+                        ? t('1 more meaning')
+                        : t('{n} more meanings', { n: unlock.left })}
                   </span>
                   <span
                     className="mn-results-unlock-track"
                     role="progressbar"
-                    aria-label={t('{n} of {total} words studied', { n: unlock.studied, total: unlock.total })}
+                    aria-label={t('{n} of {total} meanings studied', { n: unlock.studied, total: unlock.total })}
                     aria-valuemin={0}
                     aria-valuemax={unlock.total}
                     aria-valuenow={unlock.studied}

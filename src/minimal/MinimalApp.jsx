@@ -1454,7 +1454,7 @@ export default function MinimalApp() {
       if (drill?.launch === 'study' && drill.mode && !starterOk) {
         const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
         if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
-          showToast(drill.readyHint || 'Study a few more words this drill can use first.');
+          showToast(drill.readyHint || 'Study a few more meanings this drill can use first.');
           return false;
         }
       }
@@ -3135,7 +3135,7 @@ function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
       <div className="mn-caption" style={{ fontSize: 13, marginBottom: 4 }}>Tea House · HSK 1+</div>
       <div className="mn-title-1" style={{ marginBottom: 12 }}>You'll soon meet Yun</div>
       <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 14, lineHeight: 1.6 }}>
-        Yun is your personal conversation partner — she chats only in Chinese, but she knows which words you've
+        Yun is your personal conversation partner — she chats only in Chinese, but she knows which meanings you've
         studied, how well you know each one, and whether your strength is reading, listening, or speaking.
       </p>
       <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 16, lineHeight: 1.6 }}>
@@ -3187,7 +3187,7 @@ function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
           <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: 'var(--mn-tint)', transition: 'width .4s ease' }} />
         </div>
         <div className="mn-caption" style={{ fontSize: 12, marginTop: 8, color: 'var(--mn-text-3)' }}>
-          {remaining > 0 ? `${remaining} more ${remaining === 1 ? 'word' : 'words'} to go` : 'Ready — open the Tea House!'}
+          {remaining > 0 ? `${remaining} more ${remaining === 1 ? 'meaning' : 'meanings'} to go` : 'Ready — open the Tea House!'}
         </div>
       </div>
 
@@ -3236,7 +3236,7 @@ function TalesLocked({ srsMap, isDesktop, onStudy }) {
         flashcards — without constantly hitting characters you don't know.
       </p>
       <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 24, lineHeight: 1.6 }}>
-        Each one unlocks once you've studied enough of the words it's built from. Keep studying and your
+        Each one unlocks once you've studied enough of the meanings it's built from. Keep studying and your
         first tale will open on its own.
       </p>
 
@@ -3249,7 +3249,7 @@ function TalesLocked({ srsMap, isDesktop, onStudy }) {
           <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: 'var(--mn-tint)', transition: 'width .4s ease' }} />
         </div>
         <div className="mn-caption" style={{ fontSize: 12, marginTop: 8, color: 'var(--mn-text-3)' }}>
-          {pct >= 100 ? 'Almost there — your first tale unlocks soon!' : 'Study more of its words to unlock it'}
+          {pct >= 100 ? 'Almost there — your first tale unlocks soon!' : 'Study more of the meanings it uses to unlock it'}
         </div>
       </div>
 

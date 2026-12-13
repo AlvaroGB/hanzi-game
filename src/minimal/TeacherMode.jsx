@@ -768,11 +768,11 @@ function StudentDrilldown({ student, isDesktop, onClose }) {
             marginBottom: 16,
           }}>
             <div className="mn-card" style={{ padding: 18 }}>
-              <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Strongest words</div>
+              <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Strongest meanings</div>
               <WordChips words={bestWords} accent="var(--mn-success)" />
             </div>
             <div className="mn-card" style={{ padding: 18 }}>
-              <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Weakest words</div>
+              <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Weakest meanings</div>
               <WordChips words={worstWords} accent="var(--mn-warn)" />
             </div>
           </div>
@@ -781,7 +781,7 @@ function StudentDrilldown({ student, isDesktop, onClose }) {
           <div className="mn-card" style={{ padding: 18, marginBottom: 16 }}>
             <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Most overdue</div>
             {overdue.length === 0 ? (
-              <div className="mn-caption">No overdue words — reviews are on track.</div>
+              <div className="mn-caption">No overdue meanings — reviews are on track.</div>
             ) : (
               <WordList
                 words={overdue}
@@ -1023,9 +1023,9 @@ function ClassInsights({ students, level }) {
 
       {/* Hardest words across the class */}
       <div className="mn-card" style={{ padding: 18 }}>
-        <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Hardest words · class-wide</div>
+        <div className="mn-eyebrow" style={{ marginBottom: 12 }}>Hardest meanings · class-wide</div>
         {hardest.length === 0 ? (
-          <div className="mn-caption">Not enough shared data yet — needs at least two students on a word.</div>
+          <div className="mn-caption">Not enough shared data yet — needs at least two students on a meaning.</div>
         ) : (
           <WordList
             words={hardest}

@@ -161,8 +161,8 @@ export default function DrillPicker({
           {weak > 0 && (
             <StartTile
               glyph="!" color="var(--mn-danger)"
-              title={t('Weak words')}
-              sub={`${weak} ${weak === 1 ? 'word needs' : 'words need'} work`}
+              title={t('Weak meanings')}
+              sub={`${weak} ${weak === 1 ? 'meaning needs' : 'meanings need'} work`}
               onClick={() => onPick('weak')}
             />
           )}
@@ -270,7 +270,7 @@ export default function DrillPicker({
                 >
                   <span className="mn-drill-picker-rail-glyph" style={{ '--g': 'var(--mn-danger)' }}>!</span>
                   <span className="mn-drill-picker-rail-copy">
-                    <span className="mn-drill-picker-rail-name">{t('Weak words')}</span>
+                    <span className="mn-drill-picker-rail-name">{t('Weak meanings')}</span>
                     <span className="mn-caption">{weak} need work</span>
                   </span>
                 </button>
@@ -502,8 +502,8 @@ export default function DrillPicker({
           {weak > 0 && (
             <Row
               glyph="!" color="var(--mn-danger)" hanzi={false}
-              title={t('Weak words')}
-              sub={`${weak} ${weak === 1 ? 'word needs' : 'words need'} work`}
+              title={t('Weak meanings')}
+              sub={`${weak} ${weak === 1 ? 'meaning needs' : 'meanings need'} work`}
               onClick={() => onPick('weak')}
             />
           )}
@@ -560,7 +560,7 @@ function SkillDrillGrid({
           ? null
           : prereqBlocked
             ? drillReadyHint(d)
-            : `Unlocks at ${need} words studied`;
+            : `Unlocks at ${need} meanings studied`;
         return (
           <DrillTile
             key={d.id}

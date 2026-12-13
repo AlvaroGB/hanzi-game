@@ -273,7 +273,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
               ? t('{n} patterns open — practise one and it starts counting here.', { n: grammarKnow.unlocked })
               : grammarKnow.unlocked === 1
                 ? t('Your first pattern is open — practise it and it starts counting here.')
-                : t('Patterns open as you study words — the first comes early.')}
+                : t('Patterns open as you study meanings — the first comes early.')}
             value={grammarKnow.solid}
             total={grammarKnow.unlocked}
             totalLabel={t('patterns unlocked')}
@@ -334,7 +334,7 @@ export default function Stats({ snapshot, progressReady = true, isDesktop, onStu
                 ) : (
                   <div className="mn-caption mn-progress-hsk-sub">
                     {progressReady
-                      ? t('{n} words · not started', { n: total.toLocaleString() })
+                      ? t('{n} meanings · not started', { n: total.toLocaleString() })
                       : t('Loading…')}
                   </div>
                 )}
@@ -550,11 +550,11 @@ function Journey({ itemsStudied, onStudy }) {
       <h2 className="mn-progress-h">
         {t('Your journey')}
         <HelpTip title={t('Your journey')}>
-          Every drill unlocks at a milestone of distinct words studied. This is the road ahead — what you've already earned and exactly what each next milestone buys you, so a session always moves you toward something.
+          Every drill unlocks at a milestone of distinct meanings studied. This is the road ahead — what you've already earned and exactly what each next milestone buys you, so a session always moves you toward something.
         </HelpTip>
       </h2>
       <p className="mn-progress-note" style={{ marginTop: -4, marginBottom: 10 }}>
-        {unlocked.length} of {live.length} drills unlocked · {itemsStudied} words practiced
+        {unlocked.length} of {live.length} drills unlocked · {itemsStudied} meanings practiced
       </p>
 
       <div className="mn-card" style={{ padding: 18 }}>
@@ -579,13 +579,13 @@ function Journey({ itemsStudied, onStudy }) {
                   <span style={{ width: `${nextPct * 100}%`, background: colorFor(next) }} />
                 </div>
                 <div className="mn-caption" style={{ fontSize: 12, marginTop: 6 }}>
-                  <strong style={{ color: 'var(--mn-text)' }}>{toNext}</strong> more {toNext === 1 ? 'word' : 'words'} to unlock
+                  <strong style={{ color: 'var(--mn-text)' }}>{toNext}</strong> more {toNext === 1 ? 'meaning' : 'meanings'} to unlock
                   <span style={{ color: 'var(--mn-text-3)' }}> · {itemsStudied} / {drillFocusAt(next)}</span>
                 </div>
               </div>
             </button>
 
-            {/* Then the milestones beyond it, dimmed, each with its word target. */}
+            {/* Then the milestones beyond it, dimmed, each with its meaning target. */}
             {upcoming.length > 0 && (
               <div style={{ marginTop: 16 }}>
                 {upcoming.map((d, i) => (
@@ -594,7 +594,7 @@ function Journey({ itemsStudied, onStudy }) {
                     glyph={d.glyph}
                     color={colorFor(d)}
                     label={d.label}
-                    target={`${drillFocusAt(d)} words`}
+                    target={`${drillFocusAt(d)} meanings`}
                     last={i === upcoming.length - 1}
                   />
                 ))}

@@ -52,7 +52,7 @@ describe('Meanings', () => {
     mount(<Library snapshot={emptySnap} isDesktop onStudyWord={vi.fn()} onStudyNewWords={onStudyNewWords} onSelectLens={vi.fn()} />);
     const btns = qa('[data-testid="knowledge-tab-action"]');
     expect(btns).toHaveLength(1);
-    expect(btns[0].textContent).toBe('Study new words');
+    expect(btns[0].textContent).toBe('Study new meanings');
     act(() => { btns[0].click(); });
     expect(onStudyNewWords).toHaveBeenCalledTimes(1);
   });
