@@ -79,18 +79,21 @@ describe('metLine', () => {
 });
 
 describe('SessionResults', () => {
-  it('renders hero accuracy and skill contribution tiles', () => {
+  it('renders one hero (ring + first-try score) and a quiet skills line', () => {
     const c = render();
     expect(c.textContent).toMatch(/Solid work/);
     expect(c.textContent).toMatch(/Session complete/);
-    expect(c.querySelector('.mn-results-mark')).toBeTruthy();
-    expect(c.querySelector('[aria-label="Skills fed"]')).toBeTruthy();
-    expect(c.textContent).toMatch(/Recall/);
-    expect(c.textContent).toMatch(/Production/);
-    expect(c.querySelectorAll('.mn-result-skill').length).toBe(4);
-    expect(c.querySelector('.mn-result-skill.is-lead')).toBeFalsy();
-    expect(c.querySelector('.mn-results-spectrum')).toBeTruthy();
-    expect(c.querySelector('.mn-results-mark')).toBeTruthy();
+    const mark = c.querySelector('.mn-results-mark');
+    expect(mark).toBeTruthy();
+    expect(mark.getAttribute('aria-label')).toBe('11 of 14 first try');
+    // No duplicate score pill under the ring.
+    expect(c.querySelector('.mn-results-score')).toBeNull();
+    const skills = c.querySelector('[aria-label="Skills fed"]');
+    expect(skills).toBeTruthy();
+    // Biggest first, one neutral line — no coloured chips or spectrum bar.
+    expect(skills.textContent).toMatch(/^Recall 10.*Production 2/);
+    expect(c.querySelector('.mn-result-skill')).toBeNull();
+    expect(c.querySelector('.mn-results-spectrum')).toBeNull();
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
   });
 
@@ -114,15 +117,50 @@ describe('SessionResults', () => {
     expect(c.textContent).toMatch(/\+1\s*Learned/);
   });
 
-  it('names the words met this sitting', () => {
+  it('shows every word met as a tile, marks misses, and reveals the meaning on tap', () => {
+    const met = [
+      { hanzi: '好', introduced: false, missed: true },
+      { hanzi: '你', introduced: true },
+      { hanzi: '是', introduced: false },
+      { hanzi: '的', introduced: true },
+      { hanzi: '我', introduced: false },
+      { hanzi: '他', introduced: false },
+    ];
     const c = render({
       stats: {
-        recall: 2, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 2,
-        met: [{ hanzi: '你', introduced: true }, { hanzi: '好', introduced: false }],
+        recall: 6, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 5, met,
       },
     });
-    expect(c.textContent).toMatch(/You met/);
-    expect(c.textContent).toMatch(/你 · 好/);
+    const tiles = [...c.querySelectorAll('.mn-results-word')];
+    // All of them — no "+N" overflow hiding the reward.
+    expect(tiles.map((b) => b.querySelector('.mn-results-word-hanzi').textContent))
+      .toEqual(['你', '的', '好', '是', '我', '他']);
+    expect(c.textContent).toMatch(/6 words this session/);
+    const missed = tiles.filter((b) => b.classList.contains('is-missed'));
+    expect(missed).toHaveLength(1);
+    expect(missed[0].getAttribute('aria-label')).toMatch(/needs another look/);
+    expect(c.textContent).toMatch(/needs another look/);
+
+    expect(tiles[0].getAttribute('aria-pressed')).toBe('false');
+    act(() => tiles[0].click());
+    expect(tiles[0].getAttribute('aria-pressed')).toBe('true');
+    act(() => tiles[1].click());
+    expect(tiles[0].getAttribute('aria-pressed')).toBe('false');
+    expect(tiles[1].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('teases the next unlock with the words-studied distance that actually gates it', () => {
+    // itemsStudied 50: the next drill opens at its focusAt, and the row says
+    // how many more words that is — never a raw, unexplained number.
+    const c = render();
+    const row = c.querySelector('.mn-results-unlock');
+    expect(row).toBeTruthy();
+    expect(row.textContent).toMatch(/Next unlock/);
+    const bar = row.querySelector('[role="progressbar"]');
+    const total = Number(bar.getAttribute('aria-valuemax'));
+    expect(Number(bar.getAttribute('aria-valuenow'))).toBe(50);
+    expect(total).toBeGreaterThan(50);
+    expect(row.textContent).toContain(`${total - 50} more words`);
   });
 
   it('leads with the words met, not 0%, when a sitting was all teach cards', () => {
@@ -150,20 +188,22 @@ describe('SessionResults', () => {
 
   it('keeps the accuracy ring once enough cards were graded', () => {
     const c = render();
-    expect(c.querySelector('.mn-results-mark').className).not.toContain('is-count');
-    expect(c.textContent).toMatch(/11\s*of 14\s*first try/);
+    const mark = c.querySelector('.mn-results-mark');
+    expect(mark.className).not.toContain('is-count');
+    expect(mark.textContent).toMatch(/11\/14\s*first try/);
   });
 
-  it('says what the daily rank is and names the real ladder', () => {
+  it('shows the daily rank as one compact row (no ladder of arrows)', () => {
     const c = render();
-    expect(c.textContent).toMatch(/Daily rank/);
-    const ladder = c.querySelector('.mn-results-rank-ladder').textContent;
-    expect(ladder).toMatch(/Snake → Alligator → Panda → Monk → Dragon/);
-    // 40 cards at a goal of 20 → Panda (1.75×).
-    expect(c.querySelector('.mn-results-rank-ladder .is-current').textContent).toBe('Panda');
+    const row = c.querySelector('.mn-results-rank');
+    expect(row.textContent).toMatch(/Daily rank/);
+    // 40 cards at a goal of 20 → Panda (1.75×), Monk next.
+    expect(row.textContent).toMatch(/Panda/);
+    expect(row.textContent).toMatch(/more to Monk/);
+    expect(c.textContent).not.toMatch(/→/);
   });
 
-  it('labels path continue as Today’s path and passes the frozen meta on click', () => {
+  it('continues Today’s path from one CTA and passes the frozen meta on click', () => {
     const onContinuePath = vi.fn();
     const pathContinue = {
       eyebrow: "Today's path",
@@ -172,9 +212,9 @@ describe('SessionResults', () => {
       action: { type: 'daily-next', phase: { kind: 'tones', label: 'Tone gym' } },
     };
     const c = render({ pathContinue, onContinuePath });
-    expect(c.textContent).toMatch(/path/);
-    expect(c.textContent).toMatch(/Tone gym/);
-    expect(c.textContent).toMatch(/Continue · Tone gym/);
+    expect(c.querySelector('.mn-cta').textContent).toBe('Continue · Tone gym');
+    // The CTA names the next step; no duplicate "Next on today's path" line.
+    expect(c.textContent).not.toMatch(/Next on today/);
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
     expect(c.textContent).toMatch(/Study again/);
     expect(c.textContent).toMatch(/Go to Today/);

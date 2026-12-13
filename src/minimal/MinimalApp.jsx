@@ -2211,7 +2211,9 @@ export default function MinimalApp() {
             <SessionResults
               stats={{
                 recall: 10, reading: 1, listening: 0, phonetics: 1,
-                writing: 0, production: 2, correct: 11,
+                writing: 0, production: 2, correct: 11, introduced: 2, newLearning: 3,
+                met: ['也', '在', '飞', '会', '吃饭', '朋友', '喜欢', '学生', '今天', '医生', '漂亮', '电视']
+                  .map((hanzi, i) => ({ hanzi, introduced: i < 2, missed: i === 2 || i === 6 || i === 9 })),
               }}
               onExit={() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}
               onAgain={() => {}}

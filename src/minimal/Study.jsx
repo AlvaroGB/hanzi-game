@@ -5129,16 +5129,19 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   const [runNote, setRunNote] = useState('');
   const runRef = useRef(0);
   const runTimerRef = useRef(null);
-  const rememberMet = useCallback((word, introduced) => {
+  // `missed`: any graded answer on the word this sitting that wasn't clean
+  // (Again/Hard) — the results grid marks those as "needs another look".
+  const rememberMet = useCallback((word, introduced, missed = false) => {
     const hanzi = word?.hanzi;
     if (!hanzi) return;
     const list = statsRef.current.met;
     const prior = list.find((m) => m.hanzi === hanzi);
     if (prior) {
       if (introduced) prior.introduced = true;
+      if (missed) prior.missed = true;
       return;
     }
-    list.push({ hanzi, introduced: !!introduced });
+    list.push({ hanzi, introduced: !!introduced, missed: !!missed });
   }, []);
 
   const noteGradeRun = useCallback((clean) => {
@@ -5478,7 +5481,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             } catch { /* */ }
           }
           playGradeSfx(key === 'good' || key === 'easy');
-          rememberMet(card.word, false);
+          rememberMet(card.word, false, !(key === 'good' || key === 'easy'));
           maybeCelebrateRank();
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
           const cleanKey = key === 'good' || key === 'easy';
@@ -5743,7 +5746,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     }
     const skill = modeToSkill(mode);
     playGradeSfx(ratingKey === 'good' || ratingKey === 'easy');
-    rememberMet(word, false);
+    rememberMet(word, false, !(ratingKey === 'good' || ratingKey === 'easy'));
     if (mode === 'grammar') {
       try {
         rateGrammarEvidence(word, ratingKey, { countDailyCard: isGrammarRuleWord(word) });

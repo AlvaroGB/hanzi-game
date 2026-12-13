@@ -1861,7 +1861,10 @@
   animation-delay: var(--mn-stagger, 0ms);
 }
 
-/* ── Session Results — marquee post-round payoff ─────────────────────── */
+/* ── Session Results — the post-round payoff ──────────────────────────
+   One hero (ring + headline), the words as the reward, one grouped "what's
+   next" list, one CTA. A single accent (--mn-primary, same as the CTA);
+   everything else is ink on paper. */
 .mn-results {
   position: relative;
   isolation: isolate;
@@ -1870,7 +1873,11 @@
   min-width: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 32px 20px 36px;
+  padding:
+    max(28px, env(safe-area-inset-top, 0px))
+    max(20px, env(safe-area-inset-right, 0px))
+    max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px))
+    max(20px, env(safe-area-inset-left, 0px));
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
@@ -1879,366 +1886,475 @@
   align-items: center;
   box-sizing: border-box;
 }
+/* One soft pool of the accent behind the ring — no multi-hue wash. */
 .mn-results-wash {
   pointer-events: none;
   position: absolute;
-  inset: -20% -30% auto;
-  height: 70%;
+  inset: 0 0 auto;
+  height: 420px;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 55% 50% at 50% 18%,
-      color-mix(in oklab, var(--wash-accent, var(--mn-tint)) 34%, transparent), transparent 70%),
-    radial-gradient(ellipse 40% 42% at 18% 30%,
-      color-mix(in oklab, var(--wash-a, var(--mn-skill-recall)) 22%, transparent), transparent 68%),
-    radial-gradient(ellipse 38% 40% at 82% 28%,
-      color-mix(in oklab, var(--wash-b, var(--mn-skill-phonetics)) 20%, transparent), transparent 68%);
-  animation: mn-results-wash-breathe 4.2s ease-in-out 600ms both;
-  filter: saturate(1.15);
+  background: radial-gradient(ellipse 380px 260px at 50% 120px,
+    color-mix(in oklab, var(--mn-primary) 10%, transparent), transparent 72%);
+  animation: mn-results-wash-in 1.2s ease-out 200ms both;
 }
-@keyframes mn-results-wash-breathe {
-  0%   { opacity: 0; transform: scale(0.92); }
-  35%  { opacity: 1; transform: scale(1); }
-  100% { opacity: 0.85; transform: scale(1.03); }
+@keyframes mn-results-wash-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 .mn-results-inner {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 440px;
+  max-width: 680px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 22px;
-  text-align: center;
+  gap: 28px;
 }
+
+/* Hero */
 .mn-results-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
 }
 .mn-results-kicker {
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 11px;
-  font-weight: 650;
   color: var(--mn-text-3);
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 .mn-results-mark {
   position: relative;
-  width: 148px;
-  height: 148px;
-  margin: 0 auto 10px;
-  filter: drop-shadow(0 10px 28px color-mix(in oklab, var(--mn-text) 16%, transparent));
+  width: 152px;
+  height: 152px;
+  margin: 0 auto 12px;
 }
-.mn-results-mark svg { display: block; }
+.mn-results-mark svg { display: block; width: 100%; height: 100%; }
+.mn-results-mark-track { stroke: color-mix(in oklab, var(--mn-text) 9%, transparent); }
+.mn-results-mark-arc { stroke: var(--mn-primary); }
 .mn-results-mark-readout {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 44px;
-  font-weight: 800;
+  gap: 4px;
+  color: var(--mn-text);
+}
+.mn-results-mark-num {
+  font-size: 48px;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
-  text-shadow: 0 0 28px color-mix(in oklab, currentColor 40%, transparent);
 }
-.mn-results-pct-unit {
-  font-size: 0.38em;
-  font-weight: 700;
+.mn-results-mark-num .mn-mono { font-family: var(--mn-font-ui); font-variant-numeric: tabular-nums; }
+.mn-results-mark-of {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--mn-text-3);
   margin-left: 2px;
-  opacity: 0.85;
-  vertical-align: super;
 }
-/* Words-met hero (too few graded cards for a %): the number with a small
-   label under it, in the same ring. */
-.mn-results-mark.is-count .mn-results-mark-readout {
-  flex-direction: column;
-  gap: 6px;
-}
-.mn-results-count-unit {
-  font-family: var(--mn-font-ui);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-shadow: none;
+.mn-results-mark-unit {
+  font-size: 13px;
+  font-weight: 500;
   color: var(--mn-text-2);
 }
-/* When the sitting's words come back — one calm line under the hero. */
-.mn-results-comeback {
-  margin-top: 12px;
+.mn-results-title {
+  margin: 0;
+  font-size: clamp(28px, 6.4vw, 34px);
+}
+.mn-results-skillline,
+.mn-results-knowledge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 0;
+  margin: 10px 0 0;
   font-size: 14px;
   line-height: 1.4;
   color: var(--mn-text-2);
 }
-.mn-results-rank-ladder {
-  flex-basis: 100%;
-  margin-top: -2px;
-  font-size: 12px;
-  line-height: 1.4;
+.mn-results-skillline .mn-mono,
+.mn-results-knowledge .mn-mono {
+  font-family: var(--mn-font-ui);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--mn-text);
+}
+.mn-results-sep {
+  margin: 0 8px;
   color: var(--mn-text-3);
 }
-.mn-results-rank-ladder .is-current {
-  color: var(--mn-text);
-  font-weight: 650;
-}
-.mn-results-title {
-  margin-bottom: 8px;
-  font-size: clamp(26px, 6.2vw, 32px);
-}
-.mn-results-score {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--mn-text);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--mn-surface) 78%, transparent);
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.mn-results-score .mn-mono { font-size: 17px; font-weight: 750; }
-.mn-results-score-of { color: var(--mn-text-2); font-weight: 600; }
-.mn-results-score-label { color: var(--mn-text-2); font-weight: 500; }
-
+.mn-results-knowledge { margin-top: 4px; gap: 2px 14px; font-size: 13px; }
 .mn-results-digest {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  max-width: 340px;
-  margin: 8px auto 0;
+  max-width: 360px;
+  margin: 12px auto 0;
   font-size: 13px;
   line-height: 1.4;
   color: var(--mn-text-2);
   text-align: left;
 }
-.mn-results-skills {
-  text-align: center;
-}
-.mn-results-skills-head { margin-bottom: 8px; }
-.mn-results-skills-sub { margin-top: 2px; color: var(--mn-text-2); }
+.mn-results-digest-icon { color: var(--mn-text-3); flex-shrink: 0; }
 
-.mn-results-spectrum {
+/* The words — the reward */
+.mn-results-words-head {
   display: flex;
-  height: 4px;
-  width: min(220px, 70%);
-  margin: 0 auto 12px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 10px;
 }
-.mn-results-spectrum-seg {
-  min-width: 4px;
-  transform-origin: left center;
-  animation: mn-results-seg-grow 700ms var(--mn-ease-out) both;
-  animation-delay: var(--seg-delay, 480ms);
-  box-shadow: 0 0 12px color-mix(in oklab, currentColor 35%, transparent);
-}
-@keyframes mn-results-seg-grow {
-  from { transform: scaleX(0); opacity: 0.4; }
-  to   { transform: scaleX(1); opacity: 1; }
-}
-
-.mn-results-skill-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.mn-result-skill {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--skill) 14%, var(--mn-surface));
-  border: 0.5px solid color-mix(in oklab, var(--skill) 32%, transparent);
-}
-.mn-result-skill-glyph {
+.mn-results-section-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--skill);
-  line-height: 1;
+  color: var(--mn-text-2);
 }
-.mn-result-skill-label {
+.mn-results-words-new { font-weight: 500; color: var(--mn-text-3); }
+.mn-results-words-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--mn-text);
+  color: var(--mn-text-3);
+  white-space: nowrap;
 }
-.mn-result-skill-n {
-  font-size: 12px;
-  font-weight: 750;
-  color: var(--skill);
-}
-
-.mn-results-meta-row {
+.mn-results-word-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
 }
-@media (min-width: 420px) {
-  .mn-results-meta-row:has(.mn-results-unlock) {
-    grid-template-columns: 1.15fr 1fr;
-  }
+.mn-results-word-cell { display: contents; }
+.mn-results-word {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: 12px 6px 10px;
+  border-radius: var(--mn-r-md);
+  border: 0;
+  font: inherit;
+  color: var(--mn-text);
+  background: var(--mn-surface);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 6%, transparent);
+  cursor: pointer;
+  opacity: 0;
+  animation: mn-fade-up 380ms var(--mn-ease-out) both;
+  animation-delay: calc(460ms + var(--i, 0) * 32ms);
+  transition:
+    transform var(--mn-dur-fast) var(--mn-ease-out),
+    box-shadow var(--mn-dur-fast) ease,
+    background var(--mn-dur-fast) ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.mn-results-meta {
-  padding: 10px 12px;
-  border-radius: 14px;
-  text-align: left;
-  background: color-mix(in oklab, var(--mn-surface) 90%, transparent);
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
-  box-shadow: var(--mn-shadow-1);
+.mn-results-word:focus-visible { outline: 2px solid var(--mn-primary); outline-offset: 2px; }
+.mn-results-word:active { transform: scale(0.97); }
+.mn-results-word.is-open {
+  background: color-mix(in oklab, var(--mn-primary) 7%, var(--mn-surface));
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 1px color-mix(in oklab, var(--mn-primary) 40%, transparent);
 }
-.mn-results-rank {
+.mn-results-word-hanzi {
+  font-size: 30px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.mn-results-word.is-long .mn-results-word-hanzi { font-size: 20px; white-space: normal; }
+/* Pinyin by default; the meaning crossfades in on hover (fine pointers) or tap. */
+.mn-results-word-foot {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 32px;
+  align-items: start;
+}
+.mn-results-word-pinyin,
+.mn-results-word-gloss {
+  grid-area: 1 / 1;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: opacity var(--mn-dur-fast) ease, transform var(--mn-dur-fast) var(--mn-ease-out);
+}
+.mn-results-word-pinyin { color: var(--mn-text-2); }
+.mn-results-word-gloss {
+  color: var(--mn-text);
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(3px);
+}
+.mn-results-word.is-open .mn-results-word-pinyin { opacity: 0; transform: translateY(-3px); }
+.mn-results-word.is-open .mn-results-word-gloss { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mn-results-word:hover { transform: translateY(-2px); box-shadow: var(--mn-shadow-lift); }
+  .mn-results-word:hover .mn-results-word-pinyin { opacity: 0; transform: translateY(-3px); }
+  .mn-results-word:hover .mn-results-word-gloss { opacity: 1; transform: none; }
+}
+/* Missed this sitting: a small warm dot, not a red stamp. */
+.mn-results-word-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mn-warn);
+}
+.mn-results-word-dot.is-inline { position: static; display: inline-block; }
+.mn-results-words-foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 12px 4px 0;
 }
-.mn-results-rank-track {
-  margin-top: 8px;
-  height: 6px;
+.mn-results-comeback {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mn-text-2);
+  text-align: center;
+}
+.mn-results-words-foot .mn-results-comeback { text-align: left; }
+.mn-results-words-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mn-text-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mn-results-words-hint { visibility: hidden; }
+}
+
+/* What's next — one grouped list (iOS inset style) */
+.mn-results-next {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-lg);
+  box-shadow: var(--mn-shadow-1), inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 6%, transparent);
+  overflow: hidden;
+}
+.mn-results-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 0.5px solid var(--mn-divider);
+  background: transparent;
+  font: inherit;
+  color: var(--mn-text);
+  text-align: left;
+}
+.mn-results-row:last-child { border-bottom: 0; }
+.mn-results-row-glyph,
+.mn-results-row-emblem {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mn-results-row-glyph {
+  font-size: 22px;
+  color: var(--mn-text);
+  background: var(--mn-surface-2);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--mn-text) 8%, transparent);
+}
+.mn-results-row-glyph.is-tint {
+  color: var(--mn-primary);
+  background: color-mix(in oklab, var(--mn-primary) 12%, var(--mn-surface));
+  box-shadow: none;
+}
+.mn-results-row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mn-results-row-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mn-text-3);
+}
+.mn-results-row-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mn-text);
+}
+.mn-results-row-title.mn-hanzi { font-size: 18px; font-weight: 500; }
+.mn-results-row-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mn-text-2);
+}
+.mn-results-row-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 44%;
+}
+.mn-results-row-meter {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.mn-results-unlock-track {
+  display: block;
+  width: 96px;
+  height: 4px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--mn-text) 10%, transparent);
   overflow: hidden;
 }
-.mn-results-rank-fill {
+.mn-results-unlock-fill {
+  display: block;
   height: 100%;
+  width: 100%;
   border-radius: inherit;
-  min-width: 4px;
+  background: var(--mn-primary);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  transition: transform 700ms var(--mn-ease-out);
 }
+.mn-results-rank.is-unearned .mn-results-row-emblem { opacity: 0.55; filter: grayscale(0.6); }
+.mn-results-rank .mn-results-row-title .mn-hanzi { font-weight: 500; }
+/* New story: the one tappable row — it gets the accent and a chevron. */
+.mn-results-tale {
+  cursor: pointer;
+  background: color-mix(in oklab, var(--mn-primary) 5%, var(--mn-surface));
+  transition: background var(--mn-dur-fast) ease;
+}
+.mn-results-tale:hover { background: color-mix(in oklab, var(--mn-primary) 9%, var(--mn-surface)); }
+.mn-results-tale:active { background: var(--mn-selection-bg); }
+.mn-results-tale:focus-visible { outline: 2px solid var(--mn-primary); outline-offset: -2px; }
+.mn-results-row-go {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mn-primary);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .mn-results-inner { gap: 24px; }
+  .mn-results-mark { width: 136px; height: 136px; }
+  .mn-results-mark-num { font-size: 44px; }
+  .mn-results-word-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .mn-results-word { min-height: 84px; padding: 10px 4px 8px; gap: 4px; }
+  .mn-results-word-hanzi { font-size: 26px; }
+  .mn-results-word-foot { min-height: 30px; }
+  /* Keep the main action in thumb reach while the words scroll under it. */
+  .mn-results-ctas {
+    position: sticky;
+    bottom: calc(-1 * max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px)));
+    z-index: 2;
+    margin: 0 -20px;
+    padding: 20px 20px max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    background: linear-gradient(to bottom, transparent, var(--mn-bg) 22px);
+  }
+}
+@media (max-width: 420px) {
+  .mn-results-row { gap: 12px; padding: 12px 14px; }
+  .mn-results-row-sub { display: none; }
+  .mn-results-unlock-track { width: 72px; }
+}
+
+/* Actions: one CTA, quiet text actions under it */
 .mn-results-ctas {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 6px;
 }
 .mn-results-ctas .mn-cta {
+  width: 100%;
+  max-width: 400px;
   height: auto;
   min-height: 52px;
   padding: 14px 22px;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
   text-align: center;
   white-space: normal;
 }
 .mn-results-path-eyebrow {
-  text-align: center;
-  color: var(--mn-text-3);
-  margin-bottom: 2px;
-  line-height: 1.35;
+  font-size: 13px;
+  color: var(--mn-text-2);
+  margin-bottom: 6px;
 }
 .mn-results-alt {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 .mn-results-alt-btn {
-  min-height: 46px;
-  min-width: 132px;
-  padding: 12px 18px;
-  border-radius: 999px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  white-space: normal;
-  color: var(--mn-text);
-  background: color-mix(in oklab, var(--mn-surface-2) 86%, transparent);
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 16%, transparent);
-  box-shadow: 0 1px 0 color-mix(in oklab, white 8%, transparent) inset;
+  font-weight: 500;
+  color: var(--mn-text-2);
   cursor: pointer;
-  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
+  transition: color var(--mn-dur-fast) ease, background var(--mn-dur-fast) ease;
 }
 .mn-results-alt-btn:hover {
-  color: var(--mn-tint);
-  border-color: color-mix(in oklab, var(--mn-tint) 36%, transparent);
-  background: color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface-2));
+  color: var(--mn-primary);
+  background: color-mix(in oklab, var(--mn-primary) 7%, transparent);
 }
-.mn-results-alt-btn:active { transform: scale(0.98); }
+.mn-results-alt-btn:focus-visible { outline: 2px solid var(--mn-primary); outline-offset: 2px; }
 
-/* "New story unlocked" — one calm row above the CTAs. A quiet surface row
-   (never a filled button), so Back to Today / Continue stays the main action. */
-.mn-results-tale {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 14px 8px 8px;
-  border-radius: 14px;
-  font: inherit;
-  text-align: left;
-  color: var(--mn-text);
-  background: color-mix(in oklab, var(--mn-tint) 7%, var(--mn-surface));
-  border: 0.5px solid color-mix(in oklab, var(--mn-tint) 26%, transparent);
-  box-shadow: var(--mn-shadow-1);
-  cursor: pointer;
-  box-sizing: border-box;
-  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+@media (min-width: 900px) {
+  .mn-results { padding-top: 32px; padding-bottom: 32px; }
+  .mn-results-inner { gap: 24px; }
+  .mn-results-mark { width: 144px; height: 144px; }
+  .mn-results-word { min-height: 90px; }
+  .mn-results-word-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .mn-results-word-hanzi { font-size: 32px; }
 }
-.mn-results-tale:hover {
-  border-color: color-mix(in oklab, var(--mn-tint) 46%, transparent);
-  background: color-mix(in oklab, var(--mn-tint) 11%, var(--mn-surface));
-}
-.mn-results-tale:active { transform: scale(0.99); }
-.mn-results-tale:focus-visible { outline: 2px solid var(--mn-tint); outline-offset: 2px; }
-.mn-results-tale-glyph {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  color: var(--mn-tint);
-  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
-}
-.mn-results-tale-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--mn-text-2);
-}
-.mn-results-tale-title {
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--mn-text);
-}
-.mn-results-tale-go {
-  flex: 0 0 auto;
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--mn-tint);
-  white-space: nowrap;
-}
-/* Short phones: tuck the row up against the meta cards so it costs ~48px. */
-@media (max-height: 760px) {
-  .mn-results-tale { min-height: 44px; padding-block: 6px; margin-top: -10px; }
-}
-
-.mn-results.is-sharp .mn-results-wash { filter: saturate(1.28) brightness(1.04); }
-.mn-results.is-solid .mn-results-wash { filter: saturate(1.18); }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Belt-and-braces: guarantee the end state even if the global reset misses
-     these (SVG dash animations can otherwise leave the ring/check hidden). */
+  /* Guarantee the end state even if the global reset misses these (SVG dash
+     animations can otherwise leave the ring hidden). */
   .mn-result-ring { stroke-dashoffset: var(--mn-ring-end, 0) !important; }
   .mn-result-check { stroke-dashoffset: 0 !important; }
-  .mn-result-in { opacity: 1 !important; }
-  .mn-results-wash { animation: none; opacity: 0.75; transform: none; }
-  .mn-results-spectrum-seg { animation: none !important; transform: none; opacity: 1; }
+  .mn-result-in,
+  .mn-results-word { opacity: 1 !important; animation: none !important; }
+  .mn-results-wash { animation: none; }
+  .mn-results-unlock-fill { transition: none; }
 }
 
 /* ── Answer-feedback beat on graded MC option tiles ───────────────────
