@@ -1533,6 +1533,10 @@ const UI_STRINGS = {
     'Open your Sound Map': 'Abrir tu mapa de sonidos',
     'Play sound': 'Reproducir el sonido',
     'Close Sound Map': 'Cerrar el mapa de sonidos',
+    'sound only': 'solo sonido',
+    'You heard': 'Lo que oíste',
+    'Your pick': 'Tu elección',
+    'Some syllables are just sounds, not words.': 'Algunas sílabas son solo sonidos, no palabras.',
 
     // ── Tea House ────────────────────────────────────────────────────────────
     'Reset to canon': 'Volver al original',

@@ -168,6 +168,21 @@ word), right or wrong, renders `<ContrastLine a b playA playB>` — `soundContra
 difference (tones / first sound / vowel sound) and both readings replay; a reading with no honest
 audio (an unbaked tone foil) is plain text.
 
+**Real word vs sound only (syllable options, `toneGymWords.js`):** When options are bare
+syllables (Tone gym tone/sound rounds), every tile must say whether it is a word. A syllable
+with no app-bank (HSK 0–3) word gets a calm dashed **"sound only"** tag (`t('sound only')` →
+"solo sonido"), shown from the start since it can't spoil a listening question; the intro
+curtain says once that some syllables are just sounds. Real-word tiles show their own
+hanzi + short gloss **inside the tile** after the pick (learner-known meaning first). The
+lookup is a generated static map (`src/constants/toneGymWords.json`, via
+`scripts/generate-tone-gym-words.mjs` — re-run after vocab edits; a test fails if it drifts),
+never a runtime guess and never an invented meaning.
+
+**Reveal mapping (mandatory):** a revealed answer/meaning is rendered ON the option it belongs
+to, never as a detached line under the list. The heard/correct tile carries a small
+"You heard" label and the wrong pick "Your pick" (colour + text, not colour alone). For
+pattern options (tone pairs), only the heard tile carries the word; foils are patterns.
+
 **Option / foil translations (mandatory when meaning is shown):** After grade (or on
 reveal), every option that shows a character or word should show an English gloss when
 we display meaning — **including non-HSK look-alike foils and components**. Do not leave

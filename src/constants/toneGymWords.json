@@ -1,0 +1,2074 @@
+{
+ "syllables": {
+  "ma1": [
+   {
+    "id": "妈",
+    "hanzi": "妈",
+    "english": "mom (informal address)",
+    "spanish": "mamá [dirección informal]",
+    "hsk": 0
+   }
+  ],
+  "ma3": [
+   {
+    "id": "马",
+    "hanzi": "马",
+    "english": "horse",
+    "spanish": "caballo",
+    "hsk": 3
+   }
+  ],
+  "yi1": [
+   {
+    "id": "一",
+    "hanzi": "一",
+    "english": "one",
+    "spanish": "uno",
+    "hsk": 1
+   }
+  ],
+  "yi3": [
+   {
+    "id": "已",
+    "hanzi": "已",
+    "english": "already",
+    "spanish": "ya",
+    "hsk": 3
+   },
+   {
+    "id": "以",
+    "hanzi": "以",
+    "english": "by means of",
+    "spanish": "mediante",
+    "hsk": 3
+   }
+  ],
+  "yi4": [
+   {
+    "id": "亿",
+    "hanzi": "亿",
+    "english": "hundred million",
+    "spanish": "cien millones",
+    "hsk": 2
+   }
+  ],
+  "wen2": [
+   {
+    "id": "闻",
+    "hanzi": "闻",
+    "english": "to smell",
+    "spanish": "oler",
+    "hsk": 2
+   }
+  ],
+  "wen4": [
+   {
+    "id": "问",
+    "hanzi": "问",
+    "english": "to ask",
+    "spanish": "preguntar",
+    "hsk": 1
+   }
+  ],
+  "tang1": [
+   {
+    "id": "汤",
+    "hanzi": "汤",
+    "english": "soup",
+    "spanish": "sopa",
+    "hsk": 3
+   }
+  ],
+  "tang2": [
+   {
+    "id": "糖",
+    "hanzi": "糖",
+    "english": "sugar",
+    "spanish": "azúcar",
+    "hsk": 3
+   }
+  ],
+  "fan4": [
+   {
+    "id": "饭",
+    "hanzi": "饭",
+    "english": "meal",
+    "spanish": "comida",
+    "hsk": 1
+   }
+  ],
+  "shu1": [
+   {
+    "id": "书",
+    "hanzi": "书",
+    "english": "book",
+    "spanish": "libro",
+    "hsk": 1
+   },
+   {
+    "id": "输",
+    "hanzi": "输",
+    "english": "to lose (game)",
+    "spanish": "perder [juego]",
+    "hsk": 3
+   }
+  ],
+  "shu2": [
+   {
+    "id": "熟_cooked",
+    "hanzi": "熟",
+    "english": "cooked",
+    "spanish": "cocido",
+    "hsk": 2
+   },
+   {
+    "id": "熟_familiar",
+    "hanzi": "熟",
+    "english": "familiar",
+    "spanish": "familiar",
+    "hsk": 2
+   }
+  ],
+  "shu3": [
+   {
+    "id": "数_count",
+    "hanzi": "数",
+    "english": "to count",
+    "spanish": "contar",
+    "hsk": 2
+   },
+   {
+    "id": "属",
+    "hanzi": "属",
+    "english": "to be born in year of",
+    "spanish": "nacerá en el año",
+    "hsk": 3
+   }
+  ],
+  "shu4": [
+   {
+    "id": "树",
+    "hanzi": "树",
+    "english": "tree",
+    "spanish": "árbol",
+    "hsk": 1
+   },
+   {
+    "id": "数_number",
+    "hanzi": "数",
+    "english": "number (amount)",
+    "spanish": "número [importe]",
+    "hsk": 2
+   },
+   {
+    "id": "束",
+    "hanzi": "束",
+    "english": "bunch",
+    "spanish": "grupo",
+    "hsk": 3
+   },
+   {
+    "id": "束_mw",
+    "hanzi": "束",
+    "english": "measure word for bouquets",
+    "spanish": "clasificador para ramos",
+    "hsk": 3
+   }
+  ],
+  "ba1": [
+   {
+    "id": "八",
+    "hanzi": "八",
+    "english": "eight",
+    "spanish": "ocho",
+    "hsk": 1
+   }
+  ],
+  "da4": [
+   {
+    "id": "大",
+    "hanzi": "大",
+    "english": "big",
+    "spanish": "grande",
+    "hsk": 1
+   }
+  ],
+  "gan3": [
+   {
+    "id": "敢",
+    "hanzi": "敢",
+    "english": "dare",
+    "spanish": "se atreve",
+    "hsk": 3
+   },
+   {
+    "id": "赶",
+    "hanzi": "赶",
+    "english": "to catch",
+    "spanish": "darse prisa",
+    "hsk": 3
+   }
+  ],
+  "ji1": [
+   {
+    "id": "鸡",
+    "hanzi": "鸡",
+    "english": "chicken",
+    "spanish": "pollo",
+    "hsk": 2
+   }
+  ],
+  "qi1": [
+   {
+    "id": "七",
+    "hanzi": "七",
+    "english": "seven",
+    "spanish": "siete",
+    "hsk": 1
+   },
+   {
+    "id": "期",
+    "hanzi": "期",
+    "english": "period",
+    "spanish": "período",
+    "hsk": 3
+   },
+   {
+    "id": "期_mw",
+    "hanzi": "期",
+    "english": "measure word for issues",
+    "spanish": "clasificador para ediciones",
+    "hsk": 3
+   }
+  ],
+  "zai4": [
+   {
+    "id": "在_be_at",
+    "hanzi": "在",
+    "english": "to be at",
+    "spanish": "estar en",
+    "hsk": 1
+   },
+   {
+    "id": "在_at",
+    "hanzi": "在",
+    "english": "at",
+    "spanish": "en",
+    "hsk": 1
+   },
+   {
+    "id": "再",
+    "hanzi": "再",
+    "english": "again (future)",
+    "spanish": "otra vez [futuro]",
+    "hsk": 1
+   }
+  ],
+  "cai4": [
+   {
+    "id": "菜",
+    "hanzi": "菜",
+    "english": "dish",
+    "spanish": "plato",
+    "hsk": 1
+   }
+  ],
+  "san1": [
+   {
+    "id": "三",
+    "hanzi": "三",
+    "english": "three",
+    "spanish": "tres",
+    "hsk": 1
+   }
+  ],
+  "shan1": [
+   {
+    "id": "山",
+    "hanzi": "山",
+    "english": "mountain",
+    "spanish": "montaña",
+    "hsk": 1
+   }
+  ],
+  "na4": [
+   {
+    "id": "那",
+    "hanzi": "那",
+    "english": "that",
+    "spanish": "esa",
+    "hsk": 1
+   }
+  ],
+  "la4": [
+   {
+    "id": "辣",
+    "hanzi": "辣",
+    "english": "spicy",
+    "spanish": "picante",
+    "hsk": 3
+   }
+  ],
+  "shang1": [
+   {
+    "id": "伤",
+    "hanzi": "伤",
+    "english": "to injure",
+    "spanish": "lesionar",
+    "hsk": 3
+   }
+  ],
+  "fen1": [
+   {
+    "id": "分_minute",
+    "hanzi": "分",
+    "english": "minute",
+    "spanish": "minuto",
+    "hsk": 1
+   },
+   {
+    "id": "分_part",
+    "hanzi": "分",
+    "english": "part",
+    "spanish": "parte",
+    "hsk": 1
+   }
+  ],
+  "feng1": [
+   {
+    "id": "风",
+    "hanzi": "风",
+    "english": "wind",
+    "spanish": "viento",
+    "hsk": 1
+   },
+   {
+    "id": "疯",
+    "hanzi": "疯",
+    "english": "crazy",
+    "spanish": "loco",
+    "hsk": 0
+   },
+   {
+    "id": "封",
+    "hanzi": "封",
+    "english": "measure word for letters",
+    "spanish": "clasificador para cartas",
+    "hsk": 2
+   }
+  ],
+  "xin1": [
+   {
+    "id": "心",
+    "hanzi": "心",
+    "english": "heart",
+    "spanish": "corazón",
+    "hsk": 3
+   },
+   {
+    "id": "新",
+    "hanzi": "新",
+    "english": "new",
+    "spanish": "nuevo",
+    "hsk": 1
+   }
+  ],
+  "lu4": [
+   {
+    "id": "路",
+    "hanzi": "路",
+    "english": "way",
+    "spanish": "camino",
+    "hsk": 1
+   },
+   {
+    "id": "录_record_v",
+    "hanzi": "录",
+    "english": "to record (audio)",
+    "spanish": "grabar [audio]",
+    "hsk": 3
+   },
+   {
+    "id": "录_record_n",
+    "hanzi": "录",
+    "english": "recording",
+    "spanish": "grabación",
+    "hsk": 3
+   }
+  ],
+  "lv4": [
+   {
+    "id": "绿",
+    "hanzi": "绿",
+    "english": "green",
+    "spanish": "verde",
+    "hsk": 2
+   }
+  ],
+  "ba3": [
+   {
+    "id": "把_hold",
+    "hanzi": "把",
+    "english": "to hold",
+    "spanish": "mantener",
+    "hsk": 3
+   },
+   {
+    "id": "把_ba",
+    "hanzi": "把",
+    "english": "(BA construction marker)",
+    "spanish": "[marcador de construcción BA]",
+    "hsk": 3
+   }
+  ],
+  "ba4": [
+   {
+    "id": "爸",
+    "hanzi": "爸",
+    "english": "dad (informal address)",
+    "spanish": "papá [dirección informal]",
+    "hsk": 0
+   }
+  ],
+  "yao4": [
+   {
+    "id": "要_want",
+    "hanzi": "要",
+    "english": "to want",
+    "spanish": "querer",
+    "hsk": 1
+   },
+   {
+    "id": "要_will",
+    "hanzi": "要",
+    "english": "going to",
+    "spanish": "ir a",
+    "hsk": 1
+   },
+   {
+    "id": "药",
+    "hanzi": "药",
+    "english": "medicine",
+    "spanish": "medicina",
+    "hsk": 2
+   }
+  ],
+  "fang2": [
+   {
+    "id": "防",
+    "hanzi": "防",
+    "english": "to guard against",
+    "spanish": "protegerse contra",
+    "hsk": 3
+   }
+  ],
+  "fang4": [
+   {
+    "id": "放",
+    "hanzi": "放",
+    "english": "to put",
+    "spanish": "poner",
+    "hsk": 1
+   }
+  ],
+  "xi1": [
+   {
+    "id": "西",
+    "hanzi": "西",
+    "english": "west",
+    "spanish": "oeste",
+    "hsk": 1
+   }
+  ],
+  "xi3": [
+   {
+    "id": "洗",
+    "hanzi": "洗",
+    "english": "to wash",
+    "spanish": "lavar",
+    "hsk": 1
+   }
+  ],
+  "xi4": [
+   {
+    "id": "系",
+    "hanzi": "系",
+    "english": "department (univ)",
+    "spanish": "departamento [univ]",
+    "hsk": 3
+   }
+  ],
+  "wan2": [
+   {
+    "id": "完",
+    "hanzi": "完",
+    "english": "to finish",
+    "spanish": "terminar",
+    "hsk": 2
+   },
+   {
+    "id": "玩",
+    "hanzi": "玩",
+    "english": "to have fun",
+    "spanish": "divertirse",
+    "hsk": 0
+   }
+  ],
+  "wan3": [
+   {
+    "id": "晚",
+    "hanzi": "晚",
+    "english": "late",
+    "spanish": "tarde",
+    "hsk": 1
+   },
+   {
+    "id": "碗",
+    "hanzi": "碗",
+    "english": "bowl",
+    "spanish": "cuenco",
+    "hsk": 2
+   }
+  ],
+  "wan4": [
+   {
+    "id": "万",
+    "hanzi": "万",
+    "english": "ten thousand",
+    "spanish": "diez mil",
+    "hsk": 2
+   }
+  ],
+  "qing1": [
+   {
+    "id": "轻",
+    "hanzi": "轻",
+    "english": "light (weight)",
+    "spanish": "ligero [peso]",
+    "hsk": 2
+   }
+  ],
+  "qing2": [
+   {
+    "id": "晴",
+    "hanzi": "晴",
+    "english": "sunny",
+    "spanish": "soleado",
+    "hsk": 2
+   }
+  ],
+  "qing3": [
+   {
+    "id": "请",
+    "hanzi": "请",
+    "english": "please",
+    "spanish": "por favor",
+    "hsk": 1
+   },
+   {
+    "id": "请_invite",
+    "hanzi": "请",
+    "english": "to invite",
+    "spanish": "invitar",
+    "hsk": 1
+   }
+  ],
+  "xiang1": [
+   {
+    "id": "香",
+    "hanzi": "香",
+    "english": "fragrant",
+    "spanish": "fragante",
+    "hsk": 3
+   }
+  ],
+  "xiang3": [
+   {
+    "id": "想_think",
+    "hanzi": "想",
+    "english": "to think",
+    "spanish": "pensar",
+    "hsk": 1
+   },
+   {
+    "id": "想_miss",
+    "hanzi": "想",
+    "english": "to miss",
+    "spanish": "echar de menos",
+    "hsk": 1
+   },
+   {
+    "id": "响",
+    "hanzi": "响",
+    "english": "loud",
+    "spanish": "fuerte",
+    "hsk": 2
+   }
+  ],
+  "xiang4": [
+   {
+    "id": "向_face",
+    "hanzi": "向",
+    "english": "to face (direction)",
+    "spanish": "al frente [dirección]",
+    "hsk": 2
+   },
+   {
+    "id": "向_toward",
+    "hanzi": "向",
+    "english": "toward",
+    "spanish": "hacia",
+    "hsk": 2
+   },
+   {
+    "id": "像",
+    "hanzi": "像",
+    "english": "to look like",
+    "spanish": "parecerse",
+    "hsk": 2
+   }
+  ],
+  "ji2": [
+   {
+    "id": "急_urgent",
+    "hanzi": "急",
+    "english": "urgent",
+    "spanish": "urgente",
+    "hsk": 2
+   },
+   {
+    "id": "急_anxious",
+    "hanzi": "急",
+    "english": "anxious",
+    "spanish": "ansioso",
+    "hsk": 2
+   },
+   {
+    "id": "集",
+    "hanzi": "集",
+    "english": "episode",
+    "spanish": "episodio",
+    "hsk": 0
+   },
+   {
+    "id": "级",
+    "hanzi": "级",
+    "english": "grade",
+    "spanish": "nivel",
+    "hsk": 2
+   }
+  ],
+  "ji3": [
+   {
+    "id": "几",
+    "hanzi": "几",
+    "english": "how many",
+    "spanish": "cuantos",
+    "hsk": 1
+   }
+  ],
+  "ji4": [
+   {
+    "id": "记",
+    "hanzi": "记",
+    "english": "to remember",
+    "spanish": "recordar",
+    "hsk": 1
+   },
+   {
+    "id": "季",
+    "hanzi": "季",
+    "english": "season",
+    "spanish": "temporada",
+    "hsk": 0
+   }
+  ],
+  "qi2": [
+   {
+    "id": "骑",
+    "hanzi": "骑",
+    "english": "to ride",
+    "spanish": "montar",
+    "hsk": 2
+   },
+   {
+    "id": "齐",
+    "hanzi": "齐",
+    "english": "neat",
+    "spanish": "limpio",
+    "hsk": 3
+   }
+  ],
+  "qi3": [
+   {
+    "id": "起",
+    "hanzi": "起",
+    "english": "to rise",
+    "spanish": "subir",
+    "hsk": 1
+   }
+  ],
+  "qi4": [
+   {
+    "id": "气_air",
+    "hanzi": "气",
+    "english": "air",
+    "spanish": "aire",
+    "hsk": 2
+   },
+   {
+    "id": "气_angry",
+    "hanzi": "气",
+    "english": "angry",
+    "spanish": "furioso",
+    "hsk": 2
+   }
+  ],
+  "zhu1": [
+   {
+    "id": "猪",
+    "hanzi": "猪",
+    "english": "pig",
+    "spanish": "cerdo",
+    "hsk": 3
+   }
+  ],
+  "zhu4": [
+   {
+    "id": "住",
+    "hanzi": "住",
+    "english": "to live",
+    "spanish": "vivir",
+    "hsk": 1
+   },
+   {
+    "id": "祝",
+    "hanzi": "祝",
+    "english": "to wish",
+    "spanish": "desear",
+    "hsk": 3
+   }
+  ],
+  "zhi1": [
+   {
+    "id": "之",
+    "hanzi": "之",
+    "english": "(literary possessive particle — formal equiv. of 的)",
+    "spanish": "[partícula posesiva literaria — equivalente formal de 的]",
+    "hsk": 0
+   },
+   {
+    "id": "只_mw",
+    "hanzi": "只",
+    "english": "measure word for animals",
+    "spanish": "clasificador: animales",
+    "hsk": 1
+   },
+   {
+    "id": "支",
+    "hanzi": "支",
+    "english": "measure word for pens",
+    "spanish": "clasificador para bolígrafos",
+    "hsk": 3
+   }
+  ],
+  "chi1": [
+   {
+    "id": "吃",
+    "hanzi": "吃",
+    "english": "to eat",
+    "spanish": "comer",
+    "hsk": 1
+   }
+  ],
+  "zhan4": [
+   {
+    "id": "站",
+    "hanzi": "站",
+    "english": "station",
+    "spanish": "estación",
+    "hsk": 1
+   },
+   {
+    "id": "站_stand",
+    "hanzi": "站",
+    "english": "to stand",
+    "spanish": "estar de pie",
+    "hsk": 1
+   },
+   {
+    "id": "占",
+    "hanzi": "占",
+    "english": "to take up",
+    "spanish": "ocupar",
+    "hsk": 2
+   }
+  ],
+  "re4": [
+   {
+    "id": "热",
+    "hanzi": "热",
+    "english": "hot",
+    "spanish": "hacer calor",
+    "hsk": 1
+   }
+  ],
+  "le4": [
+   {
+    "id": "乐_happy",
+    "hanzi": "乐",
+    "english": "merry",
+    "spanish": "feliz",
+    "hsk": 3
+   }
+  ],
+  "dao4": [
+   {
+    "id": "到_arrive",
+    "hanzi": "到",
+    "english": "to arrive",
+    "spanish": "llegar",
+    "hsk": 1
+   },
+   {
+    "id": "到_to",
+    "hanzi": "到",
+    "english": "to",
+    "spanish": "a",
+    "hsk": 1
+   },
+   {
+    "id": "倒_pour",
+    "hanzi": "倒",
+    "english": "to pour",
+    "spanish": "verter",
+    "hsk": 2
+   },
+   {
+    "id": "道",
+    "hanzi": "道",
+    "english": "path",
+    "spanish": "camino",
+    "hsk": 2
+   }
+  ],
+  "xian1": [
+   {
+    "id": "先",
+    "hanzi": "先",
+    "english": "first",
+    "spanish": "primero",
+    "hsk": 1
+   }
+  ],
+  "fa1": [
+   {
+    "id": "发",
+    "hanzi": "发",
+    "english": "to send",
+    "spanish": "enviar",
+    "hsk": 2
+   }
+  ],
+  "zhe4": [
+   {
+    "id": "这",
+    "hanzi": "这",
+    "english": "this",
+    "spanish": "esto",
+    "hsk": 1
+   }
+  ],
+  "ge1": [
+   {
+    "id": "歌",
+    "hanzi": "歌",
+    "english": "song",
+    "spanish": "canción",
+    "hsk": 1
+   }
+  ],
+  "xie2": [
+   {
+    "id": "鞋",
+    "hanzi": "鞋",
+    "english": "shoes",
+    "spanish": "zapatos",
+    "hsk": 2
+   }
+  ],
+  "xue2": [
+   {
+    "id": "学",
+    "hanzi": "学",
+    "english": "to learn",
+    "spanish": "aprender",
+    "hsk": 1
+   }
+  ],
+  "bu4": [
+   {
+    "id": "不",
+    "hanzi": "不",
+    "english": "not",
+    "spanish": "no",
+    "hsk": 1
+   },
+   {
+    "id": "步",
+    "hanzi": "步",
+    "english": "step",
+    "spanish": "paso",
+    "hsk": 3
+   },
+   {
+    "id": "部",
+    "hanzi": "部",
+    "english": "part",
+    "spanish": "departamento",
+    "hsk": 3
+   },
+   {
+    "id": "布",
+    "hanzi": "布",
+    "english": "cloth",
+    "spanish": "paño",
+    "hsk": 3
+   }
+  ],
+  "ban1": [
+   {
+    "id": "班",
+    "hanzi": "班",
+    "english": "class (group)",
+    "spanish": "clase [grupo]",
+    "hsk": 1
+   },
+   {
+    "id": "搬",
+    "hanzi": "搬",
+    "english": "to move (relocate)",
+    "spanish": "mover [reubicar]",
+    "hsk": 3
+   }
+  ],
+  "bao1": [
+   {
+    "id": "包",
+    "hanzi": "包",
+    "english": "bag",
+    "spanish": "bolso",
+    "hsk": 1
+   }
+  ],
+  "bao3": [
+   {
+    "id": "饱",
+    "hanzi": "饱",
+    "english": "full (stomach)",
+    "spanish": "lleno [estómago]",
+    "hsk": 2
+   },
+   {
+    "id": "保",
+    "hanzi": "保",
+    "english": "to keep",
+    "spanish": "proteger",
+    "hsk": 3
+   }
+  ],
+  "bao4": [
+   {
+    "id": "报_newspaper",
+    "hanzi": "报",
+    "english": "newspaper",
+    "spanish": "periódico",
+    "hsk": 3
+   },
+   {
+    "id": "报_report",
+    "hanzi": "报",
+    "english": "to report",
+    "spanish": "informar",
+    "hsk": 3
+   }
+  ],
+  "pao3": [
+   {
+    "id": "跑",
+    "hanzi": "跑",
+    "english": "to run",
+    "spanish": "correr",
+    "hsk": 1
+   }
+  ],
+  "di1": [
+   {
+    "id": "低",
+    "hanzi": "低",
+    "english": "low",
+    "spanish": "bajo",
+    "hsk": 2
+   }
+  ],
+  "di4": [
+   {
+    "id": "地_ground",
+    "hanzi": "地",
+    "english": "ground",
+    "spanish": "tierra",
+    "hsk": 1
+   },
+   {
+    "id": "第",
+    "hanzi": "第",
+    "english": "(ordinal prefix)",
+    "spanish": "[prefijo ordinal]",
+    "hsk": 1
+   }
+  ],
+  "ti4": [
+   {
+    "id": "替",
+    "hanzi": "替",
+    "english": "on behalf of",
+    "spanish": "en lugar de",
+    "hsk": 3
+   }
+  ],
+  "dao3": [
+   {
+    "id": "倒_fall",
+    "hanzi": "倒",
+    "english": "to fall down",
+    "spanish": "caer",
+    "hsk": 2
+   }
+  ],
+  "dong1": [
+   {
+    "id": "东",
+    "hanzi": "东",
+    "english": "east",
+    "spanish": "este",
+    "hsk": 1
+   }
+  ],
+  "tong1": [
+   {
+    "id": "通_pass_through",
+    "hanzi": "通",
+    "english": "to go through",
+    "spanish": "pasar",
+    "hsk": 2
+   },
+   {
+    "id": "通_general",
+    "hanzi": "通",
+    "english": "general",
+    "spanish": "general",
+    "hsk": 2
+   }
+  ],
+  "gu3": [
+   {
+    "id": "古",
+    "hanzi": "古",
+    "english": "ancient",
+    "spanish": "antiguo",
+    "hsk": 3
+   }
+  ],
+  "ke1": [
+   {
+    "id": "科",
+    "hanzi": "科",
+    "english": "subject",
+    "spanish": "materia",
+    "hsk": 2
+   }
+  ],
+  "kong1": [
+   {
+    "id": "空_empty",
+    "hanzi": "空",
+    "english": "empty",
+    "spanish": "vacío",
+    "hsk": 3
+   }
+  ],
+  "qu1": [
+   {
+    "id": "区",
+    "hanzi": "区",
+    "english": "district",
+    "spanish": "distrito",
+    "hsk": 3
+   }
+  ],
+  "jia1": [
+   {
+    "id": "家",
+    "hanzi": "家",
+    "english": "home",
+    "spanish": "casa",
+    "hsk": 1
+   },
+   {
+    "id": "加",
+    "hanzi": "加",
+    "english": "to add",
+    "spanish": "agregar",
+    "hsk": 2
+   }
+  ],
+  "chu1": [
+   {
+    "id": "出",
+    "hanzi": "出",
+    "english": "to go out",
+    "spanish": "salir",
+    "hsk": 1
+   },
+   {
+    "id": "初",
+    "hanzi": "初",
+    "english": "beginning",
+    "spanish": "inicial",
+    "hsk": 3
+   }
+  ],
+  "che1": [
+   {
+    "id": "车",
+    "hanzi": "车",
+    "english": "car",
+    "spanish": "auto",
+    "hsk": 1
+   }
+  ],
+  "zhang1": [
+   {
+    "id": "张",
+    "hanzi": "张",
+    "english": "measure word for sheets",
+    "spanish": "clasificador para hojas",
+    "hsk": 3
+   }
+  ],
+  "zuo4": [
+   {
+    "id": "做",
+    "hanzi": "做",
+    "english": "to do",
+    "spanish": "hacer",
+    "hsk": 1
+   },
+   {
+    "id": "坐",
+    "hanzi": "坐",
+    "english": "to sit",
+    "spanish": "sentarse",
+    "hsk": 1
+   },
+   {
+    "id": "座",
+    "hanzi": "座",
+    "english": "measure word for mountains",
+    "spanish": "clasificador para montañas",
+    "hsk": 2
+   }
+  ],
+  "cuo4": [
+   {
+    "id": "错",
+    "hanzi": "错",
+    "english": "wrong",
+    "spanish": "incorrecto",
+    "hsk": 1
+   }
+  ],
+  "zi4": [
+   {
+    "id": "字",
+    "hanzi": "字",
+    "english": "character",
+    "spanish": "carácter chino",
+    "hsk": 1
+   }
+  ],
+  "ci4": [
+   {
+    "id": "次",
+    "hanzi": "次",
+    "english": "measure word for occurrences",
+    "spanish": "clasificador: [ocurrencias]",
+    "hsk": 1
+   }
+  ],
+  "zao3": [
+   {
+    "id": "早",
+    "hanzi": "早",
+    "english": "early",
+    "spanish": "temprano",
+    "hsk": 1
+   }
+  ],
+  "cao3": [
+   {
+    "id": "草",
+    "hanzi": "草",
+    "english": "grass",
+    "spanish": "hierba",
+    "hsk": 2
+   }
+  ],
+  "ni3": [
+   {
+    "id": "你",
+    "hanzi": "你",
+    "english": "you",
+    "spanish": "tú",
+    "hsk": 1
+   }
+  ],
+  "li3": [
+   {
+    "id": "里",
+    "hanzi": "里",
+    "english": "inside",
+    "spanish": "dentro",
+    "hsk": 1
+   }
+  ],
+  "niu2": [
+   {
+    "id": "牛",
+    "hanzi": "牛",
+    "english": "cow",
+    "spanish": "vaca",
+    "hsk": 3
+   }
+  ],
+  "liu2": [
+   {
+    "id": "留_stay",
+    "hanzi": "留",
+    "english": "to stay",
+    "spanish": "quedarse",
+    "hsk": 2
+   },
+   {
+    "id": "留_keep",
+    "hanzi": "留",
+    "english": "to keep",
+    "spanish": "mantener",
+    "hsk": 2
+   },
+   {
+    "id": "流",
+    "hanzi": "流",
+    "english": "to flow",
+    "spanish": "fluir",
+    "hsk": 2
+   }
+  ],
+  "nei4": [
+   {
+    "id": "内",
+    "hanzi": "内",
+    "english": "within",
+    "spanish": "dentro",
+    "hsk": 3
+   }
+  ],
+  "lei4": [
+   {
+    "id": "累",
+    "hanzi": "累",
+    "english": "tired",
+    "spanish": "cansado",
+    "hsk": 1
+   },
+   {
+    "id": "类",
+    "hanzi": "类",
+    "english": "category",
+    "spanish": "categoría",
+    "hsk": 3
+   },
+   {
+    "id": "类_mw",
+    "hanzi": "类",
+    "english": "measure word for categories",
+    "spanish": "clasificador para categorías",
+    "hsk": 3
+   }
+  ],
+  "bang1": [
+   {
+    "id": "帮",
+    "hanzi": "帮",
+    "english": "to help",
+    "spanish": "ayudar",
+    "hsk": 1
+   }
+  ],
+  "gan1": [
+   {
+    "id": "干_dry",
+    "hanzi": "干",
+    "english": "dry",
+    "spanish": "seco",
+    "hsk": 1
+   }
+  ],
+  "gang1": [
+   {
+    "id": "刚",
+    "hanzi": "刚",
+    "english": "just",
+    "spanish": "solo",
+    "hsk": 2
+   }
+  ],
+  "men2": [
+   {
+    "id": "门",
+    "hanzi": "门",
+    "english": "door",
+    "spanish": "puerta",
+    "hsk": 1
+   }
+  ],
+  "ben3": [
+   {
+    "id": "本",
+    "hanzi": "本",
+    "english": "measure word for books",
+    "spanish": "clasificador para libros",
+    "hsk": 1
+   }
+  ],
+  "jin1": [
+   {
+    "id": "金",
+    "hanzi": "金",
+    "english": "gold",
+    "spanish": "oro",
+    "hsk": 3
+   },
+   {
+    "id": "斤",
+    "hanzi": "斤",
+    "english": "jin (weight)",
+    "spanish": "jin",
+    "hsk": 2
+   }
+  ],
+  "ling2": [
+   {
+    "id": "零",
+    "hanzi": "零",
+    "english": "zero",
+    "spanish": "cero",
+    "hsk": 1
+   }
+  ],
+  "nv3": [
+   {
+    "id": "女",
+    "hanzi": "女",
+    "english": "female",
+    "spanish": "hembra",
+    "hsk": 1
+   }
+  ],
+  "lao3": [
+   {
+    "id": "老",
+    "hanzi": "老",
+    "english": "old",
+    "spanish": "viejo",
+    "hsk": 1
+   },
+   {
+    "id": "老_always",
+    "hanzi": "老",
+    "english": "always (habit)",
+    "spanish": "siempre",
+    "hsk": 2
+   }
+  ],
+  "hao3": [
+   {
+    "id": "好",
+    "hanzi": "好",
+    "english": "good",
+    "spanish": "bueno",
+    "hsk": 1
+   },
+   {
+    "id": "好_easy_to",
+    "hanzi": "好",
+    "english": "easy to (prefix)",
+    "spanish": "fácil de",
+    "hsk": 2
+   }
+  ],
+  "qian1": [
+   {
+    "id": "千",
+    "hanzi": "千",
+    "english": "thousand",
+    "spanish": "mil",
+    "hsk": 2
+   }
+  ],
+  "qiang1": [
+   {
+    "id": "枪",
+    "hanzi": "枪",
+    "english": "gun",
+    "spanish": "arma",
+    "hsk": 0
+   }
+  ],
+  "lian2": [
+   {
+    "id": "连_connect",
+    "hanzi": "连",
+    "english": "to connect",
+    "spanish": "conectar",
+    "hsk": 3
+   },
+   {
+    "id": "连_even",
+    "hanzi": "连",
+    "english": "even (emphasis)",
+    "spanish": "par [énfasis]",
+    "hsk": 3
+   }
+  ],
+  "liang2": [
+   {
+    "id": "凉",
+    "hanzi": "凉",
+    "english": "cool",
+    "spanish": "genial",
+    "hsk": 2
+   }
+  ],
+  "zhao3": [
+   {
+    "id": "找",
+    "hanzi": "找",
+    "english": "to look for",
+    "spanish": "buscar",
+    "hsk": 1
+   }
+  ],
+  "he2": [
+   {
+    "id": "和",
+    "hanzi": "和",
+    "english": "and",
+    "spanish": "y",
+    "hsk": 1
+   },
+   {
+    "id": "河",
+    "hanzi": "河",
+    "english": "river",
+    "spanish": "río",
+    "hsk": 2
+   },
+   {
+    "id": "合_close",
+    "hanzi": "合",
+    "english": "to close (eyes)",
+    "spanish": "cerrar [ojos]",
+    "hsk": 3
+   },
+   {
+    "id": "合_total",
+    "hanzi": "合",
+    "english": "to add up to",
+    "spanish": "sumar hasta",
+    "hsk": 3
+   }
+  ],
+  "fei1": [
+   {
+    "id": "飞",
+    "hanzi": "飞",
+    "english": "to fly",
+    "spanish": "volar",
+    "hsk": 1
+   }
+  ],
+  "bei1": [
+   {
+    "id": "杯",
+    "hanzi": "杯",
+    "english": "cup",
+    "spanish": "taza",
+    "hsk": 1
+   },
+   {
+    "id": "杯_mw",
+    "hanzi": "杯",
+    "english": "measure word for cups of liquid",
+    "spanish": "clasificador: [tazas de líquido]",
+    "hsk": 1
+   },
+   {
+    "id": "背_back",
+    "hanzi": "背",
+    "english": "back (of body)",
+    "spanish": "espalda [del cuerpo]",
+    "hsk": 2
+   },
+   {
+    "id": "背_carry",
+    "hanzi": "背",
+    "english": "to carry on back",
+    "spanish": "llevar a la espalda",
+    "hsk": 2
+   }
+  ],
+  "mi3": [
+   {
+    "id": "米",
+    "hanzi": "米",
+    "english": "meter",
+    "spanish": "metro",
+    "hsk": 2
+   }
+  ],
+  "bi3": [
+   {
+    "id": "比_compare",
+    "hanzi": "比",
+    "english": "to compare",
+    "spanish": "comparar",
+    "hsk": 1
+   },
+   {
+    "id": "比_than",
+    "hanzi": "比",
+    "english": "than (comparison)",
+    "spanish": "que [comparación]",
+    "hsk": 1
+   },
+   {
+    "id": "笔",
+    "hanzi": "笔",
+    "english": "pen",
+    "spanish": "bolígrafo",
+    "hsk": 2
+   }
+  ],
+  "man4": [
+   {
+    "id": "慢",
+    "hanzi": "慢",
+    "english": "slow",
+    "spanish": "lento",
+    "hsk": 1
+   }
+  ],
+  "fu4": [
+   {
+    "id": "付",
+    "hanzi": "付",
+    "english": "to pay",
+    "spanish": "pagar",
+    "hsk": 3
+   },
+   {
+    "id": "富",
+    "hanzi": "富",
+    "english": "rich",
+    "spanish": "rico",
+    "hsk": 3
+   }
+  ],
+  "huo2": [
+   {
+    "id": "活_alive",
+    "hanzi": "活",
+    "english": "alive",
+    "spanish": "vivo",
+    "hsk": 3
+   },
+   {
+    "id": "活_work",
+    "hanzi": "活",
+    "english": "work",
+    "spanish": "trabajo",
+    "hsk": 3
+   }
+  ],
+  "jie2": [
+   {
+    "id": "节_festival",
+    "hanzi": "节",
+    "english": "festival",
+    "spanish": "festival",
+    "hsk": 2
+   },
+   {
+    "id": "节_measure",
+    "hanzi": "节",
+    "english": "measure word for classes",
+    "spanish": "clasificador para clases",
+    "hsk": 2
+   }
+  ],
+  "bai3": [
+   {
+    "id": "百",
+    "hanzi": "百",
+    "english": "hundred",
+    "spanish": "cien",
+    "hsk": 1
+   }
+  ],
+  "bei3": [
+   {
+    "id": "北",
+    "hanzi": "北",
+    "english": "north",
+    "spanish": "norte",
+    "hsk": 1
+   }
+  ],
+  "hai1": [
+   {
+    "id": "嗨",
+    "hanzi": "嗨",
+    "english": "hi! (casual greeting)",
+    "spanish": "¡Hola! [saludo informal]",
+    "hsk": 0
+   }
+  ],
+  "hei1": [
+   {
+    "id": "黑",
+    "hanzi": "黑",
+    "english": "black",
+    "spanish": "negro",
+    "hsk": 2
+   },
+   {
+    "id": "嘿",
+    "hanzi": "嘿",
+    "english": "hey (interjection)",
+    "spanish": "oye [interjección]",
+    "hsk": 0
+   }
+  ],
+  "mai3": [
+   {
+    "id": "买",
+    "hanzi": "买",
+    "english": "to buy",
+    "spanish": "comprar",
+    "hsk": 1
+   }
+  ],
+  "mei3": [
+   {
+    "id": "美",
+    "hanzi": "美",
+    "english": "beautiful",
+    "spanish": "hermosa",
+    "hsk": 3
+   },
+   {
+    "id": "每",
+    "hanzi": "每",
+    "english": "every",
+    "spanish": "cada",
+    "hsk": 3
+   }
+  ],
+  "guan1": [
+   {
+    "id": "关",
+    "hanzi": "关",
+    "english": "to close",
+    "spanish": "cerrar",
+    "hsk": 1
+   },
+   {
+    "id": "关_about",
+    "hanzi": "关",
+    "english": "about",
+    "spanish": "sobre",
+    "hsk": 2
+   }
+  ],
+  "guang1": [
+   {
+    "id": "光_light",
+    "hanzi": "光",
+    "english": "light (glow)",
+    "spanish": "luz [resplandor]",
+    "hsk": 3
+   },
+   {
+    "id": "光_only",
+    "hanzi": "光",
+    "english": "just",
+    "spanish": "solo",
+    "hsk": 3
+   }
+  ],
+  "deng1": [
+   {
+    "id": "灯",
+    "hanzi": "灯",
+    "english": "light",
+    "spanish": "luz",
+    "hsk": 2
+   }
+  ],
+  "leng3": [
+   {
+    "id": "冷",
+    "hanzi": "冷",
+    "english": "cold",
+    "spanish": "frío",
+    "hsk": 1
+   }
+  ],
+  "lou2": [
+   {
+    "id": "楼",
+    "hanzi": "楼",
+    "english": "building",
+    "spanish": "edificio",
+    "hsk": 1
+   }
+  ],
+  "jiao1": [
+   {
+    "id": "交",
+    "hanzi": "交",
+    "english": "to hand in",
+    "spanish": "enviar",
+    "hsk": 2
+   },
+   {
+    "id": "教",
+    "hanzi": "教",
+    "english": "to teach",
+    "spanish": "enseñar",
+    "hsk": 1
+   }
+  ],
+  "cun1": [
+   {
+    "id": "村",
+    "hanzi": "村",
+    "english": "village",
+    "spanish": "pueblo",
+    "hsk": 3
+   }
+  ],
+  "qun2": [
+   {
+    "id": "群",
+    "hanzi": "群",
+    "english": "group",
+    "spanish": "multitud",
+    "hsk": 3
+   },
+   {
+    "id": "群_mw",
+    "hanzi": "群",
+    "english": "measure word for groups",
+    "spanish": "clasificador para grupos",
+    "hsk": 3
+   }
+  ]
+ },
+ "pairs": {
+  "jintian": {
+   "id": "今天",
+   "hanzi": "今天",
+   "english": "today",
+   "spanish": "hoy",
+   "hsk": 1
+  },
+  "feiji": {
+   "id": "飞机",
+   "hanzi": "飞机",
+   "english": "airplane",
+   "spanish": "avión",
+   "hsk": 1
+  },
+  "zhongguo": {
+   "id": "中国",
+   "hanzi": "中国",
+   "english": "China",
+   "spanish": "China",
+   "hsk": 1
+  },
+  "huanying": {
+   "id": "欢迎",
+   "hanzi": "欢迎",
+   "english": "to welcome",
+   "spanish": "dar la bienvenida",
+   "hsk": 2
+  },
+  "shenti": {
+   "id": "身体",
+   "hanzi": "身体",
+   "english": "health",
+   "spanish": "salud",
+   "hsk": 1
+  },
+  "zhongwu": {
+   "id": "中午",
+   "hanzi": "中午",
+   "english": "noon",
+   "spanish": "mediodía",
+   "hsk": 1
+  },
+  "yiyuan": {
+   "id": "医院",
+   "hanzi": "医院",
+   "english": "hospital",
+   "spanish": "hospital",
+   "hsk": 1
+  },
+  "tianqi": {
+   "id": "天气",
+   "hanzi": "天气",
+   "english": "weather",
+   "spanish": "tiempo",
+   "hsk": 1
+  },
+  "mama": {
+   "id": "妈妈",
+   "hanzi": "妈妈",
+   "english": "mom",
+   "spanish": "mamá",
+   "hsk": 1
+  },
+  "gege": {
+   "id": "哥哥",
+   "hanzi": "哥哥",
+   "english": "older brother",
+   "spanish": "hermano mayor",
+   "hsk": 1
+  },
+  "mingtian": {
+   "id": "明天",
+   "hanzi": "明天",
+   "english": "tomorrow",
+   "spanish": "mañana",
+   "hsk": 1
+  },
+  "fangjian": {
+   "id": "房间",
+   "hanzi": "房间",
+   "english": "room",
+   "spanish": "habitación",
+   "hsk": 1
+  },
+  "xuexi": {
+   "id": "学习_study_v",
+   "hanzi": "学习",
+   "english": "to study",
+   "spanish": "estudiar",
+   "hsk": 1
+  },
+  "huida": {
+   "id": "回答_answer_v",
+   "hanzi": "回答",
+   "english": "to answer",
+   "spanish": "responder",
+   "hsk": 1
+  },
+  "niunai": {
+   "id": "牛奶",
+   "hanzi": "牛奶",
+   "english": "milk",
+   "spanish": "leche",
+   "hsk": 1
+  },
+  "cidian": {
+   "id": "词典",
+   "hanzi": "词典",
+   "english": "word dictionary",
+   "spanish": "diccionario de palabras",
+   "hsk": 2
+  },
+  "jieri": {
+   "id": "节日",
+   "hanzi": "节日",
+   "english": "festival",
+   "spanish": "fiesta",
+   "hsk": 2
+  },
+  "ranhou": {
+   "id": "然后",
+   "hanzi": "然后",
+   "english": "afterward",
+   "spanish": "después",
+   "hsk": 2
+  },
+  "pengyou": {
+   "id": "朋友",
+   "hanzi": "朋友",
+   "english": "friend",
+   "spanish": "amigo",
+   "hsk": 1
+  },
+  "shihou": {
+   "id": "时候",
+   "hanzi": "时候",
+   "english": "time (when)",
+   "spanish": "hora [cuándo]",
+   "hsk": 1
+  },
+  "laoshi": {
+   "id": "老师",
+   "hanzi": "老师",
+   "english": "teacher",
+   "spanish": "profesor",
+   "hsk": 1
+  },
+  "shouji": {
+   "id": "手机",
+   "hanzi": "手机",
+   "english": "phone",
+   "spanish": "teléfono",
+   "hsk": 1
+  },
+  "qichuang": {
+   "id": "起床",
+   "hanzi": "起床",
+   "english": "to get out of bed",
+   "spanish": "levantarse de la cama",
+   "hsk": 1
+  },
+  "yuyan": {
+   "id": "语言",
+   "hanzi": "语言",
+   "english": "language",
+   "spanish": "idioma",
+   "hsk": 2
+  },
+  "shuiguo": {
+   "id": "水果",
+   "hanzi": "水果",
+   "english": "fruit",
+   "spanish": "fruta",
+   "hsk": 1
+  },
+  "kaoshi": {
+   "id": "考试_take_exam",
+   "hanzi": "考试",
+   "english": "to take an exam",
+   "spanish": "examinarse",
+   "hsk": 1
+  },
+  "dasuan": {
+   "id": "打算_plan_v",
+   "hanzi": "打算",
+   "english": "to plan (intend)",
+   "spanish": "planear [pretender]",
+   "hsk": 2
+  },
+  "women": {
+   "id": "我们",
+   "hanzi": "我们",
+   "english": "we",
+   "spanish": "nosotros",
+   "hsk": 1
+  },
+  "xihuan": {
+   "id": "喜欢",
+   "hanzi": "喜欢",
+   "english": "to like",
+   "spanish": "me gusta",
+   "hsk": 1
+  },
+  "shangban": {
+   "id": "上班",
+   "hanzi": "上班",
+   "english": "to go to work",
+   "spanish": "ir a trabajar",
+   "hsk": 1
+  },
+  "mianbao": {
+   "id": "面包",
+   "hanzi": "面包",
+   "english": "bread",
+   "spanish": "pan",
+   "hsk": 1
+  },
+  "daxue": {
+   "id": "大学",
+   "hanzi": "大学",
+   "english": "university",
+   "spanish": "universidad",
+   "hsk": 1
+  },
+  "lianxi": {
+   "id": "练习_practice_v",
+   "hanzi": "练习",
+   "english": "to practice",
+   "spanish": "practicar",
+   "hsk": 2
+  },
+  "diannao": {
+   "id": "电脑",
+   "hanzi": "电脑",
+   "english": "computer",
+   "spanish": "computadora",
+   "hsk": 1
+  },
+  "hanyu": {
+   "id": "汉语",
+   "hanzi": "汉语",
+   "english": "Chinese (spoken)",
+   "spanish": "chino",
+   "hsk": 1
+  },
+  "zaijian": {
+   "id": "再见",
+   "hanzi": "再见",
+   "english": "goodbye",
+   "spanish": "adios",
+   "hsk": 1
+  },
+  "xianzai": {
+   "id": "现在",
+   "hanzi": "现在",
+   "english": "now",
+   "spanish": "ahora",
+   "hsk": 1
+  },
+  "xiexie": {
+   "id": "谢谢",
+   "hanzi": "谢谢",
+   "english": "thank you",
+   "spanish": "gracias",
+   "hsk": 1
+  },
+  "baba": {
+   "id": "爸爸",
+   "hanzi": "爸爸",
+   "english": "dad",
+   "spanish": "papá",
+   "hsk": 1
+  }
+ }
+}

@@ -22,12 +22,19 @@
 // and carrier base both rotate; hard confusions preferred), never "hear only the
 // tone you tapped." Neutral focus (tone:0) uses light second-syllable pair words.
 //
+// REAL WORD vs SOUND ONLY (toneGymWords.js): many option syllables are not a
+// word the learner can meet (má, mà …). Those tiles carry a calm dashed
+// "sound only" tag from the start (it can't spoil — the question is the sound);
+// real-word tiles show their own hanzi + short meaning INSIDE the tile once the
+// answer is revealed, so every meaning is attached to the option it belongs to.
+// Pair rounds attach the heard word to the correct pattern tile only.
+//
 // Standalone flow (mounted by MinimalApp like Sentence Bloom), not a Study card.
 // Unit passes and full mastery are logged to the Today feed. Pair trials that
 // carry a vocab wordId also soft-rate srsMap.phonetics (no daily-goal inflation)
 // so Tone Gym and Study phonetics share one skill truth.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pairMarks, toneMarkArrow } from './toneNotation.js';
 import { createPortal } from 'react-dom';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
@@ -43,7 +50,9 @@ import {
 } from './phoneticsLedger.js';
 import { creditGymPhonetics } from './learnerTruth.js';
 import { logToneGymMilestone } from './notifications.js';
-import { getSessionLength } from './data.js';
+import { getSessionLength, isStudied } from './data.js';
+import { loadGame } from '../utils/saveLoad.js';
+import { optionReveal, shortGloss } from './toneGymWords.js';
 import SoundMap from './SoundMap.jsx';
 import CardSwap from './CardSwap.jsx';
 import RevealBlock from './RevealBlock.jsx';
@@ -367,7 +376,14 @@ function focusLabel(focus) {
  * isDesktop, focus — as before
  */
 export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, focus = null }) {
-  const { t } = useUiLanguage();
+  const { t, lang } = useUiLanguage();
+  // Learner-known words win when a sound maps to several HSK words (read once
+  // per mount; read-only — Tone Gym never writes the save from here).
+  const isKnown = useMemo(() => {
+    let srs = {};
+    try { srs = loadGame()?.srsMap || {}; } catch { /* storage unavailable */ }
+    return (id) => isStudied(srs[id]);
+  }, []);
   const [level, setLevel] = useState(readLevel);         // 2 | 3 | 4 — chosen FOR the learner
   const levelRef = useRef(level); levelRef.current = level;
 
@@ -650,9 +666,11 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
   if (!introDone) {
     const drill = getDrill('tone-gym');
     const tint = drillSkillColor(drill) || 'var(--mn-skill-phonetics)';
+    // Said once, up front: some option syllables are deliberately not words.
+    const soundsNote = t('Some syllables are just sounds, not words.');
     const sub = focusCaption
-      ? `Focus · ${focusCaption}`
-      : (drill?.blurb || 'Train your ear: tones and tricky sound pairs');
+      ? `Focus · ${focusCaption}. ${soundsNote}`
+      : `${t(drill?.blurb || 'Train your ear: tones and tricky sound pairs')}. ${soundsNote}`;
     return (
       <div className="mn-discover-shell" style={{ '--mn-stage-tint': tint }}>
         <DrillIntroCurtain
@@ -814,12 +832,25 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
                     : 'var(--mn-surface-2)';
                 const syl = isPair ? null : SYLLABLES[opt];
+                // Real word vs sound only, and which tile owns the revealed word.
+                const rv = optionReveal(viewTrial, opt, viewPicked, { isKnown });
+                const soundOnly = !isPair && rv.word && !rv.word.real;
+                const wordLine = rv.showWord && rv.word.real ? rv.word : null;
+                const gloss = wordLine ? shortGloss(wordLine.entry, lang) : '';
+                const roleLabel = rv.role === 'heard' ? t('You heard') : rv.role === 'picked' ? t('Your pick') : null;
                 // After answering, tap a sound/tone tile to replay it (Phonetics pattern).
                 // Pair foils are silent contour labels — no per-option audio.
                 const onOpt = () => {
                   if (!viewPicked) pick(opt);
                   else if (!isPair) play(opt);
                 };
+                const baseLabel = isPair ? `Tone pattern ${pairMarks(opt)}, ${patternArrows(opt)}` : (syl?.pinyin || opt);
+                const ariaLabel = [
+                  baseLabel,
+                  soundOnly ? t('sound only') : null,
+                  wordLine ? `${wordLine.hanzi}${gloss ? ` ${gloss}` : ''}` : null,
+                  roleLabel,
+                ].filter(Boolean).join(', ');
                 return (
                   <button
                     key={opt}
@@ -827,38 +858,74 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     onClick={onOpt}
                     className={optFeedbackClass(showCorrect, showWrong)}
                     data-n={i + 1}
-                    aria-label={isPair ? `Tone pattern ${pairMarks(opt)}, ${patternArrows(opt)}` : (syl?.pinyin || opt)}
+                    data-opt={opt}
+                    data-word={soundOnly ? 'sound' : rv.word?.real ? 'real' : undefined}
+                    aria-label={ariaLabel}
                     style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                      padding: '16px', borderRadius: 14, background: bg,
+                      // wrap: the revealed word is its own full-width row, so the
+                      // number chip + pinyin row never moves on reveal.
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap',
+                      columnGap: 10, rowGap: 4,
+                      padding: roleLabel ? '26px 16px 12px' : wordLine ? '16px 16px 12px' : '16px', borderRadius: 14, background: bg,
                       border: `2px solid ${border}`, color: 'var(--mn-text)',
                       transition: 'border-color 200ms ease, background 200ms ease',
                       cursor: 'pointer',
                     }}
                   >
+                    {roleLabel && (
+                      <span className="mn-tg-role" aria-hidden="true" style={{
+                        position: 'absolute', top: 6, left: 12, fontSize: 12, fontWeight: 600, lineHeight: 1.2,
+                        color: rv.role === 'heard' ? 'var(--mn-success)' : 'var(--mn-danger)',
+                      }}>{roleLabel}</span>
+                    )}
                     {isPair ? (
-                      // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·), with the
-                      // pinyin tone marks they stand for underneath ("à á").
-                      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                        <span style={{
-                          fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
+                        // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·), with the
+                        // pinyin tone marks they stand for underneath ("à á").
+                        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                          <span style={{
+                            fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
+                          }}>
+                            {patternArrows(opt)}
+                          </span>
+                          <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)', letterSpacing: '0.12em' }}>
+                            {pairMarks(opt)}
+                          </span>
+                        </span>
+                      ) : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                          <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
+                          {viewPicked && viewTrial.kind === 'tone' && (
+                            <span style={{
+                              fontSize: 18, color: 'var(--mn-text-3)', letterSpacing: '0.06em',
+                            }}>
+                              {TONE_ARROW[syl.tone] != null ? toneMarkArrow(syl.tone) : CONTOUR[syl.tone]}
+                            </span>
+                          )}
+                          {soundOnly && (
+                            // Calm, always-on: knowing a tile is "just a sound" doesn't
+                            // spoil which one was heard, and stops learners hunting
+                            // for a meaning that doesn't exist.
+                            <span className="mn-tg-sound-only" style={{
+                              fontSize: 12, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap',
+                              padding: '3px 8px', borderRadius: 999,
+                              border: '1px dashed color-mix(in oklab, var(--mn-text-3) 70%, transparent)',
+                              color: 'var(--mn-text-3)',
+                            }}>{t('sound only')}</span>
+                          )}
+                        </span>
+                      )}
+                    {wordLine && (
+                        // The revealed word lives INSIDE its own tile — never a
+                        // detached line the learner has to map back to an option.
+                        <span className="mn-tg-word" style={{
+                          flexBasis: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'center',
+                          columnGap: 6, flexWrap: 'wrap', lineHeight: 1.3, color: 'var(--mn-text-2)',
                         }}>
-                          {patternArrows(opt)}
+                          <span className="mn-hanzi" style={{ fontSize: 18, color: 'var(--mn-text)' }}>{wordLine.hanzi}</span>
+                          {isPair && <span className="mn-mono" style={{ fontSize: 14 }}>{wordLine.pinyin}</span>}
+                          {gloss && <span style={{ fontSize: 14 }}>{isPair ? '· ' : ''}{gloss}</span>}
                         </span>
-                        <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)', letterSpacing: '0.12em' }}>
-                          {pairMarks(opt)}
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
-                    )}
-                    {viewPicked && viewTrial.kind === 'tone' && (
-                      <span style={{
-                        fontSize: 18, color: 'var(--mn-text-3)', letterSpacing: '0.06em',
-                      }}>
-                        {TONE_ARROW[syl.tone] != null ? toneMarkArrow(syl.tone) : CONTOUR[syl.tone]}
-                      </span>
-                    )}
+                      )}
                   </button>
                 );
               })}
@@ -866,13 +933,6 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
 
             <RevealBlock show={!!viewPicked} style={{ width: '100%' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
-                {isPair && (
-                  <div className="mn-caption" style={{ lineHeight: 1.5 }}>
-                    <span className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 15 }}>{viewTrial.pinyin}</span>
-                    <span style={{ color: 'var(--mn-text-3)' }}> · </span>
-                    <span className="mn-hanzi" style={{ fontSize: 17 }}>{viewTrial.hanzi}</span>
-                  </div>
-                )}
                 {isPair && viewTrial.sandhi && (
                   <div className="mn-caption" style={{ color: 'var(--mn-text-3)', maxWidth: 360, lineHeight: 1.5 }}>
                     {patternArrows('3-3')} ({pairMarks('3-3')}) is spoken {patternArrows('3-3', { spoken: true })} ({pairMarks('3-3', { spoken: true })}) — two dipping tones in a row shift the first to rising.
