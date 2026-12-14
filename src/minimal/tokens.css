@@ -4702,7 +4702,7 @@
                ├ .mn-lib-chrome   natural height (title, Words/Sounds, filters)
                └ .mn-lib-body     flex:1; min-height:0
                     ├ .mn-lib-list    overflow-y:auto   (meanings)
-                    └ .mn-lib-detail  overflow-y:auto   (desktop card)
+                    └ .mn-kd-pane     overflow-y:auto   (desktop detail)
    Only the list and detail panes scroll — never the whole website. */
 .mn-scroll.is-fixed.is-lib {
   overflow: hidden;
@@ -4856,7 +4856,7 @@
    Knowledge chrome block below). */
 .mn-app.is-desktop .mn-inv-toolbar .mn-search {
   flex: 0 1 220px;
-  min-width: 160px;
+  min-width: 140px;
   max-width: 240px;
 }
 .mn-inv-title-row {
@@ -5025,8 +5025,20 @@
   min-width: 0;
   margin-top: 12px;
 }
-.mn-inv-toolbar { flex-wrap: wrap; }
+/* One row on every lens: controls shrink (selects ellipsise) rather than wrap,
+   so the result count always sits at the right end of the same strip. */
+.mn-inv-toolbar { flex-wrap: nowrap; }
 .mn-inv-toolbar-compact { flex-wrap: nowrap; }
+.mn-inv-toolbar .mn-filter-select { min-width: 0; flex: 0 1 auto; padding: 0 24px 0 9px; }
+.mn-app.is-desktop .mn-inv-toolbar { gap: 6px; }
+.mn-inv-toolbar > .mn-inv-btn { flex-shrink: 0; }
+/* Same search text on every lens: 14px on desktop, 16px on phones (no iOS
+   focus zoom). */
+.mn-inv-toolbar .mn-search input,
+.mn-inv-toolbar-compact .mn-search input { font-size: 14px; }
+@media (max-width: 899px) {
+  .mn-inv-toolbar-compact .mn-search input { font-size: 16px; }
+}
 .mn-inv-toolbar .mn-search,
 .mn-inv-toolbar-compact .mn-search {
   height: var(--mn-kn-ctl-h);
@@ -5699,25 +5711,10 @@
   color: var(--mn-text-3);
   white-space: nowrap;
 }
-.mn-grammar-detail {
-  min-width: 0;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 0 2px 8px;
-}
-.mn-app:not(.is-desktop) .mn-grammar-detail {
-  padding: 8px var(--mn-kn-gutter) 0;
-}
 /* Rule detail — one card; pattern is a tinted band (no border), prose is
    capped at a readable measure, examples are hairline-separated rows. */
-.mn-grammar-detail-card {
-  padding: 20px 22px 22px;
-}
 .mn-grammar-detail-title {
-  margin: 6px 0 14px;
+  margin: 0 0 12px;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
@@ -5795,8 +5792,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.mn-scroll.is-fixed.is-lib .mn-lib-list,
-.mn-scroll.is-fixed.is-lib .mn-lib-detail {
+.mn-scroll.is-fixed.is-lib .mn-lib-list {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -5810,39 +5806,6 @@
   flex: 1 1 auto;
   padding-right: 4px;
   padding-bottom: 4px;
-}
-.mn-scroll.is-fixed.is-lib .mn-lib-detail {
-  /* Pane is the scroller; card content is centered as a reading column. */
-  position: static;
-  padding: 0 4px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.mn-scroll.is-fixed.is-lib .mn-lib-detail-card {
-  width: 100%;
-  max-width: 360px;
-  /* Size to the content and let the pane (.mn-lib-detail) scroll. As a column
-     flex item it would otherwise shrink to the pane height (flex-shrink 1 +
-     min-height 0) and its content would spill past the card's border. */
-  flex: none;
-  min-height: 0;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 18px 16px 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  /* Soft edge so the pane reads as a deliberate card, not a stretchy dump. */
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 9%, transparent);
-  box-shadow:
-    0 1px 0 color-mix(in oklab, var(--mn-text) 4%, transparent),
-    0 12px 32px color-mix(in oklab, var(--mn-text) 5%, transparent);
-}
-.mn-lib-detail-inner {
-  width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
 }
 
 /* ── Meanings word-detail (desktop compact) ─────────────────────────────────
@@ -8915,9 +8878,9 @@
 .mn-kd-status-text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wrap, never ellipsise — the context ("parts known", "4 of 6 right") is
+     the point of the line. The control keeps its slot on the right. */
+  overflow-wrap: anywhere;
 }
 .mn-kd-status-label { font-weight: 650; }
 .mn-kd-status-detail { color: var(--mn-text-3); }
@@ -8958,11 +8921,13 @@
 .mn-kd-secondary {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 40px;
+  /* Same height + radius as the primary: one action block, two weights. */
+  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 560;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--mn-text);
   background: var(--mn-surface-2);
   border: 0.5px solid color-mix(in oklab, var(--mn-text) 10%, transparent);
@@ -8989,6 +8954,106 @@
   border: 0.5px solid color-mix(in oklab, var(--mn-tint) 24%, transparent);
   cursor: pointer;
 }
+/* ── Knowledge detail container (KnowledgeDetailShell) ───────────────────────
+   Desktop: every lens's body is `main | pane`, pane width --mn-kd-pane-w.
+   ≥1480px the pane takes half the content and lays out in two columns
+   (container query), so wide screens don't scroll a narrow strip.
+   Phone: a bottom sheet with the same head (eyebrow · ✕). */
+.mn-app.is-desktop { --mn-kd-pane-w: 380px; }
+@media (min-width: 1480px) {
+  .mn-app.is-desktop { --mn-kd-pane-w: min(50%, 820px); }
+}
+.mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-kd-split,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-inventory .mn-inv-body.mn-grammar-body.mn-kd-split,
+.mn-app.is-desktop .mn-scroll.is-fixed.is-lib .mn-lib-body.mn-lib-split.mn-kd-split {
+  grid-template-columns: minmax(0, 1fr) var(--mn-kd-pane-w);
+  gap: 20px;
+}
+.mn-kd-pane {
+  container: kdpane / inline-size;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--mn-text) 18%, transparent) transparent;
+  padding: 0 4px 16px;
+  box-sizing: border-box;
+}
+.mn-kd-pane-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 18px 20px;
+  border: 0.5px solid color-mix(in oklab, var(--mn-text) 9%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--mn-text) 4%, transparent),
+    0 12px 32px color-mix(in oklab, var(--mn-text) 5%, transparent);
+  animation: mn-fade-up 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mn-kd-shell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin-bottom: 10px;
+}
+.mn-kd-shell-eyebrow { min-width: 0; }
+.mn-kd-pane .mn-kd-close {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 14px;
+}
+.mn-kd-sheet-chrome .mn-kd-shell-head { margin-bottom: 0; }
+.mn-kd-sheet-handle {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--mn-text) 16%, transparent);
+}
+.mn-kd-sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  animation: mn-scrim-in 200ms ease-out both;
+}
+.mn-kd-sheet {
+  width: 100%;
+  max-width: 640px;
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--mn-shadow-3);
+  animation: mn-sheet-up 320ms cubic-bezier(.2,.7,.2,1) both;
+}
+.mn-kd-sheet .mn-sheet-body {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.mn-kd-cols { display: block; }
+.mn-kd-ref { margin-top: 4px; }
+@container kdpane (min-width: 560px) {
+  .mn-kd-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .mn-kd-ref { margin-top: 0; }
+  /* Half-width lead: a smaller glyph plate keeps reading + gloss beside it. */
+  .mn-kd-lead .mn-char-hero { width: 112px; height: 112px; font-size: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-kd-pane-card, .mn-kd-sheet, .mn-kd-sheet-scrim { animation: none; }
+}
 /* Tab-level action: compact primary in the PageHeader actions slot. */
 .mn-cta.mn-kn-tab-action {
   width: auto;
@@ -9012,21 +9077,6 @@
 }
 .mn-kd-skill-row-glyph { font-size: 14px; text-align: center; }
 .mn-kd-skill-row-status { font-size: 12px; font-weight: 600; }
-/* Sound detail: popover (desktop) / sheet (phone). */
-.mn-sound-pop {
-  position: fixed;
-  z-index: 72;
-  width: 300px;
-  max-width: calc(100vw - 24px);
-  padding: 14px 16px 16px;
-  border-radius: 18px;
-  background: var(--mn-surface);
-  color: var(--mn-text);
-  box-shadow: var(--mn-shadow-3);
-  border: 0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent);
-  box-sizing: border-box;
-  animation: mn-pop 200ms cubic-bezier(.2,.8,.2,1) both;
-}
 .mn-sound-detail-head {
   display: flex;
   align-items: center;

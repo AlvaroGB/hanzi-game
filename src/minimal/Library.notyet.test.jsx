@@ -153,7 +153,7 @@ describe('Library Not yet browse', () => {
   it('Not yet browse uses the desktop detail side pane like other statuses', () => {
     const root = renderLib();
     changeSelect('Meaning status', 'undiscovered');
-    expect(container.querySelector('.mn-lib-detail')).toBeTruthy();
+    expect(container.querySelector('.mn-kd-pane[data-testid="word-detail"]')).toBeTruthy();
     expect(container.querySelector('.mn-lib-body.mn-lib-split')).toBeTruthy();
     act(() => root.unmount());
   });

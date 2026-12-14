@@ -31,7 +31,10 @@ import HelpTip from './HelpTip.jsx';
 import { speak } from './audio.js';
 import { foldPinyin } from './pinyinTone.js';
 import { INVENTORY_ACCENT, charToInventory } from './inventoryStatus.js';
-import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton } from './KnowledgeDetail.jsx';
+import {
+  KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton,
+  KnowledgeDetailShell, KnowledgeColumns,
+} from './KnowledgeDetail.jsx';
 import InventoryLegend from './InventoryLegend.jsx';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { currentHskTarget } from './data.js';
@@ -480,6 +483,33 @@ export default function Characters({
     };
   }, [detail, visible]);
 
+  // One detail container for all four lenses (KnowledgeDetailShell): side
+  // pane on desktop, bottom sheet on phones.
+  const detailNode = detail ? (() => {
+    const st = statusMap.get(detail.char) || 'unknown';
+    const paint = (st === 'unknown' && knownPartsSet.has(detail.char)) ? 'hint' : st;
+    return (
+      <DetailSheet
+        key={isDesktop ? 'pane' : 'sheet'}
+        item={detail}
+        status={st}
+        paintStatus={paint}
+        srsMap={srsMap}
+        statusMap={statusMap}
+        isDesktop={isDesktop}
+        onClose={closeDetail}
+        onKnow={() => knowChar(detail.char)}
+        onUndo={() => undoKnowChar(detail.char)}
+        onStudyWord={onStudyWord}
+        onSelectChar={(ch) => {
+          const it = CHAR_LIST.find((c) => c.char === ch);
+          if (it) setDetail(it);
+        }}
+        preferHsk={snapshot?.hsk || [1, 2, 3]}
+      />
+    );
+  })() : null;
+
   const rail = (
     <>
       <OverviewCard counts={counts} coverage={coverage} />
@@ -707,7 +737,7 @@ export default function Characters({
       )}
 
       <div
-        className="mn-inv-body"
+        className={`mn-inv-body${isDesktop && detail ? ' mn-kd-split' : ''}`}
         style={isDesktop ? undefined : { padding: '0 var(--mn-kn-gutter)' }}
       >
         <div className="mn-inv-main" style={{ paddingRight: isDesktop ? 2 : 0 }}>
@@ -721,8 +751,8 @@ export default function Characters({
                 ? 'repeat(auto-fill, minmax(58px, 1fr))'
                 : 'repeat(auto-fill, minmax(52px, 1fr))',
               gap: isDesktop ? 7 : 6,
-              paddingRight: 2,
-              paddingBottom: 8,
+              // Room for the selected tile's 2px ring at the edges.
+              padding: '2px 2px 8px',
               boxSizing: 'border-box',
               contentVisibility: 'auto',
               containIntrinsicSize: 'auto 600px',
@@ -737,6 +767,7 @@ export default function Characters({
                   item={item}
                   status={paint}
                   knownParts={knownPartsSet.has(item.char) ? mapComponentsOf(item.char) : null}
+                  selected={isDesktop && detail?.char === item.char}
                   onClick={(e) => handleClick(item, e)}
                   onContextMenu={(e) => handleContext(item, e)}
                   longPressHandlers={longPress(item)}
@@ -765,43 +796,22 @@ export default function Characters({
           )}
         </div>
 
-        {isDesktop && (
+        {/* Desktop: the detail takes the rail's column (list stays visible);
+            ✕ brings the overview rail back. Phone: the same shell is a sheet. */}
+        {isDesktop && !detail && (
           <aside className="mn-inv-rail">
             {rail}
           </aside>
         )}
+        {isDesktop && detailNode}
       </div>
 
-
-      {detail && (() => {
-        const st = statusMap.get(detail.char) || 'unknown';
-        const paint = (st === 'unknown' && knownPartsSet.has(detail.char)) ? 'hint' : st;
-        return (
-          <DetailSheet
-            item={detail}
-            status={st}
-            paintStatus={paint}
-            srsMap={srsMap}
-            statusMap={statusMap}
-            isDesktop={isDesktop}
-            onClose={closeDetail}
-            onKnow={() => knowChar(detail.char)}
-            onUndo={() => undoKnowChar(detail.char)}
-            onStudyWord={onStudyWord}
-            onSelectChar={(ch) => {
-              const it = CHAR_LIST.find((c) => c.char === ch);
-              if (it) setDetail(it);
-            }}
-            preferHsk={snapshot?.hsk || [1, 2, 3]}
-          />
-        );
-      })()}
+      {!isDesktop && detailNode}
     </div>
   );
-
 }
 
-function CharTile({ item, status, knownParts = null, onClick, onContextMenu, longPressHandlers, disabled }) {
+function CharTile({ item, status, knownParts = null, selected = false, onClick, onContextMenu, longPressHandlers, disabled }) {
   const accent = STATUS_ACCENT[status] || STATUS_ACCENT.unknown;
   const isHint = status === 'hint';
   const dim = status === 'unknown';
@@ -811,6 +821,7 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
     <button
       type="button"
       role="listitem"
+      aria-current={selected ? 'true' : undefined}
       disabled={disabled}
       aria-label={`${item.char}${reading ? `, ${reading}` : ''}, rank ${item.rank}, ${isHint ? 'parts known' : status}. Click for details; right-click to cycle.`}
       title={`#${item.rank} ${reading} ${item.gloss || ''}${partsNote} · click for details · right-click to cycle`.trim()}
@@ -841,9 +852,12 @@ function CharTile({ item, status, knownParts = null, onClick, onContextMenu, lon
           ? 'color-mix(in oklab, var(--mn-text) 42%, transparent)'
           : 'var(--mn-text)',
         opacity: dim ? 0.72 : 1,
-        boxShadow: isHint
-          ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-tint) 10%, transparent)'
-          : undefined,
+        // Selected (desktop pane open): the same tint ring Meanings uses.
+        boxShadow: selected
+          ? '0 0 0 2px var(--mn-tint)'
+          : isHint
+            ? 'inset 0 0 0 1px color-mix(in oklab, var(--mn-tint) 10%, transparent)'
+            : undefined,
         cursor: disabled ? 'default' : 'pointer',
         padding: '5px 2px 6px',
         minHeight: 0,
@@ -1272,7 +1286,7 @@ function DetailMiniStat({ value, label, color, bg }) {
       <div className="mn-callout" style={{
         marginTop: 4,
         color: 'var(--mn-text-3)',
-        fontSize: 10,
+        fontSize: 12,
         lineHeight: 1.15,
       }}>
         {label}
@@ -1422,64 +1436,17 @@ function DetailSheet({
             ? 'Components you already know'
             : 'Not marked yet';
 
-  // Tokens live under .mn-root — portaling to document.body made --mn-surface
-  // undefined, so the sheet was transparent and unreadable on dark grids.
-  const portalRoot = (typeof document !== 'undefined' && document.querySelector('.mn-root'))
-    || (typeof document !== 'undefined' ? document.body : null);
-
   const panelBg = 'var(--mn-surface)';
   const panelBg2 = 'var(--mn-surface-2)';
+  const studied = exposure.seenCount > 0 || exposure.reviewReps > 0 || exposure.words.length > 0;
+  const statusDetail = exposure.seenCount > 0
+    ? t('seen {n}×', { n: exposure.seenCount })
+    : displayStatus === 'hint'
+      ? t('parts known')
+      : t(sourceLabel);
 
-  const body = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Character ${item.char}`}
-      onClick={(e) => e.stopPropagation()}
-      className={`mn-card-lg${isDesktop ? '' : ' mn-sheet'}`}
-      style={{
-        background: panelBg,
-        width: '100%',
-        maxWidth: isDesktop ? 420 : undefined,
-        overflow: isDesktop ? 'visible' : undefined,
-        borderRadius: isDesktop ? 22 : '28px 28px 0 0',
-        padding: isDesktop ? '22px 24px 24px' : undefined,
-        boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
-        color: 'var(--mn-text)',
-        boxSizing: 'border-box',
-        flexShrink: 0,
-        animation: isDesktop
-          ? 'mn-pop 320ms cubic-bezier(.2,.8,.2,1) both'
-          : 'mn-sheet-up 340ms cubic-bezier(.2,.7,.2,1) both',
-        border: `0.5px solid color-mix(in oklab, ${accent} 22%, transparent)`,
-      }}
-    >
-      <div className={isDesktop ? undefined : 'mn-sheet-chrome'}>
-        {!isDesktop && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-            <div style={{
-              width: 36, height: 5, borderRadius: 3,
-              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-            }} />
-          </div>
-        )}
-        <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
-          marginBottom: isDesktop ? 4 : 0,
-        }}>
-          <div className="mn-eyebrow">{t('Character')}</div>
-          <button
-            type="button"
-            className="mn-sheet-close mn-pressable"
-            onClick={onClose}
-            aria-label={t('Close')}
-          >
-            ✕
-          </button>
-        </div>
-      </div>
-
-      <div className={isDesktop ? undefined : 'mn-sheet-body'}>
+  const lead = (
+    <>
       {/* Hero: glyph + reading */}
       <div style={{
         display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16,
@@ -1547,11 +1514,8 @@ function DetailSheet({
       <KnowledgeStatusLine
         level={displayStatus === 'hint' ? 'unseen' : charToInventory(status)}
         domain="characters"
-        label={displayStatus === 'hint' ? STATUS_LABEL.hint : null}
         accent={accent}
-        detail={exposure.seenCount > 0
-          ? t('seen {n}×', { n: exposure.seenCount })
-          : t(sourceLabel)}
+        detail={statusDetail}
         control={status === 'learning' && info.source === 'manual'
           ? 'undo'
           : (status === 'unknown' || status === 'exposed') ? 'know' : null}
@@ -1580,68 +1544,73 @@ function DetailSheet({
       />
       {writeOpen && <CharStrokeOrder key={item.char} char={item.char} />}
 
-      {/* Personal exposure — compact evidence from saved study words. */}
-      <div style={{ marginBottom: 14 }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 8,
-          marginBottom: 8,
-        }}>
-          <DetailMiniStat
-            value={exposure.seenCount}
-            label={exposure.seenCount === 1 ? 'time seen' : 'times seen'}
-            color={accent}
-            bg={panelBg2}
-          />
-          <DetailMiniStat
-            value={exposure.wordCount}
-            label={exposure.wordCount === 1 ? 'word' : 'words'}
-            color="var(--mn-text)"
-            bg={panelBg2}
-          />
-          <DetailMiniStat
-            value={exposure.reviewReps}
-            label={t('review reps')}
-            color="var(--mn-text)"
-            bg={panelBg2}
-          />
-        </div>
-        <div style={{
-          display: 'flex', flexWrap: 'wrap', gap: 6,
-          minHeight: 26,
-          alignItems: 'center',
-        }}>
-          {exposure.words.length > 0 ? exposure.words.map((w) => (
-            <span
-              key={w.id}
-              title={`${w.hanzi} ${w.pinyin} · ${w.english}`}
-              style={{
-                display: 'inline-flex', alignItems: 'baseline', gap: 5,
-                maxWidth: '100%',
-                padding: '5px 8px', borderRadius: 8,
-                background: panelBg2,
-                border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
-              }}
-            >
-              <span style={{
-                fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
-                fontSize: 14, fontWeight: 650, color: 'var(--mn-text)',
-              }}>
-                {w.hanzi}
-              </span>
-              <span className="mn-mono" style={{ fontSize: 11, color: 'var(--mn-text-2)' }}>
-                {w.reviewReps > 0 ? `${w.reviewReps}×` : 'seen'}
-              </span>
-            </span>
-          )) : (
-            <span className="mn-caption" style={{ fontSize: 12 }}>
-              {t('No saved study words yet')}
-            </span>
+      {/* Personal exposure — tiles only once there is something to count;
+          an unseen character gets one quiet line instead of 0 / 0 / 0. */}
+      {studied ? (
+        <div style={{ marginBottom: 14 }} data-testid="char-exposure">
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 8,
+            marginBottom: 8,
+          }}>
+            <DetailMiniStat
+              value={exposure.seenCount}
+              label={exposure.seenCount === 1 ? t('time seen') : t('times seen')}
+              color={accent}
+              bg={panelBg2}
+            />
+            <DetailMiniStat
+              value={exposure.wordCount}
+              label={exposure.wordCount === 1 ? t('word') : t('words')}
+              color="var(--mn-text)"
+              bg={panelBg2}
+            />
+            <DetailMiniStat
+              value={exposure.reviewReps}
+              label={t('review reps')}
+              color="var(--mn-text)"
+              bg={panelBg2}
+            />
+          </div>
+          {exposure.words.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {exposure.words.map((w) => (
+                <span
+                  key={w.id}
+                  title={`${w.hanzi} ${w.pinyin} · ${w.english}`}
+                  style={{
+                    display: 'inline-flex', alignItems: 'baseline', gap: 5,
+                    maxWidth: '100%',
+                    padding: '5px 8px', borderRadius: 8,
+                    background: panelBg2,
+                    border: '0.5px solid color-mix(in oklab, var(--mn-text) 8%, transparent)',
+                  }}
+                >
+                  <span style={{
+                    fontFamily: 'var(--mn-font-hanzi, "PingFang SC", sans-serif)',
+                    fontSize: 14, fontWeight: 650, color: 'var(--mn-text)',
+                  }}>
+                    {w.hanzi}
+                  </span>
+                  <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+                    {w.reviewReps > 0 ? `${w.reviewReps}×` : t('seen')}
+                  </span>
+                </span>
+              ))}
+            </div>
           )}
         </div>
-      </div>
+      ) : (
+        <div className="mn-caption" data-testid="char-not-studied" style={{ fontSize: 13, color: 'var(--mn-text-3)', marginBottom: 14 }}>
+          {t('Not studied yet')}
+        </div>
+      )}
+    </>
+  );
 
+  const reference = (
+    <>
       <CharPartsPanel
         key={item.char}
         char={item.char}
@@ -1734,33 +1703,19 @@ function DetailSheet({
           </div>
         </div>
       )}
-      </div>
-    </div>
+    </>
   );
 
-  if (!portalRoot) return null;
-
-  return createPortal(
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 70,
-        background: 'rgba(0, 0, 0, 0.55)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: isDesktop ? 'safe center' : 'flex-end',
-        justifyContent: 'center',
-        padding: isDesktop ? 24 : 0,
-        // Sheet body scrolls; scrim must not steal the dismiss affordance.
-        overflow: 'hidden',
-        overscrollBehavior: 'contain',
-        animation: 'mn-scrim-in 200ms ease-out both',
-      }}
+  return (
+    <KnowledgeDetailShell
+      isDesktop={isDesktop}
+      eyebrow={t('Character')}
+      label={`${t('Character')} ${item.char}`}
+      onClose={onClose}
+      testId="char-detail"
     >
-      {body}
-    </div>,
-    portalRoot,
+      <KnowledgeColumns lead={lead} reference={reference} />
+    </KnowledgeDetailShell>
   );
 }
 

@@ -204,3 +204,84 @@ describe('Grammar', () => {
     expect(document.body.textContent).not.toMatch(/Practice patterns/);
   });
 });
+
+describe('Shared detail container (KnowledgeDetailShell)', () => {
+  const snap = { srsMap: {}, hsk: [1, 2, 3] };
+  const firstTile = () => qa('[data-testid="char-grid"] [role="listitem"]')[0];
+
+  it('desktop: every lens shows its detail as a side pane, never a modal', () => {
+    // Characters: the pane takes the rail's column; ✕ brings the rail back.
+    const a = mount(<Characters snapshot={emptySnap} isDesktop onStudyWord={vi.fn()} onSelectLens={vi.fn()} />);
+    expect(q('.mn-inv-rail')).toBeTruthy();
+    act(() => { firstTile().click(); });
+    const pane = q('.mn-kd-pane[data-testid="char-detail"]');
+    expect(pane).toBeTruthy();
+    expect(pane.closest('.mn-inv-body.mn-kd-split')).toBeTruthy();
+    expect(q('[role="dialog"]')).toBeNull();
+    expect(q('.mn-inv-rail')).toBeNull();
+    act(() => { q('[data-testid="knowledge-close"]').click(); });
+    expect(q('[data-testid="char-detail"]')).toBeNull();
+    expect(q('.mn-inv-rail')).toBeTruthy();
+    act(() => a.root.unmount());
+    container.remove(); container = null;
+
+    // Sounds: same pane in the Your-ear rail's column.
+    const b = mount(<Sounds isDesktop onToneGym={vi.fn()} onSelectLens={vi.fn()} />);
+    act(() => { q('[aria-label="b"][aria-haspopup="dialog"]').click(); });
+    expect(q('.mn-kd-pane[data-testid="sound-detail"]')).toBeTruthy();
+    expect(q('.mn-inv-rail')).toBeNull();
+    // Only the tapped tile is ringed, even though b and p share a pair key.
+    expect(q('[aria-label="b"][aria-haspopup="dialog"]').getAttribute('aria-current')).toBe('true');
+    expect(q('[aria-label="p"][aria-haspopup="dialog"]').getAttribute('aria-current')).toBeNull();
+    act(() => b.root.unmount());
+    container.remove(); container = null;
+
+    // Grammar + Meanings: always a selection on desktop, in the same pane.
+    const c = mount(<GrammarRules snapshot={snap} isDesktop onPracticeGrammar={vi.fn()} onSelectLens={vi.fn()} />);
+    expect(q('.mn-kd-pane[data-testid="grammar-detail"]')).toBeTruthy();
+    act(() => c.root.unmount());
+    container.remove(); container = null;
+
+    mount(<Library snapshot={emptySnap} isDesktop preselect={hsk1Word()} onConsumePreselect={vi.fn()} onStudyWord={vi.fn()} onSelectLens={vi.fn()} />);
+    expect(q('.mn-kd-pane[data-testid="word-detail"]')).toBeTruthy();
+    expect(q('[role="dialog"]')).toBeNull();
+  });
+
+  it('phone: every lens opens the same bottom sheet with eyebrow and ✕', () => {
+    const word = hsk1Word();
+    const a = mount(<Library snapshot={emptySnap} isDesktop={false} preselect={word} onConsumePreselect={vi.fn()} onStudyWord={vi.fn()} />);
+    expect(q('.mn-kd-sheet[data-testid="word-detail"]')).toBeTruthy();
+    act(() => a.root.unmount());
+    container.remove(); container = null;
+
+    const b = mount(<GrammarRules snapshot={snap} isDesktop={false} onPracticeGrammar={vi.fn()} />);
+    expect(q('[data-testid="grammar-detail"]')).toBeNull();
+    const chip = [...qa('.mn-grammar-list button.mn-grammar-chip')].find((el) => !el.classList.contains('is-locked'));
+    act(() => { chip.click(); });
+    const sheet = q('.mn-kd-sheet[data-testid="grammar-detail"]');
+    expect(sheet).toBeTruthy();
+    expect(sheet.getAttribute('role')).toBe('dialog');
+    expect(sheet.querySelector('.mn-kd-shell-eyebrow').textContent).toMatch(/HSK/);
+    act(() => { q('[data-testid="knowledge-close"]').click(); });
+    expect(q('[data-testid="grammar-detail"]')).toBeNull();
+    act(() => b.root.unmount());
+  });
+
+  it('an unstudied character shows one quiet line instead of 0 / 0 / 0 tiles', () => {
+    mount(<Characters snapshot={emptySnap} isDesktop onStudyWord={vi.fn()} onSelectLens={vi.fn()} />);
+    act(() => { firstTile().click(); });
+    expect(q('[data-testid="char-not-studied"]').textContent).toBe('Not studied yet');
+    expect(q('[data-testid="char-exposure"]')).toBeNull();
+  });
+
+  it('Esc closes the pane without reaching the app shell', () => {
+    const shellEsc = vi.fn();
+    window.addEventListener('keydown', shellEsc);
+    mount(<Characters snapshot={emptySnap} isDesktop onStudyWord={vi.fn()} onSelectLens={vi.fn()} />);
+    act(() => { firstTile().click(); });
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(q('[data-testid="char-detail"]')).toBeNull();
+    expect(shellEsc).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', shellEsc);
+  });
+});

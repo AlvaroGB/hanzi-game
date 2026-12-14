@@ -3,7 +3,7 @@
 // opt-in (collapsed by default). Title, map, and syllables share one centered
 // reading column so they line up with each other and the Your-ear rail.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SoundMap from './SoundMap.jsx';
 import SyllableChart from './SyllableChart.jsx';
@@ -50,13 +50,22 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
   const [earOpen, setEarOpen] = useState(false);
   // Tapping a map tile opens its detail (hear it, accuracy, examples) — the
   // session starts only from "Practise this sound".
-  const [soundSel, setSoundSel] = useState(null); // { sel, rect } | null
+  const [soundSel, setSoundSel] = useState(null); // { sel } | null
   const practiseSound = (key) => {
     setSoundSel(null);
     if (overlayOpen) return;
     try { if (key) consumeSuggestion(key); } catch { /* */ }
     onToneGym?.({ focus: key });
   };
+  const closeSound = useCallback(() => setSoundSel(null), []);
+  const soundDetail = soundSel ? (
+    <SoundMapDetail
+      sel={soundSel.sel}
+      isDesktop={isDesktop}
+      onClose={closeSound}
+      onPractise={practiseSound}
+    />
+  ) : null;
   const helpCopy = t('Tap any tile (tones, initials, endings, pairs) to hear it and see how you’re doing; Practise this sound opens Tone gym on it. Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables for audio preview of every base — colours there update from Tone gym answers, not browsing.');
   const tabAction = (
     <KnowledgeTabAction
@@ -232,7 +241,7 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
           )}
         </div>
       )}
-      <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}`}>
+      <div className={`mn-inv-body mn-sounds-body${syllablesOpen ? ' is-syllables-open' : ''}${!isDesktop ? ' is-mobile-compact' : ''}${isDesktop && soundSel ? ' mn-kd-split' : ''}`}>
         <div className="mn-inv-main mn-sounds-main">
           <div className="mn-sounds-map-stage">
             {/* Tour spotlight targets the content column, not the full-height
@@ -264,7 +273,9 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
               )}
 
               <SoundMap
-                onSelect={(sel, rect) => { if (!overlayOpen) setSoundSel({ sel, rect }); }}
+                onSelect={(sel) => { if (!overlayOpen) setSoundSel({ sel }); }}
+                // key|glyph: an initial pair (b·p) shares one Tone gym key.
+                selectedKey={isDesktop && soundSel ? `${soundSel.sel.key}|${soundSel.sel.glyph}` : null}
                 isDesktop={isDesktop}
                 compact
               />
@@ -295,22 +306,17 @@ export default function Sounds({ isDesktop, onToneGym, overlayOpen = false, onSe
             </div>
           </div>
         </div>
-        {isDesktop && (
+        {/* Desktop: a tile's detail takes the Your-ear rail's column (same
+            side pane as every Knowledge lens); ✕ brings the rail back. */}
+        {isDesktop && !soundSel && (
           <aside className="mn-inv-rail mn-sounds-rail" style={{ padding: 0 }}>
             {rail}
           </aside>
         )}
+        {isDesktop && soundDetail}
       </div>
 
-      {soundSel && (
-        <SoundMapDetail
-          sel={soundSel.sel}
-          anchorRect={soundSel.rect}
-          isDesktop={isDesktop}
-          onClose={() => setSoundSel(null)}
-          onPractise={practiseSound}
-        />
-      )}
+      {!isDesktop && soundDetail}
 
       {earOpen && !isDesktop && (
         <SoundsEarSheet onClose={() => setEarOpen(false)} rail={rail} />

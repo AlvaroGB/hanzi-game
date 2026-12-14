@@ -50,6 +50,14 @@ const UI_STRINGS = {
     'From study': 'Del estudio',
     'Components you already know': 'Componentes que ya conoces',
     'Not marked yet': 'Sin marcar todavía',
+    'parts known': 'partes conocidas',
+    'Not studied yet': 'Aún sin estudiar',
+    'time seen': 'vez visto',
+    'times seen': 'veces visto',
+    'seen': 'visto',
+    'Sound': 'Sonido',
+    'not practised yet': 'aún sin practicar',
+    'practised in Study': 'practicado al estudiar',
     'Tap any tile (tones, initials, endings, pairs) to hear it and see how you’re doing; Practise this sound opens Tone gym on it. Arrows = contours; highlighted pair = third-tone sandhi. Open All possible syllables for audio preview of every base — colours there update from Tone gym answers, not browsing.': 'Toca cualquier casilla (tonos, iniciales, finales, pares) para oírla y ver cómo vas; «Practicar este sonido» abre el gimnasio de tonos con ella. Las flechas son contornos; el par resaltado es el sandhi del tercer tono. Abre «Todas las sílabas posibles» para escuchar cada base: los colores cambian con tus respuestas en el gimnasio de tonos, no al explorar.',
     // <<< frontend-engineer
     // >>> drill-designer: drills that teach (wave 2)

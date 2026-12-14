@@ -35,7 +35,9 @@ import { charStatus } from './charLedger.js';
 import { CHAR_BY_GLYPH } from '../constants/charFrequency.js';
 import { INVENTORY_ACCENT, INVENTORY_LEGEND, charToInventory } from './inventoryStatus.js';
 import { qualifyingMeaningProofSkills } from './knowledgeState.js';
-import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction } from './KnowledgeDetail.jsx';
+import {
+  KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, KnowledgeDetailShell, KnowledgeColumns,
+} from './KnowledgeDetail.jsx';
 import InventoryLegend from './InventoryLegend.jsx';
 import { combinationsFor } from '../utils/wordCombinations.js';
 import { detectWordDetailSections, buildWordDetailLayout } from './wordDetailPriority.js';
@@ -690,7 +692,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               onChange={e => setQ(e.target.value)}
               placeholder={t('Search…')}
               aria-label={t('Search meanings')}
-              style={{ flex: 1, minWidth: 0, fontSize: 13 }}
+              style={{ flex: 1, minWidth: 0 }}
             />
             {q && (
               <button type="button" onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>✕</button>
@@ -816,7 +818,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       {/* Split-pane on desktop when a detail card is up; single scrolling list
           on mobile (or desktop empty). Both panes fill leftover viewport height
           and scroll independently — never the whole page. */}
-      <div className={`mn-lib-body${isDesktop && detailWord ? ' mn-lib-split' : ''}`}>
+      <div className={`mn-lib-body${isDesktop && detailWord ? ' mn-lib-split mn-kd-split' : ''}`}>
           {/* List pane */}
           <div className="mn-lib-list" ref={listRef}>
             <div
@@ -1037,23 +1039,25 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
           {/* Detail pane (desktop only — mobile selection uses the sheet below). */}
           {isDesktop && detailWord && (
-            <div className="mn-lib-detail" key={detailWord.id}>
-              <div className="mn-card-lg mn-lib-detail-card">
-                <div className="mn-lib-detail-inner">
-                  <WordDetail
-                    word={detailWord}
-                    srsMap={snapshot.srsMap}
-                    onStudyWord={onStudyWord}
-                    onStudyGrammarWord={onStudyGrammarWord}
-                    onBloomWord={onBloomWord}
-                    onSelectWord={setSelected}
-                    onKnow={knowWord}
-                    onUndo={undoKnowWord}
-                    compact
-                  />
-                </div>
-              </div>
-            </div>
+            <KnowledgeDetailShell
+              key={detailWord.id}
+              isDesktop
+              eyebrow={t('Meaning')}
+              label={t('Word detail')}
+              testId="word-detail"
+            >
+              <WordDetail
+                word={detailWord}
+                srsMap={snapshot.srsMap}
+                onStudyWord={onStudyWord}
+                onStudyGrammarWord={onStudyGrammarWord}
+                onBloomWord={onBloomWord}
+                onSelectWord={setSelected}
+                onKnow={knowWord}
+                onUndo={undoKnowWord}
+                compact
+              />
+            </KnowledgeDetailShell>
           )}
         </div>
 
@@ -1639,8 +1643,8 @@ function WordDetail({
   );
 
   if (compact) {
-    return (
-      <div className="mn-wd">
+    const lead = (
+      <>
         {/* Zone 1 — identity + listen */}
         <header className="mn-wd-hero">
           <button
@@ -1672,11 +1676,19 @@ function WordDetail({
 
         {/* Zone 3 — skills (only if met) */}
         {progressBlock}
-
-        {/* Zone 4 — reference (examples + full stack) */}
-        <div className="mn-wd-body">
-          {learnMore}
-        </div>
+      </>
+    );
+    return (
+      <div className="mn-wd">
+        <KnowledgeColumns
+          lead={lead}
+          reference={(
+            /* Zone 4 — reference (examples + full stack) */
+            <div className="mn-wd-body">
+              {learnMore}
+            </div>
+          )}
+        />
       </div>
     );
   }
@@ -3132,69 +3144,25 @@ function WordSheet({
   onSelectWord, onKnow, onUndo,
 }) {
   const { t } = useUiLanguage();
-  // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
-  // carries a transform from the page-transition animation. A transformed
-  // ancestor becomes the containing block for position:fixed descendants, so
-  // an inline overlay would be trapped inside the (short) content box instead
-  // of covering the viewport — leaving the sheet stranded near the top with a
-  // black gap above the tab bar. Rendering into <body> escapes that subtree.
-  return createPortal(
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
-        backdropFilter: 'blur(2px)',
-        display: 'flex', alignItems: 'flex-end', zIndex: 20,
-        animation: 'mn-fade-up 200ms ease-out',
-      }}
+  // Shared Knowledge sheet (portaled to .mn-root inside the shell).
+  return (
+    <KnowledgeDetailShell
+      isDesktop={false}
+      eyebrow={t('Meaning')}
+      label={t('Word detail')}
+      onClose={onClose}
+      testId="word-detail"
     >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="mn-card-lg mn-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('Word detail')}
-        style={{
-          maxWidth: 640, margin: '0 auto',
-          borderTopLeftRadius: 28, borderTopRightRadius: 28,
-          borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
-          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
-        }}
-      >
-        <div className="mn-sheet-chrome" style={{ position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
-            <div style={{
-              width: 36, height: 5, borderRadius: 3,
-              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
-            }} />
-          </div>
-          <button
-            type="button"
-            className="mn-sheet-close mn-pressable"
-            onClick={onClose}
-            aria-label={t('Close')}
-            style={{ position: 'absolute', right: 16, top: 8 }}
-          >
-            ✕
-          </button>
-        </div>
-        <div className="mn-sheet-body">
-          <WordDetail
-            word={word}
-            srsMap={srsMap}
-            onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
-            onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
-            onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
-            onSelectWord={onSelectWord}
-            onKnow={onKnow}
-            onUndo={onUndo}
-          />
-        </div>
-      </div>
-    </div>,
-    // Mount inside .mn-root (not document.body) so the design-token CSS
-    // variables defined there still cascade in; .mn-root carries no transform,
-    // so the fixed overlay's containing block is the viewport.
-    document.querySelector('.mn-root') || document.body
+      <WordDetail
+        word={word}
+        srsMap={srsMap}
+        onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
+        onStudyGrammarWord={onStudyGrammarWord ? (w) => { onClose?.(); onStudyGrammarWord(w); } : undefined}
+        onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
+        onSelectWord={onSelectWord}
+        onKnow={onKnow}
+        onUndo={onUndo}
+      />
+    </KnowledgeDetailShell>
   );
 }

@@ -9,7 +9,14 @@
 // "I know this" / "Undo". The primary always names what you'll practise and is
 // tied to the selected item. The tab-level action (Study new words, Learn new
 // characters, …) lives once per tab in the PageHeader actions slot.
+//
+// Container (KnowledgeDetailShell) is the same on all four lenses too:
+//   desktop → side pane in the body grid's right column (list stays visible;
+//             width --mn-kd-pane-w, two columns inside once the pane is wide)
+//   phone   → bottom sheet portaled to .mn-root (handle · eyebrow · ✕)
 
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { INVENTORY_ACCENT, INVENTORY_LEGEND } from './inventoryStatus.js';
 import { useUiLanguage } from './useUiLanguage.js';
 
@@ -149,5 +156,108 @@ export function ListenButton({ onClick, label = 'Listen', size = 36 }) {
         <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
       </svg>
     </button>
+  );
+}
+
+/** Esc closes the detail only — capture + stop so the app shell's Esc (which
+ *  leaves the tab for Home) never fires on the same key press. */
+function useEscToClose(onClose) {
+  useEffect(() => {
+    if (!onClose) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+}
+
+/**
+ * The one detail container for every Knowledge lens.
+ *
+ * Desktop: an <aside> pane the parent drops into its body grid's right column
+ * (`.mn-kd-split`). Phone: a bottom sheet portaled to `.mn-root` so tokens
+ * cascade and no transformed ancestor traps position:fixed.
+ * Header on both: eyebrow (what kind of item) left, ✕ right when closable.
+ */
+export function KnowledgeDetailShell({
+  isDesktop,
+  eyebrow = null,
+  label,
+  onClose = null,
+  testId,
+  children,
+}) {
+  const { t } = useUiLanguage();
+  useEscToClose(onClose);
+
+  const head = (eyebrow || onClose) ? (
+    <div className="mn-kd-shell-head">
+      <div className="mn-eyebrow mn-kd-shell-eyebrow">{eyebrow}</div>
+      {onClose && (
+        <button
+          type="button"
+          className="mn-sheet-close mn-pressable mn-kd-close"
+          data-testid="knowledge-close"
+          onClick={onClose}
+          aria-label={t('Close')}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  if (isDesktop) {
+    return (
+      <aside className="mn-kd-pane" aria-label={label} data-testid={testId}>
+        <div className="mn-card-lg mn-kd-pane-card">
+          {head}
+          {children}
+        </div>
+      </aside>
+    );
+  }
+
+  const root = typeof document !== 'undefined'
+    ? (document.querySelector('.mn-root') || document.body)
+    : null;
+  if (!root) return null;
+  return createPortal(
+    <div className="mn-kd-sheet-scrim" onClick={onClose || undefined}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        data-testid={testId}
+        className="mn-card-lg mn-sheet mn-kd-sheet"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mn-sheet-chrome mn-kd-sheet-chrome">
+          <div className="mn-kd-sheet-handle" aria-hidden="true" />
+          {head}
+        </div>
+        <div className="mn-sheet-body">{children}</div>
+      </div>
+    </div>,
+    root,
+  );
+}
+
+/**
+ * Lead (item, status, actions, personal stats) + reference (examples, parts,
+ * tips…). One column by default; two side by side once the pane is wide
+ * enough (container query on .mn-kd-pane) so wide screens don't scroll a
+ * narrow strip.
+ */
+export function KnowledgeColumns({ lead, reference = null }) {
+  return (
+    <div className="mn-kd-cols">
+      <div className="mn-kd-lead">{lead}</div>
+      {reference ? <div className="mn-kd-ref">{reference}</div> : null}
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 // ── Sound Map: phonetic inventory + progress ─────────────────────────────────
 // Tones, initials, finals, tone-pairs — compact tiles for the Sounds inventory.
 
+import { createContext, useContext } from 'react';
 import { soundMapModel } from './phoneticsLedger.js';
 import { SOUND_SETS, SYLLABLES, TONE_PAIRS, CONTOUR, patternLabel, patternArrows } from '../constants/toneDrills.js';
 import { parseSyllable } from './pinyinTone.js';
@@ -156,6 +157,8 @@ function FinalContrastChip({
   const accent = accentForSoundStatus(status);
   const dim = status === 'unseen';
   const canSelect = !!(onSelect && detail);
+  const selectedKey = useContext(SelectedSoundContext);
+  const selected = canSelect && selectedKey != null && selectedKey === `${detail.key}|${detail.glyph}`;
   const canTrain = !canSelect && !!(trainKey && onTrain);
   const canPlay = !!sampleId;
   const a11y = label;
@@ -174,6 +177,7 @@ function FinalContrastChip({
       disabled={!canSelect && !canTrain && !canPlay}
       aria-label={canSelect ? a11y : canTrain ? `Train ${a11y}` : `Play ${a11y}`}
       aria-haspopup={canSelect ? 'dialog' : undefined}
+      aria-current={selected ? 'true' : undefined}
       title={canSelect ? undefined : canTrain ? `Train ${a11y}` : undefined}
       style={{
         display: 'flex',
@@ -191,6 +195,7 @@ function FinalContrastChip({
           : `color-mix(in oklab, ${accent} 12%, var(--mn-surface))`,
         border: `0.5px solid color-mix(in oklab, ${accent} ${dim ? 22 : 40}%, transparent)`,
         opacity: dim ? 0.85 : 1,
+        boxShadow: selected ? '0 0 0 2px var(--mn-tint)' : 'none',
         cursor: (canTrain || canPlay) ? 'pointer' : 'default',
         boxSizing: 'border-box',
       }}
@@ -229,6 +234,8 @@ function Tile({
   // With onSelect (the Sounds tab), a tap opens the sound's detail panel —
   // never an instant session. ToneGym's overlay map still trains on tap.
   const canSelect = !!(onSelect && detail);
+  const selectedKey = useContext(SelectedSoundContext);
+  const selected = canSelect && selectedKey != null && selectedKey === `${detail.key}|${detail.glyph}`;
   const canTrain = !canSelect && !!(trainKey && onTrain);
   const canPlay = !!sampleId;
   const a11y = playLabel || (typeof glyph === 'string' ? glyph : title) || 'sound';
@@ -260,6 +267,7 @@ function Tile({
       disabled={!canSelect && !canTrain && !canPlay}
       aria-label={canSelect ? a11y : canTrain ? `Train ${a11y}` : `Play ${a11y}`}
       aria-haspopup={canSelect ? 'dialog' : undefined}
+      aria-current={selected ? 'true' : undefined}
       title={title || (canTrain ? `Train ${a11y}` : undefined)}
       style={{
         display: 'flex',
@@ -282,7 +290,7 @@ function Tile({
           ? '1px solid var(--mn-selection-border)'
           : `0.5px solid color-mix(in oklab, ${accent} ${dim ? 20 : 42}%, transparent)`,
         opacity: dim ? 0.7 : 1,
-        boxShadow: 'none',
+        boxShadow: selected ? '0 0 0 2px var(--mn-tint)' : 'none',
         cursor: (canTrain || canPlay) ? 'pointer' : 'default',
         boxSizing: 'border-box',
       }}
@@ -346,7 +354,11 @@ function EvenGrid({ children, cols, compact, min = 0, tight = false }) {
   );
 }
 
-export default function SoundMap({ onTrain, onSelect = null, isDesktop, compact = false }) {
+// The tile whose detail is open (Sounds tab side pane) wears the same tint
+// ring as a selected Meanings / Characters tile.
+const SelectedSoundContext = createContext(null);
+
+export default function SoundMap({ onTrain, onSelect = null, isDesktop, compact = false, selectedKey = null }) {
   const model = soundMapModel();
   const pad = isDesktop ? 0 : (compact ? '0 16px' : '0 20px');
   const sectionGap = compact ? 16 : 20;
@@ -358,6 +370,7 @@ export default function SoundMap({ onTrain, onSelect = null, isDesktop, compact 
     .sort((a, b) => String(a.initial).localeCompare(String(b.initial), 'en'));
 
   return (
+    <SelectedSoundContext.Provider value={selectedKey}>
     <div
       className="mn-enter mn-sound-map"
       style={{ display: 'flex', flexDirection: 'column', gap: sectionGap, width: '100%' }}
@@ -527,5 +540,6 @@ export default function SoundMap({ onTrain, onSelect = null, isDesktop, compact 
         </div>
       </div>
     </div>
+    </SelectedSoundContext.Provider>
   );
 }

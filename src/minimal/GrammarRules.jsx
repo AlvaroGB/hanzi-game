@@ -2,7 +2,7 @@
 // Fourth Knowledge primitive: progressive HSK topic rules. Tips compare Chinese
 // to the learner's app language (English or Castilian Spanish).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import {
   GRAMMAR_GROUPS,
@@ -14,7 +14,9 @@ import HelpTip from './HelpTip.jsx';
 import KnowledgeLenses from './KnowledgeLenses.jsx';
 import FilterSelect from './FilterSelect.jsx';
 import PageHeader from './PageHeader.jsx';
-import { KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton } from './KnowledgeDetail.jsx';
+import {
+  KnowledgeStatusLine, KnowledgeActions, KnowledgeTabAction, ListenButton, KnowledgeDetailShell, KnowledgeColumns,
+} from './KnowledgeDetail.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 import { speakSentence } from './audio.js';
 import {
@@ -159,6 +161,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     setGroupFilter('all');
   };
 
+  const closeRule = useCallback(() => setSelectedId(null), []);
   const selected = useMemo(() => {
     if (selectedId) {
       const hit = rows.find((r) => r.id === selectedId);
@@ -169,6 +172,25 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
     }
     return null;
   }, [selectedId, rows, isDesktop]);
+
+  // Same container as every Knowledge lens: side pane on desktop (always a
+  // rule selected, like Meanings), bottom sheet on phones.
+  const detailNode = selected ? (
+    <KnowledgeDetailShell
+      isDesktop={isDesktop}
+      eyebrow={`${selected.groupLabel ? `${selected.groupLabel} · ` : ''}HSK ${selected.hsk}`}
+      label={selected.title}
+      onClose={isDesktop ? null : closeRule}
+      testId="grammar-detail"
+    >
+      <RuleDetail
+        rule={selected}
+        onStudy={onStudy}
+        onPracticeGrammar={onPracticeGrammar}
+        labels={labels}
+      />
+    </KnowledgeDetailShell>
+  ) : null;
 
   return (
     <div
@@ -231,7 +253,7 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
         )}
       </div>
 
-      <div className="mn-inv-body mn-grammar-body">
+      <div className={`mn-inv-body mn-grammar-body${isDesktop && selected ? ' mn-kd-split' : ''}`}>
         <div className="mn-grammar-list">
           {rows.length === 0 ? (
             <div className="mn-inv-empty" data-testid="grammar-empty">
@@ -327,27 +349,9 @@ export default function GrammarRules({ snapshot, isDesktop, onStudy, onPracticeG
           )}
         </div>
 
-        {(isDesktop || selected) && selected && (
-          <aside className="mn-grammar-detail">
-            {!isDesktop && (
-              <button
-                type="button"
-                className="mn-pill mn-pressable"
-                onClick={() => setSelectedId(null)}
-                style={{ marginBottom: 10 }}
-              >
-                {labels.back}
-              </button>
-            )}
-            <RuleDetail
-              rule={selected}
-              onStudy={onStudy}
-              onPracticeGrammar={onPracticeGrammar}
-              labels={labels}
-            />
-          </aside>
-        )}
+        {isDesktop && detailNode}
       </div>
+      {!isDesktop && detailNode}
     </div>
   );
 }
@@ -420,11 +424,17 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
   const examples = Array.isArray(rule.examples) ? rule.examples : [];
   const firstZh = examples.find((ex) => ex.zh)?.zh || null;
   const ladder = ruleLadder(ruleState(rule), rule.strength);
-  return (
-    <div className="mn-card-lg mn-grammar-detail-card">
-      <div className="mn-eyebrow">
-        {rule.groupLabel ? `${rule.groupLabel} · ` : ''}HSK {rule.hsk}
-      </div>
+  const statusDetail = locked
+    ? (rule.lockedByLevel ? labels.opensAtHsk(rule.hsk) : labels.opensAfter(rule.wordsRequired))
+    : rule.strength === 'learned'
+      ? t('earned in Study')
+      : (rule.strength === 'learning' || rule.strength === 'refresh')
+        ? t('practised in Study')
+        : rule.strength === 'seen'
+          ? t('met, not practised yet')
+          : t('not practised yet');
+  const lead = (
+    <>
       <h2 className="mn-grammar-detail-title">{rule.title}</h2>
 
       {!locked && (
@@ -441,24 +451,21 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
         level={ladder.level}
         domain="meanings"
         label={ladder.label}
-        detail={locked
-          ? (rule.lockedByLevel ? labels.opensAtHsk(rule.hsk) : labels.opensAfter(rule.wordsRequired))
-          : null}
+        detail={statusDetail}
         testId="grammar-status"
       />
 
       {locked ? (
         <div className="mn-grammar-detail-locked">
-          <p className="mn-grammar-detail-prose is-quiet">
-            {rule.lockedByLevel ? labels.lockedByLevelBody : labels.lockedBody}
-          </p>
           {!rule.lockedByLevel && onStudy && (
             <KnowledgeActions primary={{ label: labels.studyNow, onClick: () => onStudy(), testId: 'grammar-study-now' }} />
           )}
+          <p className="mn-grammar-detail-prose is-quiet">
+            {rule.lockedByLevel ? labels.lockedByLevelBody : labels.lockedBody}
+          </p>
         </div>
       ) : (
-        <>
-          <KnowledgeActions
+        <KnowledgeActions
             primary={onPracticeGrammar ? {
               label: t('Practise this pattern'),
               // One-rule sitting (grammarRuleSession.js); the rule id travels
@@ -476,7 +483,12 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
               testId: 'grammar-examples-btn',
             }]}
           />
+      )}
+    </>
+  );
 
+  const reference = locked ? null : (
+        <>
           {examplesOpen && (
             <div className="mn-grammar-examples" data-testid="grammar-examples" style={{ marginBottom: 14 }}>
               {examples.map((ex, i) => (
@@ -509,7 +521,7 @@ function RuleDetail({ rule, onStudy, onPracticeGrammar, labels }) {
           <div className="mn-grammar-detail-label">{labels.tip}</div>
           <p className="mn-grammar-detail-prose">{rule.tip}</p>
         </>
-      )}
-    </div>
   );
+
+  return <KnowledgeColumns lead={lead} reference={reference} />;
 }
