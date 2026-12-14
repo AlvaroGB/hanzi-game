@@ -35,7 +35,7 @@
 // so Tone Gym and Study phonetics share one skill truth.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { pairMarks, toneMarkArrow } from './toneNotation.js';
+import { pairMarks } from './toneNotation.js';
 import { createPortal } from 'react-dom';
 import DrillIntroCurtain from './DrillIntroCurtain.jsx';
 import { getDrill, drillSkillColor } from './drills.js';
@@ -894,13 +894,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                       ) : (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
                           <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
-                          {viewPicked && viewTrial.kind === 'tone' && (
-                            <span style={{
-                              fontSize: 18, color: 'var(--mn-text-3)', letterSpacing: '0.06em',
-                            }}>
-                              {TONE_ARROW[syl.tone] != null ? toneMarkArrow(syl.tone) : CONTOUR[syl.tone]}
-                            </span>
-                          )}
+                          {/* Pinyin alone: its tone mark already says the tone (owner). */}
                           {soundOnly && (
                             // Shown after the pick only, next to the real words' meanings,
                             // so learners don't hunt for a meaning that doesn't exist.
