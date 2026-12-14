@@ -7,6 +7,7 @@
 // pushed to the far right of the same row (status colour key on desktop).
 
 import { useUiLanguage } from './useUiLanguage.js';
+import { SHOW_SOUNDS_SECTION } from './sectionFlags.js';
 
 export const KNOWLEDGE_LENSES = [
   { key: 'library', label: 'Meanings' },
@@ -14,6 +15,15 @@ export const KNOWLEDGE_LENSES = [
   { key: 'sounds', label: 'Sounds' },
   { key: 'grammar', label: 'Grammar' },
 ];
+
+/**
+ * Lenses shown in the row. Sounds is gated by SHOW_SOUNDS_SECTION; when hidden
+ * it still appears while it is the active lens (opened via the palette's
+ * "Sound map" entry) so the row never shows nothing selected.
+ */
+export function visibleKnowledgeLenses(active, showSounds = SHOW_SOUNDS_SECTION) {
+  return KNOWLEDGE_LENSES.filter((l) => l.key !== 'sounds' || showSounds || active === 'sounds');
+}
 
 export default function KnowledgeLenses({ active, onSelect, trailing = null, end = null }) {
   const { t } = useUiLanguage();
@@ -25,7 +35,7 @@ export default function KnowledgeLenses({ active, onSelect, trailing = null, end
         aria-label={t('Knowledge')}
         data-testid="knowledge-lenses"
       >
-        {KNOWLEDGE_LENSES.map((lens) => {
+        {visibleKnowledgeLenses(active).map((lens) => {
           const selected = active === lens.key;
           return (
             <button

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import { speak } from './audio.js';
 import Kbd from './keyboard/Kbd.jsx';
+import { SHOW_SOUNDS_SECTION } from './sectionFlags.js';
 
 // Stay within the app's stated HSK 1–3 scope
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
@@ -44,7 +45,11 @@ export default function CommandPalette({
       : []),
     { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长', accent: 'var(--mn-skill-recall)' },
     { key: 'tones',      label: 'Tone gym',              hint: 'Ear training — tones & sounds', icon: '耳', accent: 'var(--mn-skill-phonetics)' },
-    { key: 'sounds',     label: 'Open Sounds',           hint: 'Sound map, tones & contrasts', icon: '声', accent: 'var(--mn-skill-phonetics)' },
+    // Sounds: a normal entry when the section is shown; otherwise a discreet,
+    // search-only "Sound map" (absent from the empty-query list).
+    SHOW_SOUNDS_SECTION
+      ? { key: 'sounds', label: 'Open Sounds', hint: 'Sound map, tones & contrasts', icon: '声', accent: 'var(--mn-skill-phonetics)' }
+      : { key: 'sounds', label: 'Sound map', hint: 'Initials, finals & tones reference', icon: '声', accent: 'var(--mn-skill-phonetics)', searchOnly: true },
     { key: 'characters', label: 'Open Characters',       hint: 'Frequency grid & reading coverage', icon: '字', accent: 'var(--mn-skill-writing)' },
     { key: 'library',    label: 'Open Meanings',         hint: 'Browse all meanings', icon: '词', accent: 'var(--mn-skill-reading)' },
     { key: 'grammar',    label: 'Open Grammar rules',    hint: 'HSK patterns that unlock as you study', icon: '法', accent: 'var(--mn-skill-reading)' },
@@ -64,7 +69,7 @@ export default function CommandPalette({
   const results = useMemo(() => {
     const query = q.trim();
     if (!query) {
-      return { actions: ACTIONS, words: [] };
+      return { actions: ACTIONS.filter((a) => !a.searchOnly), words: [] };
     }
     const n = query.toLowerCase();
     // Action match

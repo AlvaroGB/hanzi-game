@@ -65,7 +65,7 @@ test.describe('Today + navigation', () => {
     await expectToday(page);
   });
 
-  test('Knowledge chrome switches Meanings, Characters, Sounds, Grammar', async ({ page }) => {
+  test('Knowledge chrome switches Meanings, Characters, Grammar (Sounds hidden)', async ({ page }) => {
     const knowledge = page.getByRole('tab', { name: 'Knowledge' });
     if (await knowledge.isVisible().catch(() => false)) {
       await knowledge.click();
@@ -81,9 +81,8 @@ test.describe('Today + navigation', () => {
     await expect(page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Characters' }))
       .toHaveAttribute('aria-selected', 'true');
 
-    await page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Sounds' }).click();
-    await expect(page.getByText(/All possible syllables|Tone gym|Your ear/i).first())
-      .toBeVisible({ timeout: 10_000 });
+    // Sounds is hidden behind SHOW_SOUNDS_SECTION (reachable via ⌘K "Sound map").
+    await expect(page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Sounds' })).toHaveCount(0);
 
     await page.getByTestId('knowledge-lenses').getByRole('tab', { name: 'Grammar' }).click();
     await expect(page.locator('#mn-grammar-hsk-filter')).toBeVisible({ timeout: 10_000 });

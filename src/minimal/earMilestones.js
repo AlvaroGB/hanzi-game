@@ -62,7 +62,7 @@ export function logEarMilestones(summary) {
     keys.push({
       id: 'all-units',
       title: 'Ear training complete',
-      body: 'All Tone gym curriculum units passed. Sounds map is yours to polish.',
+      body: 'All Tone gym curriculum units passed. Keep your ear sharp in Tone gym.',
     });
   }
   for (const k of keys) {

@@ -254,13 +254,15 @@ describe('Knowledge 4-lens switcher on inventory chrome', () => {
     expect(lenses).toBeTruthy();
     expect(lenses.textContent).toMatch(/Meanings/);
     expect(lenses.textContent).toMatch(/Characters/);
-    expect(lenses.textContent).toMatch(/Sounds/);
+    // Sounds is hidden from the lens row by SHOW_SOUNDS_SECTION.
+    expect(lenses.textContent).not.toMatch(/Sounds/);
     expect(lenses.textContent).toMatch(/Grammar/);
     expect(chrome.textContent).not.toMatch(/Not yet/);
     expect(chrome.textContent).not.toMatch(/Mastered/);
     expect(chrome.querySelector('[aria-label="HSK level"]')).toBeNull();
-    act(() => { c.querySelector('[data-testid="knowledge-lens-sounds"]').click(); });
-    expect(onSelectLens).toHaveBeenCalledWith('sounds');
+    expect(c.querySelector('[data-testid="knowledge-lens-sounds"]')).toBeNull();
+    act(() => { c.querySelector('[data-testid="knowledge-lens-grammar"]').click(); });
+    expect(onSelectLens).toHaveBeenCalledWith('grammar');
   });
 
   it('sits in Characters chrome without a filter wall', () => {

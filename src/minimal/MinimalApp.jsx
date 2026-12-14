@@ -50,6 +50,8 @@ import {
 const Library = lazy(() => import('./Library.jsx'));
 const Characters = lazy(() => import('./Characters.jsx'));
 const Sounds = lazy(() => import('./Sounds.jsx'));
+// Sounds is hidden from navigation behind one flag (see sectionFlags.js).
+import { SHOW_SOUNDS_SECTION, resolveTab, isNavKeyVisible } from './sectionFlags.js';
 const GrammarRules = lazy(() => import('./GrammarRules.jsx'));
 const Stats = lazy(() => import('./Stats.jsx'));
 const Study = lazy(loadStudy);
@@ -179,12 +181,17 @@ const KNOWLEDGE_TAB_KEYS = ['library', 'characters', 'sounds', 'grammar'];
 const PRACTICE_TAB_KEYS = ['tales', 'teahouse'];
 const MORE_TAB_KEYS = ['stats'];
 
+// Destinations offered by nav chrome (sidebar, number keys, shortcuts sheet).
+// TABS itself keeps every screen so a flag-hidden one can still render when
+// opened explicitly (palette "Sound map").
+const NAV_TABS = TABS.filter((t) => isNavKeyVisible(t.key));
+
 const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t.key, i]));
 const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]));
 
 const SIDEBAR_SECTIONS = [
   { id: 'today', label: null, keys: ['home', 'stats'] },
-  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'] },
+  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'].filter((k) => isNavKeyVisible(k)) },
   { id: 'experiences', label: 'Practice', keys: ['tales', 'teahouse'] },
 ];
 
@@ -193,7 +200,7 @@ const SIDEBAR_SECTIONS = [
 // as a fourth "System" group in the render, since they're actions, not tabs).
 const MOBILE_MENU_SECTIONS = [
   { id: 'main', label: 'Main', keys: ['home', 'stats'] },
-  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'] },
+  { id: 'knowledge', label: 'Knowledge', keys: ['sounds', 'characters', 'library', 'grammar'].filter((k) => isNavKeyVisible(k)) },
   { id: 'experiences', label: 'Practice', keys: ['tales', 'teahouse'] },
 ];
 
@@ -400,6 +407,9 @@ export default function MinimalApp() {
     }
     const sb = sideRefs.current[tab];
     if (sb) setSideInd({ y: sb.offsetTop, h: sb.offsetHeight, ready: true });
+    // No sidebar row for this view (e.g. Sound map opened from the palette while
+    // Sounds is hidden): hide the pill instead of leaving it on the old row.
+    else if (tab === 'sounds') setSideInd((s) => (s.ready ? { ...s, ready: false } : s));
   };
 
   // Measure after paint (offsets are only valid once laid out) on every tab
@@ -1299,7 +1309,10 @@ export default function MinimalApp() {
 
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
-  const setTab = (t) => {
+  const setTab = (requested, { allowHidden = false } = {}) => {
+    // Flag-hidden sections (Sounds) redirect — stale lens memory, notifications,
+    // path launches — unless opened through their explicit palette entry.
+    const t = resolveTab(requested, { allowHidden });
     // Tea House study gate comes FIRST, for everyone (free and Pro): a beginner
     // shouldn't be dropped into open conversation before they've got HSK 1 to
     // lean on. When still study-locked we let the tab open and render the lock
@@ -1342,7 +1355,10 @@ export default function MinimalApp() {
     } else if (note.nav?.type === 'characters') {
       setTab('characters');
     } else if (note.nav?.type === 'sounds') {
-      setTab('sounds');
+      // Ear milestones point at Sounds; while that section is hidden the ear
+      // work itself lives in Tone gym, so open that instead.
+      if (SHOW_SOUNDS_SECTION) setTab('sounds');
+      else goToneGym();
     } else if (note.nav?.type === 'tab') {
       setTab(note.nav.id);
     }
@@ -1964,7 +1980,7 @@ export default function MinimalApp() {
     enabled: isDesktop && !needsOnboarding,
     suspended: sessionActive || anyModalOpen,
     // Number keys 1..N map to the visible nav tabs, in sidebar order.
-    tabs: TABS.map(t => t.key),
+    tabs: NAV_TABS.map(t => t.key),
     activeTab: tab,
     onSelectTab: setTab,
     onSearch: () => {
@@ -2010,7 +2026,8 @@ export default function MinimalApp() {
     else if (key === 'bloom') goBloom();
     else if (key === 'tones') { clearDailyRun(); goToneGym(); }
     else if (key === 'notebook') { clearDailyRun(); goNotebookCopy(); }
-    else if (key === 'sounds') setTab('sounds');
+    // Explicit palette entry ("Sound map" when the section is hidden) may open it.
+    else if (key === 'sounds') setTab('sounds', { allowHidden: true });
     else if (key === 'library') setTab('library');
     else if (key === 'characters' || key === 'chars') setTab('characters');
     else if (key === 'grammar' || key === 'grammar-rules') setTab('grammar');
@@ -2643,7 +2660,7 @@ export default function MinimalApp() {
           <ShortcutsOverlay
             open={shortcutsOpen}
             onClose={() => setShortcutsOpen(false)}
-            tabs={TABS}
+            tabs={NAV_TABS}
           />
         )}
 

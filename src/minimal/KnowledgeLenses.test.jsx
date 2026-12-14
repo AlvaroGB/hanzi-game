@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 
-import KnowledgeLenses, { KNOWLEDGE_LENSES } from './KnowledgeLenses.jsx';
+import KnowledgeLenses, { KNOWLEDGE_LENSES, visibleKnowledgeLenses } from './KnowledgeLenses.jsx';
 
 let container;
 afterEach(() => {
@@ -22,18 +22,33 @@ function mount(node) {
 }
 
 describe('KnowledgeLenses', () => {
-  it('renders Meanings, Characters, Sounds, and Grammar', () => {
+  it('renders Meanings, Characters, Grammar (Sounds hidden by flag)', () => {
     const c = mount(<KnowledgeLenses active="library" onSelect={vi.fn()} />);
     const group = c.querySelector('[data-testid="knowledge-lenses"]');
     expect(group).toBeTruthy();
+    // The full set is kept so flipping SHOW_SOUNDS_SECTION restores it.
     expect(KNOWLEDGE_LENSES.map((l) => l.label)).toEqual([
       'Meanings', 'Characters', 'Sounds', 'Grammar',
     ]);
-    for (const label of ['Meanings', 'Characters', 'Sounds', 'Grammar']) {
-      expect(group.textContent).toContain(label);
-    }
+    const tabs = [...group.querySelectorAll('[role="tab"]')].map((b) => b.textContent);
+    expect(tabs).toEqual(['Meanings', 'Characters', 'Grammar']);
+    expect(c.querySelector('[data-testid="knowledge-lens-sounds"]')).toBeNull();
     expect(c.querySelector('[data-testid="knowledge-lens-library"]')
       .getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows the Sounds lens only while it is active (palette "Sound map")', () => {
+    const c = mount(<KnowledgeLenses active="sounds" onSelect={vi.fn()} />);
+    const lens = c.querySelector('[data-testid="knowledge-lens-sounds"]');
+    expect(lens).toBeTruthy();
+    expect(lens.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('visibleKnowledgeLenses restores Sounds when the flag is on', () => {
+    expect(visibleKnowledgeLenses('library', true).map((l) => l.key))
+      .toEqual(['library', 'characters', 'sounds', 'grammar']);
+    expect(visibleKnowledgeLenses('library', false).map((l) => l.key))
+      .toEqual(['library', 'characters', 'grammar']);
   });
 
   it('calls onSelect with the chosen lens and ignores the active one', () => {
