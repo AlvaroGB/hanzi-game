@@ -2882,8 +2882,9 @@ export default function MinimalApp() {
                   </div>
                 </div>
               ))}
-              </div>
-              <div className="mn-sheet-foot">
+              {/* System scrolls with the rest: pinned, it covered the Practice
+                  group on 844px phones (Tales/Tea House looked missing). */}
+              <div>
                 <div className="mn-eyebrow" style={{ marginBottom: 8 }}>{t('System')}</div>
                 <div className="mn-list">
                   <button
@@ -2920,6 +2921,7 @@ export default function MinimalApp() {
                     t={t}
                   />
                 </div>
+              </div>
               </div>
             </div>
           </div>
