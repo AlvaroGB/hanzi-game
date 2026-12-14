@@ -879,16 +879,13 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                       }}>{roleLabel}</span>
                     )}
                     {isPair ? (
-                        // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·), with the
-                        // pinyin tone marks they stand for underneath ("à á").
+                        // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·); the arrows
+                        // alone (owner: no extra "à á" row). aria-label keeps the marks.
                         <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                           <span style={{
                             fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
                           }}>
                             {patternArrows(opt)}
-                          </span>
-                          <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)', letterSpacing: '0.12em' }}>
-                            {pairMarks(opt)}
                           </span>
                         </span>
                       ) : (
