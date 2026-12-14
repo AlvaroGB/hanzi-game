@@ -51,9 +51,9 @@ export function writingPrompt(word) {
 // One calm line for the quiz result. English keys; t() supplies the Spanish.
 export function writingQuizFeedback({ mistakes = 0, hinted = false } = {}) {
   const grade = gradeWritingQuiz({ mistakes, hinted });
-  if (hinted) return { grade, key: 'You needed a hint — it comes back soon', vars: {} };
+  if (hinted) return { grade, key: 'You needed a hint', vars: {} };
   if (grade === 'good') return { grade, key: 'Clean — no slips', vars: {} };
   if (mistakes === 1) return { grade, key: '1 slip — nearly there', vars: {} };
   if (grade === 'hard') return { grade, key: '{n} slips — nearly there', vars: { n: mistakes } };
-  return { grade, key: '{n} slips — it comes back soon', vars: { n: mistakes } };
+  return { grade, key: '{n} slips', vars: { n: mistakes } };
 }
