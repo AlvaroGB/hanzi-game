@@ -23,8 +23,8 @@
 // tone you tapped." Neutral focus (tone:0) uses light second-syllable pair words.
 //
 // REAL WORD vs SOUND ONLY (toneGymWords.js): many option syllables are not a
-// word the learner can meet (má, mà …). Those tiles carry a calm dashed
-// "sound only" tag from the start (it can't spoil — the question is the sound);
+// word the learner can meet (má, mà …). Once the learner has picked, those
+// tiles carry a calm dashed "sound only" tag (owner: not before the pick);
 // real-word tiles show their own hanzi + short meaning INSIDE the tile once the
 // answer is revealed, so every meaning is attached to the option it belongs to.
 // Pair rounds attach the heard word to the correct pattern tile only.
@@ -834,7 +834,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                 const syl = isPair ? null : SYLLABLES[opt];
                 // Real word vs sound only, and which tile owns the revealed word.
                 const rv = optionReveal(viewTrial, opt, viewPicked, { isKnown });
-                const soundOnly = !isPair && rv.word && !rv.word.real;
+                const soundOnly = !isPair && !!viewPicked && rv.word && !rv.word.real;
                 const wordLine = rv.showWord && rv.word.real ? rv.word : null;
                 const gloss = wordLine ? shortGloss(wordLine.entry, lang) : '';
                 const roleLabel = rv.role === 'heard' ? t('You heard') : rv.role === 'picked' ? t('Your pick') : null;
@@ -902,9 +902,8 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                             </span>
                           )}
                           {soundOnly && (
-                            // Calm, always-on: knowing a tile is "just a sound" doesn't
-                            // spoil which one was heard, and stops learners hunting
-                            // for a meaning that doesn't exist.
+                            // Shown after the pick only, next to the real words' meanings,
+                            // so learners don't hunt for a meaning that doesn't exist.
                             <span className="mn-tg-sound-only" style={{
                               fontSize: 12, fontWeight: 500, lineHeight: 1.2, whiteSpace: 'nowrap',
                               padding: '3px 8px', borderRadius: 999,
