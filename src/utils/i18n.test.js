@@ -51,3 +51,19 @@ describe('translation compliance', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('Spanish UI strings for previously untranslated copy', () => {
+  it.each([
+    ['Show all characters', 'Mostrar todos los caracteres'],
+    ['Next word', 'Siguiente palabra'],
+    ['Clear marks', 'Borrar marcas'],
+  ])('translates %s', async (key, es) => {
+    const { t } = await import('./i18n.js');
+    expect(t('spanish', key)).toBe(es);
+  });
+
+  it('interpolates pin labels', async () => {
+    const { t } = await import('./i18n.js');
+    expect(t('spanish', 'Pin {drill}', { drill: 'Smart Mix' })).toBe('Fijar Smart Mix');
+  });
+});
