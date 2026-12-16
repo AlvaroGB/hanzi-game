@@ -79,6 +79,13 @@ test('finished session, reload: gentle wall; Continue as guest: Today; same-day 
       await page.waitForTimeout(650);
       continue;
     }
+    // "Quick check" multiple-choice card (numbered options): any answer advances.
+    const quick = page.getByRole('button', { name: /^1 \S/ }).first();
+    if (await page.getByText(/Quick check/i).first().isVisible().catch(() => false)
+      && await quick.click({ timeout: 2_000 }).then(() => true, () => false)) {
+      await page.waitForTimeout(250);
+      continue;
+    }
     for (const name of steps) {
       const b = page.locator('.mn-stage button:visible').filter({ hasText: name }).first();
       if (await b.count() && await b.click({ timeout: 2_000 }).then(() => true, () => false)) break;
