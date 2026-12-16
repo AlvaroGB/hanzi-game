@@ -9,7 +9,7 @@ import {
   liveModesForSkill, drillFocusAt, getDrill, normalizePinnedDrillIds,
 } from './drills.js';
 import {
-  drillPickerState, isDrillContentReady, drillReadyHint,
+  drillPickerState, isDrillContentReady, drillReadyHint, onContentGatesReady,
 } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { isDrillNew } from './notifications.js';
@@ -67,6 +67,10 @@ export default function DrillPicker({
   const itemsStudied = snapshot.itemsStudied || 0;
   const sessionLen = getSessionLength();
   const studiedSet = useMemo(() => buildStudiedIdSet(srsMap), [srsMap]);
+  // Content gates (Study chunk + sentence index) load lazily; re-render when
+  // they land so drills aren't left locked/unlocked from the pre-load answer.
+  const [, setGatesTick] = useState(0);
+  useEffect(() => onContentGatesReady(() => setGatesTick((n) => n + 1)), []);
 
   const highlightSkill = useMemo(() => {
     if (!highlightDrill) return null;

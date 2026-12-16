@@ -12,6 +12,7 @@
 import {
   drillFocusState, drillReady as legacyDrillReady,
 } from './drills.js';
+import { preloadSentenceVocab, isSentenceVocabLoaded } from '../utils/sentenceVocab.js';
 
 const BLOOM_READY_STUDIED = 5;
 
@@ -21,14 +22,32 @@ export const DEFAULT_READY_HINT = 'Study a few more meanings this drill can use 
 let studyDrillHasContent = null;
 /** @type {Promise<void> | null} */
 let gatesWarm = null;
+const readyListeners = new Set();
+
+/** Subscribe to "content gates finished loading" (Study chunk + sentence index). */
+export function onContentGatesReady(cb) {
+  readyListeners.add(cb);
+  return () => readyListeners.delete(cb);
+}
+
+function gatesFullyReady() {
+  return !!studyDrillHasContent && isSentenceVocabLoaded();
+}
 
 /** Start (or await) loading Study's content gates. Safe to call often. */
 export function warmDrillContentGates() {
-  if (studyDrillHasContent) return Promise.resolve();
+  if (gatesFullyReady()) return Promise.resolve();
   if (!gatesWarm) {
-    gatesWarm = import('./Study.jsx')
-      .then((m) => {
+    // The sentence-coverage index loads lazily; until it lands, sentence drills
+    // see no coverage data and would wrongly read as "no content". Wait for both.
+    gatesWarm = Promise.all([
+      import('./Study.jsx').then((m) => {
         studyDrillHasContent = m.studyDrillHasContent;
+      }),
+      preloadSentenceVocab(),
+    ])
+      .then(() => {
+        readyListeners.forEach((cb) => { try { cb(); } catch { /* ignore */ } });
       })
       .catch(() => {
         gatesWarm = null;
@@ -56,9 +75,9 @@ export function isDrillContentReady(drill, studiedSet, srsMap, hskLevels = [1, 2
     return (studiedSet?.size || 0) >= BLOOM_READY_STUDIED;
   }
   if (drill.launch !== 'study' || !drill.mode) return true;
-  if (!studyDrillHasContent) {
+  if (!gatesFullyReady()) {
     warmDrillContentGates();
-    // Brief window before Study gates load — same bar as legacy picker readiness.
+    // Brief window before Study gates + sentence index load — same bar as legacy picker readiness.
     return true;
   }
   return studyDrillHasContent(drill, srsMap, hskLevels);
