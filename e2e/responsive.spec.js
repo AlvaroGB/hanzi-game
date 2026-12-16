@@ -18,12 +18,9 @@ test.describe('responsive layouts', () => {
     await seedOnboarded(page);
     await page.goto('/app/index.html');
     await expectToday(page);
-    // Section heads: the Skills radar column was replaced by the "Your drills"
-    // grid; Practice was renamed to "Today's path".
-    await expect(page.locator('.mn-section-head', { hasText: 'Your drills' })).toBeVisible();
-    await expect(
-      page.locator('.mn-section-head', { hasText: /Today.?s path|Practice/i }),
-    ).toBeVisible();
+    // Section heads are h2 titles ("Your drills" grid, "Today's path").
+    await expect(page.getByRole('heading', { level: 2, name: /Your drills/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /Today.?s path/i })).toBeVisible();
     // Path entry always present on desktop Today
     await expect(page.getByRole('button', { name: /Smart Mix|Tone Gym|Continue studying|Take today.s path|Continue learning/i }).first()).toBeVisible();
   });
