@@ -13,6 +13,23 @@ test.describe('responsive layouts', () => {
     await expectToday(page);
   });
 
+  test('mobile 390px: Knowledge header actions do not touch', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedOnboarded(page);
+    await page.goto('/app/index.html');
+    await expectToday(page);
+    await goTab(page, 'Knowledge');
+    await expect(page.getByTestId('knowledge-tab-action').first()).toBeVisible({ timeout: 10_000 });
+    const gap = await page.evaluate(() => {
+      const el = document.querySelector('.mn-kn-head .mn-page-header-actions');
+      const kids = el ? [...el.children] : [];
+      if (kids.length < 2) return null;
+      return kids[1].getBoundingClientRect().left - kids[0].getBoundingClientRect().right;
+    });
+    expect(gap).not.toBeNull();
+    expect(gap).toBeGreaterThanOrEqual(6);
+  });
+
   test('desktop 1280px: Today layout loads', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedOnboarded(page);

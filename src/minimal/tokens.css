@@ -8228,6 +8228,7 @@
   display: flex;
   align-items: center;
   flex: none;
+  gap: var(--mn-sp-2);
   /* Optical: icon buttons carry 12px of internal air; pull them to the edge. */
   margin-right: -10px;
 }
