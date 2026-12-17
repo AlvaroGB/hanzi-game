@@ -14,6 +14,9 @@ const SOURCE_UI_STRING_OVERRIDES = {
 
 const UI_STRINGS = {
   spanish: {
+    'No audio for this sentence right now.': 'Ahora mismo no hay audio para esta frase.',
+    'Retry': 'Reintentar',
+    'Show text': 'Mostrar texto',
     // >>> frontend-engineer: Knowledge detail actions (all four lenses)
     'Undo': 'Deshacer',
     'Practise this word': 'Practicar esta palabra',
