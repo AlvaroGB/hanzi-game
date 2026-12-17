@@ -736,6 +736,8 @@ export function groundedExamples(word, studiedIds = null, { maxHanzi = null } = 
     if (!s?.zh) return;
     const hanziLen = hanziContentLen(s.zh);
     if (maxHanzi != null && hanziLen > maxHanzi) return;
+    // "不客气！" as the example for 不客气 just repeats the word; show nothing instead.
+    if (word.hanzi && hanziLen <= word.hanzi.length && s.zh.includes(word.hanzi)) return;
     const coverage = getLoadedSentenceVocab(headword, i);
     if (!coverage) {
       if (hanziLen <= (word.hanzi?.length || 1)) ok.push(s);
