@@ -37,6 +37,7 @@ import RankUpCelebration from './RankUpCelebration.jsx';
 import RankClimbToast from './RankClimbToast.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Toast from './Toast.jsx';
+import NoAudioBanner from './NoAudioBanner.jsx';
 import { DAILY_TIERS, GOAL_TIER, getDailyTier } from './dailyTiers.js';
 import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
@@ -2635,6 +2636,8 @@ export default function MinimalApp() {
             onCancel={() => setSignOutPrompt(null)}
           />
         )}
+
+        <NoAudioBanner />
 
         {toast && (
           <Toast

@@ -165,7 +165,7 @@ describe('sentence clip cache, prefetch, and route wake', () => {
     });
     const { speakSentence, __wakeClipForTests } = await import('./audio.js');
     await speakSentence(text);
-    expect(globalThis.fetch.mock.calls.map((call) => call[0])).toEqual(['/audio/sentences-manifest.json']);
+    expect(globalThis.fetch.mock.calls.map((call) => call[0])).not.toContain('/api/tts');
     const played = sentenceAudios(__wakeClipForTests()).filter((audio) => audio.play.mock.calls.length > 0);
     expect(played).toHaveLength(1);
   });

@@ -5,6 +5,7 @@
 import { authHeaders } from '../firebase';
 import { voiceForSentence } from '../utils/sentenceVoices.js';
 import { ttsClipCache } from './ttsClipCache.js';
+import { composeNumberSentence } from './numberAudio.js';
 
 let audioManifest = null;
 
@@ -485,7 +486,7 @@ async function loadClip(cacheKey, { text, rate, voice, persist }) {
 // promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
 // `persist` / `sentence` are internal: speakSentence sets both so only example
 // sentences hit the durable clip cache and count as "a sentence is playing".
-export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false, persist = false, sentence = false } = {}) {
+export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false, persist = false, sentence = false, rethrow = false } = {}) {
   if (!text) return;
   const key = recordingKey('yun', `${voice || 'eve'}::${text}`, rate);
   const gen = claimPlayback(key);
@@ -526,6 +527,14 @@ export async function speakYun(text, { rate = 1, fallback = true, voice, wait = 
     if (gen !== playGeneration) return;
     // Surface the downgrade: a silent fallback here masked prod misconfig for
     // weeks (users heard the Web Speech voice with no error anywhere).
+    if (rethrow) {
+      // speakSentence owns the rest of the fallback chain. Keep the claim
+      // (currentPlayKey) so a newer tap is still detected via err.gen.
+      const failure = err instanceof Error ? err : new Error(String(err));
+      failure.gen = gen;
+      failure.key = key;
+      throw failure;
+    }
     console.warn(`Grok TTS failed (${err?.message || err}) — falling back to Web Speech`);
     if (fallback) await speak(text, { rate, wait });
     else if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
@@ -588,8 +597,70 @@ export function __wakeClipForTests() {
   return wakeObjectUrl;
 }
 
-// Example sentences are generated live with the xAI key (Jian / Hao / Xia).
-// A saved Grok file is used when one exists. There is no browser-voice fallback.
+// ── Sentence audio: fallback chain ───────────────────────────────────────────
+// An exercise must never be left silently unsolvable. speakSentence tries, in
+// order: (1) a whole stored clip (manifest.json `sentences`, then the Grok
+// sentences-manifest), (2) composed number pieces (hook only for now),
+// (3) live /api/tts (cached for the session), (4) browser speechSynthesis
+// zh-CN, (5) a visible "no audio" state (see NoAudioBanner) with Retry and
+// Show text. Stored clips play slowly via playbackRate on the same file.
+const noAudioListeners = new Set();
+let noAudioState = null; // { text, opts } while the last sentence had no audio
+
+export function getNoAudio() { return noAudioState; }
+export function subscribeNoAudio(fn) {
+  noAudioListeners.add(fn);
+  return () => { noAudioListeners.delete(fn); };
+}
+function setNoAudio(next) {
+  noAudioState = next;
+  noAudioListeners.forEach((fn) => { try { fn(next); } catch { /* listener bug */ } });
+}
+export function dismissNoAudio() { if (noAudioState) setNoAudio(null); }
+export function retryNoAudio() {
+  const cur = noAudioState;
+  if (!cur) return undefined;
+  setNoAudio(null);
+  return speakSentence(cur.text, cur.opts);
+}
+
+// Whole-sentence stored clip path, or null. manifest.json `sentences` is keyed
+// by exact sentence text → "sentences/<hash>.mp3" (relative to /audio).
+async function findStoredSentence(text) {
+  try {
+    const main = await getManifest();
+    const rel = main?.sentences?.[text];
+    if (rel) return rel;
+  } catch { /* fall through */ }
+  const grok = await getSentenceManifest();
+  return grok?.lines?.[text] || null;
+}
+
+// Browser voice. Resolves true once speech starts, false if it can't speak.
+async function speakSentenceWebSpeech(text, { rate, wait, gen, key }) {
+  if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return false;
+  const voice = pickChineseVoice();
+  // getVoices() can be empty until voiceschanged; only give up when voices are
+  // loaded and none is Chinese.
+  if (!voice && window.speechSynthesis.getVoices().length > 0) return false;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  u.rate = rate;
+  if (voice) u.voice = voice;
+  const release = () => {
+    if (playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
+  };
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+    const timer = setTimeout(() => settle(false), 2500);
+    u.onstart = () => { clearTimeout(timer); if (!wait) settle(true); };
+    u.onerror = () => { clearTimeout(timer); release(); settle(false); };
+    u.onend = () => { clearTimeout(timer); release(); settle(true); };
+    try { window.speechSynthesis.speak(u); } catch { clearTimeout(timer); settle(false); }
+  });
+}
+
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
   const { voice, rate = 1, wait = false, ...rest } = opts;
@@ -597,8 +668,10 @@ export async function speakSentence(text, opts = {}) {
   // Sync, before any await, so the wake play() stays inside the tap gesture.
   // Skip when this exact clip is already in memory — it can start immediately.
   if (!ttsCache.has(clipCacheKey(resolvedVoice, rate, text))) primeOutputRoute();
-  const manifest = await getSentenceManifest();
-  const rel = manifest?.lines?.[text];
+  if (noAudioState) setNoAudio(null);
+
+  // (1) whole pre-recorded clip
+  const rel = await findStoredSentence(text);
   if (rel) {
     const src = rel.startsWith('/') ? rel : `/audio/${rel}`;
     try {
@@ -609,17 +682,49 @@ export async function speakSentence(text, opts = {}) {
         sentence: true,
       });
       return;
-    } catch { /* missing file — generate below */ }
+    } catch (err) {
+      // Autoplay blocked: the learner's next tap plays it. Not a missing clip.
+      if (err?.name === 'NotAllowedError') return;
+      /* missing / undecodable file — keep falling back */
+    }
   }
-  return speakYun(text, {
-    ...rest,
-    voice: resolvedVoice,
-    rate,
-    wait,
-    fallback: false,
-    persist: true,
-    sentence: true,
-  });
+
+  // (2) composed pieces (numbers) — hook only; the composer lands later.
+  try {
+    if (await composeNumberSentence(text, { rate, wait })) return;
+  } catch { /* composer must never break the chain */ }
+
+  // (3) live TTS, cached in memory + Cache Storage for the session.
+  let gen = null;
+  let key = null;
+  try {
+    await speakYun(text, {
+      ...rest,
+      voice: resolvedVoice,
+      rate,
+      wait,
+      fallback: false,
+      persist: true,
+      sentence: true,
+      rethrow: true,
+    });
+    return;
+  } catch (err) {
+    if (err?.name === 'NotAllowedError') return;
+    gen = err?.gen ?? null;
+    key = err?.key ?? null;
+    if (gen != null && gen !== playGeneration) return; // a newer tap took over
+    console.warn(`Sentence TTS failed (${err?.message || err}) — trying browser voice`);
+  }
+
+  // (4) browser speechSynthesis zh-CN
+  if (gen == null) { key = recordingKey('sentence-web', text, rate); gen = claimPlayback(key); }
+  if (gen != null && await speakSentenceWebSpeech(text, { rate, wait, gen, key })) return;
+  if (gen != null && gen !== playGeneration) return;
+  if (gen != null && playGeneration === gen && currentPlayKey === key) currentPlayKey = null;
+
+  // (5) visible "no audio" state
+  setNoAudio({ text, opts });
 }
 
 function sentenceManifestHas(text) {
