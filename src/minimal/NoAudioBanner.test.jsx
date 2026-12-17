@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+/* @vitest-environment jsdom */
+import './__testReactGlobal.js';
+import React, { act } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
 
 const state = { cur: null, subs: new Set() };
 const retry = vi.fn();
@@ -11,15 +14,24 @@ vi.mock('./audio.js', () => ({
 }));
 import NoAudioBanner from './NoAudioBanner.jsx';
 
+let container;
+afterEach(() => { container?.remove(); container = null; });
+const click = (label) => act(() => {
+  [...container.querySelectorAll('button')].find((b) => b.textContent === label)
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+});
+
 describe('NoAudioBanner', () => {
   it('shows Retry and Show text when sentence audio is unavailable', () => {
-    render(<NoAudioBanner />);
-    expect(screen.queryByTestId('no-audio-banner')).toBeNull();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    act(() => createRoot(container).render(<NoAudioBanner />));
+    expect(container.querySelector('[data-testid="no-audio-banner"]')).toBeNull();
     act(() => state.subs.forEach((fn) => fn({ text: '我喝茶。', opts: {} })));
-    expect(screen.queryByTestId('no-audio-text')).toBeNull();
-    fireEvent.click(screen.getByText('Show text'));
-    expect(screen.getByTestId('no-audio-text').textContent).toBe('我喝茶。');
-    fireEvent.click(screen.getByText('Retry'));
+    expect(container.querySelector('[data-testid="no-audio-text"]')).toBeNull();
+    click('Show text');
+    expect(container.querySelector('[data-testid="no-audio-text"]').textContent).toBe('我喝茶。');
+    click('Retry');
     expect(retry).toHaveBeenCalled();
   });
 });
