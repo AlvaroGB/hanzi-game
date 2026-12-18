@@ -624,9 +624,30 @@ export function retryNoAudio() {
   return speakSentence(cur.text, cur.opts);
 }
 
+// public/audio/tts/manifest.json: { clips: { "<phrase>": "<file>" } } relative to /audio/tts.
+let phraseManifest = null;
+async function getPhraseManifest() {
+  if (phraseManifest !== null) return phraseManifest;
+  try {
+    const res = await fetch('/audio/tts/manifest.json');
+    if (!res.ok) throw new Error('no phrase manifest');
+    phraseManifest = await res.json();
+  } catch {
+    phraseManifest = { clips: {} };
+  }
+  return phraseManifest;
+}
+export async function findNumberPhrase(text) {
+  const file = (await getPhraseManifest())?.clips?.[text];
+  return file ? `tts/${encodeURI(file)}` : null;
+}
+
 // Whole-sentence stored clip path, or null. manifest.json `sentences` is keyed
 // by exact sentence text → "sentences/<hash>.mp3" (relative to /audio).
 async function findStoredSentence(text) {
+  // Whole pre-recorded Numbers & time phrases (public/audio/tts) win first.
+  const phrase = await findNumberPhrase(text);
+  if (phrase) return phrase;
   try {
     const main = await getManifest();
     const rel = main?.sentences?.[text];
