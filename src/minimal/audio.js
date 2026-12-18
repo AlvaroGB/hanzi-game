@@ -5,7 +5,7 @@
 import { authHeaders } from '../firebase';
 import { voiceForSentence } from '../utils/sentenceVoices.js';
 import { ttsClipCache } from './ttsClipCache.js';
-import { composeNumberSentence } from './numberAudio.js';
+import { composeNumberSentence, piecesForText } from './numberAudio.js';
 
 let audioManifest = null;
 
@@ -600,7 +600,7 @@ export function __wakeClipForTests() {
 // ── Sentence audio: fallback chain ───────────────────────────────────────────
 // An exercise must never be left silently unsolvable. speakSentence tries, in
 // order: (1) a whole stored clip (manifest.json `sentences`, then the Grok
-// sentences-manifest), (2) composed number pieces (hook only for now),
+// sentences-manifest), (2) gapless composed number pieces (numberAudio.js),
 // (3) live /api/tts (cached for the session), (4) browser speechSynthesis
 // zh-CN, (5) a visible "no audio" state (see NoAudioBanner) with Retry and
 // Show text. Stored clips play slowly via playbackRate on the same file.
@@ -689,10 +689,25 @@ export async function speakSentence(text, opts = {}) {
     }
   }
 
-  // (2) composed pieces (numbers) — hook only; the composer lands later.
-  try {
-    if (await composeNumberSentence(text, { rate, wait })) return;
-  } catch { /* composer must never break the chain */ }
+  // (2) composed pieces (numbers): gapless Web Audio from stored clips. Joins
+  // the same exclusivity/fade machinery as a normal clip via the handle.
+  if (piecesForText(text)) {
+    const numKey = recordingKey('sentence-number', text, rate);
+    const numGen = claimPlayback(numKey);
+    if (numGen == null) { if (wait) await waitForCurrentIfSame(numKey); return; }
+    let handled = false;
+    try {
+      handled = await composeNumberSentence(text, {
+        rate,
+        wait,
+        isStale: () => numGen !== playGeneration,
+        onHandle: (h) => { setCurrentAudio(h, true); bindPlaybackLifetime(h, numGen, numKey); },
+      });
+    } catch { /* composer must never break the chain */ }
+    if (handled) return;
+    if (playGeneration === numGen && currentPlayKey === numKey) currentPlayKey = null;
+    if (numGen !== playGeneration) return;
+  }
 
   // (3) live TTS, cached in memory + Cache Storage for the session.
   let gen = null;
