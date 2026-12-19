@@ -648,13 +648,14 @@ async function findStoredSentence(text) {
   // Whole pre-recorded Numbers & time phrases (public/audio/tts) win first.
   const phrase = await findNumberPhrase(text);
   if (phrase) return phrase;
+  // Grok recordings (sentences-manifest.json) before the legacy manifest, whose
+  // `sentences` entries can point at files that were never shipped.
+  const grok = await getSentenceManifest();
+  if (grok?.lines?.[text]) return grok.lines[text];
   try {
     const main = await getManifest();
-    const rel = main?.sentences?.[text];
-    if (rel) return rel;
-  } catch { /* fall through */ }
-  const grok = await getSentenceManifest();
-  return grok?.lines?.[text] || null;
+    return main?.sentences?.[text] || null;
+  } catch { return null; }
 }
 
 // Browser voice. Resolves true once speech starts, false if it can't speak.
