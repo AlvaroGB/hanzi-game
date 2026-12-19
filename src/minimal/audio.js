@@ -849,8 +849,9 @@ export { assignStoryVoices, voiceForSpeaker } from '../utils/taleVoices.js';
 // Tale lines are stable content, so they're pre-generated once into static MP3s
 // (scripts/generate-tale-audio.mjs → public/audio/tales/, manifest keyed by
 // `voiceId::text`) and shipped with the app — no per-play API call, instant, and
-// runtime-cached by the service worker. Slow-mode / any line missing from the
-// manifest falls back to on-demand Grok TTS (speakYun), session-cached.
+// runtime-cached by the service worker. Slow mode uses playbackRate on the same
+// file; any line missing from the manifest falls back to on-demand Grok TTS
+// (speakYun), session-cached.
 let taleManifest = null;
 async function getTaleManifest() {
   if (taleManifest !== null) return taleManifest;
@@ -865,22 +866,21 @@ async function getTaleManifest() {
   return taleManifest;
 }
 
-// Play a tale line: prefer the saved static file (normal speed), else synthesize.
+// Play a tale line. Chain: (1) the stored recording for this speaker's voice —
+// slow mode plays the SAME file with playbackRate (no live /api/tts call), then
+// (2) on-demand Grok TTS / Web Speech via speakYun for any line not recorded.
 export async function speakTale(text, { rate = 1, voice, wait = false, fallback = true } = {}) {
   if (!text) return;
-  // Slow mode has no prerecorded file — go straight to on-demand synthesis.
-  if (rate === 1) {
-    try {
-      const manifest = await getTaleManifest();
-      const file = manifest[`${voice}::${text}`] || manifest[text];
-      if (file) {
-        // Manifest stores paths relative to /audio (e.g. "tales/<hash>.mp3").
-        const src = file.startsWith('/') ? file : `/audio/${file}`;
-        // Reuse the shared playback path so stop/overlap/wait all behave the same.
-        return await playFile(src, { wait, key: recordingKey('tale', `${voice || ''}::${text}`, 1) });
-      }
-    } catch { /* fall through to synthesis */ }
-  }
+  try {
+    const manifest = await getTaleManifest();
+    const file = manifest[`${voice}::${text}`] || manifest[text];
+    if (file) {
+      // Manifest stores paths relative to /audio (e.g. "tales/<hash>.mp3").
+      const src = file.startsWith('/') ? file : `/audio/${file}`;
+      // Reuse the shared playback path so stop/overlap/wait all behave the same.
+      return await playFile(src, { wait, rate, key: recordingKey('tale', `${voice || ''}::${text}`, rate) });
+    }
+  } catch { /* fall through to synthesis */ }
   return speakYun(text, { rate, voice, wait, fallback });
 }
 
