@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_VOCAB as vocabAll, ensureHskLevels } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
+import { isWordOnlyExample } from './redundantExample.js';
 import { SKILLS, isStudied, isWordLearned, isWordForgotten, everStudied, isWordSeen, currentHskTarget } from './data.js';
 import {
   cycleMeaningOverride,
@@ -1877,11 +1878,17 @@ function DetailDrawer({ id, label, count, open, onToggle, compact = false, child
 // Reference stack: auto spine (≤3 expanded beats) + accordion drawers.
 // openDrawer / onOpenDrawer are owned by WordDetail so Progress can join the
 // same exclusive-expand set.
+// Example pool for a word, minus sentences that only repeat the word itself.
+function wordExamples(word) {
+  const all = sentences[word.id] || sentences[word.hanzi] || [];
+  return all.filter((s) => !isWordOnlyExample(s?.zh, word.hanzi));
+}
+
 function WordDetailLearnMore({
   word, srsMap, onSelectWord, compact = false,
   openDrawer = null, onOpenDrawer,
 }) {
-  const hasExamples = !!(sentences[word.id] || sentences[word.hanzi] || []).length;
+  const hasExamples = wordExamples(word).length > 0;
   const avail = useMemo(
     () => detectWordDetailSections(word, srsMap, { hasExamples }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1963,7 +1970,7 @@ function WordDetailLearnMore({
 // extra vertical space, which matters most in the dense desktop pane.
 function ExampleSentences({ word, compact = false }) {
   const { t } = useUiLanguage();
-  const samples = sentences[word.id] || sentences[word.hanzi] || [];
+  const samples = wordExamples(word);
   const [i, setI] = useState(0);
 
   if (!samples.length) return null;
