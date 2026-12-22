@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { isWordOnlyExample } from './redundantExample.js';
 import { ALL_VOCAB as vocab, ensureHskLevels, isHskLevelLoaded } from '../constants/vocabData.js';
 
 import sentences from '../example-sentences.json';
@@ -737,7 +738,7 @@ export function groundedExamples(word, studiedIds = null, { maxHanzi = null } = 
     const hanziLen = hanziContentLen(s.zh);
     if (maxHanzi != null && hanziLen > maxHanzi) return;
     // "不客气！" as the example for 不客气 just repeats the word; show nothing instead.
-    if (word.hanzi && hanziLen <= word.hanzi.length && s.zh.includes(word.hanzi)) return;
+    if (isWordOnlyExample(s.zh, word.hanzi)) return;
     const coverage = getLoadedSentenceVocab(headword, i);
     if (!coverage) {
       if (hanziLen <= (word.hanzi?.length || 1)) ok.push(s);
