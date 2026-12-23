@@ -18,3 +18,17 @@ describe('isWordOnlyExample', () => {
     expect(hit).toBe(true);
   });
 });
+
+describe('corpusExamplesForHanzi (grammar fallback)', () => {
+  it('never returns a sentence that only repeats the word', async () => {
+    const { corpusExamplesForHanzi } = await import('./Study.jsx');
+    const keys = Object.entries(sentences)
+      .filter(([k, list]) => (list || []).some((s) => isWordOnlyExample(s?.zh, k)))
+      .map(([k]) => k);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const k of keys.slice(0, 50)) {
+      const out = corpusExamplesForHanzi(k, 50, []);
+      expect(out.some((s) => isWordOnlyExample(s.zh, k))).toBe(false);
+    }
+  });
+});
