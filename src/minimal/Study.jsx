@@ -379,13 +379,14 @@ function grammarExampleIsGrounded(ex, studiedIds, targetHanzi) {
   return true;
 }
 
-function corpusExamplesForHanzi(hanzi, limit, alreadyZh) {
+export function corpusExamplesForHanzi(hanzi, limit, alreadyZh) {
   if (!hanzi || limit <= 0) return [];
   const have = new Set(alreadyZh || []);
   const bucket = sentences[hanzi] || sentences[hanzi?.id] || [];
   const out = [];
   for (const s of bucket) {
     if (!s?.zh || have.has(s.zh)) continue;
+    if (isWordOnlyExample(s.zh, hanzi)) continue;
     out.push({ zh: s.zh, py: s.py || '', en: s.en || '' });
     have.add(s.zh);
     if (out.length >= limit) break;
