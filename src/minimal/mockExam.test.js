@@ -382,3 +382,18 @@ describe('isVettedWordOrderSentence predicate', () => {
     }
   });
 });
+
+describe('cloze items never use word-only examples', () => {
+  it('the cloze sentence has Chinese beyond the answer word', () => {
+    let seen = 0;
+    for (const level of LEVELS) for (const seed of SEEDS) {
+      for (const it of allItems(generateExam(level, seed))) {
+        if (it.type !== 'cloze') continue;
+        seen += 1;
+        const han = [...it.prompt.sentence].filter(c => /\p{Script=Han}/u.test(c)).length;
+        expect(han).toBeGreaterThan(0);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

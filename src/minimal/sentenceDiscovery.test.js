@@ -35,3 +35,15 @@ describe('buildSentenceDiscovery', () => {
     expect(buildSentenceDiscovery([], new Set())).toEqual([]);
   });
 });
+
+describe('buildSentenceDiscovery word-only filter', () => {
+  it('never returns a sentence that only repeats its word', () => {
+    const words = Object.values(VOCAB_BY_ID).filter((w) => w.hsk <= 3).slice(0, 400);
+    const pool = words.map((word) => ({ word, mode: 'recall' }));
+    const items = buildSentenceDiscovery(pool, new Set(words.map((w) => w.id)), { count: 400 });
+    for (const it of items) {
+      const han = [...it.zh].filter((c) => /\p{Script=Han}/u.test(c)).length;
+      expect(han > it.wordHanzi.length || !it.zh.includes(it.wordHanzi)).toBe(true);
+    }
+  });
+});
