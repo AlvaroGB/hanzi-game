@@ -7,6 +7,7 @@ import { ALL_VOCAB, HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js'
 import { getComponentsForChar } from '../constants/radicals.js';
 import sentences from '../example-sentences.json';
 import { pickComprehensibleSentence, rerollSentenceVariety } from '../utils/srs.js';
+import { isWordOnlyExample } from './redundantExample.js';
 import { buildStatusMap } from './charLedger.js';
 import { isStudied } from './data.js';
 
@@ -285,7 +286,11 @@ export function buildNotebookSession(srsMap = {}, opts = {}) {
     let added = 0;
     for (const w of candidates) {
       if (added >= SENTENCE_COUNT) break;
-      const sample = pickComprehensibleSentence(sentences[w.id] || sentences[w.hanzi], {
+      const pool = (sentences[w.id] || sentences[w.hanzi]).filter(
+        (e) => !isWordOnlyExample(e?.zh, w.hanzi),
+      );
+      if (!pool.length) continue;
+      const sample = pickComprehensibleSentence(pool, {
         variety: 'notebook',
         preferContains: w.hanzi,
       });
