@@ -6,6 +6,7 @@
 
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { isWordOnlyExample } from './redundantExample.js';
 import { pickComprehensibleSentence, orderComprehensibleSentences, buildStudiedIdSet } from '../utils/srs.js';
 
 export const DISCOVERY_COUNT = 3;
@@ -58,6 +59,7 @@ function pickDiscoverySample(word, studiedIds, usedZh) {
   });
   for (const sample of ranked) {
     if (!sample?.zh || usedZh.has(sample.zh)) continue;
+    if (isWordOnlyExample(sample.zh, word.hanzi)) continue;
     return sample;
   }
   // Fallback: any unused comprehensible pick.
@@ -67,7 +69,7 @@ function pickDiscoverySample(word, studiedIds, usedZh) {
     studiedIds: studiedIds || undefined,
     variety: 'discovery-fallback',
   });
-  if (fallback?.zh && !usedZh.has(fallback.zh)) return fallback;
+  if (fallback?.zh && !usedZh.has(fallback.zh) && !isWordOnlyExample(fallback.zh, word.hanzi)) return fallback;
   return null;
 }
 

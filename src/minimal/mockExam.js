@@ -26,6 +26,7 @@ import { ALL_VOCAB as vocabAll } from '../constants/vocabData.js';
 import sentences from '../example-sentences.json';
 import { VOCAB_BY_ID, ANTONYM_MAP, SYNONYM_MAP } from '../constants/vocabData.js';
 import { NOUN_MW, NOUN_MW_ALSO_OK } from '../constants/measureWords.js';
+import { isWordOnlyExample } from './redundantExample.js';
 import { stripTones } from './pinyinTone.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
@@ -357,6 +358,7 @@ function buildCloze(word, level, rng) {
   let blanked = null;
   for (const s of arr) {
     if (!s || !s.zh || !s.zh.includes(word.hanzi)) continue;
+    if (isWordOnlyExample(s.zh, word.hanzi)) continue;
     if (!sentenceInLevel(s.zh, level)) continue;
     const b = blankAnchorTokens(s.zh, word.hanzi);
     if (!b) continue;
