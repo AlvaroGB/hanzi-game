@@ -53,7 +53,9 @@ export function buildGrammarApplyItem(word, rng = Math.random, opts = {}) {
     kind: 'blank',
     target,
     example: { zh: ex.zh, py: ex.py || '', en: ex.en || '' },
-    blankZh: ex.zh.replace(target, '＿＿'),
+    // Repeated patterns (一边…一边…, 又…又…) blank every occurrence, else the
+    // second copy leaks the answer in the stem.
+    blankZh: ex.zh.split(target).join('＿＿'),
     options,
   };
 }
