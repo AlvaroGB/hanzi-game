@@ -3,6 +3,7 @@
 // ============================================================
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 
+import { isWordOnlyExample } from '../minimal/redundantExample.js';
 import { getLoadedSentenceVocab } from './sentenceVocab.js';
 import SEMANTIC_DISTRACTORS from '../constants/semanticDistractors.json';
 
@@ -1120,7 +1121,7 @@ export const pickSentenceShadowSentence = (word, exampleSentences, { preferShort
     i,
     ci: studiedIds ? scoreSentenceByIndex(word.id, i, studiedIds) : NEUTRAL_INPUT_SCORE,
   }));
-  const exactOnce = withIdx.filter(({ s }) => countOccurrences(s.zh, word.hanzi) === 1);
+  const exactOnce = withIdx.filter(({ s }) => countOccurrences(s.zh, word.hanzi) === 1 && !isWordOnlyExample(s.zh, word.hanzi));
   const key = `${word.id}|shadow`;
   const preferredMax = preferShort ? 10 : 18;
   const preferred = exactOnce
@@ -1455,7 +1456,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       if (!drillData?.exampleSentences) return null;
       const { exampleSentences } = drillData;
       const pool = studied
-        .filter(v => !coreIds.has(v.id) && exampleSentences[v.id]?.some(s => s.zh.includes(v.hanzi) && s.zh.length >= 4))
+        .filter(v => !coreIds.has(v.id) && exampleSentences[v.id]?.some(s => s.zh.includes(v.hanzi) && s.zh.length >= 4 && !isWordOnlyExample(s.zh, v.hanzi)))
         .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'production').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'production' ? 1 : 0 }))
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
@@ -1465,7 +1466,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         // Carry the original array index for the comprehensible-input lookup.
         const sents = exampleSentences[s.v.id]
           .map((st, i) => ({ st, i }))
-          .filter(({ st }) => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
+          .filter(({ st }) => st.zh.includes(s.v.hanzi) && st.zh.length >= 4 && !isWordOnlyExample(st.zh, s.v.hanzi));
         const sorted = [...sents].sort((a, b) => {
           // Prefer sentences the learner can already mostly read (i+1). Neutral
           // when the index isn't loaded → falls through to the original ordering.
@@ -1617,7 +1618,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           if (!isMultiEntry(entry)) return false;
           if ((getSkillCard(entry, 'reading').repetitions || 0) < 3) return false;
           if (entry.context.contextHits >= 3) return false;
-          return (exampleSentences[v.id] || []).some(s => s.zh.includes(v.hanzi) && s.zh.length <= 14);
+          return (exampleSentences[v.id] || []).some(s => s.zh.includes(v.hanzi) && s.zh.length <= 14 && !isWordOnlyExample(s.zh, v.hanzi));
         })
         .map(v => {
           const entry = srsMap[v.id];
@@ -1631,7 +1632,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         // Carry the original array index for the comprehensible-input lookup.
         const sents = (exampleSentences[v.id] || [])
           .map((s, i) => ({ s, i }))
-          .filter(({ s }) => s.zh.includes(v.hanzi) && s.zh.length <= 14);
+          .filter(({ s }) => s.zh.includes(v.hanzi) && s.zh.length <= 14 && !isWordOnlyExample(s.zh, v.hanzi));
         if (!sents.length) continue;
         // Prefer sentences the learner mostly knows (i+1); length as tiebreak.
         // Neutral score when the index isn't loaded → original length ordering.
