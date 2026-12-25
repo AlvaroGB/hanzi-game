@@ -39,3 +39,17 @@ describe('grammar apply quiz', () => {
     expect(cards.every((c) => c.word._grammarApply?.blankZh)).toBe(true);
   });
 });
+
+describe('grammar apply: repeated targets', () => {
+  it('blanks every occurrence so the stem never leaks the answer', () => {
+    const word = {
+      _grammarSrsId: 'prep_又',
+      _grammarRule: { data: { examples: [{ zh: '他又高又帅。', py: '', en: '' }] } },
+    };
+    const item = buildGrammarApplyItem(word, rng);
+    expect(item).toBeTruthy();
+    expect(item.target).toBe('又');
+    expect(item.blankZh).toBe('他＿＿高＿＿帅。');
+    expect(item.blankZh).not.toContain('又');
+  });
+});
