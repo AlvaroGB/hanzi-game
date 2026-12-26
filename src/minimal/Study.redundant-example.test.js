@@ -16,3 +16,12 @@ describe('groundedExamples — redundant word-only examples', () => {
     expect(groundedExamples(word, null).length).toBeGreaterThan(0);
   });
 });
+
+describe('pickSessionPayoff — no word-only examples', () => {
+  it('never returns an example that only repeats the word', async () => {
+    const { pickSessionPayoff } = await import('./Study.jsx');
+    const word = Object.values(VOCAB_BY_ID).find((w) => w.hanzi === '不客气');
+    const r = pickSessionPayoff([{ word }], new Set([word.id]));
+    if (r) expect(r.sample.zh.replace(/[！。]/g, '')).not.toBe('不客气');
+  });
+});
