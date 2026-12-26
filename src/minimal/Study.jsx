@@ -817,7 +817,8 @@ export function pickSessionPayoff(pool, studiedIds) {
   const ranked = [...words].sort((a, b) => (b.hanzi?.length || 0) - (a.hanzi?.length || 0));
   for (const w of ranked) {
     const byId = sentences[w.id];
-    const entries = byId || sentences[w.hanzi] || [];
+    const entries = (byId || sentences[w.hanzi] || [])
+      .filter((s) => s?.zh && !isWordOnlyExample(s.zh, w.hanzi));
     if (!entries.length) continue;
     const sample = pickComprehensibleSentence(entries, {
       headword: byId ? w.id : w.hanzi,
@@ -825,7 +826,7 @@ export function pickSessionPayoff(pool, studiedIds) {
       studiedIds: studiedIds || undefined,
       variety: 'payoff',
     }) || wordExampleSentence(w);
-    if (sample?.zh) return { word: w, sample };
+    if (sample?.zh && !isWordOnlyExample(sample.zh, w.hanzi)) return { word: w, sample };
   }
   return null;
 }
