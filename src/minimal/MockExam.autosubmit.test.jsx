@@ -125,3 +125,34 @@ describe('MockExam — synchronous response recording', () => {
     expect(Object.values(captured.responses)[0]).toBe(0);
   });
 });
+
+describe('MockExam — leave dialog owns the keyboard', () => {
+  const key = (k, target = document.body) =>
+    act(() => { target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); });
+
+  it('Enter does not begin a section while the leave dialog is open', () => {
+    mount();
+    clickButtonWith('Start HSK 1 mock');
+    expect(container.textContent).toContain('Begin section');
+    key('Escape');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    key('Enter');
+    expect(container.textContent).toContain('Begin section'); // still on the interstitial
+  });
+
+  it('number keys do not answer a question while the leave dialog is open', () => {
+    mount();
+    clickButtonWith('Start HSK 1 mock');
+    clickButtonWith('Begin section');
+    key('Escape');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    key('1');
+    advance(FLASH_MS * 2);
+    clickButtonWith('Keep going');
+    // Nothing was recorded: running the clock out scores zero responses.
+    advance(LISTENING_MS);
+    clickButtonWith('Begin section');
+    advance(READING_MS);
+    expect(Object.keys(captured.responses || {})).toHaveLength(0);
+  });
+});
