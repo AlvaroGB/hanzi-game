@@ -121,7 +121,7 @@ function PlayButton({ onClick, color, size = 100 }) {
 // Renders the engine item's prompt + options. Tapping an option locks it, flashes
 // correct/incorrect, then reports the chosen index up so the parent records it and
 // advances. Keyed by item id in the parent, so it remounts fresh per question.
-function ExamMcItem({ item, color, onDone, onPick }) {
+function ExamMcItem({ item, color, onDone, onPick, paused = false }) {
   const [picked, setPicked] = useState(null); // chosen option index | null
   const pickedRef = useRef(null);
   const advanceTimer = useRef(null);
@@ -154,7 +154,7 @@ function ExamMcItem({ item, color, onDone, onPick }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (pickedRef.current != null) return;
+      if (paused || pickedRef.current != null) return;
       const el = e.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (e.key < '1' || e.key > '9') return;
@@ -165,7 +165,7 @@ function ExamMcItem({ item, color, onDone, onPick }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [item.options.length, choose]);
+  }, [item.options.length, choose, paused]);
 
   // Play the isolated headword (reading prompts make the hanzi the tap target).
   const playWord = () => { if (word) speak(word.hanzi); };
@@ -270,7 +270,7 @@ function renderCloze(sentence, color) {
 // ── Sentence-builder exam item ───────────────────────────────────────────────
 // Tap the scrambled word tiles into order; grades on full placement, flashes, then
 // reports the placed order up. Tapping a placed tile pops it back (while unlocked).
-function ExamBuilderItem({ item, color, onDone, onPick }) {
+function ExamBuilderItem({ item, color, onDone, onPick, paused = false }) {
   const [placed, setPlaced] = useState([]); // rack indices, in tap order
   const [result, setResult] = useState(null); // null | boolean
   const lockedRef = useRef(false);
@@ -305,7 +305,7 @@ function ExamBuilderItem({ item, color, onDone, onPick }) {
   // Keyboard: 1..N place, Backspace pop.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || lockedRef.current) return;
+      if (paused || e.repeat || e.metaKey || e.ctrlKey || e.altKey || lockedRef.current) return;
       const el = e.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (e.key === 'Backspace') { e.preventDefault(); setPlaced(p => p.slice(0, -1)); return; }
@@ -486,10 +486,13 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
   // results, returns. Item-level number keys live inside the item components.
   useEffect(() => {
     const onKey = (e) => {
+      // The "Leave the exam?" dialog owns the keyboard while open: Enter/Space on
+      // its buttons must not also begin a section behind it.
+      if (abandoning) return;
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
-      if (e.key === 'Escape') { e.preventDefault(); if (!abandoning) abandon(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); abandon(); return; }
       if (e.key === 'Enter' || e.key === ' ') {
         if (phase === 'interstitial') { e.preventDefault(); beginSection(); }
         else if (phase === 'results') { e.preventDefault(); onExit?.(); }
@@ -545,8 +548,8 @@ export default function MockExam({ onExit, isDesktop, onProGate = null }) {
         <div className="mn-stage-card">
           <div className="mn-card-lg" style={{ padding: isDesktop ? '30px 24px 26px' : '22px 18px 20px', width: '100%', maxWidth: 460 }}>
             {item.type === 'sentence-builder'
-              ? <ExamBuilderItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} />
-              : <ExamMcItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} />}
+              ? <ExamBuilderItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} paused={abandoning} />
+              : <ExamMcItem key={item.id} item={item} color={color} onDone={handleItemDone} onPick={recordResponse} paused={abandoning} />}
           </div>
         </div>
       )}
