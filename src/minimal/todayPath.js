@@ -101,7 +101,9 @@ export function talePathCopy(story, reread = false) {
   const zh = String(story?.title || '').trim();
   const en = String(story?.titleEn || '').trim();
   const topic = topicMeta(story?.topic).label.toLowerCase();
-  const title = zh && en
+  // Same text in both slots (e.g. an untranslated titleEn) would read "X (X)".
+  const showEn = Boolean(en) && en !== zh;
+  const title = zh && showEn
     ? (reread ? 'Re-read the {zh} ({en}) tale' : 'Read the {zh} ({en}) tale')
     : zh
       ? (reread ? 'Re-read the {zh} tale' : 'Read the {zh} tale')
@@ -848,6 +850,9 @@ export function resolveStudyPathContinue({
   return {
     eyebrow: "Today's path",
     title: next.title,
+    // Tale titles are templates ("Read the {zh} ({en}) tale"); carry the
+    // params so Results can fill them in (see pathContinueCtaLabel).
+    titleParams: next.titleParams || null,
     cta: `Continue · ${next.title}`,
     action: { type: 'path-step', step: next },
   };
