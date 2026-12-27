@@ -39,7 +39,9 @@ export function pickAppearsIn(list, focusId, cap) {
 //  - Touch (coarse pointer): the hanzi-writer quiz IS the prompt. The learner
 //    writes on a blank canvas (no outline, no character) and the card grades from
 //    the quiz's mistakes (gradeWritingQuiz), shows the right stroke order, and
-//    waits for Continue. The runner hands the footer to the card.
+//    waits for Continue. The runner hands the footer to the card. "Show me"
+//    stops the quiz and reveals the stroke order, then the learner self-rates on
+//    the same 4-button scale as the desktop path (it is not graded as a hint).
 //  - Desktop / mouse (owner default): reveal-then-rate. Picture the strokes, tap
 //    Show answer, watch the stroke animation, self-rate on the 4-button scale.
 // If the stroke data can't load (CDN down / offline), the quiz path reports
@@ -47,6 +49,15 @@ export function pickAppearsIn(list, focusId, cap) {
 // the reveal then shows the plain glyph instead of an empty canvas.
 
 const GRADE_TINT = { good: 'var(--mn-tint)', hard: 'var(--mn-warn)', again: 'var(--mn-danger)' };
+
+// Same 4-button self-rating scale as the runner footer (Study.jsx RATINGS):
+// same keys, labels and colours.
+const SELF_RATINGS = [
+  { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
+  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)' },
+  { key: 'good',  label: 'Got it', color: 'var(--mn-tint)' },
+  { key: 'easy',  label: 'Easy',   color: 'var(--mn-success)' },
+];
 
 export default function WritingCard({ word, revealed, related, quiz = false, onQuizDone, onQuizUnavailable }) {
   const { isDesktop } = useViewport();
@@ -79,7 +90,8 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
   const [phase, setPhase] = useState('demo');
   const [replay, setReplay] = useState(0);
   const [failed, setFailed] = useState(false);
-  // Quiz path: null while writing; { mistakes, hinted } once finished.
+  // Quiz path: null while writing; { mistakes, hinted } once finished, or
+  // { revealedByShowMe: true } when "Show me" revealed the answer (self-rated).
   const [quizResult, setQuizResult] = useState(null);
   const mistakesRef = useRef(0);
   const hintedRef = useRef(false);
@@ -175,17 +187,22 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
     };
   }, [char, phase, replay, canvasOn, quizLive, box]);
 
+  // "Show me" reveals the answer and hands grading to the learner: stop the
+  // quiz (the effect re-runs without quizLive and animates the stroke order)
+  // and show the 4-button rating row instead of an automatic "again".
   const showMe = () => {
     if (!quizLive) return;
-    hintedRef.current = true;
-    setQuizResult({ mistakes: mistakesRef.current, hinted: true });
+    try { writerRef.current?.cancelQuiz?.(); } catch { /* writer already torn down */ }
+    setQuizResult({ revealedByShowMe: true });
   };
-  const advance = () => { if (quizResult) onQuizDone?.(gradeWritingQuiz(quizResult)); };
-  useAdvanceOnKey(!!quizResult, advance);
+  const selfRate = !!quizResult?.revealedByShowMe;
+  const advance = () => { if (quizResult && !selfRate) onQuizDone?.(gradeWritingQuiz(quizResult)); };
+  // Enter/Space must not pick a grade for the learner once they asked to see it.
+  useAdvanceOnKey(!!quizResult && !selfRate, advance);
 
   if (!char) return null;
 
-  const feedback = quizResult ? writingQuizFeedback(quizResult) : null;
+  const feedback = quizResult && !selfRate ? writingQuizFeedback(quizResult) : null;
   const note = quiz
     ? (quizResult ? t('This is the stroke order') : (isMultiChar ? t('Write the first character of this word') : t('Write the character for this meaning')))
     : (revealed ? t('Did your strokes match?') : t('Picture each stroke, then check'));
@@ -372,7 +389,26 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
         </div>
       )}
 
-      {quizResult && <ContinueButton onClick={advance} grade={gradeWritingQuiz(quizResult)} />}
+      {quizResult && !selfRate && <ContinueButton onClick={advance} grade={gradeWritingQuiz(quizResult)} />}
+      {selfRate && (
+        <div
+          data-writing-self-rate
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8, width: '100%' }}
+        >
+          {SELF_RATINGS.map(r => (
+            <button
+              key={r.key}
+              type="button"
+              data-writing-rate={r.key}
+              className="mn-cta mn-cta-tonal mn-rate-btn"
+              onClick={() => onQuizDone?.(r.key)}
+              style={{ '--mn-rate': r.color, flexDirection: 'column', gap: 1 }}
+            >
+              <span style={{ color: r.color, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>{r.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
