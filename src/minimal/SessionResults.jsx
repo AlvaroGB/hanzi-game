@@ -232,6 +232,21 @@ function WordTile({ w, index, open, onToggle, t }) {
  * `itemsStudied` is the count when the sitting STARTED (the drill ladder's
  * meter animates from it to the count after).
  */
+/**
+ * Results "Continue · …" label. The frozen meta keeps the next step's title as
+ * an untranslated key, which for tales is a template ("Read the {zh} ({en}) tale")
+ * with its values in titleParams — translate it here with those params so the
+ * button never shows literal {zh}/{en}. Falls back to the prebuilt cta when the
+ * meta has no title (e.g. the Results preview).
+ */
+function pathContinueCtaLabel(pathContinue, t = (key) => key) {
+  if (!pathContinue) return '';
+  const title = pathContinue.title;
+  if (!title) return pathContinue.cta || '';
+  const params = pathContinue.titleParams || pathContinue.action?.step?.titleParams || {};
+  return `${t('Continue')} · ${t(title, params)}`;
+}
+
 export default function SessionResults({
   stats,
   onExit,
@@ -610,7 +625,7 @@ export default function SessionResults({
               autoFocus
               onClick={() => onContinuePath(pathContinue)}
             >
-              {pathContinue.cta}
+              {pathContinueCtaLabel(pathContinue, t)}
             </button>
           ) : onAgain ? (
             <button type="button" className="mn-cta" ref={ctaRef} onClick={onAgain}>
