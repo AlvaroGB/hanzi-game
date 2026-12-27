@@ -160,15 +160,49 @@ describe('WritingCard touch quiz', () => {
     expect(onQuizDone).toHaveBeenCalledWith('again');
   });
 
-  it('"Show me" gives up: grades again and shows the answer', async () => {
+  async function showMe() {
     const onQuizDone = vi.fn();
     const c = await render({ word: LIU, revealed: false, quiz: true, onQuizDone });
+    const quizWriter = writerState.last;
     await act(async () => { c.querySelector('[data-writing-show-me]').click(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    return { c, onQuizDone, quizWriter };
+  }
+
+  it('"Show me" reveals the answer and offers the 4 rating buttons instead of grading', async () => {
+    const { c, onQuizDone, quizWriter } = await showMe();
+    // The quiz is stopped and the stroke order is shown.
+    expect(quizWriter.cancelQuiz).toHaveBeenCalled();
+    expect(writerState.opts.showOutline).toBe(true);
+    expect(writerState.opts.showCharacter).toBe(true);
+    expect(writerState.last.animateCharacter).toHaveBeenCalled();
     expect(c.textContent).toContain('Appears in');
-    const btn = [...c.querySelectorAll('button')].find(b => b.textContent === 'Continue');
-    await act(async () => { btn.click(); });
-    expect(onQuizDone).toHaveBeenCalledWith('again');
+    expect(c.querySelector('[data-writing-show-me]')).toBeNull();
+    // Not auto-graded as a hint.
+    expect(c.textContent).not.toContain('You needed a hint');
+    expect(c.querySelector('[data-writing-result]')).toBeNull();
+    expect([...c.querySelectorAll('button')].some(b => b.textContent === 'Continue')).toBe(false);
+    const labels = [...c.querySelectorAll('[data-writing-self-rate] button')].map(b => b.textContent);
+    expect(labels).toEqual(['Missed', 'Tough', 'Got it', 'Easy']);
+    expect(onQuizDone).not.toHaveBeenCalled();
+  });
+
+  it.each([['again', 'Missed'], ['hard', 'Tough'], ['good', 'Got it'], ['easy', 'Easy']])(
+    '"Show me" then "%s" (%s) passes that rating to onQuizDone',
+    async (key) => {
+      const { c, onQuizDone } = await showMe();
+      await act(async () => { c.querySelector('[data-writing-rate="' + key + '"]').click(); });
+      expect(onQuizDone).toHaveBeenCalledTimes(1);
+      expect(onQuizDone).toHaveBeenCalledWith(key);
+    },
+  );
+
+  it('"Show me" then Enter/Space does not grade for the learner', async () => {
+    const { onQuizDone } = await showMe();
+    for (const key of ['Enter', ' ']) {
+      await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+    }
+    expect(onQuizDone).not.toHaveBeenCalled();
   });
 
   it('stroke-data failure asks the runner to self-grade instead', async () => {
