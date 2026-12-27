@@ -671,7 +671,9 @@ export function ToneMarksCard({ word, onDone }) {
 
   const tint = 'var(--mn-skill-phonetics)';
   const n = built.length;
-  const colMax = isDesktop ? Math.min(200, Math.floor(620 / n)) : Math.min(150, Math.floor(340 / n));
+  // Phones: the card now spans the screen, so a single character's 2×2 tone
+  // grid may grow to 340px and fill it instead of sitting as a narrow block.
+  const colMax = isDesktop ? Math.min(200, Math.floor(620 / n)) : Math.min(340, Math.floor(340 / n));
   const glyphPx = isDesktop ? Math.min(56, Math.round(colMax * 0.4)) : Math.min(42, Math.round(colMax * 0.38));
   const btnH = isDesktop ? 48 : 46;
   const arrowPx = isDesktop ? 26 : 23;

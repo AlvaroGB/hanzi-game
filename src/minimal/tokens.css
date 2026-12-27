@@ -3274,9 +3274,11 @@
     display: block;
     font-size: 22px !important; /* SentenceLine sets 28px inline */
     line-height: 1.35 !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Wrap instead of one clipped line: a long sentence used to stay nowrap
+       and push the collapsed box (and the card) wider than the phone. */
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
   .mn-stage .mn-sample-box:not(.is-open) .mn-sample-box-row button { min-width: 0; overflow: hidden; }
   .mn-stage .mn-sample-box:not(.is-open) .mn-mono,
@@ -9132,3 +9134,25 @@
   background: var(--mn-surface-2);
 }
 .mn-char-write-canvas { width: 160px; height: 160px; }
+
+/* ── Mobile study card: full width, no horizontal overflow (phones) ──
+   Some cards (Tone marks, New word with a long sentence) sized to their
+   content and sat narrow, or grew past the screen. Tighten the side gutters
+   and let the card column and panel take the full available width, while
+   still allowing them to shrink (min-width: 0). Desktop is untouched. */
+.mn-app:not(.is-desktop) .mn-stage-card,
+.mn-app:not(.is-desktop) .mn-stage-foot {
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+.mn-app:not(.is-desktop) .mn-card-swap-unit > div { width: 100%; max-width: 100%; min-width: 0; }
+.mn-app:not(.is-desktop) .mn-drill-slot,
+.mn-app:not(.is-desktop) .mn-drill-slot > .mn-card-lg { max-width: 100%; min-width: 0; }
+
+/* Word listening, answered on a phone: the word itself (hanzi + pinyin, in
+   `.mn-split-aside`) leads, and the chosen meaning follows under it. Only
+   Word listening pairs a direct-child `.mn-opt-list-fold` with a direct-child
+   `.mn-split-aside`, so other drills keep their order. */
+.mn-app:not(.is-desktop) .mn-stage .mn-drill-panel-body > :first-child:has(> .mn-opt-list-fold) > .mn-split-aside { order: -1; }
+/* …and the replay disc goes: the answer panel's hanzi replays the word. */
+.mn-app:not(.is-desktop) .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-disc.is-word { display: none !important; }
