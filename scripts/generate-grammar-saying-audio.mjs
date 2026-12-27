@@ -22,6 +22,7 @@ import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { voiceForSentence } from '../src/utils/sentenceVoices.js';
 import { grammarSayingTexts } from '../src/constants/grammarAudioTexts.js';
+import { looksTruncatedFile, minSentenceDurationSec, TTS_TRUNCATION_ATTEMPTS, voicesWithFallback } from './sentence-audio-truncation.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AUDIO = resolve(ROOT, 'public/audio');
@@ -105,8 +106,18 @@ async function main() {
       const abs = resolve(AUDIO, rel);
       const raw = `${abs}.raw`;
       try {
-        writeFileSync(raw, await synth(zh, voice));
-        trim(raw, `${abs}.tmp`);
+        let accepted = false;
+        // Retry the assigned voice, then the other native zh-CN voices.
+        for (const tryVoice of voicesWithFallback(voice)) {
+          for (let attempt = 1; attempt <= TTS_TRUNCATION_ATTEMPTS; attempt++) {
+            writeFileSync(raw, await synth(zh, tryVoice));
+            trim(raw, `${abs}.tmp`);
+            if (!looksTruncatedFile(`${abs}.tmp`, zh)) { accepted = true; break; }
+            console.warn(`  truncated ${zh} [${tryVoice}] (attempt ${attempt}/${TTS_TRUNCATION_ATTEMPTS}, need >= ${minSentenceDurationSec(zh).toFixed(2)}s)`);
+          }
+          if (accepted) break;
+        }
+        if (!accepted) throw new Error('truncated after retries; not written');
         renameSync(`${abs}.tmp`, abs);
         manifest.lines[zh] = rel;
         if (++made % 25 === 0) { console.log(`… ${made}/${todo.length}`); save(); }

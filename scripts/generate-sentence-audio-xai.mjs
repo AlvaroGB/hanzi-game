@@ -23,11 +23,12 @@
  */
 
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, renameSync } from 'fs';
+import { spawnSync } from 'child_process';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { voiceForSentence } from '../src/utils/sentenceVoices.js';
-import { postprocessSpeechFile } from './audio-postprocess.mjs';
+import { looksTruncatedFile, minSentenceDurationSec, TTS_TRUNCATION_ATTEMPTS, voicesWithFallback } from './sentence-audio-truncation.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -138,6 +139,14 @@ function loadJobs() {
   return jobs;
 }
 
+
+function trimLikeStoredBank(inPath, outPath) {
+  const sr = 'silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.01';
+  const af = `${sr},areverse,${sr},areverse,afade=t=in:d=0.003,areverse,afade=t=in:d=0.006,areverse`;
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', inPath, '-af', af, '-ac', '1', '-ar', '24000', '-b:a', '32k', '-f', 'mp3', outPath], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`ffmpeg: ${(r.stderr || '').slice(0, 200)}`);
+}
+
 async function main() {
   if (!only.length && !Number.isFinite(hskLevel) && !allLevels) {
     console.error('Pass --all, --hsk N, and/or --only zh1,zh2');
@@ -189,17 +198,38 @@ async function main() {
     }
 
     try {
-      const buf = await synthesizeWithRetry(job.zh, voiceId);
-      writeFileSync(outPath, buf);
-      try {
-        await postprocessSpeechFile(outPath, { sampleRate: 48000, bitrate: '192k' });
-      } catch (e) {
-        console.warn(`  postprocess warn: ${e.message}`);
+      // Stored bank is silence-trimmed mono 24 kHz 32 kbps. Keep that format.
+      // Retry when Grok returns a cut-off clip; never write a truncated file.
+      const tmpPath = `${outPath}.tmp.mp3`;
+      let accepted = false;
+      let lastSize = 0;
+      // Retry the assigned voice, then the other native zh-CN voices if it
+      // keeps returning a cut-off clip. The file stays keyed by the assigned voice.
+      for (const tryVoice of voicesWithFallback(voiceId)) {
+        for (let attempt = 1; attempt <= TTS_TRUNCATION_ATTEMPTS; attempt++) {
+          const buf = await synthesizeWithRetry(job.zh, tryVoice);
+          writeFileSync(tmpPath, buf);
+          trimLikeStoredBank(tmpPath, `${tmpPath}.out.mp3`);
+          renameSync(`${tmpPath}.out.mp3`, tmpPath);
+          lastSize = buf.length;
+          if (!looksTruncatedFile(tmpPath, job.zh)) {
+            accepted = true;
+            break;
+          }
+          console.warn(`  truncated ${job.zh} [${tryVoice}] (attempt ${attempt}/${TTS_TRUNCATION_ATTEMPTS}, need >= ${minSentenceDurationSec(job.zh).toFixed(2)}s)`);
+        }
+        if (accepted) break;
       }
+      rmSync(`${tmpPath}.out.mp3`, { force: true });
+      if (!accepted) {
+        rmSync(tmpPath, { force: true });
+        throw new Error('truncated after retries; not written');
+      }
+      renameSync(tmpPath, outPath);
       manifest.lines[job.zh] = rel;
-      writeFileSync(manifestPath, JSON.stringify(manifest));
+      writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
       made++;
-      console.log(`✓ ${made} hsk=${job.hsk ?? '—'} [${name}] ${job.zh}  ${(buf.length / 1024).toFixed(1)}KB`);
+      console.log(`✓ ${made} hsk=${job.hsk ?? '—'} [${name}] ${job.zh}  ${(lastSize / 1024).toFixed(1)}KB`);
       await sleep(DELAY_MS);
     } catch (e) {
       failed++;
@@ -208,7 +238,7 @@ async function main() {
   }
 
   if (!dryRun) {
-    writeFileSync(manifestPath, JSON.stringify(manifest));
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
     console.log(`\nDone. ${made} generated, ${skipped} skipped, ${failed} failed.`);
     console.log(`Manifest lines: ${Object.keys(manifest.lines).length}`);
   } else {
