@@ -23,6 +23,16 @@ const MIN_WEBP_BYTES = 10_000;
 
 /** Prompts derived from each tale's speakers, setting, and key props — visual only, no readable text in image. */
 export const SCENE_PROMPTS = {
+  'micro-thanks':
+    'A Chinese schoolgirl offering a cup of tea to a classmate in a sunny school courtyard. The classmate smiles and accepts the tea with thanks. Trees, school building in the background, friendly moment.',
+  'micro-name':
+    'A Chinese schoolboy introducing himself to his teacher at the classroom door. Boy with a school backpack smiling politely, teacher standing in the doorway welcoming him. Bright school corridor.',
+  'micro-busy':
+    'Two Chinese classmates busy studying at a table covered with open textbooks and notebooks, while a third classmate relaxes with a cup of tea in the background. Study room, afternoon light.',
+  'micro-cafe':
+    'Two young Chinese friends sitting at a small café table, one with a cup of tea and the other with a glass of water. Cozy café interior, warm light, friendly conversation.',
+  'micro-bye':
+    'Two Chinese classmates waving goodbye to each other on the way home from school at dusk. School backpacks, tree-lined street, warm evening sky, cheerful farewell.',
   breakfast:
     'A Chinese mother serves her young son breakfast in a bright morning kitchen. Steamed buns on a plate, a glass of milk, school backpack by the door. Morning sunlight, cozy apartment kitchen, about to leave for school.',
   shop:
@@ -52,7 +62,7 @@ export const SCENE_PROMPTS = {
   'caught-cold':
     'A Chinese mother caring for her son resting on a sofa with a cold. Son under a blanket holding his head, mother carrying a bowl of soup from the kitchen. Soft afternoon light, cozy apartment.',
   'trip-plan':
-    'Two young friends at a café table planning a holiday trip. Laptop or phone showing a flight booking screen (blurred, unreadable), open map, coffee cups — airplane travel to Beijing, not train.',
+    'Two young friends at a café table planning a holiday trip. Open travel map, a small toy airplane, a passport and coffee cups on the table — airplane travel, not train.',
   'new-classmate':
     'Two Chinese students meeting on the first day of school near the school gate. Boy carrying a basketball, girl carrying a sketchbook, walking together toward classrooms, cheerful morning.',
   'at-the-park':
@@ -74,7 +84,7 @@ export const SCENE_PROMPTS = {
   'cooking-dinner':
     'Chinese father and young son cooking dinner together in a home kitchen. Son washing vegetables in the sink, father stir-frying eggs in a wok, rice cooker steaming, two empty bowls waiting.',
   'movie-night':
-    'Two friends at a restaurant table with empty dinner plates, one holding a phone showing cinema tickets (blurred screen). Movie marquee lights visible through window in the evening.',
+    'Two friends standing outside a brightly lit cinema at dusk, each holding a cinema ticket. Glowing cinema entrance lights, evening sky, excited for movie night.',
   'lost-phone':
     'A young woman searching inside her handbag while a friend holds up his phone to call hers. Relief as the bag vibrates — urban street after eating out.',
   'spring-festival':
