@@ -1,7 +1,7 @@
 // Scene illustration paths for Tales stories.
 // Images live in public/tales/{id}.webp (generated via scripts/generate-tale-scenes.mjs).
 // Bump TALE_SCENE_VERSION when assets change so browsers pick up new art.
-export const TALE_SCENE_VERSION = 7;
+export const TALE_SCENE_VERSION = 8;
 
 const SCENE_EXT = '.webp';
 
