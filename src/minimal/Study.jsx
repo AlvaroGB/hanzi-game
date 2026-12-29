@@ -585,18 +585,6 @@ export function clozeSample(word, studiedIds = null) {
   return ordered.find(s => s.zh && blankAnchorTokens(s.zh, word.hanzi)) || null;
 }
 
-// EXISTENCE GATE ONLY for the sentence-listening drill — its truthiness answers
-// "does this word have a sentence to play", which is all canRenderMode consumes.
-// The sentence actually played is chosen inside SentenceListeningCard (with the
-// learner's studied set, which isn't available here), so deliberately no variety
-// rotation: rotating a value nobody displays would only invite the two to be
-// mistaken for each other.
-function listeningSentence(word) {
-  const arr = sentences[word.id] || sentences[word.hanzi] || [];
-  if (!arr.length) return null;
-  return arr.find(s => s.zh && s.zh.includes(word.hanzi)) || arr[0];
-}
-
 // Focus drills whose pickPool path returns a fixed set before word selection
 // (no live Endless schedule applies). See liveEndless in the runner.
 const LEGACY_ENDLESS_DRILLS = new Set(['grammar', 'grammar-apply', 'next-word', 'char-discover']);
