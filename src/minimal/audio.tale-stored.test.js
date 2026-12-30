@@ -65,7 +65,7 @@ describe('tale manifest coverage', () => {
         const voice = voices[l.speaker] || '33g9t0jl';
         const rel = lines[`${voice}::${l.zh}`];
         expect(rel, `${voice}::${l.zh}`).toBeTruthy();
-        expect(existsSync(`public/audio/${rel}`)).toBe(true);
+        expect(existsSync(`public/audio/${rel.split('?')[0]}`)).toBe(true);
       }
     }
   });

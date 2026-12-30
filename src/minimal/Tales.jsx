@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import stories from '../stories.json';
 import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
 import { assignStorySpeakerTints } from '../utils/taleVoices.js';
@@ -78,6 +78,11 @@ function saveHighlightUnknown(on) {
   try { localStorage.setItem(HIGHLIGHT_UNKNOWN_KEY, on ? '1' : '0'); } catch { /* */ }
 }
 
+// The list and the Reader render inside the SAME `.mn-scroll` container, so a
+// list scrolled halfway down would otherwise carry its offset into the story
+// (opening it "almost at the end"). We reset on open and restore on back.
+const getScroller = () => (typeof document !== 'undefined' ? document.querySelector('.mn-scroll') : null);
+
 export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false, openTaleId = null, onConsumeOpenTale = null }) {
   const { t } = useUiLanguage();
   const [hsk, setHsk] = useState('all');
@@ -106,6 +111,27 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     return map;
   }, [srsMap, highlightIds]);
 
+  const listScrollRef = useRef(0);
+  // Fresh mount (incl. the Home "Continue" CTA, where .mn-scroll still holds the
+  // previous tab's offset) starts at the top; opening/closing a story below.
+  useLayoutEffect(() => { const sc = getScroller(); if (sc) sc.scrollTop = 0; }, []);
+  const storyOpen = !!story;
+  const wasOpenRef = useRef(false);
+  useLayoutEffect(() => {
+    const sc = getScroller();
+    if (storyOpen) { if (sc) sc.scrollTop = 0; }
+    else if (wasOpenRef.current && sc) {
+      // Back: keep the list where it was. Re-apply next frame in case the first
+      // layout pass was still shorter than the saved offset (the browser clamps).
+      sc.scrollTop = listScrollRef.current;
+      const raf = requestAnimationFrame(() => { sc.scrollTop = listScrollRef.current; });
+      wasOpenRef.current = storyOpen;
+      return () => cancelAnimationFrame(raf);
+    }
+    wasOpenRef.current = storyOpen;
+    return undefined;
+  }, [storyOpen, story?.id]);
+
   const openStory = (s) => {
     // HSK 2/3 tales are Pro: a free user taps into the paywall, not the reader.
     if (isHskLevelLocked(s.hsk)) { onProGate?.(s.hsk); return; }
@@ -116,6 +142,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     // Stamp the read so its "rusty" clock restarts — re-reading refreshes
     // recency the same way reviewing a word does (see utils/tales.js).
     markTaleOpened(s.id);
+    if (!story) listScrollRef.current = getScroller()?.scrollTop || 0;
     setStory(s);
   };
 
