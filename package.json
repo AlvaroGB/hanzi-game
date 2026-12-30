@@ -20,6 +20,7 @@
     "index:sentence-vocab": "node scripts/index-sentence-vocab.mjs",
     "generate-audio": "node scripts/generate-audio.mjs",
     "audio:check": "node scripts/ensure-audio.mjs",
+    "audio:tales:check": "node scripts/check-tale-audio.mjs",
     "audio:repair": "node scripts/ensure-audio.mjs --repair",
     "audio:reprocess": "node scripts/normalize-sentence-audio.mjs --kind all",
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
@@ -34,7 +35,7 @@
     "check:api-budget": "node scripts/check-api-function-budget.mjs",
     "check:css": "node scripts/check-css-braces.mjs",
     "check:ear-chunks": "node scripts/check-ear-chunk-isolation.mjs",
-    "preflight": "npm run check:api-budget && npm run validate:alt-orders && npm run check:css && npm test && npm run build && npm run check:ear-chunks"
+    "preflight": "npm run check:api-budget && npm run validate:alt-orders && npm run check:css && npm run audio:tales:check && npm test && npm run build && npm run check:ear-chunks"
   },
   "dependencies": {
     "@sentry/react": "^10.68.0",
