@@ -198,7 +198,7 @@ function WordTile({ w, index, open, onToggle, t }) {
     <li className="mn-results-word-cell">
       <button
         type="button"
-        className={`mn-results-word${open ? ' is-open' : ''}${w.missed ? ' is-missed' : ''}${w.hanzi.length > 3 ? ' is-long' : ''}`}
+        className={`mn-results-word${open ? ' is-open' : ''}${w.missed ? ' is-missed' : ''}${w.hanzi.length >= 3 ? ' is-long' : ''}`}
         style={{ '--i': Math.min(index, 24) }}
         aria-pressed={open}
         aria-label={label}

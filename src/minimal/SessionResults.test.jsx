@@ -119,6 +119,24 @@ describe('SessionResults', () => {
     expect(line).not.toMatch(/Learn/);
   });
 
+  it('shrinks 3+ character words so they fit inside their tile', () => {
+    const met = [
+      { hanzi: '好', introduced: true },
+      { hanzi: '不客气', introduced: true },
+      { hanzi: '对不起', introduced: true },
+    ];
+    const c = render({
+      stats: {
+        recall: 3, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 3, met,
+      },
+    });
+    const byText = Object.fromEntries([...c.querySelectorAll('.mn-results-word')]
+      .map((b) => [b.querySelector('.mn-results-word-hanzi').textContent, b.classList.contains('is-long')]));
+    expect(byText['好']).toBe(false);
+    expect(byText['不客气']).toBe(true);
+    expect(byText['对不起']).toBe(true);
+  });
+
   it('shows every word met as a tile, marks misses, and reveals the meaning on tap', () => {
     const met = [
       { hanzi: '好', introduced: false, missed: true },
