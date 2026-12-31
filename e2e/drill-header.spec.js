@@ -59,6 +59,121 @@ async function seed(page) {
   });
 }
 
+// ── Answer-badge probe ──────────────────────────────────────────────────────
+// The check / cross badge is a ::before pseudo-element (or a real .mn-opt-key),
+// and pseudo-elements have no box. So, in the page and only for the duration of
+// the measurement, hide the tile's ::before and insert a real <span> probe as the
+// tile's first child carrying the pseudo's computed layout (display, size, margin,
+// flex props). It lands exactly where the pseudo does; we read its rect, then
+// remove it. Reports, for EVERY visible keyed correct/wrong option, the badge box,
+// the tile box, and the boxes of all real content (text ranges + leaf elements).
+async function measureBadges(page) {
+  return page.evaluate(() => {
+    const visible = (el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && r.width > 0 && r.height > 0;
+    };
+    const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    const CROSS = 'M7 7l10 10M17 7L7 17';
+    const CHECK = 'M6 12.6l4 4L18 8';
+    const style = document.createElement('style');
+    style.textContent = '[data-badge-probe-host]::before{display:none !important}';
+    document.head.appendChild(style);
+    const out = [];
+    try {
+      const tiles = [...document.querySelectorAll('.mn-opt-wrong, .mn-opt-correct')].filter(visible);
+      for (const tile of tiles) {
+        const realKey = tile.querySelector('.mn-opt-key');
+        if (!realKey && !tile.hasAttribute('data-n')) continue; // unkeyed tiles keep the corner check
+        const kind = tile.classList.contains('mn-opt-wrong') ? 'wrong' : 'correct';
+        let probe = null;
+        let badgeEl = realKey;
+        let img;
+        if (realKey) {
+          img = getComputedStyle(realKey).backgroundImage;
+        } else {
+          const cs = getComputedStyle(tile, '::before');
+          img = cs.backgroundImage;
+          probe = document.createElement('span');
+          // Copy the pseudo's FULL computed style so the probe lays out exactly like it
+          // (a whitelist would miss e.g. a stray block margin). Motion is irrelevant here.
+          for (const name of cs) {
+            if (/^(animation|transition)/.test(name)) continue;
+            probe.style.setProperty(name, cs.getPropertyValue(name));
+          }
+          tile.setAttribute('data-badge-probe-host', '');
+          tile.insertBefore(probe, tile.firstChild);
+          badgeEl = probe;
+        }
+        const badge = box(badgeEl.getBoundingClientRect());
+        // Real content: text-node ranges and leaf elements (svg/img/empty-text leaves excluded if invisible).
+        const content = [];
+        const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent.trim() || probe?.contains(n) || badgeEl.contains(n)) continue;
+          if (!visible(n.parentElement)) continue;
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          for (const r of rg.getClientRects()) if (r.width > 0 && r.height > 0) content.push({ what: `text "${n.textContent.trim().slice(0, 16)}"`, ...box(r) });
+        }
+        for (const el of tile.querySelectorAll('svg, img, canvas')) {
+          if (badgeEl.contains(el) || !visible(el)) continue;
+          content.push({ what: el.tagName.toLowerCase(), ...box(el.getBoundingClientRect()) });
+        }
+        const tr = tile.getBoundingClientRect();
+        // Gap from the badge to its neighbour: the nearest content on the badge's own row
+        // (vertical overlap >= 4px), else the nearest content below it in the same column.
+        const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+        const rowGaps = content.filter((c) => ov(badge.t, badge.b, c.t, c.b) >= 4).map((c) => Math.max(c.l - badge.r, badge.l - c.r, 0));
+        const colGaps = content.filter((c) => ov(badge.l, badge.r, c.l, c.r) >= 4).map((c) => Math.max(c.t - badge.b, badge.t - c.b, 0));
+        const gap = rowGaps.length ? { mode: 'row', d: Math.min(...rowGaps) }
+          : colGaps.length ? { mode: 'col', d: Math.min(...colGaps) } : { mode: 'none', d: 0 };
+        out.push({ gap,
+          kind, glyph: img.includes(CROSS) ? 'cross' : img.includes(CHECK) ? 'check' : 'other',
+          badge, tile: box(tr), tileW: tr.width, tileH: tr.height,
+          rel: { dx: badge.l - tr.left, dy: badge.t - tr.top }, content,
+        });
+        if (probe) { probe.remove(); tile.removeAttribute('data-badge-probe-host'); }
+      }
+    } finally {
+      document.querySelectorAll('[data-badge-probe-host]').forEach((e) => e.removeAttribute('data-badge-probe-host'));
+      style.remove();
+    }
+    return out;
+  });
+}
+
+// Every visible keyed wrong option shows the cross; the correct one the check; the
+// badge sits inside its tile, hits none of the tile's real content, and (same-size
+// tiles) occupies the same relative spot as the green check.
+function assertBadges(list, label) {
+  const inside = (a, t) => a.l >= t.l - 0.5 && a.r <= t.r + 0.5 && a.t >= t.t - 0.5 && a.b <= t.b + 0.5;
+  const correct = list.find((m) => m.kind === 'correct');
+  for (const m of list) {
+    expect(m.glyph, `${label}: ${m.kind} badge glyph`).toBe(m.kind === 'wrong' ? 'cross' : 'check');
+    expect(m.badge.r - m.badge.l, `${label}: ${m.kind} badge width`).toBeCloseTo(22, 0);
+    expect(m.badge.b - m.badge.t, `${label}: ${m.kind} badge height`).toBeCloseTo(22, 0);
+    expect(inside(m.badge, m.tile), `${label}: ${m.kind} badge inside tile ${JSON.stringify([m.badge, m.tile])}`).toBe(true);
+    // Text range rects are the glyph EM box, which CJK fonts let poke past the ink
+    // (~1px on small text, several px on big hero glyphs). Inset each by 2px or 10% of its
+    // size, whichever is larger, so only a real intrusion on the ink counts.
+    const badgeRect = rect({ x: m.badge.l, y: m.badge.t, width: m.badge.r - m.badge.l, height: m.badge.b - m.badge.t });
+    for (const c of m.content) {
+      const w = c.r - c.l;
+      const h = c.b - c.t;
+      const ix = Math.max(2, w * 0.1);
+      const iy = Math.max(2, h * 0.1);
+      expect(hit(badgeRect, rect({ x: c.l + ix, y: c.t + iy, width: Math.max(0, w - 2 * ix), height: Math.max(0, h - 2 * iy) })),
+        `${label}: ${m.kind} badge overlaps ${c.what} badge=${JSON.stringify(m.badge)} content=${JSON.stringify(c)}`).toBe(false);
+    }
+    // Same spot as the green check: compare the badge→nearest-content gap (centred
+    // layouts shift the badge with text width, so an offset from the tile edge isn't stable).
+    if (m.kind === 'wrong' && correct && m.gap.mode === correct.gap.mode) {
+      expect(Math.abs(m.gap.d - correct.gap.d), `${label}: cross gap (${m.gap.mode}) matches check`).toBeLessThan(1.5);
+    }
+  }
+}
+
 async function readHeader(page) {
   return page.evaluate(() => {
     const hdrs = document.querySelectorAll('[data-drill-header]');
@@ -196,6 +311,8 @@ async function sweepDrill(page, d) {
     if (MUST_HAVE_OPTIONS.includes(d.id)) expect(h.correctCount, `${d.label}: sees the correct mark`).toBeGreaterThan(0);
     expect(h.stackedMarks, `${d.label}: check badge must not sit on the number badge`).toBe(0);
     expect(h.keyOverlaps, `${d.label}: key badges overlap`).toEqual([]);
+    const badges = await measureBadges(page);
+    assertBadges(badges, `${d.label} (answered)`);
   } else {
     expect(MUST_HAVE_OPTIONS, `${d.label} was expected to show option tiles`).not.toContain(d.id);
   }
@@ -212,6 +329,7 @@ async function sweepDrill(page, d) {
       if (await next.isVisible().catch(() => false)) {
         await next.click().catch(() => {});
         await page.waitForTimeout(450);
+        assertBadges(await measureBadges(page), `${d.label} (2nd card answered)`);
         const again = await readToast(page).catch(() => null);
         if (again) assertToastClear(again, `${d.label} (toast over answered state)`);
       }
@@ -238,6 +356,41 @@ for (const vp of [...FULL_SWEEP, ...SPOT_CHECK]) {
         if (MUST_HAVE_OPTIONS.includes(d.id)) expect(hasOptions).toBe(true);
       });
     }
+
+    // Wrong pick: the number key becomes a red disc with a white cross, same box as the
+    // green check. Pseudo-elements have no DOM box, so compare computed geometry, and
+    // assert the real in-flow siblings can't collide with it.
+    test('wrong pick shows the cross badge (mirrors the check, no overlap)', async ({ page, baseURL }, testInfo) => {
+      expect(new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+      await seed(page);
+      await page.goto('/app/index.html');
+      await expectToday(page);
+      await launchFocusedDrill(page, { skill: 'Writing', label: 'Pick the character', dismissIntro: true });
+      const wrong = page.locator('.mn-opt-wrong').first();
+      for (let i = 0; i < 10 && !(await wrong.isVisible().catch(() => false)); i++) {
+        await page.locator('.mn-stage .mn-opt').first().click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(350);
+        if (await wrong.isVisible().catch(() => false)) break;
+        await page.getByRole('button', { name: /^Continue/ }).click({ timeout: 2000 }).catch(() => {});
+        await page.waitForTimeout(400);
+      }
+      await expect(wrong, 'a wrong pick must be reached (not a vacuous pass)').toBeVisible({ timeout: 5000 });
+      await page.waitForTimeout(450); // badge pop settles
+      await page.screenshot({ path: testInfo.outputPath('wrong-badge.png') });
+      const list = await measureBadges(page);
+      expect(list.filter((m) => m.kind === 'wrong').length, 'a wrong keyed tile was measured').toBeGreaterThan(0);
+      expect(list.filter((m) => m.kind === 'correct').length, 'the correct tile was measured too').toBeGreaterThan(0);
+      assertBadges(list, 'Pick character wrong pick');
+      // Same 22px disc box; wrong tiles never also carry the corner check.
+      const extra = await page.evaluate(() => {
+        const w = document.querySelector('.mn-opt-wrong');
+        const cs = getComputedStyle(w, '::before');
+        return { content: cs.content, fs: cs.fontSize, after: getComputedStyle(w, '::after').content };
+      });
+      expect(extra.content, 'number replaced').toBe('""');
+      expect(extra.fs).toBe('0px');
+      expect(['none', 'normal'], 'no corner mark on the wrong tile').toContain(extra.after);
+    });
 
     test('rank toast sits below the header', async ({ page }, testInfo) => {
       await seed(page);

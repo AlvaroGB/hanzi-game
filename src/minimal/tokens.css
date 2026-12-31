@@ -2688,6 +2688,26 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / .2);
   animation: mn-badge-pop 300ms cubic-bezier(.2,.9,.3,1.2) 90ms both;
 }
+/* Wrong pick mirrors the check exactly: a danger-red disc with a white cross
+   (×) in the number key's own slot — same box, size and position as the green
+   check — replacing the number. Keyed options only; one mark per tile. */
+.mn-opt[data-n].mn-opt-wrong::before,
+.mn-opt-wrong .mn-opt-key {
+  content: "";
+  font-size: 0;
+  padding: 0;
+  min-width: 22px;
+  width: 22px;
+  opacity: 1;
+  border-radius: 50%;
+  background-color: var(--mn-danger);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M7 7l10 10M17 7L7 17'/></svg>");
+  background-size: 14px 14px;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .2);
+  animation: mn-badge-pop 300ms cubic-bezier(.2,.9,.3,1.2) 90ms both;
+}
 @media (prefers-color-scheme: dark) {
   .mn-root:not([data-theme="light"]) .mn-opt-correct::after {
     background-color: color-mix(in oklab, var(--mn-success) 78%, #000);
@@ -2719,6 +2739,8 @@
   .mn-opt-correct { animation: none !important; }
   .mn-opt-correct::after,
   .mn-opt[data-n].mn-opt-correct::before,
+  .mn-opt[data-n].mn-opt-wrong::before,
+  .mn-opt-wrong .mn-opt-key,
   .mn-opt-correct .mn-opt-key { animation: none !important; opacity: 1 !important; transform: none !important; }
   .mn-opt-wrong { animation: none !important; opacity: .9 !important; filter: saturate(.72); }
 }
