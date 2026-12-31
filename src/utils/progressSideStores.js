@@ -47,6 +47,8 @@ const JSON_KEYS = {
   // Home "Your drills" pins (the learner's chosen shelf). Stored as
   // { ids, updatedAt } and merged last-writer-wins — see mergePinnedDrills.
   pinnedDrills: 'hanzi_pinned_drills',
+  // Numbers & time difficulty ramp counters (numberTimeProgress.js): flat number map, merged by per-key max.
+  numberTime: 'hanzi_numtime_progress',
 };
 
 // streak.js stores these PER ACCOUNT (`<base>__<saveKey>`) and deletes the bare
@@ -59,7 +61,7 @@ const JSON_KEYS = {
 // pinnedDrills is scoped too: two accounts on one device must never share (or
 // cross-upload) each other's pinned shelf. The bare key is the pre-sync legacy
 // copy and is still read as a fallback, then retired on the next write.
-const SCOPED_JSON_FIELDS = new Set(['streak', 'dailyMinutes', 'studyActivity', 'dailyWords', 'pinnedDrills']);
+const SCOPED_JSON_FIELDS = new Set(['streak', 'dailyMinutes', 'studyActivity', 'dailyWords', 'pinnedDrills', 'numberTime']);
 
 // ── Pinned drills ────────────────────────────────────────────────────────────
 // An ordered list with removals, so a union across devices would resurrect
@@ -630,6 +632,8 @@ export function mergeSideProgress(local, cloud) {
   }
   if (a.grammarSrs || b.grammarSrs) out.grammarSrs = mergeGrammarSrsMaps(a.grammarSrs, b.grammarSrs);
   if (a.errorPairs || b.errorPairs) out.errorPairs = maxNumberMaps(a.errorPairs, b.errorPairs);
+  // Numbers & time ramp: counters and pass flags only ever grow, so max never loses a richer record.
+  if (a.numberTime || b.numberTime) out.numberTime = maxNumberMaps(a.numberTime, b.numberTime);
   if (a.milestones || b.milestones) out.milestones = { ...(a.milestones || {}), ...(b.milestones || {}) };
   if (a.talesRusty || b.talesRusty) out.talesRusty = { ...(a.talesRusty || {}), ...(b.talesRusty || {}) };
   if (a.talesReadAt || b.talesReadAt) out.talesReadAt = maxNumberMaps(a.talesReadAt, b.talesReadAt);

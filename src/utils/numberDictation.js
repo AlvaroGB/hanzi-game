@@ -129,31 +129,66 @@ const rangeArr = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + 
 // 两 for a standalone 2 before a measure word (两点/两块), else the plain numeral.
 const quantityHanzi = (n) => (n === 2 ? '两' : numberToHanzi(n));
 
+// ── Difficulty tiers (progressive ramp) ──────────────────────────────────────
+//   0  numbers 0–10            (0 only once 零 is studied)
+//   1  numbers 11–99, plus the small-value categories (weekday, age, price)
+//   2  numbers 100–999         (needs 百 studied; otherwise the tier is skipped)
+//   3  everything: 1000+/万 numbers, times, dates, years, temperatures
+// Which tier a learner is on is decided by numberTimeProgress.js (from their own
+// answers in THIS drill); a brand-new learner is always on tier 0. Callers that
+// don't pass a tier get the unrestricted tier (the pre-ramp behaviour).
+export const NUMBER_TIME_TIER_MAX = 3;
+const RICH_MIN_TIER = { weekday: 1, age: 1, price: 1, time: 3, date: 3, year: 3, temperature: 3 };
+
+// Does tier t have anything to ask given the learner's studied words? Tier 2 needs 百.
+export function numberTimeTierAvailable(tier, has) {
+  if (tier === 2) return has('百');
+  return true;
+}
+
+function bandsFor(has) {
+  const bands = [
+    { tier: 0, lo: has('零') ? 0 : 1, hi: 10 },
+    { tier: 1, lo: 11, hi: 99 },
+  ];
+  if (has('百')) bands.push({ tier: 2, lo: 100, hi: 999 });
+  if (has('千')) bands.push({ tier: 3, lo: 1000, hi: 9999 });
+  if (has('万')) bands.push({ tier: 3, lo: 10000, hi: 99999 });
+  return bands;
+}
+
 // Cardinal-number magnitude scales with the place-value words the learner has
-// actually studied — a beginner is never asked to write "4592". Knowing 一–十
-// (the drill's baseline) covers 1–99; each of 百 / 千 / 万 unlocks the next band.
-// We also guarantee every character of the spoken numeral is a studied word
-// (including 零 for internal gaps), regenerating until it is — so the drill only
-// ever voices numerals the learner can actually read. Falls back to a plain
-// 1–99 number, always expressible with the required digits.
-function numberItem(has, rng) {
+// actually studied — a beginner is never asked to write "4592". We also guarantee
+// every character of the spoken numeral is a studied word (including 零 for
+// internal gaps), regenerating until it is — so the drill only ever voices
+// numerals the learner can actually read. At tier T the item comes from the band
+// of tier T most of the time, and from an easier band otherwise (spaced review of
+// what they already passed); never from a harder band.
+function numberItem(has, rng, tier = NUMBER_TIME_TIER_MAX) {
   const allowed = new Set(NUMBER_TIME_DIGITS); // 一–十 are the drill's prerequisite
   for (const w of ['零', '百', '千', '万']) if (has(w)) allowed.add(w);
 
-  const bands = [[1, 99]]; // 十 alone covers two-digit numbers
-  if (has('百')) bands.push([100, 999]);
-  if (has('千')) bands.push([1000, 9999]);
-  if (has('万')) bands.push([10000, 99999]);
+  const bands = bandsFor(has).filter((b) => b.tier <= tier);
+  // Prefer the hardest band the learner is currently on.
+  const top = Math.max(...bands.map((b) => b.tier));
+  const pickBand = () => {
+    const current = bands.filter((b) => b.tier === top);
+    const lower = bands.filter((b) => b.tier < top);
+    const pool = lower.length && rng() >= 0.7 ? lower : current;
+    return pool[Math.floor(rng() * pool.length)];
+  };
 
   const inVocab = (n) => [...numberToHanzi(n)].every((c) => allowed.has(c));
-  let n = randInt(rng, 1, 99);
+  const first = bands[0];
+  let n = randInt(rng, first.lo, first.hi);
+  let usedTier = first.tier;
   for (let i = 0; i < 12; i++) {
-    const [lo, hi] = bands[Math.floor(rng() * bands.length)];
-    const cand = randInt(rng, lo, hi);
-    if (inVocab(cand)) { n = cand; break; }
+    const band = pickBand();
+    const cand = randInt(rng, band.lo, band.hi);
+    if (inVocab(cand)) { n = cand; usedTier = band.tier; break; }
   }
   const expected = String(n);
-  return { category: 'number', chineseText: numberToHanzi(n), expected, display: maskOf(expected) };
+  return { category: 'number', tier: usedTier, chineseText: numberToHanzi(n), expected, display: maskOf(expected) };
 }
 
 function timeItem(has, rng) {
@@ -261,20 +296,24 @@ function ageItem(has, rng) {
 // Build one dictation item for an anchor word. `studiedIds` is the learner's
 // studied-word Set (or null); it decides both the category fallback and which
 // enrichment (minutes/half/jiao) is available. `rng` is seedable for tests.
-export function generateNumberTimeItem(anchorWord, studiedIds, rng = Math.random) {
+export function generateNumberTimeItem(anchorWord, studiedIds, rng = Math.random, { tier = NUMBER_TIME_TIER_MAX } = {}) {
   const has = (id) => !!(studiedIds && studiedIds.has(id));
   let category = NUMBER_TIME_CATEGORY[anchorWord?.id] || 'number';
   // Defensive fallback: if the rich category's required words aren't studied yet,
   // drop to a plain cardinal number (safe once digits are studied).
   if ((CATEGORY_CORE[category] || []).some((id) => !has(id))) category = 'number';
+  // Progressive ramp: a category above the learner's tier degrades to a plain
+  // number from the tier's band.
+  if (category !== 'number' && (RICH_MIN_TIER[category] ?? 3) > tier) category = 'number';
+  const withTier = (item) => ({ ...item, tier: item.tier ?? (RICH_MIN_TIER[item.category] ?? 1) });
   switch (category) {
-    case 'time': return timeItem(has, rng);
-    case 'date': return dateItem(rng);
-    case 'price': return priceItem(has, rng);
-    case 'weekday': return weekdayItem(has, rng);
-    case 'year': return yearItem(has, rng);
-    case 'temperature': return temperatureItem(has, rng);
-    case 'age': return ageItem(has, rng);
-    default: return numberItem(has, rng);
+    case 'time': return withTier(timeItem(has, rng));
+    case 'date': return withTier(dateItem(rng));
+    case 'price': return withTier(priceItem(has, rng));
+    case 'weekday': return withTier(weekdayItem(has, rng));
+    case 'year': return withTier(yearItem(has, rng));
+    case 'temperature': return withTier(temperatureItem(has, rng));
+    case 'age': return withTier(ageItem(has, rng));
+    default: return numberItem(has, rng, tier);
   }
 }

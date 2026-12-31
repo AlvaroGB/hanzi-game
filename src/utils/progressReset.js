@@ -87,6 +87,8 @@ const FEATURES = [
   // Drill belts + mode-mix meta (cloud-synced via sideProgress).
   'hanzi_belt_wins',
   'hanzi_mode_mix_meta',
+  // Numbers & time difficulty ramp (numberTimeProgress.js) — an explicit reset starts the ramp over.
+  'hanzi_numtime_progress',
 ];
 
 // Date-keyed path keys are not fixed names — clear by prefix in clearAllProgress.

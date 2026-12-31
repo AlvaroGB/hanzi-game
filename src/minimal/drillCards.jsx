@@ -24,6 +24,7 @@ import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { bankDistractors, bankReasonFor } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
+import { currentNumberTimeTier, recordNumberTimeAnswer } from './numberTimeProgress.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
@@ -2577,10 +2578,22 @@ export function DictationCard({ word, onDone }) {
 // is generated once per word (Math.random kept out of render via useMemo).
 export function NumberTimeCard({ word, studiedIds, onDone }) {
   const { t } = useUiLanguage();
-  const item = useMemo(() => generateNumberTimeItem(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Difficulty ramps with THIS learner's own answers (numberTimeProgress.js); a new
+  // learner is on tier 0 (numbers 0–10). Every Study entry point renders this card.
+  const item = useMemo(
+    () => generateNumberTimeItem(word, studiedIds, Math.random, { tier: currentNumberTimeTier(studiedIds) }),
+    [word.id], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [input, setInput] = useState('');
   const [result, setResult] = useState(null); // null | true | false
   useAdvanceOnKey(result != null, () => onDone(result));
+  // Feed the ramp exactly once per graded item.
+  const recordedRef = useRef(false);
+  useEffect(() => {
+    if (result == null || !item || recordedRef.current) return;
+    recordedRef.current = true;
+    recordNumberTimeAnswer(item.tier, result === true, studiedIds);
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hearing IS the task, so the audio is the prompt (not a spoiler): E/S replay
   // the generated Chinese; there's no isolated "word" to play.
