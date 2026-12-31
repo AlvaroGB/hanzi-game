@@ -71,6 +71,7 @@ signed-in production session. Full text in [AGENTS.md](AGENTS.md); the rules:
   pass the build but fail the deploy at "Deploying outputs." See the
   `api-function-budget` skill before adding endpoints; prefer the `api/ai.js`
   router + `api/_ai/*` pattern.
+- **One drill header:** all drills use the shared `SessionCrest` (`data-drill-header`); put right-side buttons in its `end` slot — no absolutely positioned header icons or toasts over it (guard: `e2e/drill-header.spec.js`).
 - **TTS fallback is OK** where there's no recorded audio; don't block builds on
   missing word/reading audio.
 - **Git workflow:** only `dev` and `main`. Work on `dev`, merge `dev → main`. No

@@ -2,11 +2,11 @@
 // RANK CLIMB TOAST — quiet mid-session rank-up notice
 // ------------------------------------------------------------
 // Shown when the day's rank climbs *during* a drill. Deliberately not a focus
-// trap: sits off to the side, never steals input, auto-dismisses. The full
+// trap: sits under the drill header, never steals input, auto-dismisses. The full
 // RankUpCelebration overlay is reserved for session end (if still needed).
 // ============================================================
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import TierEmblem from './TierEmblem.jsx';
 
@@ -23,6 +23,21 @@ export default function RankClimbToast({
     return () => clearTimeout(t);
   }, [tier, duration, onDismiss]);
 
+  // Sit just BELOW the shared drill header (SessionCrest) so the toast never
+  // covers the close button, progress bar or right-side buttons. Falls back to
+  // the old corner offset when no header is mounted.
+  const [belowHeader, setBelowHeader] = useState(null);
+  useLayoutEffect(() => {
+    if (!tier) return undefined;
+    const measure = () => {
+      const el = document.querySelector('[data-drill-header]');
+      setBelowHeader(el ? Math.ceil(el.getBoundingClientRect().bottom) + 8 : null);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [tier]);
+
   if (!tier) return null;
 
   const line = crossedGoal
@@ -34,9 +49,11 @@ export default function RankClimbToast({
       aria-live="polite"
       style={{
         position: 'fixed',
-        top: isDesktop
-          ? 'max(20px, env(safe-area-inset-top, 0px))'
-          : 'max(16px, env(safe-area-inset-top, 0px))',
+        top: belowHeader != null
+          ? belowHeader
+          : isDesktop
+            ? 'max(20px, env(safe-area-inset-top, 0px))'
+            : 'max(16px, env(safe-area-inset-top, 0px))',
         right: isDesktop
           ? 'max(20px, env(safe-area-inset-right, 0px))'
           : 'max(12px, env(safe-area-inset-right, 0px))',
