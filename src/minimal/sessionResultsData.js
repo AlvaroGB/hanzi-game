@@ -1,4 +1,5 @@
 // Pure helpers for SessionResults: the words grid and the next-unlock meter.
+import { glossForLang } from '../utils/glossLang.js';
 import { DRILLS, drillFocusAt, nextLockedDrill } from './drills.js';
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 
@@ -23,11 +24,11 @@ function shortGloss(text) {
  * Every unique word the sitting touched, with pinyin + a short meaning when
  * the vocab table knows it. New words first (same order as metLine).
  */
-export function resultWords(met, { spanish = false } = {}) {
+export function resultWords(met, { lang = 'en' } = {}) {
   return uniqueMet(met).map((m) => {
     const ids = HANZI_TO_IDS[m.hanzi] || [m.hanzi];
     const entry = ids.map((id) => VOCAB_BY_ID[id]).find(Boolean) || null;
-    const gloss = entry ? shortGloss((spanish && entry.spanish) || entry.english) : '';
+    const gloss = entry ? shortGloss(glossForLang(entry, lang)) : '';
     return {
       hanzi: m.hanzi,
       pinyin: entry?.pinyin || '',

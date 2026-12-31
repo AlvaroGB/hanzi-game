@@ -74,7 +74,7 @@ describe('syllableWord — real word vs sound only', () => {
     expect(shortGloss({ english: 'to see, to look' })).toBe('to see');
     expect(shortGloss({ english: '(BA construction marker)' })).toBe('BA construction marker');
     expect(shortGloss({ english: 'book', spanish: 'libro' }, 'spanish')).toBe('libro');
-    expect(shortGloss({ english: 'book' }, 'spanish')).toBe('book');
+    expect(shortGloss({ english: 'book' }, 'spanish')).toBe(''); // no cross-language fallback
     expect(shortGloss(null)).toBe('');
   });
 

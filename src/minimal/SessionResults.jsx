@@ -374,7 +374,7 @@ export default function SessionResults({
     .sort((a, b) => b.n - a.n);
 
   // The words are the reward: all of them, tap/hover to see the meaning.
-  const words = useMemo(() => resultWords(stats.met, { spanish: isSpanish }), [stats.met, isSpanish]);
+  const words = useMemo(() => resultWords(stats.met, { lang: isSpanish ? 'spanish' : 'en' }), [stats.met, isSpanish]);
   const missedN = words.filter((w) => w.missed).length;
   const newN = words.filter((w) => w.introduced).length;
   const [openWord, setOpenWord] = useState(null);

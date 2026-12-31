@@ -668,12 +668,12 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, 
     // measure for prose; ~680px keeps a comfortable line length, matching the
     // Study card's capped width.
     <div className="mn-enter" style={isDesktop ? { maxWidth: 680, margin: '0 auto' } : undefined}>
-      <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
-        <div>
+      <div data-tale-header className="mn-tale-head" style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px' }}>
+        <div className="mn-tale-head-main">
           <button onClick={onClose} className="mn-pill mn-pressable" style={{ marginBottom: 8 }}>‹ All tales</button>
           <div className="mn-display mn-hanzi" style={{ fontWeight: 400 }}>{story.title}</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{story.titleEn}</div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <div className="mn-tale-chips">
             <span className="mn-pill">HSK {story.hsk}</span>
             <span className="mn-pill">{SIZE_META[taleSize(story)].label}</span>
             <span className="mn-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -681,7 +681,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, 
             </span>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
+        <div className="mn-tale-toggles">
           <button
             onClick={() => setPinyin(p => !p)}
             className="mn-pill mn-pressable"
@@ -726,7 +726,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead, srsMap = {}, 
       </div>
 
       {/* Playback controls — hear the whole conversation, optionally slowed */}
-      <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+      <div data-tale-controls className="mn-tale-controls">
         <button
           onClick={togglePlayAll}
           className="mn-pill mn-pressable"

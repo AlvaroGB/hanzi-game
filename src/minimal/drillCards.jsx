@@ -24,6 +24,7 @@ import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { bankDistractors, bankReasonFor } from '../utils/srs.js';
 import { fetchCoachLine } from '../utils/microCoach.js';
 import { generateNumberTimeItem } from '../utils/numberDictation.js';
+import { currentNumberTimeTier, recordNumberTimeAnswer } from './numberTimeProgress.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { buildCollocationOptions } from './collocationOptions.js';
@@ -42,6 +43,7 @@ import {
 } from './Study.jsx';
 import { useViewport } from './useViewport.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { glossForLang } from '../utils/glossLang.js';
 
 
 // Once a self-grading drill is answered, Enter/Space advances on desktop —
@@ -1559,18 +1561,23 @@ export function LookAlikesCard({ word, onDone }) {
 // — you can't get there by elimination when three near-identical glyphs are on
 // screen. Graded all-or-nothing on reading; a wrong grid reveals the full
 // mapping so the mix-up is corrected on the spot.
-function twinMeaningCaption(member, variant) {
+function twinMeaningCaption(member, variant, lang = 'en', label = '') {
   if (!member) return null;
   const entry = (member.id && VOCAB_BY_ID[member.id])
     || vocabAll.find((item) => item.hanzi === member.char)
     || null;
-  const spanish = String(entry?.spanish || '').trim();
-  const english = String(member.english || entry?.english || '').trim();
-  return spanish || (variant === 'meaning' ? null : (english || null));
+  // Meaning language only; a missing translation shows nothing (no cross-language fallback).
+  const caption = lang === 'spanish'
+    ? glossForLang(entry, 'spanish')
+    : glossForLang({ english: member.english || entry?.english }, 'en');
+  if (!caption) return null;
+  // The meaning variant's labels already ARE the English gloss — don't repeat it.
+  if (variant === 'meaning' && caption.toLowerCase() === String(label || '').toLowerCase()) return null;
+  return caption;
 }
 
 export function LookAlikeMatchCard({ word, onDone }) {
-  const { t } = useUiLanguage();
+  const { t, lang } = useUiLanguage();
   const { isDesktop } = useViewport();
   const built = useMemo(() => {
     // Both the variant choice and the two shuffles happen ONCE per word, here —
@@ -1842,7 +1849,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
               </button>
 
               {(() => {
-                const caption = twinMeaningCaption(c, variant);
+                const caption = twinMeaningCaption(c, variant, lang, c.label);
                 const show = slotRight && !!caption;
                 return (
                   <span
@@ -2571,10 +2578,22 @@ export function DictationCard({ word, onDone }) {
 // is generated once per word (Math.random kept out of render via useMemo).
 export function NumberTimeCard({ word, studiedIds, onDone }) {
   const { t } = useUiLanguage();
-  const item = useMemo(() => generateNumberTimeItem(word, studiedIds), [word.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Difficulty ramps with THIS learner's own answers (numberTimeProgress.js); a new
+  // learner is on tier 0 (numbers 0–10). Every Study entry point renders this card.
+  const item = useMemo(
+    () => generateNumberTimeItem(word, studiedIds, Math.random, { tier: currentNumberTimeTier(studiedIds) }),
+    [word.id], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [input, setInput] = useState('');
   const [result, setResult] = useState(null); // null | true | false
   useAdvanceOnKey(result != null, () => onDone(result));
+  // Feed the ramp exactly once per graded item.
+  const recordedRef = useRef(false);
+  useEffect(() => {
+    if (result == null || !item || recordedRef.current) return;
+    recordedRef.current = true;
+    recordNumberTimeAnswer(item.tier, result === true, studiedIds);
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hearing IS the task, so the audio is the prompt (not a spoiler): E/S replay
   // the generated Chinese; there's no isolated "word" to play.
@@ -2626,7 +2645,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...sepKeys, '0', '⌫'];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%' }}>
       <DrillHeading label={t('Numbers & time')} color="var(--mn-skill-listening)"
         note="Type the number, time, date, price, year, age or temperature you hear" />
       <button
@@ -2665,7 +2684,9 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
 
       {result == null ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 260 }}>
+          {/* Keypad fills the card width (capped so tablet/desktop keys don't sprawl) — was a
+              fixed 260px column that left the keys narrow on phones. */}
+          <div data-numtime-keypad style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 360 }}>
             {keys.map((k) => (
               <button
                 key={k}

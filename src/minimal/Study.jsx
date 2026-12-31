@@ -145,6 +145,7 @@ import {
   selectMeasureWordSession, thinGeCandidates, measureWordMixAllowed,
 } from './measureWordPick.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { glossForLang } from '../utils/glossLang.js';
 import { bloomTasteFor, pickBloomTasteSeed } from './cardJob.js';
 
 // ── Phonetics diagnosis (Tone Gym reinforcement bridge) ──────────────────────
@@ -3518,7 +3519,7 @@ export function listeningMeaningOptions(word) {
 function ListeningAnswer({
   word, studiedIds, selectedId, setSelectedId, audio, compact,
 }) {
-  const { t } = useUiLanguage();
+  const { t, lang } = useUiLanguage();
   const matches = exactPinyinStudiedMatches(word, studiedIds);
   const selectedWord = matches.find((match) => match.id === selectedId) || matches[0] || word;
   const sample = wordExampleSentence(selectedWord, studiedIds);
@@ -3534,7 +3535,7 @@ function ListeningAnswer({
         }}
       />
       <PinyinLabel hanzi={selectedWord.hanzi} pinyin={selectedWord.pinyin} />
-      <div className="mn-title-2 mn-listen-answer-gloss">{selectedWord.english}</div>
+      <div className="mn-title-2 mn-listen-answer-gloss">{glossForLang(selectedWord, lang)}</div>
       {matches.length > 1 && setSelectedId && (
         <div
           aria-label={t('Studied words with the same pinyin')}
