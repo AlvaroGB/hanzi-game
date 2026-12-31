@@ -64,7 +64,7 @@ function pickWeighted(items, weight, rng) {
  * @returns {Array<object>} cards (new objects) with `mode` possibly re-skinned and
  *   `batchStart` / `batchSize` on each batch's first card.
  */
-export function planBatches(items, { skillOf, rng = Math.random, size = BATCH_SIZE, min = BATCH_MIN, max = BATCH_MAX, crossSkill = true } = {}) {
+export function planBatches(items, { skillOf, rng = Math.random, size = BATCH_SIZE, min = BATCH_MIN, max = BATCH_MAX, crossSkill = true, prev: startPrev = null } = {}) {
   if (!Array.isArray(items) || !items.length) return [];
   const skill = (m) => (skillOf ? skillOf(m) : m);
   let rem = items.map((it, i) => ({ ...it, i, alts: it.alts || [] }));
@@ -76,7 +76,7 @@ export function planBatches(items, { skillOf, rng = Math.random, size = BATCH_SI
   const crossFill = (r, M) => r.card.mode !== M && canFill(r, M) && skill(r.card.mode) !== skill(M)
     && (!r.dueSkills || r.dueSkills.includes(skill(M)));
   const batches = [];
-  let prev = null;
+  let prev = startPrev;
 
   while (rem.length) {
     let modes = [...new Set(rem.map((r) => r.card.mode))].filter((m) => m !== prev);
@@ -88,6 +88,7 @@ export function planBatches(items, { skillOf, rng = Math.random, size = BATCH_SI
       const alt = rem.length < min ? [] : [...new Set(rem.flatMap((r) => r.alts))].filter((m) => m !== prev
         && rem.filter((r) => canFill(r, m)).length >= min);
       if (alt.length) modes = alt;
+      else if (!batches.length) modes = [...new Set(rem.map((r) => r.card.mode))];
       else {
         const last = batches[batches.length - 1];
         last.push(...rem.map((r) => ({ ...r.card, __src: r })));
@@ -200,4 +201,68 @@ export function batchSession(cards, { isFixed, altsFor, dueSkillsFor, skillOf, r
   });
   while (f < fixed.length) out.push(fixed[f++].c);
   return out;
+}
+
+// Endless blocks are a little longer than the opening batches: the learner is
+// settled in and a refill can see a wide window of unseen cards.
+export const ENDLESS_BATCH = { min: 4, size: 5, max: 6 };
+/** Unseen cards kept queued (Endless, mixed sittings) so a whole block can form. */
+export const ENDLESS_HEADROOM_MIXED = 8;
+
+/**
+ * Regroup the UNSEEN part of an Endless queue (cards at index >= `from`) into
+ * same-drill blocks, continuing the block the seen part ends on.
+ *
+ * Only cards that are safe to move take part: first showings of a word that were
+ * annotated by pickPool (`endlessAlts`) and are not teach/new-word cards
+ * (`endlessFixed`), not Sentence Bloom cameos, and not duplicated elsewhere in the
+ * queue (so a missed word's one return keeps its scheduled position). Every other
+ * card stays exactly where it is; movable cards only trade places among the
+ * movable slots, and are re-skinned only within the `endlessAlts` pickPool allowed
+ * (renderable, unlocked, due on that skill). Card count and word set are unchanged.
+ */
+export function regroupUnseen(pool, from, { skillOf, rng = Math.random } = {}) {
+  if (!Array.isArray(pool) || from >= pool.length) return pool;
+  const seenIds = new Map();
+  pool.forEach((c) => { const id = c?.word?.id; if (id != null) seenIds.set(id, (seenIds.get(id) || 0) + 1); });
+  const slots = [];
+  for (let i = Math.max(0, from); i < pool.length; i++) {
+    const c = pool[i];
+    if (c && c.endlessAlts && !c.endlessFixed && c.mode !== 'bloom-taste' && seenIds.get(c.word?.id) === 1) slots.push(i);
+  }
+  if (slots.length < 2) return pool;
+  const tail = endlessTailOf(pool.slice(0, Math.max(0, from)));
+  const { min, max } = ENDLESS_BATCH;
+  // 1) cards that can carry on the block the seen part ends on.
+  let mode = tail?.mode ?? null;
+  let run = tail?.run ?? 0;
+  const target = Math.max(tail?.target ?? 0, min);
+  const lead = [];
+  const rest = [];
+  for (const i of slots) {
+    const c = pool[i];
+    const fam = reskinFamily(c.mode);
+    if (mode && run < target && run < max && (c.mode === mode || (fam && fam === reskinFamily(mode) && c.endlessAlts.includes(mode)))) {
+      lead.push(c.mode === mode ? c : { ...c, mode });
+      run += 1;
+    } else rest.push(c);
+  }
+  // 2) the rest into fresh blocks that start on a different drill.
+  const items = rest.map((c) => ({ card: c, alts: c.endlessAlts, dueSkills: undefined }));
+  const planned = planBatches(items, { skillOf, rng, prev: lead.length ? mode : (tail?.mode ?? null), ...ENDLESS_BATCH, crossSkill: false });
+  const moved = [...lead, ...planned];
+  const out = pool.slice();
+  // Header flags (batchStart/batchSize) belong to the opening pool only.
+  const cleaned = moved.map((c) => { const o = { ...c }; delete o.batchStart; delete o.batchSize; return o; });
+  slots.forEach((slot, n) => { out[slot] = cleaned[n]; });
+  return out;
+}
+
+export function endlessTailOf(pool) {
+  const cards = (pool || []).filter((c) => c && c.mode && c.mode !== 'bloom-taste');
+  if (!cards.length) return null;
+  const mode = cards[cards.length - 1].mode;
+  let i = cards.length - 1;
+  while (i > 0 && cards[i - 1].mode === mode) i--;
+  return { mode, run: cards.length - i, target: ENDLESS_BATCH.size };
 }

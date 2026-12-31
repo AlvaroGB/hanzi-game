@@ -28,6 +28,10 @@
 - PR body in plain English: problem, change, any human/console gate, how to verify.
 - Scope: HSK 1–3 only. Keep diffs minimal.
 
+## Product decisions
+
+- Smart Mix presents cards in same-drill blocks; never interleave drill types card by card (cognitively expensive). Guarded by `Smart Mix Endless keeps drills in same-drill blocks > does not switch drill more often than block boundaries allow` in `src/minimal/Study.endless-batches.test.js`.
+
 ## Commands (mirror `.github/workflows/ci.yml`, Node 20)
 - `npm ci`
 - `npm run check:api-budget && npm run check:css`
