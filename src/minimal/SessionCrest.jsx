@@ -1,6 +1,7 @@
 // Shared session toolbar — Study, Tone Gym, Bloom, Notebook, Mock Exam.
 // One slim row: close · continuous progress track · quiet "3 of 12" · actions.
-// One primitive so every drill surface matches.
+// One primitive so every drill surface matches (this IS the shared DrillHeader;
+// right-side buttons go in `end`, never absolutely positioned).
 
 import { useMemo } from 'react';
 import { useUiLanguage } from './useUiLanguage.js';
@@ -119,6 +120,7 @@ export default function SessionCrest({
   return (
     <div
       className="mn-session-crest"
+      data-drill-header=""
       style={isDesktop ? { zIndex: 2 } : undefined}
     >
       <div className="mn-session-crest-row">

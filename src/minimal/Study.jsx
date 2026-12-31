@@ -4713,8 +4713,8 @@ export function modeToSkill(mode) {
   return 'recall';
 }
 
-// Admin-only audio-flagging control (owner account only). Lives in the study top
-// bar as a small ⚑ button; opening it lists the current card's audios — the
+// Admin-only audio-flagging control (owner account only). Lives in the session
+// crest's end slot (beside Send feedback, never absolutely positioned) as a small ⚑ button; opening it lists the current card's audios — the
 // headword and, when present, the example sentence — each with a play button and
 // a flag/unflag toggle. Flags persist to localStorage + the `audioFlags`
 // Firestore collection so missing/wrong pronunciations can be re-recorded later.
@@ -5974,10 +5974,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
       data-card-phase={cardPhase}
       data-word-id={word?.id || undefined}
     >
-      {/* Admin-only audio-flag control — floats top-right, never in the crest. */}
-      <div style={{ position: 'absolute', top: 8, right: 12, zIndex: 60 }}>
-        <AdminAudioFlag user={user} word={word} sample={cardSample} />
-      </div>
       {/* Session crest: close · ink ticks · 3 of 12. z-index 2 on desktop so
           out-of-flow captions paint over the card. */}
       <SessionCrest
@@ -5999,7 +5995,10 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             / Math.max(1, getSessionLength() || 12)
           : null}
         isDesktop={isDesktop}
-        end={onOpenFeedback ? (
+        end={(
+          <>
+          <AdminAudioFlag user={user} word={word} sample={cardSample} />
+          {onOpenFeedback ? (
           <FeedbackTrigger
             onOpen={() => {
               // Snapshot the *visible* card so the note records this meaning
@@ -6021,7 +6020,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               });
             }}
           />
-        ) : null}
+          ) : null}
+          </>
+        )}
       >
         {isDesktop && unlockBanner}
       </SessionCrest>

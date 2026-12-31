@@ -15,7 +15,17 @@ const LS_KEY = 'hanzi_audio_flags';
 
 // Reuse the one canonical client admin allow-list (admin.js) — the owner email
 // lives in exactly one place, and the real gate is firestore.rules anyway.
-export const isAudioAdmin = (user) => isAdmin(user);
+// Test hook: on localhost/127.0.0.1 ONLY, `hanzi_e2e_audio_admin=1` in this
+// browser's localStorage shows the (local-only) flag control so e2e can lay out
+// the header exactly as the owner sees it, without any real account. It grants
+// nothing server-side (the real gate is firestore.rules).
+const e2eAudioAdmin = () => {
+  try {
+    return ['localhost', '127.0.0.1'].includes(window.location.hostname)
+      && localStorage.getItem('hanzi_e2e_audio_admin') === '1';
+  } catch { return false; }
+};
+export const isAudioAdmin = (user) => isAdmin(user) || e2eAudioAdmin();
 
 // Stable local key for a flag so flag/unflag and "is it flagged?" agree.
 export const flagKey = (kind, text) => `${kind}::${text}`;

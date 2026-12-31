@@ -71,6 +71,8 @@ signed-in production session. Full text in [AGENTS.md](AGENTS.md); the rules:
   pass the build but fail the deploy at "Deploying outputs." See the
   `api-function-budget` skill before adding endpoints; prefer the `api/ai.js`
   router + `api/_ai/*` pattern.
+- **One drill header:** all drills use the shared DrillHeader (`SessionCrest`, tagged `data-drill-header`); no absolutely positioned header icons or toasts over it — put right-side buttons in its `end` slot. Option tiles show ONE mark: the correct check replaces the number key (guard: `e2e/drill-header.spec.js`).
+- **Orientation:** phones are portrait-only; tablets/desktop support both orientations (do not set manifest `orientation`; see `RotatePhoneGate`).
 - **TTS fallback is OK** where there's no recorded audio; don't block builds on
   missing word/reading audio.
 - **Git workflow:** only `dev` and `main`. Work on `dev`, merge `dev → main`. No

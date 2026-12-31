@@ -1384,6 +1384,8 @@ const UI_STRINGS = {
     'Studied words with the same pinyin': 'Palabras estudiadas con el mismo pinyin',
     'Loading vocabulary': 'Cargando el vocabulario',
     'Exit session': 'Salir de la sesión',
+    'Rotate your phone': 'Gira el móvil',
+    'Duōmiàn works best upright.': 'Duōmiàn funciona mejor en vertical.',
     'Hear the contrast:': 'Escucha el contraste:',
     'Written': 'Escrito',
     'Check': 'Comprobar',
