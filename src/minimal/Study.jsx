@@ -6107,7 +6107,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 // Grammar tips are long teaching paragraphs — give them a reading column.
                 maxWidth: isDesktop
                   ? `var(--mn-card-max, ${mode === 'lookalike-match' ? 520 : mode === 'grammar' ? 680 : 520}px)`
-                  : (mode === 'lookalike-match' ? 480 : mode === 'grammar' ? 520 : 480),
+                  : 560, // = the footer's max-width, so tablet CTAs line up with the card edges
                 textAlign: mode === 'grammar' ? 'left' : 'center',
                 // Padding reads tokens.css vars that shrink with viewport HEIGHT
                 // ("Drill card fits the viewport"); fallbacks are the old values.

@@ -172,3 +172,25 @@ test.describe('revealed drill card fits the viewport', () => {
     }
   }
 });
+
+test.describe('tablet portrait study card', () => {
+  test('tablet 820: card and footer CTA share the same width', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await seedStudiedGuest(page, { sessionLength: 4, studiedCount: 50 });
+    await page.goto('/app/index.html');
+    await expectToday(page);
+    await launchFocusedDrill(page, { skill: 'Recall', label: 'Recall meaning' });
+    await expect(page.locator('.mn-drill-slot > .mn-card-lg')).toBeVisible({ timeout: 10_000 });
+    const edges = await page.evaluate(() => {
+      const card = document.querySelector('.mn-drill-slot > .mn-card-lg').getBoundingClientRect();
+      const cta = document.querySelector('.mn-stage-foot .mn-cta, .mn-stage-foot button');
+      if (!cta) return null;
+      const r = cta.getBoundingClientRect();
+      return { cardW: card.width, ctaW: r.width, dLeft: Math.abs(card.left - r.left) };
+    });
+    test.skip(!edges, 'no footer action on this card front');
+    // CTA sits inside the card's edges (8px footer gutter), never wider than it.
+    expect(edges.ctaW).toBeLessThanOrEqual(edges.cardW + 1);
+    expect(edges.dLeft).toBeLessThanOrEqual(12);
+  });
+});
