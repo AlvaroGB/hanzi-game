@@ -117,7 +117,7 @@ import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { grammarSummary } from './grammarSummary.js';
-import { batchSession, endlessTailOf, extendBatches, reskinFamily } from './batchMix.js';
+import { batchSession, regroupUnseen, ENDLESS_HEADROOM_MIXED, reskinFamily } from './batchMix.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -2532,8 +2532,6 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // so a mixed session isn't a new task every card. Applies to Smart Mix and to
   // blended skill sessions; a single-drill session is one batch already.
   // Teach cards (first meeting of a word) keep their own rhythm between batches.
-  // Endless top-ups arrive a few cards at a time: they continue the run the queue
-  // ends on (options.endless.tail) instead of skipping batching.
   if (!focusModes || focusModes.length > 1) {
     const bloom = cards.filter((c) => c.mode === 'bloom-taste');
     const rest = cards.filter((c) => c.mode !== 'bloom-taste');
@@ -2562,14 +2560,22 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         && (m !== 'measure-word' || measureWordMixAllowed(measureWordKeys(w)))
         && (!isNewcomer || (m !== 'reading' || !!readingSample(w, studiedSet))));
     };
-    cards = options.endless
-      ? extendBatches(rest, options.endless.tail, { isFixed: isTeachCard, altsFor })
-      : [...batchSession(rest, {
+    if (options.endless) {
+      // Endless keeps the schedule's order here (miss returns, cooldowns, new-word
+      // trickle). Grouping happens when the chunk joins the queue (regroupUnseen),
+      // which needs each card's allowed re-skins.
+      cards = [
+        ...rest.map((c) => ({ ...c, endlessAlts: altsFor(c), endlessFixed: isTeachCard(c) })),
+        ...bloom,
+      ];
+    } else {
+      cards = [...batchSession(rest, {
         isFixed: isTeachCard,
         altsFor,
         dueSkillsFor: focusModes ? null : dueSkillsOf,
         skillOf: modeToSkill,
       }), ...bloom];
+    }
   }
   // Mode-mix bookkeeping (guest-star hits, cooldown days) for what is actually served.
   if (!focusModes) {
@@ -4929,6 +4935,8 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // Refresh / Review Learning stay in-bank. Single-word sittings keep the
   // legacy path: prefer cards not already in this sitting, and if the bank is
   // exhausted re-sample (skipping only the immediate last card).
+  const idxRef = useRef(0);
+  idxRef.current = idx;
   const growEndlessPool = useCallback(() => {
     if (!endlessMode || endlessStallRef.current) return;
     setPool((prev) => {
@@ -4960,7 +4968,6 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               history,
               sessionStartMs: endlessSessionStartRef.current,
               count: ENDLESS_CHUNK,
-              tail: endlessTailOf(prev),
             },
             postPathExtra,
             wordHanzi,
@@ -4971,7 +4978,9 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
           endlessStallRef.current = true;
           return prev;
         }
-        return [...prev, ...batch];
+        const grown = [...prev, ...batch];
+        // Mixed sittings: regroup the unseen queue into same-drill blocks.
+        return focusDrill ? grown : regroupUnseen(grown, idxRef.current + 1, { skillOf: modeToSkill });
       }
       const cardKey = (c) => `${c.mode}:${c.word?.id}`;
       const used = new Set(prev.map(cardKey));
@@ -5016,10 +5025,11 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
 
   useEffect(() => {
     if (!endlessMode || !pool.length) return;
-    // Keep ~2 cards of headroom so advance never lands on an empty index.
-    if (pool.length - idx > 2) return;
+    // Keep ~2 cards of headroom (more for mixed sittings) so advance never lands on an empty index.
+    // Mixed sittings queue further ahead so a whole same-drill block can form.
+    if (pool.length - idx > (focusDrill ? 2 : ENDLESS_HEADROOM_MIXED)) return;
     growEndlessPool();
-  }, [idx, endlessMode, pool.length, growEndlessPool]);
+  }, [idx, endlessMode, pool.length, growEndlessPool, focusDrill]);
   // Highest daily-rank index already celebrated this session — so mid-session
   // rank-ups fire once per climb, and the end-of-session overlay can skip them.
   const celebratedRankRef = useRef(

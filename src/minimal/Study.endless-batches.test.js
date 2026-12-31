@@ -1,9 +1,9 @@
-// Smart Mix + Endless: top-ups arrive 3 cards at a time (Study.jsx growEndlessPool).
-// They used to skip mini-batching entirely, so once the opening batches ran out the
-// session switched drill almost every card. Top-ups must continue the current run.
+// Smart Mix + Endless must keep drills in same-drill blocks (Álvaro's rule: never
+// interleave drill types card by card). Endless refills a few cards at a time
+// (Study.jsx growEndlessPool); the queue is regrouped as it grows (regroupUnseen).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { pickPool } from './Study.jsx';
-import { endlessTailOf } from './batchMix.js';
+import { pickPool, modeToSkill } from './Study.jsx';
+import { regroupUnseen, ENDLESS_HEADROOM_MIXED } from './batchMix.js';
 import { preloadSentenceVocab } from '../utils/sentenceVocab.js';
 import { ensureFullVocab, ALL_VOCAB } from '../constants/vocabData.js';
 
@@ -22,38 +22,89 @@ function srsFor(n) {
   return map;
 }
 
-// Mirrors Study.jsx growEndlessPool for a Smart Mix (no focus) sitting.
-function endlessSession(srsMap, topUps) {
-  // Returns only the Endless top-ups: the opening pool is batched by batchSession (batchMix.test.js).
+// Mirrors Study.jsx: opening pool, then growEndlessPool whenever <= headroom cards
+// are left unseen, with the learner advancing one card at a time.
+function endlessSession(srsMap, shownTarget, { regroup = true } = {}) {
   const start = Date.now();
-  let pool = pickPool([1, 2], srsMap, 12).filter((c) => c.mode !== 'bloom-taste');
-  const opening = pool.length;
-  for (let k = 0; k < topUps; k++) {
-    const history = pool.map((c) => ({ id: c.word.id, isNew: false }));
-    const batch = pickPool([1, 2], srsMap, 3, null, false, null, null, false, {
-      endless: { history, sessionStartMs: start, count: 3, tail: endlessTailOf(pool) },
-    });
-    if (!batch.length) break;
-    pool = [...pool, ...batch];
+  const pool = pickPool([1, 2], srsMap, 12).filter((c) => c.mode !== 'bloom-taste');
+  let queue = pool;
+  const opening = queue.length;
+  let idx = 0;
+  while (idx < shownTarget + opening) {
+    if (queue.length - idx <= ENDLESS_HEADROOM_MIXED) {
+      const history = queue.map((c) => ({ id: c.word.id, isNew: false }));
+      const batch = pickPool([1, 2], srsMap, 3, null, false, null, null, false, {
+        endless: { history, sessionStartMs: start, count: 3 },
+      });
+      if (!batch.length) break;
+      const grown = [...queue, ...batch];
+      queue = regroup ? regroupUnseen(grown, idx + 1, { skillOf: modeToSkill }) : grown;
+    }
+    idx += 1;
   }
-  return pool.slice(opening);
+  return { cards: queue.slice(opening, idx), opening };
 }
 
-describe('Smart Mix Endless top-ups keep drills in blocks', () => {
+function runsOf(cards) {
+  const runs = [];
+  cards.forEach((c, i) => {
+    if (i > 0 && c.mode === cards[i - 1].mode) runs[runs.length - 1] += 1;
+    else runs.push(1);
+  });
+  return runs;
+}
+
+describe('Smart Mix Endless keeps drills in same-drill blocks', () => {
   beforeAll(async () => { await ensureFullVocab(); await preloadSentenceVocab(); });
   beforeEach(() => { try { localStorage.clear(); } catch { /* */ } });
 
   it('does not switch drill more often than block boundaries allow', () => {
     const srsMap = srsFor(250);
-    let switches = 0; let cards = 0;
+    let cards = 0; let switches = 0; let inBlocks = 0;
     for (let t = 0; t < 12; t++) {
-      const pool = endlessSession(srsMap, 14).filter((c) => srsMap[c.word.id]);
-      cards += pool.length;
-      pool.forEach((c, i) => { if (i > 0 && c.mode !== pool[i - 1].mode) switches += 1; });
+      const { cards: shown } = endlessSession(srsMap, 60);
+      const graded = shown.filter((c) => srsMap[c.word.id]);
+      const runs = runsOf(graded);
+      cards += graded.length;
+      switches += runs.length - 1;
+      inBlocks += runs.filter((n) => n >= 3).reduce((a, b) => a + b, 0);
     }
-    // Blocks of 3–5 plus the odd one-card cameo (writing / tone) (and cards the schedule
-    // can't re-skin) → ~0.5 switches per card here. Card-by-card interleaving (the bug)
-    // measured 0.82–0.96.
-    expect(switches / cards).toBeLessThan(0.68);
-  }, 120000);
+    // Blocks of 4–6 → about one switch per 5 cards; allow for one-card cameos
+    // (writing / tone) and for words whose due skills can't join the block.
+    expect(switches / cards).toBeLessThan(0.22);
+    // Most cards sit in a run of 3+ of the same drill.
+    expect(inBlocks / cards).toBeGreaterThan(0.88);
+  }, 180000);
+
+  it('the same session WITHOUT regrouping interleaves (guards the metric itself)', () => {
+    const srsMap = srsFor(250);
+    let cards = 0; let switches = 0;
+    for (let t = 0; t < 6; t++) {
+      const { cards: shown } = endlessSession(srsMap, 60, { regroup: false });
+      const graded = shown.filter((c) => srsMap[c.word.id]);
+      cards += graded.length;
+      switches += runsOf(graded).length - 1;
+    }
+    expect(switches / cards).toBeGreaterThan(0.6);
+  }, 180000);
+});
+
+describe('regroupUnseen', () => {
+  const card = (id, mode, alts = [mode]) => ({ word: { id }, mode, endlessAlts: alts });
+  const skillOf = (m) => m;
+  it('keeps every card, pinned cards in place, and the seen part untouched', () => {
+    const pool = [
+      card('a', 'recall'), card('b', 'cloze'),
+      card('c', 'reading'), card('d', 'recall'), { ...card('e', 'listening'), endlessFixed: true },
+      card('f', 'reading'), card('d', 'dictation'), card('g', 'recall'), card('h', 'reading'),
+      { word: { id: 'bloom' }, mode: 'bloom-taste' },
+    ];
+    const out = regroupUnseen(pool, 2, { skillOf });
+    expect(out).toHaveLength(pool.length);
+    expect(out.slice(0, 2)).toEqual(pool.slice(0, 2));
+    expect(out[4]).toBe(pool[4]);            // teach card pinned
+    expect(out[6]).toBe(pool[6]);            // return of 'd' pinned
+    expect(out[9]).toBe(pool[9]);            // bloom pinned
+    expect(out.map((c) => c.word.id).sort()).toEqual(pool.map((c) => c.word.id).sort());
+  });
 });
