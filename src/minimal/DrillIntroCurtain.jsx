@@ -8,6 +8,7 @@ import Kbd from './keyboard/Kbd.jsx';
 import { usePressedKeyFlash } from './keyboard/usePressedKeyFlash.js';
 import { playUiSfx } from './uiSfx.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { useKeyboardShortcuts } from './useViewport.js';
 
 /** Crossfade out — keep in sync with tokens.css `.mn-discover-curtain-out`. */
 export const CURTAIN_FADE_MS = 560;
@@ -110,6 +111,7 @@ export default function DrillIntroCurtain({
   onDone,
 }) {
   const { t } = useUiLanguage();
+  const keysOn = useKeyboardShortcuts(isDesktop);
   const [phase, setPhase] = useState('intro'); // intro | outro
   const drops = useMemo(() => makeCurtainDrops(12), []);
   const { pressedKey, flashKey } = usePressedKeyFlash();
@@ -163,7 +165,7 @@ export default function DrillIntroCurtain({
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'intro' || !isDesktop) return undefined;
+    if (phase !== 'intro' || !keysOn) return undefined;
     const onKey = (e) => {
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -176,7 +178,7 @@ export default function DrillIntroCurtain({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, isDesktop, dismissCurtain, flashKey]);
+  }, [phase, keysOn, dismissCurtain, flashKey]);
 
   const hint = isDesktop
     ? (dismiss === 'hold' ? t('Space to continue') : t('Space to start'))

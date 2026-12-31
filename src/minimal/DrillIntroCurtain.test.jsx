@@ -136,3 +136,26 @@ describe('DrillIntroCurtain', () => {
     expect(container.textContent).not.toMatch(/Endless Mode/);
   });
 });
+
+describe('DrillIntroCurtain keyboard on fine-pointer tablets', () => {
+  it('starts on Space below the desktop breakpoint when a fine pointer is present', () => {
+    vi.useFakeTimers();
+    const orig = window.matchMedia;
+    window.matchMedia = (q) => ({
+      matches: q.includes('pointer: fine'),
+      addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onDone = vi.fn();
+    act(() => root.render(<DrillIntroCurtain title="Smart Mix" isDesktop={false} onDone={onDone} />));
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); });
+    act(() => { vi.advanceTimersByTime(CURTAIN_FADE_MS + 10); });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+    container.remove();
+    window.matchMedia = orig;
+    vi.useRealTimers();
+  });
+});
