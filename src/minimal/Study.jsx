@@ -117,7 +117,7 @@ import { PickedMeaningNote } from './FeedbackLines.jsx';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { taleLedFreshRank, keepNewcomerOnHsk1 } from './taleOrder.js';
 import { grammarSummary } from './grammarSummary.js';
-import { batchSession, reskinFamily } from './batchMix.js';
+import { batchSession, endlessTailOf, extendBatches, reskinFamily } from './batchMix.js';
 import { withMeetChecks, meetCheckOptions, gradeWritesSrs, MEET_CHECK_MODE } from './meetCheck.js';
 import ProductionCard from './ProductionCard.jsx';
 import ChineseTargetLengthHint from './ChineseTargetLengthHint.jsx';
@@ -2532,7 +2532,9 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
   // so a mixed session isn't a new task every card. Applies to Smart Mix and to
   // blended skill sessions; a single-drill session is one batch already.
   // Teach cards (first meeting of a word) keep their own rhythm between batches.
-  if (!options.endless && (!focusModes || focusModes.length > 1)) {
+  // Endless top-ups arrive a few cards at a time: they continue the run the queue
+  // ends on (options.endless.tail) instead of skipping batching.
+  if (!focusModes || focusModes.length > 1) {
     const bloom = cards.filter((c) => c.mode === 'bloom-taste');
     const rest = cards.filter((c) => c.mode !== 'bloom-taste');
     const isTeachCard = (c) => {
@@ -2560,12 +2562,14 @@ export function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakO
         && (m !== 'measure-word' || measureWordMixAllowed(measureWordKeys(w)))
         && (!isNewcomer || (m !== 'reading' || !!readingSample(w, studiedSet))));
     };
-    cards = [...batchSession(rest, {
-      isFixed: isTeachCard,
-      altsFor,
-      dueSkillsFor: focusModes ? null : dueSkillsOf,
-      skillOf: modeToSkill,
-    }), ...bloom];
+    cards = options.endless
+      ? extendBatches(rest, options.endless.tail, { isFixed: isTeachCard, altsFor })
+      : [...batchSession(rest, {
+        isFixed: isTeachCard,
+        altsFor,
+        dueSkillsFor: focusModes ? null : dueSkillsOf,
+        skillOf: modeToSkill,
+      }), ...bloom];
   }
   // Mode-mix bookkeeping (guest-star hits, cooldown days) for what is actually served.
   if (!focusModes) {
@@ -4956,6 +4960,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               history,
               sessionStartMs: endlessSessionStartRef.current,
               count: ENDLESS_CHUNK,
+              tail: endlessTailOf(prev),
             },
             postPathExtra,
             wordHanzi,

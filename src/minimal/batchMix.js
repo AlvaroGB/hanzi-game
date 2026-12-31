@@ -201,3 +201,70 @@ export function batchSession(cards, { isFixed, altsFor, dueSkillsFor, skillOf, r
   while (f < fixed.length) out.push(fixed[f++].c);
   return out;
 }
+
+/**
+ * Endless top-ups arrive a few cards at a time, so batching can't see the whole
+ * session. This describes the run the queue currently ends on so the next top-up
+ * can continue it (see extendBatches).
+ * @param {Array<{mode:string, batchStart?:boolean, batchSize?:number, batchTarget?:number}>} pool
+ * @returns {{mode:string, run:number, target:number}|null}
+ */
+export function endlessTailOf(pool) {
+  const cards = (pool || []).filter((c) => c && c.mode && c.mode !== 'bloom-taste');
+  if (!cards.length) return null;
+  const mode = cards[cards.length - 1].mode;
+  let i = cards.length - 1;
+  while (i > 0 && cards[i - 1].mode === mode) i--;
+  const head = cards[i];
+  const target = head.batchTarget || head.batchSize || BATCH_SIZE;
+  return { mode, run: cards.length - i, target: Math.min(BATCH_MAX, Math.max(BATCH_MIN, target)) };
+}
+
+/**
+ * Batch a freshly drawn Endless chunk onto the end of a running session, IN PLACE:
+ * the chunk's order is the Endless schedule (miss returns, cooldowns, new-word
+ * trickle), so cards are only re-skinned, never moved. The current drill carries
+ * on until its run reaches its target; then a new batch starts on the drill the
+ * most remaining cards of the chunk can also do. Fixed cards (teach / new-word)
+ * keep their place and don't break a run. Re-skinning follows planBatches' rules
+ * (`altsFor` = renderable, unlocked, due on that skill; same reskin family).
+ */
+export function extendBatches(cards, tail, { isFixed, altsFor, rng = Math.random } = {}) {
+  if (!Array.isArray(cards) || !cards.length) return cards || [];
+  const altsOf = cards.map((c) => (isFixed && isFixed(c) ? [] : (altsFor ? altsFor(c) : [])));
+  const can = (i, m) => {
+    const c = cards[i];
+    if (isFixed && isFixed(c)) return false;
+    if (c.mode === m) return true;
+    const fam = reskinFamily(c.mode);
+    return !!fam && fam === reskinFamily(m) && altsOf[i].includes(m);
+  };
+  let mode = tail?.mode ?? null;
+  let run = tail?.run ?? 0;
+  let target = tail?.target ?? BATCH_SIZE;
+  return cards.map((c, i) => {
+    if (isFixed && isFixed(c)) return c;
+    if (mode && run < target && can(i, mode)) {
+      run += 1;
+      return c.mode === mode ? c : { ...c, mode };
+    }
+    // New batch: the drill (other than the one just finished) the most of the
+    // rest of this chunk can also run; ties keep the card's own drill.
+    const fam = reskinFamily(c.mode);
+    const opts = [c.mode, ...(fam ? altsOf[i].filter((m) => reskinFamily(m) === fam) : [])]
+      .filter((m, k, a) => a.indexOf(m) === k && m !== mode);
+    if (!opts.length) { run += 1; return c; }
+    let best = opts[0];
+    let bestN = -1;
+    for (const m of opts) {
+      let n = 0;
+      for (let j = i; j < cards.length && n < BATCH_MAX; j++) if (can(j, m)) n += 1;
+      if (n > bestN) { best = m; bestN = n; }
+    }
+    const roll = rng();
+    target = Math.min(BATCH_MAX, Math.max(BATCH_MIN, BATCH_SIZE + (roll < 1 / 3 ? -1 : roll < 2 / 3 ? 0 : 1)));
+    mode = best;
+    run = 1;
+    return { ...c, mode: best, batchTarget: target };
+  });
+}
