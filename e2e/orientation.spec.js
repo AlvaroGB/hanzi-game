@@ -36,3 +36,19 @@ test.describe('tablet landscape', () => {
     await expect(page.getByTestId('rotate-phone')).toBeHidden();
   });
 });
+
+// The notice lives outside MinimalApp's .mn-root, so it must mirror the chosen theme.
+for (const [pref, system, bg] of [['dark', 'light', 'rgb(20, 17, 12)'], ['light', 'dark', 'rgb(241, 236, 225)']]) {
+  test.describe(`rotate notice theme (${pref} chosen, system ${system})`, () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, colorScheme: system });
+    test(`matches explicit ${pref} theme`, async ({ page }) => {
+      await seedStudiedGuest(page);
+      await page.addInitScript((v) => localStorage.setItem('hanzi_theme', v), pref);
+      await page.goto('/app/index.html');
+      const gate = page.getByTestId('rotate-phone');
+      await expect(gate).toBeVisible({ timeout: 15_000 });
+      await expect(gate).toHaveAttribute('data-theme', pref);
+      await expect(gate).toHaveCSS('background-color', bg);
+    });
+  });
+}

@@ -3,10 +3,11 @@
 // sideways can't be locked, so a full-screen "rotate your phone" notice covers
 // the broken layout (shown by CSS only for landscape + short + coarse pointer;
 // tablets and desktop never match). Always mounted, zero cost when hidden.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { effectiveTheme, readThemePreference } from './themePreference.js';
 import { useUiLanguage } from './useUiLanguage.js';
 
-export function lockPhonePortrait() {
+function lockPhonePortrait() {
   try {
     if (typeof window === 'undefined') return;
     const standalone = window.matchMedia?.('(display-mode: standalone)')?.matches
@@ -22,8 +23,21 @@ export function lockPhonePortrait() {
 export default function RotatePhoneGate() {
   const { t } = useUiLanguage();
   useEffect(() => { lockPhonePortrait(); }, []);
+  // This sits outside MinimalApp's .mn-root, so mirror its resolved theme:
+  // applyDocumentTheme() stamps html[data-dm-theme] on every theme change.
+  const [theme, setTheme] = useState(() => (
+    document.documentElement.getAttribute('data-dm-theme') || effectiveTheme(readThemePreference())
+  ));
+  useEffect(() => {
+    const el = document.documentElement;
+    const sync = () => setTheme(el.getAttribute('data-dm-theme') || effectiveTheme(readThemePreference()));
+    const mo = new MutationObserver(sync);
+    mo.observe(el, { attributes: true, attributeFilter: ['data-dm-theme'] });
+    sync();
+    return () => mo.disconnect();
+  }, []);
   return (
-    <div className="mn-root mn-rotate-gate" role="alert" data-testid="rotate-phone">
+    <div className="mn-root mn-rotate-gate" data-theme={theme} role="alert" data-testid="rotate-phone">
       <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true">
         <rect x="19" y="6" width="18" height="34" rx="4" stroke="currentColor" strokeWidth="2.4" />
         <path d="M26 35h4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
