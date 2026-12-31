@@ -2632,7 +2632,7 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...sepKeys, '0', '⌫'];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%' }}>
       <DrillHeading label={t('Numbers & time')} color="var(--mn-skill-listening)"
         note="Type the number, time, date, price, year, age or temperature you hear" />
       <button
@@ -2671,7 +2671,9 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
 
       {result == null ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 260 }}>
+          {/* Keypad fills the card width (capped so tablet/desktop keys don't sprawl) — was a
+              fixed 260px column that left the keys narrow on phones. */}
+          <div data-numtime-keypad style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, width: '100%', maxWidth: 360 }}>
             {keys.map((k) => (
               <button
                 key={k}

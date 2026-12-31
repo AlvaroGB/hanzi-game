@@ -415,3 +415,54 @@ for (const vp of [...FULL_SWEEP, ...SPOT_CHECK]) {
     });
   });
 }
+
+// ── Numbers & time keypad width ─────────────────────────────────────────────
+// The answer keys must use the card's width (they were a fixed 260px column →
+// super narrow keys on phones). Phones: keypad ≥ 85% of the card's content width,
+// no overlap between keys, inside the card. Tablet/desktop: capped, still inside.
+for (const vp of [
+  { name: '360x800', width: 360, height: 800, phone: true },
+  { name: '390x844', width: 390, height: 844, phone: true },
+  { name: 'tablet 820x1180', width: 820, height: 1180 },
+  { name: 'desktop 1440x900', width: 1440, height: 900 },
+]) {
+  test.describe(`numbers & time keypad @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+    test('keypad spans the card width without overlaps', async ({ page, baseURL }, testInfo) => {
+      expect(new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+      await seed(page);
+      await page.goto('/app/index.html');
+      await expectToday(page);
+      await launchFocusedDrill(page, { skill: 'Listening', label: 'Numbers & time' });
+      const pad = page.locator('[data-numtime-keypad]');
+      await expect(pad, 'keypad rendered').toBeVisible({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: testInfo.outputPath('numbers-time.png') });
+      const m = await page.evaluate(() => {
+        const pad = document.querySelector('[data-numtime-keypad]');
+        const card = pad.closest('.mn-card-lg') || pad.parentElement;
+        const cs = getComputedStyle(card);
+        const cr = card.getBoundingClientRect();
+        const content = {
+          l: cr.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+          r: cr.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth),
+        };
+        const pr = pad.getBoundingClientRect();
+        const keys = [...pad.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+        return { content, pad: { x: pr.x, y: pr.y, width: pr.width, height: pr.height }, keys, card: { l: cr.left, r: cr.right }, vw: document.documentElement.clientWidth };
+      });
+      const contentW = m.content.r - m.content.l;
+      expect(m.keys.length, 'digits 0-9 + backspace present').toBeGreaterThanOrEqual(11);
+      if (vp.phone) {
+        expect(m.pad.width / contentW, `keypad ${m.pad.width}px of ${contentW}px card content`).toBeGreaterThanOrEqual(0.85);
+        for (const k of m.keys) expect(k.width, 'each key is wide enough to tap').toBeGreaterThanOrEqual(contentW * 0.85 / 3 - 8 - 1);
+      }
+      expect(m.pad.x).toBeGreaterThanOrEqual(m.content.l - 0.5);
+      expect(m.pad.x + m.pad.width).toBeLessThanOrEqual(m.content.r + 0.5);
+      expect(m.pad.x + m.pad.width).toBeLessThanOrEqual(m.vw + 0.5);
+      for (let i = 0; i < m.keys.length; i++) for (let j = i + 1; j < m.keys.length; j++) {
+        expect(hit(rect(m.keys[i]), rect(m.keys[j])), `key ${i} overlaps key ${j}`).toBe(false);
+      }
+    });
+  });
+}
