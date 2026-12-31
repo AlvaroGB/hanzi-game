@@ -15,6 +15,7 @@
 // scripts/generate-tone-gym-words.mjs (exact tone-marked pinyin, single
 // character, HSK 0–3 only). No meanings are invented here.
 
+import { glossForLang } from '../utils/glossLang.js';
 import WORDS from '../constants/toneGymWords.json';
 import { SYLLABLES } from '../constants/toneDrills.js';
 
@@ -33,7 +34,7 @@ export function syllableWordCandidates(id) {
  */
 export function shortGloss(entry, lang = 'en') {
   if (!entry) return '';
-  const raw = String((lang === 'spanish' && entry.spanish) || entry.english || '').trim();
+  const raw = glossForLang(entry, lang);
   const first = raw.split(/[;,/]/)[0].trim();
   const stripped = first.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
   if (stripped) return stripped;

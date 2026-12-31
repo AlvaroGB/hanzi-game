@@ -42,6 +42,7 @@ import {
 } from './Study.jsx';
 import { useViewport } from './useViewport.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { glossForLang } from '../utils/glossLang.js';
 
 
 // Once a self-grading drill is answered, Enter/Space advances on desktop —
@@ -1559,18 +1560,23 @@ export function LookAlikesCard({ word, onDone }) {
 // — you can't get there by elimination when three near-identical glyphs are on
 // screen. Graded all-or-nothing on reading; a wrong grid reveals the full
 // mapping so the mix-up is corrected on the spot.
-function twinMeaningCaption(member, variant) {
+function twinMeaningCaption(member, variant, lang = 'en', label = '') {
   if (!member) return null;
   const entry = (member.id && VOCAB_BY_ID[member.id])
     || vocabAll.find((item) => item.hanzi === member.char)
     || null;
-  const spanish = String(entry?.spanish || '').trim();
-  const english = String(member.english || entry?.english || '').trim();
-  return spanish || (variant === 'meaning' ? null : (english || null));
+  // Meaning language only; a missing translation shows nothing (no cross-language fallback).
+  const caption = lang === 'spanish'
+    ? glossForLang(entry, 'spanish')
+    : glossForLang({ english: member.english || entry?.english }, 'en');
+  if (!caption) return null;
+  // The meaning variant's labels already ARE the English gloss — don't repeat it.
+  if (variant === 'meaning' && caption.toLowerCase() === String(label || '').toLowerCase()) return null;
+  return caption;
 }
 
 export function LookAlikeMatchCard({ word, onDone }) {
-  const { t } = useUiLanguage();
+  const { t, lang } = useUiLanguage();
   const { isDesktop } = useViewport();
   const built = useMemo(() => {
     // Both the variant choice and the two shuffles happen ONCE per word, here —
@@ -1842,7 +1848,7 @@ export function LookAlikeMatchCard({ word, onDone }) {
               </button>
 
               {(() => {
-                const caption = twinMeaningCaption(c, variant);
+                const caption = twinMeaningCaption(c, variant, lang, c.label);
                 const show = slotRight && !!caption;
                 return (
                   <span

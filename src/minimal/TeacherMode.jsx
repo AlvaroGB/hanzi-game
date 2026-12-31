@@ -18,7 +18,8 @@ import {
   getCoverageGaps,
   getClassConfusedPairs,
 } from '../utils/teacherAnalytics.js';
-import { getSkillLabel, getWordTranslation, formatRelativeLastActive } from '../utils/i18n.js';
+import { getSkillLabel, formatRelativeLastActive } from '../utils/i18n.js';
+import { glossForLang } from '../utils/glossLang.js';
 import { useViewport } from './useViewport.js';
 
 // The six SRS skills, in radar order. `reading` is the util's key for the
@@ -942,7 +943,7 @@ function WordList({ words, right }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>{w.pinyin}</div>
             <div className="mn-caption" style={{ color: 'var(--mn-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {getWordTranslation(w)}
+              {glossForLang(w, 'en')}
             </div>
           </div>
           {right && <div style={{ flexShrink: 0 }}>{right(w)}</div>}
