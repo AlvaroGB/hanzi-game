@@ -30,7 +30,7 @@
 
 ## Product decisions
 
-- Smart Mix presents cards in same-drill blocks; never interleave drill types card by card (cognitively expensive). Guarded by `Smart Mix Endless top-ups keep drills in blocks > does not switch drill more often than block boundaries allow` in `src/minimal/Study.endless-batches.test.js`.
+- Smart Mix presents cards in same-drill blocks; never interleave drill types card by card (cognitively expensive). Guarded by `Smart Mix Endless keeps drills in same-drill blocks > does not switch drill more often than block boundaries allow` in `src/minimal/Study.endless-batches.test.js`.
 
 ## Commands (mirror `.github/workflows/ci.yml`, Node 20)
 - `npm ci`
