@@ -9228,3 +9228,14 @@
   .mn-rotate-gate-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
   .mn-rotate-gate-sub { margin: 0; font-size: 14px; color: var(--mn-text-2); }
 }
+
+/* Tales reader header + playback controls. Scoped so pills elsewhere keep their
+   default behaviour. Pills never wrap or shrink; when space runs out whole chips
+   wrap to the next line, and the toggle column drops below the title block. */
+.mn-tale-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+.mn-tale-head-main { flex: 1 1 150px; min-width: 0; }
+.mn-tale-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mn-tale-toggles { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-left: auto; }
+.mn-tale-toggles .mn-pill { justify-content: center; }
+.mn-tale-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.mn-tale-head .mn-pill, .mn-tale-controls .mn-pill { white-space: nowrap; flex-shrink: 0; }
