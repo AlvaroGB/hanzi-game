@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import ErrorBoundary from './ErrorBoundary'
 import BootScreen from './BootScreen.jsx'
 import MinimalApp from './minimal/MinimalApp.jsx'
+import RotatePhoneGate from './minimal/RotatePhoneGate.jsx'
 
 const HanziSamurai = lazy(() => import('./HanziSamurai'))
 const Landing = lazy(() => import('./landing/Landing.jsx'))
@@ -28,7 +29,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<BootScreen />}>
-        {legacy ? <HanziSamurai /> : (isAppPath() ? <MinimalApp /> : <Landing />)}
+        {legacy ? <HanziSamurai /> : (isAppPath() ? <><MinimalApp /><RotatePhoneGate /></> : <Landing />)}
       </Suspense>
     </ErrorBoundary>
   )

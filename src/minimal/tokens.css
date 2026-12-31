@@ -9182,3 +9182,27 @@
 .mn-app:not(.is-desktop) .mn-stage .mn-drill-panel-body > :first-child:has(> .mn-opt-list-fold) > .mn-split-aside { order: -1; }
 /* …and the replay disc goes: the answer panel's hanzi replays the word. */
 .mn-app:not(.is-desktop) .mn-stage .mn-drill-panel-body > :first-child:has(.mn-opt-correct) > .mn-listen-disc.is-word { display: none !important; }
+
+/* ─── Phones are portrait-only ────────────────────────────────────────────
+   A phone held sideways (landscape, short, touch) gets a full-screen notice
+   instead of the broken layout. Tablets/desktop are taller than 500px in
+   landscape or have a fine pointer, so they never match. */
+.mn-rotate-gate { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .mn-rotate-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--mn-bg);
+    color: var(--mn-text);
+    text-align: center;
+  }
+  .mn-rotate-gate svg { color: var(--mn-tint); margin-bottom: 6px; }
+  .mn-rotate-gate-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+  .mn-rotate-gate-sub { margin: 0; font-size: 14px; color: var(--mn-text-2); }
+}
