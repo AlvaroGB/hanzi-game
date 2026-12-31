@@ -28,7 +28,7 @@ import DrillHeading, { StudyDrillHeadProvider, DrillHeadChrome } from './DrillHe
 import WordChainCard from './WordChainCard.jsx';
 import { WORD_CHAINS } from './wordChainBank.js';
 import WordMeta from './WordMeta.jsx';
-import { useViewport } from './useViewport.js';
+import { useViewport, useKeyboardShortcuts } from './useViewport.js';
 import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
 import { recordBeltWin } from './belts.js';
@@ -4788,6 +4788,7 @@ function AdminAudioFlag({ user, word, sample }) {
 
 export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, ruleId: ruleIdProp = null, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
   const { t } = useUiLanguage();
+  const keysOn = useKeyboardShortcuts(isDesktop);
   // Knowledge → Grammar "Practise this pattern": the rule id comes from
   // MinimalApp's study state (kept across "Study again"). Frozen at mount.
   const [ruleId] = useState(() => (focusDrill === 'grammar' ? (ruleIdProp || null) : null));
@@ -5301,7 +5302,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // example sentence, S → slow (⇧S → the other subject on a both-subjects card);
   // Esc → exit.
   useEffect(() => {
-    if (!isDesktop || !drillIntroDone) return;
+    if (!keysOn || !drillIntroDone) return;
     const onKey = (e) => {
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -5477,7 +5478,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard, touchWriting, writingQuizDownAt, typedAt]);
+  }, [keysOn, drillIntroDone, idx, displayIdx, cardPhase, revealed, pool, onExit, introducedAtStart, flashKey, maybeCelebrateRank, doReveal, teachForm, noteGradeRun, rememberMet, creditDiscoverCard, touchWriting, writingQuizDownAt, typedAt]);
 
   if (!vocabReady) return null;
 
