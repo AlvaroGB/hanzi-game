@@ -1310,7 +1310,7 @@ export function SpotRadicalCard({ word, onDone }) {
         style={{ fontSize: 80, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {built.char}
       </button>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+      <div className="mn-hanzi-grid">
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
           const showWrong = picked === i && !opt.correct;
@@ -1386,7 +1386,7 @@ export function WordFamilyCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label={t('Word family')} color="var(--mn-skill-reading)"
         note="Which word doesn't belong?" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+      <div className="mn-hanzi-grid">
         {built.options.map((opt, i) => {
           // After answering: the intruder is the right pick → green; a wrong pick
           // (a real family member) → red.
@@ -2018,7 +2018,7 @@ export function PickCharacterCard({ word, onDone }) {
       )}
       {/* `mn-opt-list-fold`: answered on a phone, the untouched characters
           fold away (tokens.css) so Continue stays above the fold. */}
-      <div className="mn-opt-list-fold" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+      <div className="mn-opt-list-fold mn-hanzi-grid">
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
           const showWrong = picked === i && !opt.correct;

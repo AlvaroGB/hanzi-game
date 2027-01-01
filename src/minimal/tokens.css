@@ -9421,3 +9421,16 @@
 }
 .mn-tale-row-topic { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; background: var(--mn-surface-2); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+
+/* 2×2 hanzi option grids (Pick character, Word family, Spot the radical): two equal
+   columns that fill the card's content width (the panel body centres its children, so an
+   un-sized drill root shrink-wrapped the grid to ~75px tiles), 12px gap, tiles ≥76px tall.
+   Guard: e2e/hanzi-grid-width.spec.js. */
+.mn-hanzi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.mn-hanzi-grid > button { min-height: 76px; width: 100%; }
+.mn-drill-panel-body > :first-child:has(.mn-hanzi-grid) { width: 100%; }
