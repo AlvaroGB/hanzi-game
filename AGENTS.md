@@ -26,6 +26,7 @@
 - Branch off `main` (`fix/...`, `feat/...`), open a PR to `main`. Sam reviews and merges.
 - No direct pushes to `main`; Vercel deploys production from `main`. Agents never merge.
 - PR body in plain English: problem, change, any human/console gate, how to verify.
+- Every UI change must finish with phone-size (390px, dark theme) before/after screenshots attached in the report or PR description; never report a visual change with text only.
 - Scope: HSK 1–3 only. Keep diffs minimal.
 
 ## Product decisions
