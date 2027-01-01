@@ -267,7 +267,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // chrome on any width). The drill catalogue renders inline: always open on
   // desktop, collapsed by default on phones to save scroll height. The
   // learner's explicit phone choice is session-scoped.
-  const [drillsOpen, setDrillsOpen] = useState(() => isDesktop || sectionIsOpen('drills', false));
+  const [drillsOpen, setDrillsOpen] = useState(() => isDesktop || sectionIsOpen('drills', isTabletWidth()));
 
   // Primary CTA delegates to MinimalApp, which launches the first unchecked item
   // from the frozen Today's Path. CTA does not restate the due count — the Due
@@ -814,6 +814,12 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
       )}
     </div>
   );
+}
+
+// Tablet portrait (700–899px, below the desktop breakpoint) has the room for
+// the drill tile grid, so "Your drills" starts open there. Phones stay collapsed.
+export function isTabletWidth() {
+  return typeof window !== 'undefined' && window.innerWidth >= 700 && window.innerWidth < 900;
 }
 
 // The notification log, lifted off the page into a sheet behind the header bell.
