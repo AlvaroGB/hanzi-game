@@ -6,6 +6,7 @@ import RevealBlock from './RevealBlock.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { ContinueButton } from './Study.jsx';
+import SampleSentence from './SampleSentence.jsx';
 import { useAdvanceOnKey } from './drillCards.jsx';
 import {
   MIC_UNAVAILABLE,
@@ -257,9 +258,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
             {word.pinyin}
           </button>
           {sampleAddsContext(sample, word) && (
-            <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-text-2)', textAlign: 'center' }}>
-              {sample.zh}
-            </div>
+            <SampleSentence sample={sample} target={word.hanzi} style={{ marginTop: 14 }} />
           )}
         </div>
       </RevealBlock>

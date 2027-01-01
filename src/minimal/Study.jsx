@@ -40,6 +40,7 @@ import {
 import { preloadSentenceVocab, getLoadedSentenceVocab, isSentenceVocabLoaded } from '../utils/sentenceVocab.js';
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
+import SampleSentence, { SentenceLine } from './SampleSentence.jsx';
 import {
   CARD_AUTOPLAY_MS,
   CARD_REVEAL_AUTOPLAY_MS,
@@ -2758,60 +2759,6 @@ export function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
   );
 }
 
-// An example-sentence line: tapping the HANZI (the line you read) plays the WHOLE
-// sentence; the pinyin is a plain caption below. No speaker icon — the hanzi
-// itself is the play affordance (and the sentence auto-plays / replays on the E
-// key).
-function SentenceLine({ zh, py, hanziStyle, style, onPlay, speaking = false }) {
-  const { t } = useUiLanguage();
-  return (
-    <div style={style}>
-      <button
-        onClick={onPlay || (() => speakSentence(zh))}
-        aria-label={t('Play sentence')}
-        style={{ display: 'flex', alignItems: 'flex-start', background: 'transparent',
-          textAlign: 'left', width: '100%', cursor: 'pointer' }}
-      >
-        <span className={`mn-hanzi${speaking ? ' mn-speaking' : ''}`} style={{ fontSize: 28, lineHeight: 1.45, ...hanziStyle }}>{zh}</span>
-      </button>
-      {py && (
-        <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{py}</div>
-      )}
-    </div>
-  );
-}
-
-// The example-sentence box shared by the reveal panels (Recall, Recall word,
-// Word listening, teach cards). On phones (tokens.css `.mn-sample-box`, up to
-// 860px tall) it collapses to the one Chinese line with a chevron that
-// expands pinyin + English; everywhere else the toggle is hidden and the box
-// shows in full, exactly as before.
-function SampleBox({ sample, onPlay, speaking = false, style }) {
-  const { t } = useUiLanguage();
-  const [open, setOpen] = useState(false);
-  if (!sample) return null;
-  return (
-    <div className={`mn-sample-box${open ? ' is-open' : ''}`} style={style}>
-      <div className="mn-sample-box-row">
-        <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4, minWidth: 0, flex: '1 1 auto' }}
-          onPlay={onPlay} speaking={speaking} />
-        <button
-          type="button"
-          className="mn-sample-box-toggle"
-          aria-expanded={open}
-          aria-label={open ? t('Hide pinyin and meaning') : t('Show pinyin and meaning')}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
-      <div className="mn-gloss">{sample.en}</div>
-    </div>
-  );
-}
-
 function Reveal({ word, sample, listening = false, hideSample = false, show = true, bare = false,
   onPlayWord, speakingWord = false, onPlaySentence, speakingSentence = false }) {
   const body = (
@@ -2830,7 +2777,7 @@ function Reveal({ word, sample, listening = false, hideSample = false, show = tr
       <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
       <div className="mn-title-2 mn-answer-meaning">{word.english}</div>
       {sample && !hideSample && (
-        <SampleBox sample={sample} onPlay={onPlaySentence} speaking={speakingSentence}
+        <SampleSentence sample={sample} onPlay={onPlaySentence} speaking={speakingSentence}
           style={{ marginTop: 18 }} />
       )}
     </div>
@@ -3232,7 +3179,7 @@ export function RecallProduceCard({ word, revealed, studiedIds = null, onTypedGr
           <WordMeta word={word} />
           <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
           {sample && (
-            <SampleBox sample={sample} onPlay={audio.playSentence}
+            <SampleSentence sample={sample} onPlay={audio.playSentence}
               speaking={audio.playing === 'sentence'} style={{ marginTop: 14 }} />
           )}
         </div>
@@ -3569,7 +3516,7 @@ function ListeningAnswer({
         </div>
       )}
       {sample && (
-        <SampleBox sample={sample} onPlay={audio.playSentence}
+        <SampleSentence sample={sample} onPlay={audio.playSentence}
           speaking={audio.playing === 'sentence'} style={{ marginTop: 18 }} />
       )}
     </div>
@@ -3768,7 +3715,6 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
   }, [zh]);
 
   if (!sample) return <ListeningCard word={word} revealed={revealed} />; // safety: shouldn't be picked
-  const parts = highlight(sample.zh, word.hanzi);
   const speakingSentence = audio.playing === 'sentence';
 
   return (
@@ -3813,17 +3759,8 @@ function SentenceListeningCard({ word, revealed, studiedIds = null }) {
         </button>
       </div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
-          <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
-            {parts.map((p, i) => p.hit ? (
-              // Ink tint only — no pill background. A filled square stacked on the
-              // sentence's .mn-speaking wash reads as a double highlight.
-              <span key={i} style={{ color: 'var(--mn-skill-listening)', fontWeight: 500 }}>{p.text}</span>
-            ) : <span key={i}>{p.text}</span>)}
-          </div>
-          <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
-          <div className="mn-gloss">{sample.en}</div>
-        </div>
+        <SampleSentence sample={sample} onPlay={audio.playSentence} speaking={speakingSentence}
+          target={word.hanzi} targetColor="var(--mn-skill-listening)" />
       </RevealBlock>
     </div>
   );
@@ -3859,6 +3796,10 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label={t('Reading')} color="var(--mn-skill-reading)"
         note="Work out the highlighted word in the sentence" />
+      {revealed ? (
+        <SampleSentence sample={sample} onPlay={audio.playSentence} speaking={audio.playing === 'sentence'}
+          target={word.hanzi} targetColor="var(--mn-skill-reading)" />
+      ) : (
       <button
         onClick={audio.playSentence}
         aria-label={t('Play sentence')}
@@ -3873,6 +3814,7 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
           ) : <span key={i}>{p.text}</span>)}
         </span>
       </button>
+      )}
       <RevealBlock show={revealed}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
           <button
@@ -3885,8 +3827,6 @@ export function ReadingCard({ word, revealed, studiedIds = null }) {
             {word.pinyin}
           </button>
           <div className="mn-title-2">{word.english}</div>
-          <div className="mn-mono mn-caption" style={{ fontSize: 15, marginTop: 12 }}>{sample.py}</div>
-          <div className="mn-gloss">{sample.en}</div>
         </div>
       </RevealBlock>
     </div>
@@ -4308,11 +4248,7 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
       </div>
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
-          <div className={`mn-hanzi${speakingSentence ? ' mn-speaking' : ''}`} style={{ fontSize: 32, lineHeight: 1.5, textAlign: 'center' }}>
-            {sample.zh}
-          </div>
-          <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
-          <div className="mn-gloss">{sample.en}</div>
+          <SampleSentence sample={sample} onPlay={audio.playSentence} speaking={speakingSentence} />
           <button
             onClick={audio.playSentence}
             className="mn-pill"

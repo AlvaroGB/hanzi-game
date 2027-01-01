@@ -3297,7 +3297,7 @@
    expanded body carries the examples — so the rating row stays on screen. */
 .mn-stage :has(> .mn-disclosure > .mn-disclosure-toggle[aria-expanded="true"]) > .mn-grammar-example { display: none; }
 
-/* Example-sentence box (Study `SampleBox`). Same look as the old inline box;
+/* Example-sentence box (shared `SampleSentence`). Same look as the old inline box;
    the chevron toggle only exists on phones up to 860px tall (390×844 incl.). */
 .mn-sample-box {
   width: 100%;
