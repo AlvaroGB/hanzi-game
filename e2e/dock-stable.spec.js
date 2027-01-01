@@ -112,11 +112,12 @@ for (const vp of VIEWPORTS) {
               if (overlays && r.bottom > window.innerHeight - 200 && r.height > 0) gradients.push(`${el.className}${pseudo || ''}`);
             }
           }
-          return { hits, gradients, footBg: getComputedStyle(foot).backgroundImage };
+          return { hits, gradients, footBg: getComputedStyle(foot).backgroundImage, footColor: getComputedStyle(foot).backgroundColor };
         });
         expect(m.hits, `${d.id}: visible card text under the dock`).toEqual([]);
         expect(m.gradients, `${d.id}: gradient overlay at the bottom`).toEqual([]);
-        expect(m.footBg).toBe('none');
+        expect(m.footBg, 'no gradient/image on the dock').toBe('none');
+        expect(m.footColor, 'dock background is solid and opaque').toMatch(/^rgb\(/);
       });
     });
   }

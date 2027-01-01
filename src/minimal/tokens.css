@@ -9307,10 +9307,11 @@
   padding: 8px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px));
   /* Constant height = the tallest dock content (rating question + buttons), so the
      box — and the Continue / rating buttons bottom-aligned inside it — never moves
-     between unanswered and answered. No background/gradient: nothing darkens the
-     card text (the stage pads its bottom by this height, so nothing sits under it). */
+     between unanswered and answered. Background is a flat opaque colour, never a
+     gradient (the stage pads its bottom by this height, so at rest nothing sits under it). */
   min-height: calc(96px + env(safe-area-inset-bottom, 0px));
-  background: none;
+  /* Solid + opaque (no gradient): scrolling card text must never run through the buttons. */
+  background: var(--mn-bg, var(--mn-surface));
   pointer-events: none;
 }
 .mn-app:not(.is-desktop) .mn-stage-foot > * { pointer-events: auto; }
