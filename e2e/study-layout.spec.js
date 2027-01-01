@@ -194,3 +194,27 @@ test.describe('tablet portrait study card', () => {
     expect(edges.dLeft).toBeLessThanOrEqual(12);
   });
 });
+
+test.describe('desktop Study card width', () => {
+  test('1920px: a content-light New word card fills its column, not a 280px sliver', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.addInitScript(() => {
+      try {
+        localStorage.clear();
+        localStorage.setItem('hanzi_onboarded', '1');
+        localStorage.setItem('hanzi_session_length', '8');
+      } catch {}
+    });
+    await page.goto('/app/index.html');
+    await page.getByRole('button', { name: /Take today/i }).click();
+    await expect(page.getByText('Smart Mix').first()).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(1500); // curtain keys arm after the intro settles
+    await page.keyboard.press('Space'); // dismiss intro curtain
+    const card = page.locator('.mn-drill-slot > .mn-card-lg').first();
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(1200);
+    const w = (await card.boundingBox()).width;
+    expect(w).toBeGreaterThanOrEqual(480);
+    expect(w).toBeLessThanOrEqual(600);
+  });
+});
