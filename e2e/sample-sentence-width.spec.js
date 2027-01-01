@@ -6,7 +6,7 @@ import { seedStudiedGuest, launchFocusedDrill, expectToday } from './helpers.js'
 import { HEADER_DRILLS } from './drillHeaderDrills.js';
 
 for (const width of [360, 390]) {
-  for (const id of ['sentence-shadow', 'listen-sentence', 'read-context']) {
+  for (const id of ['sentence-shadow', 'listen-sentence', 'read-context', 'say-it']) {
     test.describe(`${id} @ ${width}`, () => {
       test.use({ viewport: { width, height: 800 } });
       test('sample sentence box spans the card width', async ({ page, baseURL }) => {
@@ -17,6 +17,15 @@ for (const width of [360, 390]) {
         await expectToday(page);
         await launchFocusedDrill(page, HEADER_DRILLS.find((d) => d.id === id));
         await page.getByRole('button', { name: 'Show answer' }).click();
+        // Say it out loud only shows a sample when one adds context; move to a card that has one.
+        if (id === 'say-it') {
+          for (let n = 0; n < 12; n++) {
+            await page.waitForTimeout(700);
+            if (await page.locator('[data-testid="sample-sentence"]').isVisible().catch(() => false)) break;
+            await page.getByRole('button', { name: 'Got it' }).click();
+            await page.getByRole('button', { name: 'Show answer' }).click();
+          }
+        }
         const box = page.locator('[data-testid="sample-sentence"]');
         await expect(box).toBeVisible({ timeout: 8000 });
         await page.waitForTimeout(900);
