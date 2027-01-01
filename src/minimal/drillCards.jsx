@@ -2693,11 +2693,12 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
             style={{ display: 'inline-flex', alignItems: 'center', fontSize: 30, fontWeight: 400, color: 'var(--mn-text)', cursor: 'pointer' }}>
             {item.chineseText}
           </button>
-          <div className="mn-mono" style={{ marginTop: 6, fontSize: 18, fontWeight: 600, color: result ? 'var(--mn-success)' : 'var(--mn-danger)' }}>
-            {item.expected}
-          </div>
+          {/* Correct: the big green answer above IS the answer — show it once, nothing else.
+              Wrong: the big red line is what was typed; the right one sits next to it in green. */}
           {!result && (
-            <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>you typed {input || '—'}</div>
+            <div className="mn-mono" data-numtime-correct style={{ marginTop: 6, fontSize: 18, fontWeight: 600, color: 'var(--mn-success)' }}>
+              {item.expected}
+            </div>
           )}
         </div>
       )}

@@ -44,6 +44,7 @@
 - Tales filter chips (level, length, topic) share one compact height ≤36px and never wrap; guard: `e2e/tales-filters.spec.js`.
 - The shared `<SampleSentence>` box fills the drill card's content width in every drill (Say it out loud, Sentence shadow, Sentence listening, Reading, …); guard: `e2e/sample-sentence-width.spec.js`.
 - Tales defaults to compact list rows (≤96px, ≥5 visible at 390×844; thumbnail + hanzi title + learner-language translation + meta); a list/cards toggle lives on the level filter row and is remembered; the topic dropdown and toggle must be visible without scrolling at 360/390px. Guards: `e2e/tales-filters.spec.js`, `src/minimal/Tales.view.test.jsx`.
+- Numbers & time feedback shows the correct answer ONCE: correct → the big green answer + hanzi only; wrong → the typed answer in red plus the right one in green. Guard: `src/minimal/numberTimeAnswer.guard.test.jsx`.
 - Numbers & time keypad fills the card width on phones (≥85% of card content at 360/390px); guard: `numbers & time keypad @ …` in `e2e/drill-header.spec.js`.
 - Today's path must never offer a step whose drill would refuse to start. Steps are gated by the same `canStartStudyDrill` the launcher uses, and unstartable steps are swapped for a startable drill (`ensureStartablePath`); guard: `src/minimal/todayPath.startable.test.js`.
 - Drills ramp difficulty; new learners start at the easiest tier (Numbers & time: `src/minimal/numberTimeProgress.js`, guard `numberTimeProgress.test.jsx`).
