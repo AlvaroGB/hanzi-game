@@ -10,6 +10,14 @@ try { gitHash = execSync('git rev-parse --short HEAD').toString().trim(); } catc
 // Build date (UTC, YYYY-MM-DD) stamped at build time for the dashboard watermark.
 const buildDate = new Date().toISOString().slice(0, 10);
 
+// Large media (public/audio, public/tales) is not shipped in Vercel deployments
+// (10 GB Deployment Storage cap). Builds on Vercel, or with STRIP_DEPLOY_MEDIA=1,
+// delete dist/audio + dist/tales and the app loads them from the pinned media
+// host (src/utils/mediaHost.js). VITE_REMOTE_MEDIA=1 only flips the client to
+// the remote host (handy for local testing) without stripping.
+const STRIP_MEDIA = !!process.env.VERCEL || process.env.STRIP_DEPLOY_MEDIA === '1';
+const REMOTE_MEDIA = STRIP_MEDIA || process.env.VITE_REMOTE_MEDIA === '1';
+
 // ── Dev-only Tea House backend ───────────────────────────────────────────────
 // On `vite dev`, serve /api/chat using the SAME generateYunReply() as the
 // deployed Vercel function (DeepSeek). Reads DEEPSEEK_API_KEY from .env lazily so
@@ -133,6 +141,7 @@ export default defineConfig({
   define: {
     '__BUILD_HASH__': JSON.stringify(gitHash),
     '__BUILD_DATE__': JSON.stringify(buildDate),
+    '__REMOTE_MEDIA__': JSON.stringify(REMOTE_MEDIA && !process.env.VITEST),
   },
   // Honor an externally-assigned port (e.g. preview harness autoPort); default 5174.
   server: { port: process.env.PORT ? Number(process.env.PORT) : 5174 },
@@ -216,6 +225,18 @@ export default defineConfig({
           fs.rmSync(dir, { recursive: true, force: true });
           console.log('[strip-tales-incoming] removed dist/tales/_incoming');
         } catch { /* absent is fine */ }
+      },
+    },
+    // Vercel Hobby deployment-storage guard: ship no audio/tales in dist/.
+    {
+      name: 'strip-deploy-media',
+      apply: 'build',
+      closeBundle() {
+        if (!STRIP_MEDIA) return;
+        for (const d of ['audio', 'tales']) {
+          fs.rmSync(path.join(process.cwd(), 'dist', d), { recursive: true, force: true });
+        }
+        console.log('[strip-deploy-media] removed dist/audio and dist/tales (served from media host)');
       },
     },
     // After build, relocate the SPA shell to /app and place the static landing

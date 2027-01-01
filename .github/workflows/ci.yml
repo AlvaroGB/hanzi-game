@@ -28,6 +28,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:ear-chunks
+      # Vercel-like build (no audio/tales in dist) + size budget + media pin freshness.
+      - run: npm run build
+        env:
+          STRIP_DEPLOY_MEDIA: '1'
+      - run: npm run check:deploy-size
+        env:
+          STRIP_DEPLOY_MEDIA: '1'
 
   e2e:
     runs-on: ubuntu-latest

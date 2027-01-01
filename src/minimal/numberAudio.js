@@ -17,6 +17,7 @@
 // Contract of composeNumberSentence: resolve true only if the whole sentence
 // was handled (played, or superseded by a newer tap); resolve false to let the
 // chain continue to live TTS. Never throws.
+import { mediaFetch } from '../utils/mediaHost.js';
 import { numberToHanzi } from '../utils/numberDictation.js';
 import { NUMBER_PIECES, NUMBER_PIECE_IDS } from '../constants/numberPieces.js';
 
@@ -162,7 +163,7 @@ function getContext() {
 
 function getManifest() {
   if (!manifestPromise) {
-    manifestPromise = fetch('/audio/numbers-manifest.json')
+    manifestPromise = mediaFetch('/audio/numbers-manifest.json')
       .then((r) => { if (!r.ok) throw new Error('no number manifest'); return r.json(); })
       .catch((e) => { manifestPromise = null; throw e; });
   }
@@ -173,7 +174,7 @@ function loadPiece(ctx, id, manifest) {
   if (!bufferCache.has(id)) {
     const rel = manifest?.pieces?.[id];
     if (!rel) return Promise.reject(new Error(`missing piece ${id}`));
-    const p = fetch(`/audio/${encodeURI(rel)}`)
+    const p = mediaFetch(`/audio/${encodeURI(rel)}`)
       .then((r) => { if (!r.ok) throw new Error(`piece ${id} ${r.status}`); return r.arrayBuffer(); })
       .then((ab) => ctx.decodeAudioData(ab))
       .catch((e) => { bufferCache.delete(id); throw e; });
