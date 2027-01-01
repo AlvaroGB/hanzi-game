@@ -1305,6 +1305,12 @@
   overflow-y: visible;
 }
 
+/* Desktop: CardSwap's keyed inner wrapper is a shrink-to-fit flex item of the
+   centred unit, so content-light cards (New word, listen-first fronts) collapsed
+   to ~280px in a 600px column on big screens. Let it take the unit; the card's
+   own --mn-card-max still caps it. Phones/tablets keep their existing sizing. */
+.mn-app.is-desktop .mn-card-swap-unit > div { width: 100%; }
+
 /* Enter half — slide in from the right. Duration MUST match CARD_ENTER_MS. */
 @keyframes mn-card-swap {
   from {
