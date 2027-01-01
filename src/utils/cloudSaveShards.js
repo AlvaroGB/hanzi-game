@@ -53,6 +53,25 @@ export const isShardedSaveManifest = (value) => (
 
 export const shardId = (index) => String(index).padStart(3, '0');
 
+// ── Change-detection metadata (additive; old clients ignore and preserve it) ──
+// Manifest `shardRevs`: { '<collection>_<id>': rev } — bumped by every writer
+// that changes that shard. Shard doc `rev` mirrors it. `revStamp` is the manifest
+// `timestamp` the last rev-aware writer vouched for: if `timestamp !== revStamp`
+// an old (rev-unaware) client wrote after it, so shard revs can't be trusted and
+// readers fall back to one bounded full read. Never part of learner state.
+export const SHARD_REVS_KEY = 'shardRevs';
+export const REV_STAMP_KEY = 'revStamp';
+export const shardRevKey = (collection, index) => `${collection}_${shardId(index)}`;
+export const stripTransportMeta = (save) => {
+  if (!save || typeof save !== 'object') return save;
+  const copy = { ...save };
+  delete copy[SHARD_REVS_KEY];
+  delete copy[REV_STAMP_KEY];
+  return copy;
+};
+/** Next rev for a shard: strictly above what the cloud already shows. */
+export const nextShardRev = (...seen) => Math.max(Date.now(), ...seen.map((n) => (Number(n) || 0) + 1));
+
 // Stable FNV-1a hash.  Identical ids always land in the same document, so a
 // later grade normally rewrites just one small SRS shard rather than a blob.
 export const shardIndexForKey = (key, count) => {
@@ -110,7 +129,7 @@ export const computeShardEntryUpdates = (before, after) => {
  * payloads. The returned manifest intentionally has no large learner maps.
  */
 export const splitSaveForCloud = (save) => {
-  const source = isRecord(save) ? save : {};
+  const source = stripTransportMeta(isRecord(save) ? save : {});
   const manifest = { ...source, storageFormat: SHARDED_SAVE_FORMAT };
   const shards = {};
 
@@ -134,7 +153,7 @@ export const splitSaveForCloud = (save) => {
 /** Rebuild the legacy-compatible complete save used by merge/load code. */
 export const hydrateSaveFromCloudShards = (manifest, shardGroups = {}) => {
   if (!isShardedSaveManifest(manifest)) return manifest || null;
-  const save = { ...manifest };
+  const save = stripTransportMeta(manifest);
   delete save.storageFormat;
 
   for (const descriptor of CLOUD_SAVE_SHARDS) {

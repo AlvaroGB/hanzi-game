@@ -21,6 +21,11 @@ import {
   shardId,
   sanitizeForFirestore,
   isShardedSaveManifest,
+  shardRevKey,
+  nextShardRev,
+  stripTransportMeta,
+  SHARD_REVS_KEY,
+  REV_STAMP_KEY,
 } from './cloudSaveShards.js';
 import { getSaveEpoch, isProgressTombstone, isSaveStaleForEpoch } from './progressEpoch.js';
 import { mergeCharLedgers } from '../minimal/charLedger.js';
@@ -31,6 +36,10 @@ const sameJson = (a, b) => {
 };
 
 const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+
+const stableJson = (value) => JSON.stringify(value, (_k, v) => (
+  isRecord(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v
+));
 
 const CONTRIBUTED_KEYS = [
   'stats', 'chatStats', 'sideProgress', 'hskLevels', 'rankRecords', 'yunFacts',
@@ -57,7 +66,7 @@ export const mergeShardEntries = (descriptor, localEntries, cloudEntries) => {
 // Manifest keeps ledger meta (version, prefs) and never the entry maps.
 const withoutShardMaps = (save) => {
   if (!isRecord(save)) return null;
-  const copy = { ...save };
+  const copy = stripTransportMeta(save);
   delete copy.storageFormat;
   delete copy.srsMap;
   for (const descriptor of CLOUD_SAVE_SHARDS) {
@@ -78,6 +87,9 @@ const legacyEntries = (cloud, descriptor, index) => {
     : cloud[descriptor.key];
   return splitMapIntoShards(map, descriptor.count)[index] || {};
 };
+
+// A legacy (inline-map) manifest is rewritten wholesale by this push: every shard is ours.
+const migratingFromLegacy = (cloud) => !!cloud && !isShardedSaveManifest(cloud) && !isProgressTombstone(cloud);
 
 const pool = async (items, limit, fn) => {
   const out = new Array(items.length);
@@ -115,7 +127,9 @@ const overlayShard = (save, descriptor, entries) => {
  *
  * @returns {Promise<{ status: 'stale-epoch' } | { status: 'written', merged: object, cloudContributed: boolean }>}
  */
-export const pushMergedSave = async ({ data, previous = null, store, concurrency = 4 }) => {
+export const pushMergedSave = async ({
+  data, previous = null, store, concurrency = 4, reconcile = null,
+}) => {
   const next = splitSaveForCloud(sanitizeForFirestore(data) || {});
   const prev = previous ? splitSaveForCloud(previous) : null;
   const touched = [];
@@ -130,7 +144,19 @@ export const pushMergedSave = async ({ data, previous = null, store, concurrency
     }
   }
 
+  // Nothing to upload and the manifest only differs by its timestamp: skip the
+  // whole round trip (no reads, no writes). Cloud-side extras were already folded
+  // into `previous`, so there is nothing this device could contribute.
+  if (prev && !touched.length && !reconcile?.bumps?.length) {
+    const strip = (m) => { const c = { ...m }; delete c.timestamp; return c; };
+    if (stableJson(strip(prev.manifest)) === stableJson(strip(next.manifest))) {
+      return { status: 'written', merged: previous, cloudContributed: false, skipped: true };
+    }
+  }
+
   const readCloudManifest = (tx) => tx.get(store.manifestRef);
+  const seenRevs = {}; // shard key → rev now in the cloud (for the manifest's shardRevs)
+  const cloudRevOf = (cloud, key) => (isRecord(cloud?.[SHARD_REVS_KEY]) ? Number(cloud[SHARD_REVS_KEY][key]) || 0 : 0);
   const localStale = (cloud) => !!cloud && getSaveEpoch(data) < getSaveEpoch(cloud);
 
   // One transaction per shard, `concurrency` at a time. Each shard is atomic,
@@ -156,8 +182,14 @@ export const pushMergedSave = async ({ data, previous = null, store, concurrency
       // Never send { entries: {} }: merge:true with an empty map masks the
       // whole `entries` field and wipes keys another device just wrote.
       const entries = Object.keys(updates).length ? sanitizeForFirestore(updates) : null;
+      const revKey = shardRevKey(descriptor.collection, index);
+      const currentRev = Math.max(Number(shardDoc?.rev) || 0, isProgressTombstone(cloud) ? 0 : cloudRevOf(cloud, revKey));
       if (isRecord(entries) && Object.keys(entries).length) {
-        tx.set(shardRef, { entries }, { merge: true });
+        const rev = nextShardRev(currentRev);
+        tx.set(shardRef, { entries, rev }, { merge: true });
+        seenRevs[revKey] = rev;
+      } else if (currentRev) {
+        seenRevs[revKey] = currentRev; // shard already carries a rev: make sure the manifest does too
       }
       return merged;
     })
@@ -196,17 +228,38 @@ export const pushMergedSave = async ({ data, previous = null, store, concurrency
     );
     out.studiedHighWaterEpoch = getSaveEpoch(out);
     out.storageFormat = SHARDED_SAVE_FORMAT;
+    // Change-detection metadata. Revs only ever rise (max with what the cloud
+    // shows); revStamp is vouched for only when the cloud's revs were trustworthy
+    // (no rev-unaware writer since the last vouch) or this device verified the
+    // cloud at exactly this manifest version (reconcile.verifiedTimestamp).
+    const liveCloud = cloudUsable ? cloud : null;
+    const revs = { ...(isRecord(liveCloud?.[SHARD_REVS_KEY]) ? liveCloud[SHARD_REVS_KEY] : {}) };
+    for (const [key, rev] of Object.entries(seenRevs)) revs[key] = Math.max(Number(revs[key]) || 0, rev);
+    const cloudTs = liveCloud?.timestamp;
+    const cloudConsistent = !liveCloud
+      || (liveCloud[REV_STAMP_KEY] !== undefined && liveCloud[REV_STAMP_KEY] === cloudTs)
+      || (migratingFromLegacy(liveCloud));
+    const verified = reconcile?.verifiedTimestamp !== undefined && reconcile.verifiedTimestamp === cloudTs;
+    const vouch = cloudConsistent || verified;
+    if (verified) {
+      for (const key of reconcile.bumps || []) {
+        revs[key] = Math.max(nextShardRev(revs[key]), Number(revs[key]) || 0);
+      }
+    }
+    if (Object.keys(revs).length) out[SHARD_REVS_KEY] = revs; else delete out[SHARD_REVS_KEY];
+    const stamp = vouch ? out.timestamp : liveCloud?.[REV_STAMP_KEY];
+    if (stamp !== undefined) out[REV_STAMP_KEY] = stamp; else delete out[REV_STAMP_KEY];
     const clean = sanitizeForFirestore(out);
     tx.set(store.manifestRef, clean); // full set of the merged manifest
-    return { status: 'written', out: clean, cloudUsable, localM };
+    return { status: 'written', out: clean, cloudUsable, localM, reconciled: verified && vouch };
   });
   if (manifestWrite.status !== 'written') return { status: 'stale-epoch' };
 
-  const { out, cloudUsable, localM } = manifestWrite;
+  const { out, cloudUsable, localM, reconciled } = manifestWrite;
   const mergedSave = structuredClone(data);
   touched.forEach((item, i) => overlayShard(mergedSave, item.descriptor, mergedShards[i]));
   for (const [key, value] of Object.entries(out)) {
-    if (key === 'storageFormat' || key === 'srsMap') continue;
+    if (key === 'storageFormat' || key === 'srsMap' || key === SHARD_REVS_KEY || key === REV_STAMP_KEY) continue;
     const descriptor = CLOUD_SAVE_SHARDS.find((item) => item.key === key);
     if (descriptor?.nestedKey) {
       const prev = isRecord(mergedSave[key]) ? mergedSave[key] : {};
@@ -230,5 +283,19 @@ export const pushMergedSave = async ({ data, previous = null, store, concurrency
     mergeShardEntries(touched[i].descriptor, touched[i].localEntries, touched[i].localEntries),
   ))
     || (cloudUsable && CONTRIBUTED_KEYS.some((key) => !sameJson(out[key], soloManifest[key])));
-  return { status: 'written', merged: mergedSave, cloudContributed };
+  // Transport info for the persistent cache (never part of `merged`).
+  const shardUpdates = touched.map((item, i) => ({
+    collection: item.descriptor.collection,
+    index: item.index,
+    entries: mergedShards[i],
+    rev: seenRevs[shardRevKey(item.descriptor.collection, item.index)] || 0,
+  }));
+  return {
+    status: 'written',
+    merged: mergedSave,
+    cloudContributed,
+    shardUpdates,
+    shardRevs: out[SHARD_REVS_KEY] || {},
+    reconciled: !!reconciled,
+  };
 };
