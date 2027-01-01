@@ -42,3 +42,22 @@ test.describe('responsive layouts', () => {
     await expect(page.getByRole('button', { name: /Smart Mix|Tone Gym|Continue studying|Take today.s path|Continue learning/i }).first()).toBeVisible();
   });
 });
+
+test.describe('tablet Today: drills catalogue', () => {
+  test('820px portrait: Your drills is open by default; phone stays collapsed', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await seedOnboarded(page);
+    await page.goto('/app/index.html');
+    await expectToday(page);
+    await expect(page.locator('.mn-home-drills-section .mn-collapse-btn')).toContainText(/Hide/i);
+    await expect(page.locator('.mn-home-drills-section .mn-drill-tile, .mn-home-drills-section [data-drill-id]').first()).toBeVisible();
+  });
+
+  test('390px phone: Your drills stays collapsed by default', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedOnboarded(page);
+    await page.goto('/app/index.html');
+    await expectToday(page);
+    await expect(page.locator('.mn-home-drills-section .mn-collapse-btn')).toContainText(/Show/i);
+  });
+});
