@@ -298,12 +298,21 @@ async function measureOptionRows(page) {
       const r = o.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) continue;
       const parent = o.parentElement.getBoundingClientRect();
-      if (r.width < parent.width * 0.7) continue; // multi-column tile grid, not a list row
+      if (r.width < parent.width * 0.7 && !o.classList.contains('mn-opt-row')) continue; // multi-column tile grid, not a list row
       const range = document.createRange();
       range.selectNodeContents(o);
       const kids = [...range.getClientRects()].filter((c) => c.width > 0 && c.height > 0);
       const contentLeft = kids.length ? Math.min(...kids.map((c) => c.left)) - r.left : 0;
-      out.push({ text: o.textContent.trim().slice(0, 24), height: r.height, contentLeft });
+      // Fill: a list row spans the drill card's content width (Word-chain rows live in a
+      // narrow track by design).
+      let fill = null;
+      const body = o.closest('.mn-drill-panel-body');
+      if (o.classList.contains('mn-opt-row') && body && !o.closest('.mn-chain-choices')) {
+        const cs = getComputedStyle(body);
+        const inner = body.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        fill = r.width / inner;
+      }
+      out.push({ text: o.textContent.trim().slice(0, 24), height: r.height, contentLeft, fill });
     }
     return out;
   });
@@ -328,6 +337,7 @@ async function sweepDrill(page, d) {
     for (const row of rows) {
       expect(row.height, `${d.label}: option "${row.text}" is a compact row`).toBeLessThanOrEqual(ROW_MAX_HEIGHT);
       expect(row.contentLeft, `${d.label}: option "${row.text}" is left-aligned next to its badge`).toBeLessThanOrEqual(ROW_CONTENT_MAX_LEFT);
+      if (row.fill != null) expect(row.fill, `${d.label}: option "${row.text}" fills the card width`).toBeGreaterThanOrEqual(0.88);
     }
     await opt.click();
     const marked = page.locator('.mn-opt-correct').first();
