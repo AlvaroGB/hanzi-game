@@ -2922,6 +2922,10 @@
   /* Tab bar is unmounted in session; keep a small pad, not the 20px that
      used to shove the stage past the clip edge. */
   padding-bottom: 8px;
+  /* The session crest (top bar) already adds env(safe-area-inset-top); the base
+     .mn-scroll padding adds it AGAIN, which left a status-bar-sized gap above the
+     bar on notched phones. One inset only. Guard: e2e/session-top-bar.spec.js. */
+  padding-top: 0;
 }
 /* Ambient wash — haloes optical centre (~50%) where the card unit sits. */
 .mn-stage::before {
@@ -9301,7 +9305,12 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 8px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px));
-  background: linear-gradient(to bottom, transparent, var(--mn-bg, var(--mn-surface)) 14px);
+  /* Constant height = the tallest dock content (rating question + buttons), so the
+     box — and the Continue / rating buttons bottom-aligned inside it — never moves
+     between unanswered and answered. No background/gradient: nothing darkens the
+     card text (the stage pads its bottom by this height, so nothing sits under it). */
+  min-height: calc(96px + env(safe-area-inset-bottom, 0px));
+  background: none;
   pointer-events: none;
 }
 .mn-app:not(.is-desktop) .mn-stage-foot > * { pointer-events: auto; }

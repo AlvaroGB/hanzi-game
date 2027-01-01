@@ -12,7 +12,7 @@ function prefersReducedMotion() {
  * Prefer `show={revealed}` (always in tree) over `{revealed && <RevealBlock>}`
  * so open/close can animate. Mount-only (default show) still expands from 0.
  */
-export default function RevealBlock({ children, style, className = '', show = true }) {
+export default function RevealBlock({ children, style, className = '', show = true, flat = false }) {
   const innerRef = useRef(null);
   const [height, setHeight] = useState(0);
   const [open, setOpen] = useState(false);
@@ -95,6 +95,9 @@ export default function RevealBlock({ children, style, className = '', show = tr
     };
   }, [mounted, show]);
 
+  // `flat`: the pinned phone dock must never animate or re-measure (a height that
+  // regrows from 0 made Continue bounce). Show/hide instantly, no shell.
+  if (flat) return show ? <div className={className || undefined} style={style}>{children}</div> : null;
   if (!mounted) return null;
 
   return (
