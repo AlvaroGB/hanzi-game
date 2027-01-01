@@ -10,8 +10,11 @@
 // shared ear chunks evaluated that graph (production white-screen).
 
 import {
-  drillFocusState, drillReady as legacyDrillReady,
+  drillFocusState, drillReady as legacyDrillReady, getDrill,
 } from './drills.js';
+import { buildStudiedIdSet } from '../utils/srs.js';
+import { pickCharFrontierWords } from './charFrontier.js';
+import { allowedHskLevels } from './plan.js';
 import { preloadSentenceVocab, isSentenceVocabLoaded } from '../utils/sentenceVocab.js';
 
 const BLOOM_READY_STUDIED = 5;
@@ -75,6 +78,12 @@ export function isDrillContentReady(drill, studiedSet, srsMap, hskLevels = [1, 2
     return (studiedSet?.size || 0) >= BLOOM_READY_STUDIED;
   }
   if (drill.launch !== 'study' || !drill.mode) return true;
+  // Next characters needs a frontier glyph — answerable without Study's gates.
+  if (drill.id === 'char-discover') {
+    const allowed = allowedHskLevels(hskLevels);
+    return !!srsMap && allowed.length > 0
+      && pickCharFrontierWords(srsMap, { limit: 1, allowedHsk: allowed }).length > 0;
+  }
   if (!gatesFullyReady()) {
     warmDrillContentGates();
     // Brief window before Study gates + sentence index load — same bar as legacy picker readiness.
@@ -98,4 +107,21 @@ export function drillPickerState(drill, itemsStudied = 0, studiedSet = null, srs
 
 export function drillReadyHint(drill) {
   return drill?.readyHint || DEFAULT_READY_HINT;
+}
+
+// Drills that fill from starter words, so a launch never refuses them.
+const STARTER_FILL_DRILLS = new Set([
+  'recall', 'listening', 'tone-match', 'say-it', 'writing', 'next-word',
+]);
+
+/**
+ * The single "will this study drill refuse to start?" check. The launcher
+ * (MinimalApp.goStudy) and Today's path both use it, so the path can never
+ * offer a step the launch would turn into a toast.
+ */
+export function canStartStudyDrill(drillId, srsMap, hskLevels = [1, 2, 3]) {
+  const drill = drillId ? getDrill(drillId) : null;
+  if (!drill || drill.launch !== 'study' || !drill.mode) return true;
+  if (STARTER_FILL_DRILLS.has(drill.id)) return true;
+  return isDrillContentReady(drill, buildStudiedIdSet(srsMap || {}), srsMap || {}, hskLevels || [1, 2, 3]);
 }

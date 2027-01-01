@@ -103,7 +103,7 @@ import {
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { getDrill, bumpHomeDrillShelfSeed } from './drills.js';
-import { isDrillContentReady } from './drillContentReady.js';
+import { canStartStudyDrill } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
@@ -1463,17 +1463,10 @@ export default function MinimalApp() {
     const drillId = opts.drill || opts.focusDrill || null;
     if (drillId) {
       const drill = getDrill(drillId);
-      // Recall / listening / tone-match can fill from starter words — never
-      // refuse a path launch into an "empty" pool.
-      const starterOk = drill?.id === 'recall' || drill?.id === 'listening'
-        || drill?.id === 'tone-match' || drill?.id === 'say-it' || drill?.id === 'writing'
-        || drill?.id === 'next-word';
-      if (drill?.launch === 'study' && drill.mode && !starterOk) {
-        const studiedSet = buildStudiedIdSet(snapshot.srsMap || {});
-        if (!isDrillContentReady(drill, studiedSet, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
-          showToast(drill.readyHint || 'Study a few more meanings this drill can use first.');
-          return false;
-        }
+      // Shared with Today's path: it never offers a step this would refuse.
+      if (!canStartStudyDrill(drillId, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
+        showToast(drill?.readyHint || 'Study a few more meanings this drill can use first.');
+        return false;
       }
     }
     beginHandoff(() => Promise.all([loadStudy(), ensureFullVocab()]), () => {
