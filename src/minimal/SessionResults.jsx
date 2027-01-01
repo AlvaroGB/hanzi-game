@@ -16,7 +16,6 @@
 
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getDailyGoal, getItemsStudied } from './data.js';
-import { SKILLS } from './data.js';
 import { drillSkillColor } from './drills.js';
 import { resultWords, unlockMilestone, unlockProgress, dailyCountBefore } from './sessionResultsData.js';
 import { getDailyTier, FIRST_TIER } from './dailyTiers.js';
@@ -24,6 +23,7 @@ import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { playUiSfx } from './uiSfx.js';
+import { dismissNoAudio } from './audio.js';
 // Read-only: Results reports progress, it never writes the save.
 import { loadGame } from '../utils/saveLoad.js';
 import { ResultsTaleContext, pickResultsTale, markResultsTaleShown } from './taleResultsNotice.js';
@@ -271,6 +271,8 @@ export default function SessionResults({
     onComplete?.();
     playUiSfx('session_done');
   }, [onComplete]);
+  // A leftover "No audio for this sentence" banner must never sit over the results actions.
+  useEffect(() => { dismissNoAudio(); }, []);
   // "New story unlocked": ask the shell to run its normal tale-release pass now
   // (it otherwise only runs on the way back to Today, too late for a first
   // session), then name the released — or an older, never-announced unseen —
@@ -367,17 +369,12 @@ export default function SessionResults({
     [justUnlocked, itemsAfter, itemsStudied],
   );
 
-  // Skills fed: one quiet line, biggest first.
-  const bySkill = SKILLS
-    .map((s) => ({ ...s, n: stats[s.key] || 0 }))
-    .filter((b) => b.n > 0)
-    .sort((a, b) => b.n - a.n);
-
   // The words are the reward: all of them, tap/hover to see the meaning.
   const words = useMemo(() => resultWords(stats.met, { lang: isSpanish ? 'spanish' : 'en' }), [stats.met, isSpanish]);
   const missedN = words.filter((w) => w.missed).length;
   const newN = words.filter((w) => w.introduced).length;
   const [openWord, setOpenWord] = useState(null);
+  const [wordsOpen, setWordsOpen] = useState(false); // grid starts collapsed; header keeps count + miss marker
 
   const moodClass = !showScore ? 'is-good'
     : pct >= 90 ? 'is-sharp'
@@ -431,16 +428,6 @@ export default function SessionResults({
           <h1 className="mn-display mn-results-title mn-result-in" style={step(220)}>
             {storyTitle}
           </h1>
-          {bySkill.length > 0 && (
-            <p className="mn-results-skillline mn-result-in" style={step(300)} aria-label={t('Skills fed')}>
-              {bySkill.map((b, i) => (
-                <span key={b.key} className="mn-results-skillline-item">
-                  {i > 0 && <span className="mn-results-sep" aria-hidden="true">·</span>}
-                  {t(b.label)} <span className="mn-mono">{b.n}</span>
-                </span>
-              ))}
-            </p>
-          )}
           {hasKnowledgeDelta && (
             <p className="mn-results-knowledge mn-result-in" style={step(340)}>
               {introduced > 0 && !wordsLead && (
@@ -468,20 +455,27 @@ export default function SessionResults({
 
         {words.length > 0 ? (
           <section className="mn-results-words mn-result-in" style={step(400)} aria-label={t('Meanings this session')}>
-            <div className="mn-results-words-head">
-              <span className="mn-results-section-label">
-                {words.length === 1 ? t('1 meaning this session') : t('{n} meanings this session', { n: words.length })}
-                {newN > 0 && !wordsLead && (
-                  <span className="mn-results-words-new"> · {t('{n} new', { n: newN })}</span>
+            <button type="button" className="mn-results-words-head" data-testid="results-words-toggle" aria-expanded={wordsOpen} onClick={() => setWordsOpen((v) => !v)}>
+              <span className="mn-results-words-text">
+                <span className="mn-results-section-label">
+                  {words.length === 1 ? t('1 meaning this session') : t('{n} meanings this session', { n: words.length })}
+                  {newN > 0 && !wordsLead && (
+                    <span className="mn-results-words-new"> · {t('{n} new', { n: newN })}</span>
+                  )}
+                </span>
+                {missedN > 0 && (
+                  <span className="mn-results-words-legend">
+                    <span className="mn-results-word-dot is-inline" aria-hidden="true" />
+                    {t('needs another look')}
+                  </span>
                 )}
               </span>
-              {missedN > 0 && (
-                <span className="mn-results-words-legend">
-                  <span className="mn-results-word-dot is-inline" aria-hidden="true" />
-                  {t('needs another look')}
-                </span>
-              )}
-            </div>
+              <svg className="mn-results-words-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {wordsOpen && (
+              <>
             <ul className="mn-results-word-grid">
               {words.map((w, i) => (
                 <WordTile
@@ -495,10 +489,13 @@ export default function SessionResults({
               ))}
             </ul>
             <p className="mn-results-words-hint">{t('Tap a word to see its meaning')}</p>
+              </>
+            )}
           </section>
         ) : null}
 
-        <section className="mn-results-next mn-result-in" style={step(520)} aria-label={t('What’s next')}>
+        <section className="mn-results-next mn-result-in" style={step(520)} aria-labelledby="mn-results-next-title">
+          <h2 id="mn-results-next-title" className="mn-results-section-label mn-results-next-title" data-testid="results-next-title">{t('What’s next')}</h2>
           {newTale && (
             <button
               type="button"

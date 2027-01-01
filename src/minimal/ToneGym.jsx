@@ -58,7 +58,7 @@ import CardSwap from './CardSwap.jsx';
 import RevealBlock from './RevealBlock.jsx';
 import DrillHeading from './DrillHeading.jsx';
 import { ContinueButton, SpeakerGlyph } from './Study.jsx';
-import { optFeedbackClass, hapticTap } from './drillCards.jsx';
+import { optRowClass, hapticTap } from './drillCards.jsx';
 import { playGradeSfx } from './uiSfx.js';
 import { CARD_AUTOPLAY_MS } from './cardTiming.js';
 import { markToneWarmupDone } from './toneWarmup.js';
@@ -856,7 +856,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     key={opt}
                     type="button"
                     onClick={onOpt}
-                    className={optFeedbackClass(showCorrect, showWrong)}
+                    className={optRowClass(showCorrect, showWrong)}
                     data-n={i + 1}
                     data-opt={opt}
                     data-word={soundOnly ? 'sound' : rv.word?.real ? 'real' : undefined}
@@ -864,9 +864,9 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     style={{
                       // wrap: the revealed word is its own full-width row, so the
                       // number chip + pinyin row never moves on reveal.
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap',
-                      columnGap: 10, rowGap: 4,
-                      padding: roleLabel ? '26px 16px 12px' : wordLine ? '16px 16px 12px' : '16px', borderRadius: 14, background: bg,
+                      flexWrap: 'wrap', columnGap: 10, rowGap: 4,
+                      ...(roleLabel ? { padding: '26px 14px 10px' } : wordLine ? { padding: '10px 14px' } : null),
+                      background: bg,
                       border: `2px solid ${border}`, color: 'var(--mn-text)',
                       transition: 'border-color 200ms ease, background 200ms ease',
                       cursor: 'pointer',
@@ -881,7 +881,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                     {isPair ? (
                         // Same contour marks as the Sounds map (→ ↗ ↺ ↘ ·); the arrows
                         // alone (owner: no extra "à á" row). aria-label keeps the marks.
-                        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                           <span style={{
                             fontSize: 28, fontWeight: 600, letterSpacing: '0.12em', lineHeight: 1.2,
                           }}>
@@ -889,7 +889,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                           </span>
                         </span>
                       ) : (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
                           <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600 }}>{syl.pinyin}</span>
                           {/* Pinyin alone: its tone mark already says the tone (owner). */}
                           {soundOnly && (
@@ -908,7 +908,7 @@ export default function ToneGym({ onExit, onContinueStudy = null, isDesktop, foc
                         // The revealed word lives INSIDE its own tile — never a
                         // detached line the learner has to map back to an option.
                         <span className="mn-tg-word" style={{
-                          flexBasis: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'center',
+                          flexBasis: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'flex-start',
                           columnGap: 6, flexWrap: 'wrap', lineHeight: 1.3, color: 'var(--mn-text-2)',
                         }}>
                           <span className="mn-hanzi" style={{ fontSize: 18, color: 'var(--mn-text)' }}>{wordLine.hanzi}</span>

@@ -6,6 +6,7 @@ import RevealBlock from './RevealBlock.jsx';
 import { useUiLanguage } from './useUiLanguage.js';
 import { TypedPinyinBox, TypedPinyinVerdict } from './TypedPinyin.jsx';
 import { ContinueButton } from './Study.jsx';
+import SampleSentence from './SampleSentence.jsx';
 import { useAdvanceOnKey } from './drillCards.jsx';
 import {
   MIC_UNAVAILABLE,
@@ -166,7 +167,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, width: '100%' }}>
       <DrillHeading label="Say it out loud" color="var(--mn-skill-production)"
         note="Say this word in Chinese" />
 
@@ -237,8 +238,8 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
       )}
 
       {/* Reveal — parent CTA sets revealed; height expands as a continuum. */}
-      <RevealBlock show={revealed || !!typed}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      <RevealBlock show={revealed || !!typed} style={{ width: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4, width: '100%' }}>
           {typed && <TypedPinyinVerdict result={typed} word={word} />}
           <button
             onClick={() => speak(word.hanzi)}
@@ -257,9 +258,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade, sample = n
             {word.pinyin}
           </button>
           {sampleAddsContext(sample, word) && (
-            <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-text-2)', textAlign: 'center' }}>
-              {sample.zh}
-            </div>
+            <SampleSentence sample={sample} target={word.hanzi} style={{ marginTop: 14 }} />
           )}
         </div>
       </RevealBlock>

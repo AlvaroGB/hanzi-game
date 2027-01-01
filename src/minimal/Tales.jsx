@@ -13,6 +13,7 @@ import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
 import { annotateTaleLine, taleCharStats } from './taleCharHighlight.js';
 import { useUiLanguage } from './useUiLanguage.js';
+import { glossForLang } from '../utils/glossLang.js';
 import TalesQuiz from './TalesQuiz.jsx';
 import { quizForStory } from './taleQuiz.js';
 
@@ -61,6 +62,13 @@ const READ_KEY = 'hanzi_tales_read';
 // Not learning progress — survives clear-progress like theme / pinyin prefs.
 const HIGHLIGHT_UNKNOWN_KEY = 'hanzi_tales_highlight_unknown';
 
+// List (compact rows, default) vs big illustrated cards. Display preference only —
+// survives clear-progress like theme / pinyin prefs.
+const VIEW_KEY = 'hanzi_tales_view';
+function loadView() {
+  try { return localStorage.getItem(VIEW_KEY) === 'cards' ? 'cards' : 'list'; } catch { return 'list'; }
+}
+
 function loadRead() {
   try {
     const arr = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
@@ -84,7 +92,10 @@ function saveHighlightUnknown(on) {
 const getScroller = () => (typeof document !== 'undefined' ? document.querySelector('.mn-scroll') : null);
 
 export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate, overlayOpen = false, openTaleId = null, onConsumeOpenTale = null }) {
-  const { t } = useUiLanguage();
+  const { t, lang } = useUiLanguage();
+  const [view, setViewState] = useState(loadView);
+  const setView = (v) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ } };
+  const listView = view === 'list';
   const [hsk, setHsk] = useState('all');
   const [size, setSize] = useState('all');
   const [topic, setTopic] = useState('all');
@@ -216,7 +227,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [shown.length, lockedAll.length]);
+  }, [shown.length, lockedAll.length, view]);
 
   // How many locked (sealed) tales to surface: enough to complete the grid to a
   // tidy two rows' worth of tiles (unlocked + sealed together), then round up to
@@ -285,58 +296,58 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         </div>
       </div>
 
-      {/* HSK filter */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }} className="scrollbar-hide">
+      {/* Filters: two compact rows of one shared chip height (.mn-tales-chip, 32px).
+          Row 1 = level; row 2 = length + topic. Rows scroll sideways, chips never wrap.
+          Guard: e2e/tales-filters.spec.js. */}
+      <div className="mn-tales-chips" data-tales-filter-row="level">
         {HSK_FILTERS.map(f => (
           <button
             key={f.key}
             onClick={() => setHsk(f.key)}
-            className="mn-pill mn-pressable"
-            style={{
-              ...(isDesktop ? {} : { height: 44, minHeight: 44, boxSizing: 'border-box' }),
-              ...(hsk === f.key ? {
-                background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                color: 'var(--mn-tint)',
-              } : {}),
-            }}
+            className={`mn-pill mn-pressable mn-tales-chip${hsk === f.key ? ' is-on' : ''}`}
           >
             {f.label}
           </button>
         ))}
+        {/* List / cards toggle lives on this existing row (no extra bar). */}
+        <div className="mn-tales-view" role="group" aria-label={t('Tales view')}>
+          {[['list', t('List view'), <path key="l" d="M2 4h10M2 7h10M2 10h10" />],
+            ['cards', t('Card view'), <path key="c" d="M2 2.5h4v4H2zM8 2.5h4v4H8zM2 8.5h4v3H2zM8 8.5h4v3H8z" />]].map(([key, label, icon]) => (
+            <button
+              key={key}
+              type="button"
+              data-tales-view={key}
+              aria-pressed={view === key}
+              aria-label={label}
+              title={label}
+              onClick={() => setView(key)}
+              className={`mn-tales-view-btn${view === key ? ' is-on' : ''}`}
+            >
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Length filter */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }} className="scrollbar-hide">
-        {SIZE_FILTERS.map(f => (
-          <button
-            key={f.key}
-            onClick={() => setSize(f.key)}
-            className="mn-pill mn-pressable"
-            style={size === f.key ? {
-              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-              color: 'var(--mn-tint)',
-            } : {}}
+      {/* Length + topic: two dropdowns sharing the chip height, always fully visible. */}
+      <div className="mn-tales-chips" data-tales-filter-row="length">
+        <div className="mn-tales-select-wrap">
+          <select
+            value={size}
+            onChange={e => setSize(e.target.value)}
+            aria-label={t('Filter tales by length')}
+            className={`mn-pill mn-tales-chip mn-tales-select${size !== 'all' ? ' is-on' : ''}`}
           >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Topic filter — a dropdown (kept compact rather than a long chip row) */}
-      <div style={{ display: 'flex', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }}>
-        <div style={{ position: 'relative', display: 'inline-flex' }}>
+            {SIZE_FILTERS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+          <span aria-hidden="true" className="mn-tales-caret">▼</span>
+        </div>
+        <div className="mn-tales-select-wrap">
           <select
             value={topic}
             onChange={e => setTopic(e.target.value)}
             aria-label={t('Filter tales by topic')}
-            className="mn-pill"
-            style={{
-              appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none',
-              border: 'none', cursor: 'pointer', height: 28, paddingLeft: 12, paddingRight: 28,
-              ...(topic !== 'all'
-                ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
-                : {}),
-            }}
+            className={`mn-pill mn-tales-chip mn-tales-select${topic !== 'all' ? ' is-on' : ''}`}
           >
             {topicOptions.map(o => (
               <option key={o.key} value={o.key}>
@@ -344,12 +355,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
               </option>
             ))}
           </select>
-          {/* caret */}
-          <span aria-hidden="true" style={{
-            position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)',
-            pointerEvents: 'none', fontSize: 9, opacity: 0.6,
-            color: topic !== 'all' ? 'var(--mn-tint)' : 'var(--mn-text-2)',
-          }}>▼</span>
+          <span aria-hidden="true" className="mn-tales-caret">▼</span>
         </div>
       </div>
 
@@ -364,8 +370,10 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         </div>
         <div ref={gridRef} style={{
           display: 'grid',
-          gridTemplateColumns: isDesktop ? 'repeat(auto-fill, minmax(260px, 1fr))' : '1fr',
-          gap: 12,
+          gridTemplateColumns: listView
+            ? 'repeat(auto-fill, minmax(320px, 1fr))'
+            : (isDesktop ? 'repeat(auto-fill, minmax(260px, 1fr))' : '1fr'),
+          gap: listView ? 8 : 12,
         }}>
           {shown.map((s, i) => {
             const { unlocked, share } = unlockState[s.id] || { unlocked: false, share: 0 };
@@ -375,6 +383,25 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             const openable = unlocked || proLocked;
             const tm = topicMeta(s.topic);
             const kbdActive = taleIndex === i;
+            if (listView) {
+              return (
+                <TaleListRow
+                  key={s.id}
+                  story={s}
+                  index={i}
+                  unlocked={unlocked}
+                  proLocked={proLocked}
+                  openable={openable}
+                  isNew={unlocked && !proLocked && newIds.has(s.id)}
+                  isRead={read.has(s.id)}
+                  kbdActive={kbdActive}
+                  share={share}
+                  topicMeta={tm}
+                  gloss={glossForLang({ english: s.titleEn }, lang)}
+                  onOpen={() => openStory(s)}
+                />
+              );
+            }
             return (
             <button
               key={s.id}
@@ -421,7 +448,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                   <span className="mn-pill" style={{ fontSize: 12, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
                 </span>
               </div>
-              <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.titleEn}</div>
+              {glossForLang({ english: s.titleEn }, lang) && <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{glossForLang({ english: s.titleEn }, lang)}</div>}
               {proLocked ? (
                 <div style={{ marginTop: 6 }}>
                   <span className="mn-pill" style={{
@@ -461,6 +488,7 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
           })}
           {sealedShown.map(s => (
             <SealedTaleCard
+              compact={listView}
               key={s.id}
               story={s}
               share={unlockState[s.id]?.share || 0}
@@ -510,7 +538,55 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
 // distance to unlock is visible and shrinking. Non-navigable (a <div>, no click
 // target) — presentational only; the unlock model is untouched. On desktop a
 // quiet ink-sheen sweeps on hover so it feels sealed, not disabled.
-function SealedTaleCard({ story, share, counts }) {
+// Compact list row (default view): small rounded thumbnail left; hanzi title, translation
+// (learner's meaning language only — nothing when missing) and a meta line on the right.
+function TaleListRow({ story: s, index, unlocked, proLocked, openable, isNew, isRead, kbdActive, share, topicMeta: tm, gloss, onOpen }) {
+  const { t } = useUiLanguage();
+  return (
+    <button
+      data-tale-index={index}
+      data-tale-row
+      onClick={onOpen}
+      disabled={!openable}
+      className={`mn-card mn-tale-row${openable ? ' mn-pressable' : ''}`}
+      style={{
+        opacity: proLocked ? 0.88 : unlocked ? 1 : 0.6,
+        ...(isNew ? { borderColor: 'var(--mn-selection-border)', background: 'var(--mn-selection-bg)', boxShadow: 'none' } : {}),
+        ...(kbdActive ? { outline: '2px solid var(--mn-tint)', outlineOffset: 2 } : {}),
+      }}
+    >
+      <div className="mn-tale-row-thumb">
+        <TaleSceneImage story={s} aspectRatio="1 / 1" rounded={10} sizes="72px"
+          style={{ opacity: unlocked && !proLocked ? 1 : 0.45 }} />
+      </div>
+      <div className="mn-tale-row-body">
+        <div className="mn-tale-row-top">
+          <span className="mn-hanzi mn-tale-row-title">
+            {(proLocked || !unlocked) && <span aria-hidden="true" style={{ fontSize: 13, marginRight: 4 }}>🔒</span>}{s.title}
+          </span>
+          <span className="mn-tale-row-flags">
+            {isNew && <span className="mn-pill mn-tale-row-badge" style={{ background: 'var(--mn-tint)', color: '#fff', fontWeight: 600 }}>{t('New')}</span>}
+            {isRead && <ReadCheck />}
+            <span className="mn-pill mn-tale-row-badge">HSK {s.hsk}</span>
+          </span>
+        </div>
+        {gloss && <div className="mn-tale-row-gloss">{gloss}</div>}
+        {proLocked ? (
+          <span className="mn-caption mn-tale-row-meta" style={{ color: 'var(--mn-tint)', fontWeight: 600 }}>{t('Unlock with Pro')}</span>
+        ) : unlocked ? (
+          <span className="mn-caption mn-tale-row-meta">
+            <span className="mn-tale-row-topic"><span aria-hidden="true">{tm.emoji}</span>{tm.label}</span>
+            <span>{SIZE_META[taleSize(s)].label} · {s.sentences?.length || 0} lines</span>
+          </span>
+        ) : (
+          <span className="mn-caption mn-tale-row-meta">{t('Study more meanings to unlock')} · {Math.round(Math.min(share, 1) * 100)}%</span>
+        )}
+      </div>
+    </button>
+  );
+}
+
+function SealedTaleCard({ story, share, counts, compact = false }) {
   const { t } = useUiLanguage();
   const pct = Math.round(Math.min(share, 1) * 100);
   // Prefer the concrete count; fall back to % if segmentation yields nothing.
@@ -522,6 +598,26 @@ function SealedTaleCard({ story, share, counts }) {
   // The title-hanzi ghost: first CJK glyph is enough of an identity signature at
   // this faint opacity (a full multi-char title would be too busy behind text).
   const glyph = [...(story.title || '')].find(ch => /[㐀-鿿]/.test(ch)) || story.title || '';
+  if (compact) {
+    return (
+      <div className="mn-card mn-tale-row is-sealed" aria-label={`${story.titleEn || 'Locked tale'} — locked, ${hint}`}>
+        <div className="mn-tale-row-thumb" style={{ opacity: 0.45 }}>
+          <TaleSceneImage story={story} aspectRatio="1 / 1" rounded={10} sizes="72px" />
+          <span className="mn-tale-row-wax" aria-hidden="true">封</span>
+        </div>
+        <div className="mn-tale-row-body">
+          <div className="mn-tale-row-top">
+            <span className="mn-caption" style={{ fontSize: 13, fontWeight: 600, color: 'var(--mn-text-2)' }}>{t('Sealed tale')}</span>
+            <span className="mn-pill mn-tale-row-badge">HSK {story.hsk}</span>
+          </div>
+          <div className="mn-tale-seal-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <span style={{ width: `${Math.max(pct, 3)}%` }} />
+          </div>
+          <span className="mn-caption mn-tale-row-meta">{hint}</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className="mn-card mn-tale-sealed"

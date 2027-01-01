@@ -398,7 +398,10 @@ export async function launchFocusedDrill(page, { skill, label, dismissIntro = tr
   await chip.scrollIntoViewIfNeeded();
   if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
 
-  const tile = catalogue.locator('button.mn-drill-tile').filter({ hasText: label }).first();
+  // Prefer the tile whose label IS `label` (textContent = glyph + label + "Lv…") ("In context" must not open "Read in context").
+  const tiles = catalogue.locator('button.mn-drill-tile');
+  const exact = tiles.filter({ hasText: new RegExp(`^.?${String(label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(Lv|$)`) });
+  const tile = ((await exact.count()) > 0 ? exact : tiles.filter({ hasText: label })).first();
   await expect(tile).toBeVisible({ timeout: 8_000 });
   await expect(tile).toBeEnabled();
   await tile.click();

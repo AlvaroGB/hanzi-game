@@ -79,7 +79,7 @@ describe('metLine', () => {
 });
 
 describe('SessionResults', () => {
-  it('renders one hero (ring + first-try score) and a quiet skills line', () => {
+  it('renders one hero (ring + first-try score) and no skills row', () => {
     const c = render();
     expect(c.textContent).toMatch(/Solid work/);
     expect(c.textContent).toMatch(/Session complete/);
@@ -88,10 +88,7 @@ describe('SessionResults', () => {
     expect(mark.getAttribute('aria-label')).toBe('11 of 14 first try');
     // No duplicate score pill under the ring.
     expect(c.querySelector('.mn-results-score')).toBeNull();
-    const skills = c.querySelector('[aria-label="Skills fed"]');
-    expect(skills).toBeTruthy();
-    // Biggest first, one neutral line — no coloured chips or spectrum bar.
-    expect(skills.textContent).toMatch(/^Recall 10.*Production 2/);
+    expect(c.querySelector('[aria-label="Skills fed"]')).toBeNull();
     expect(c.querySelector('.mn-result-skill')).toBeNull();
     expect(c.querySelector('.mn-results-spectrum')).toBeNull();
     expect(c.querySelectorAll('.mn-cta').length).toBe(1);
@@ -130,6 +127,7 @@ describe('SessionResults', () => {
         recall: 3, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 3, met,
       },
     });
+    act(() => c.querySelector('[data-testid="results-words-toggle"]').click());
     const byText = Object.fromEntries([...c.querySelectorAll('.mn-results-word')]
       .map((b) => [b.querySelector('.mn-results-word-hanzi').textContent, b.classList.contains('is-long')]));
     expect(byText['好']).toBe(false);
@@ -151,6 +149,7 @@ describe('SessionResults', () => {
         recall: 6, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 5, met,
       },
     });
+    act(() => c.querySelector('[data-testid="results-words-toggle"]').click());
     const tiles = [...c.querySelectorAll('.mn-results-word')];
     // All of them — no "+N" overflow hiding the reward.
     expect(tiles.map((b) => b.querySelector('.mn-results-word-hanzi').textContent))

@@ -26,12 +26,23 @@
 - Branch off `main` (`fix/...`, `feat/...`), open a PR to `main`. Sam reviews and merges.
 - No direct pushes to `main`; Vercel deploys production from `main`. Agents never merge.
 - PR body in plain English: problem, change, any human/console gate, how to verify.
+- Every UI change must finish with phone-size (390px, dark theme) before/after screenshots attached in the report or PR description; never report a visual change with text only.
 - Scope: HSK 1–3 only. Keep diffs minimal.
 
 ## Product decisions
 
 - Smart Mix presents cards in same-drill blocks; never interleave drill types card by card (cognitively expensive). Guarded by `Smart Mix Endless keeps drills in same-drill blocks > does not switch drill more often than block boundaries allow` in `src/minimal/Study.endless-batches.test.js`.
 - Never fall back to another language for glosses/hints; show nothing if missing (use `glossForLang`; guard: `src/minimal/glossLanguage.guard.test.jsx`).
+- Every drill renders example sentences through the shared `<SampleSentence>` (`src/minimal/SampleSentence.jsx`; translation in the learner's language only); guard: `src/minimal/sampleSentence.guard.test.jsx`.
+- No 'sounds differ' comparison hints after answers — Álvaro removed them 1 Jan 2027; guard: `src/minimal/noSoundsDifferHint.guard.test.jsx`.
+- Session Complete stays decluttered on mobile: no skill-counter row, meanings grid collapsed by default, a heading above the colored milestone cards; guard: `src/minimal/SessionResults.declutter.guard.test.jsx`.
+- List-style answer options are compact rows: number badge + text left-aligned via the shared `.mn-opt-row` (`optRowClass`); the correct check / red cross still replace the badge. Rows (including Which word, before and after answering) fill ≥88% of the drill card width (also guarded in `e2e/docked-actions.spec.js`). Guards: `src/minimal/optionRows.guard.test.js` and `option rows` assertions in `e2e/drill-header.spec.js`.
+- Phones: the rating bar (heading question + Missed/Tough/Got it/Easy) and every drill's Continue/Check are pinned to the viewport bottom (safe-area inset) through the shared `RatingBar.jsx` (`RatingBar`, `Docked`); no drill renders its own rating buttons. Guards: `src/minimal/ratingBar.guard.test.jsx` and `e2e/docked-actions.spec.js` (same bottom position at 360/390, incl. Writing).
+- The "No audio for this sentence" banner (`NoAudioBanner.jsx`) never covers the pinned dock (it re-measures `.mn-stage-foot` and sits above it) or the Session Complete actions (`SessionResults` dismisses it on mount); guards: `e2e/no-audio-banner.spec.js`, `dismisses a leftover no-audio banner` in `SessionResults.declutter.guard.test.jsx`.
+- No redundant replay buttons next to a drill's main speaker (Sentence shadow's "Play original again" was removed; Writing's stroke "Replay" is not audio and stays); guarded in `ratingBar.guard.test.jsx` and `e2e/docked-actions.spec.js`.
+- Tales filter chips (level, length, topic) share one compact height ≤36px and never wrap; guard: `e2e/tales-filters.spec.js`.
+- The shared `<SampleSentence>` box fills the drill card's content width in every drill (Say it out loud, Sentence shadow, Sentence listening, Reading, …); guard: `e2e/sample-sentence-width.spec.js`.
+- Tales defaults to compact list rows (≤96px, ≥5 visible at 390×844; thumbnail + hanzi title + learner-language translation + meta); a list/cards toggle lives on the level filter row and is remembered; the topic dropdown and toggle must be visible without scrolling at 360/390px. Guards: `e2e/tales-filters.spec.js`, `src/minimal/Tales.view.test.jsx`.
 - Numbers & time keypad fills the card width on phones (≥85% of card content at 360/390px); guard: `numbers & time keypad @ …` in `e2e/drill-header.spec.js`.
 - Today's path must never offer a step whose drill would refuse to start. Steps are gated by the same `canStartStudyDrill` the launcher uses, and unstartable steps are swapped for a startable drill (`ensureStartablePath`); guard: `src/minimal/todayPath.startable.test.js`.
 - Drills ramp difficulty; new learners start at the easiest tier (Numbers & time: `src/minimal/numberTimeProgress.js`, guard `numberTimeProgress.test.jsx`).

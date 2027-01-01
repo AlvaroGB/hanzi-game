@@ -10,3 +10,14 @@ export function glossForLang(entry, lang = 'en') {
   const raw = lang === 'spanish' ? entry.spanish : entry.english;
   return typeof raw === 'string' ? raw.trim() : '';
 }
+
+/**
+ * Same rule for an example sentence's translation (sentence rows use `en` /
+ * `spanish`). Learner's language only; missing → '' (caller shows nothing).
+ * @param {{en?: string, spanish?: string}|null} sample @param {'en'|'spanish'} [lang]
+ */
+export function sentenceGlossForLang(sample, lang = 'en') {
+  if (!sample) return '';
+  const raw = lang === 'spanish' ? sample.spanish : sample.en;
+  return typeof raw === 'string' ? raw.trim() : '';
+}

@@ -2016,11 +2016,25 @@
 /* The words — the reward */
 .mn-results-words-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 4px 10px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mn-surface-2);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.mn-results-words-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.mn-results-words-text .mn-results-section-label { white-space: nowrap; font-size: 13px; }
+.mn-results-words-head .mn-results-words-legend { font-size: 12px; }
+.mn-results-words-head[aria-expanded="false"] { margin-bottom: 0; }
+.mn-results-words-chev { flex: 0 0 auto; color: var(--mn-text-2); transition: transform var(--mn-dur-fast) var(--mn-ease-out); }
+.mn-results-words-head[aria-expanded="true"] .mn-results-words-chev { transform: rotate(180deg); }
+.mn-results-next-title { margin: 0 4px; }
 .mn-results-section-label {
   font-size: 13px;
   font-weight: 600;
@@ -2638,6 +2652,25 @@
 .mn-opt[data-n].mn-opt-wrong::before {
   opacity: 0.72;
 }
+
+/* List-style answer row (optRowClass): compact, number badge + text LEFT-aligned.
+   The badge is the existing ::before; a correct/wrong pick swaps it for the check /
+   white-on-red cross in the same place (rules below), so feedback is unchanged. */
+.mn-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
+/* A drill whose root wraps an option list or the shared sample-sentence box must span the card (the panel body centres
+   its children, so an un-sized root shrink-wrapped the rows to ~half the card). */
+.mn-drill-panel-body > :first-child:has(.mn-opt-row),
+.mn-drill-panel-body > :first-child:has(.mn-sample-box) { width: 100%; }
 
 /* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
 @keyframes mn-opt-pop {
@@ -3297,7 +3330,7 @@
    expanded body carries the examples — so the rating row stays on screen. */
 .mn-stage :has(> .mn-disclosure > .mn-disclosure-toggle[aria-expanded="true"]) > .mn-grammar-example { display: none; }
 
-/* Example-sentence box (Study `SampleBox`). Same look as the old inline box;
+/* Example-sentence box (shared `SampleSentence`). Same look as the old inline box;
    the chevron toggle only exists on phones up to 860px tall (390×844 incl.). */
 .mn-sample-box {
   width: 100%;
@@ -7958,10 +7991,11 @@
 .mn-chain-choices .mn-opt {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* same left-aligned badge + text as .mn-opt-row */
+  text-align: left;
   gap: 8px;
   min-width: 168px;
-  padding: 16px 40px 16px 18px;
+  padding: 10px 18px 10px 14px;
   white-space: nowrap;
   box-sizing: border-box;
 }
@@ -9245,3 +9279,135 @@
 .mn-tale-toggles .mn-pill { justify-content: center; }
 .mn-tale-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .mn-tale-head .mn-pill, .mn-tale-controls .mn-pill { white-space: nowrap; flex-shrink: 0; }
+
+/* ── Pinned action dock (phones) ────────────────────────────────────────────
+   The rating bar (question + Missed/Tough/Got it/Easy), Show answer and every
+   drill's Continue (portalled in via RatingBar.jsx `Docked`) live in
+   `.mn-stage-foot`, fixed to the viewport bottom with the safe-area inset, so the
+   buttons sit at ONE thumb position in every drill. The stage pads its bottom by
+   the dock's measured height (`--mn-dock-h`, set by Study) so card content
+   scrolls above it, never under it. Tablet/desktop keep the in-flow footer.
+   Guard: e2e/docked-actions.spec.js. */
+.mn-app:not(.is-desktop) .mn-stage { padding-bottom: var(--mn-dock-h, 0px); }
+.mn-app:not(.is-desktop) .mn-stage-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 8px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(to bottom, transparent, var(--mn-bg, var(--mn-surface)) 14px);
+  pointer-events: none;
+}
+.mn-app:not(.is-desktop) .mn-stage-foot > * { pointer-events: auto; }
+/* The pinned dock is position:fixed, so no ancestor may hold a transform (even an
+   identity one left by the page-enter animation's `both` fill): it would become the
+   containing block and lift the dock above the viewport bottom. In a phone session
+   the page fades in without the 4px rise. */
+@keyframes mn-page-fade { from { opacity: 0; } to { opacity: 1; } }
+.mn-app:not(.is-desktop).is-session .mn-page,
+.mn-app:not(.is-desktop).is-session .mn-page[data-dir] { animation-name: mn-page-fade; }
+.mn-continue-pad { padding: 4px 0 6px; }
+/* In the dock the button sits on the shared bottom padding — no extra cushion. */
+.mn-app:not(.is-desktop) .mn-stage-foot .mn-continue-pad { padding: 0; }
+
+/* Tales filters: every chip (level, length, topic) shares ONE compact height. */
+.mn-tales-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px 0;
+}
+.mn-app.is-desktop .mn-tales-chips { padding-left: 0; padding-right: 0; }
+.mn-tales-chips .mn-tales-chip {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  justify-content: center;
+}
+.mn-tales-chips .mn-tales-chip.is-on {
+  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  color: var(--mn-tint);
+}
+.mn-tales-chips .mn-tales-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  cursor: pointer;
+  padding-right: 26px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+}
+/* The two dropdowns split the row (always fully visible, never scrolled off). */
+.mn-tales-select-wrap { position: relative; display: inline-flex; flex: 1 1 0; min-width: 0; max-width: 220px; }
+.mn-tales-caret {
+  position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; font-size: 9px; opacity: 0.6; color: var(--mn-text-2);
+}
+.mn-tales-select.is-on + .mn-tales-caret { color: var(--mn-tint); }
+/* List / cards toggle — a tiny segmented control at the end of the level row. */
+.mn-tales-view {
+  margin-left: auto;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--mn-surface-2);
+  padding: 2px;
+  gap: 2px;
+  box-sizing: border-box;
+}
+.mn-tales-view-btn {
+  width: 30px; height: 28px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--mn-text-2);
+}
+.mn-tales-view-btn.is-on {
+  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  color: var(--mn-tint);
+}
+
+/* Compact tale rows (default Tales view): 72px thumb + text, ~84px tall. */
+.mn-tale-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 8px;
+  text-align: left;
+  overflow: hidden;
+}
+.mn-tale-row-thumb { position: relative; flex: 0 0 64px; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; }
+.mn-tale-row-thumb > * { width: 100%; height: 100%; }
+.mn-tale-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mn-tale-row-wax {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--mn-font-hanzi); font-size: 22px; color: var(--mn-text);
+}
+.mn-tale-row-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mn-tale-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.mn-tale-row-title { font-size: 18px; font-weight: 400; line-height: 1.25; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-tale-row-flags { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.mn-tale-row-badge { font-size: 11px; padding: 0 7px; height: 20px; }
+.mn-tale-row-gloss { font-size: 13px; line-height: 1.25; color: var(--mn-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mn-tale-row-meta {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: 12px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mn-tale-row-topic { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; background: var(--mn-surface-2); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+

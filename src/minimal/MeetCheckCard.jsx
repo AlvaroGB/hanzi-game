@@ -6,7 +6,7 @@ import { speak, SLOW_RATE } from './audio.js';
 import DrillHeading from './DrillHeading.jsx';
 import { useViewport } from './useViewport.js';
 import { useUiLanguage } from './useUiLanguage.js';
-import { useGradedAdvance, optFeedbackClass } from './drillCards.jsx';
+import { useGradedAdvance, optRowClass } from './drillCards.jsx';
 import {
   useCardAudio, ContinueButton, HanziHero, PinyinLabel, RecallCard,
 } from './Study.jsx';
@@ -48,10 +48,9 @@ export default function MeetCheckCard({ word, onDone }) {
               type="button"
               onClick={() => choose(i, opt.correct)}
               disabled={picked != null}
-              className={optFeedbackClass(showCorrect, showWrong)}
+              className={optRowClass(showCorrect, showWrong)}
               data-n={i + 1}
               style={{
-                textAlign: 'left', padding: '14px 16px', borderRadius: 14,
                 background: bg, border: `2px solid ${border}`, color: 'var(--mn-text)',
                 transition: 'border-color 200ms ease, background 200ms ease',
                 cursor: picked != null ? 'default' : 'pointer',
