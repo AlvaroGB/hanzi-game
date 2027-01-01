@@ -16,8 +16,7 @@ vi.mock('./audio.js', () => ({
   SLOW_RATE: 0.6,
 }));
 
-const { soundContrast } = await import('./pinyinTone.js');
-const { PickedMeaningNote, ContrastLine } = await import('./FeedbackLines.jsx');
+const { PickedMeaningNote } = await import('./FeedbackLines.jsx');
 const { InContextCard, PhoneticsCard, ListenChoiceCard } = await import('./drillCards.jsx');
 const { ListeningCard, clozeSample, canRenderStudyMode } = await import('./Study.jsx');
 const { default: MeetCheckCard } = await import('./MeetCheckCard.jsx');
@@ -36,36 +35,11 @@ async function render(el) {
 }
 const opts = () => [...host.querySelectorAll('.mn-opt')];
 
-describe('soundContrast', () => {
-  it('names what separates two readings', () => {
-    expect(soundContrast('liù', 'liú').kind).toBe('tones');
-    expect(soundContrast('àiqíng', 'àiqīng').kind).toBe('tones');
-    expect(soundContrast('zhī', 'chī').kind).toBe('initial');
-    expect(soundContrast('shān', 'shāng').kind).toBe('final');
-    expect(soundContrast('mā', 'mā').kind).toBe('same');
-    expect(soundContrast('mā', 'tóngxué').kind).toBe('sounds');
-    expect(soundContrast('liù', 'liú').key).toBe('Only the tones differ:');
-  });
-});
-
-describe('PickedMeaningNote / ContrastLine', () => {
+describe('PickedMeaningNote', () => {
   it('says what the picked foil means', async () => {
     const c = await render(<PickedMeaningNote word={{ hanzi: '同学', pinyin: 'tóngxué', english: 'classmate' }} />);
     expect(c.textContent).toContain('同学');
     expect(c.textContent).toContain('= classmate');
-  });
-  it('replays both readings', async () => {
-    const a = vi.fn(); const b = vi.fn();
-    const c = await render(<ContrastLine a="liù" b="liú" playA={a} playB={b} />);
-    expect(c.textContent).toContain('Only the tones differ:');
-    const [ba, bb] = c.querySelectorAll('button');
-    ba.click(); bb.click();
-    expect(a).toHaveBeenCalled();
-    expect(b).toHaveBeenCalled();
-  });
-  it('a reading without audio renders as text, not a dead button', async () => {
-    const c = await render(<ContrastLine a="liù" b="liú" playA={() => {}} />);
-    expect(c.querySelectorAll('button')).toHaveLength(1);
   });
 });
 
@@ -105,34 +79,5 @@ describe('wrong meaning picks teach the foil', () => {
     const right = opts().find((b) => b.textContent.trim() === word.english);
     await act(async () => { right.click(); });
     expect(host.querySelector('[data-picked-meaning]')).toBeNull();
-  });
-});
-
-describe('discrimination answers always show the contrast', () => {
-  it('Tone match: right AND wrong picks both get the line, with two replays', async () => {
-    const word = vocab.find((v) => v.id === '六') || vocab.find((v) => v.pinyin === 'liù');
-    for (const pickRight of [true, false]) {
-      await render(<PhoneticsCard word={word} onDone={() => {}} />);
-      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-      const buttons = opts();
-      expect(buttons).toHaveLength(2);
-      // The option the card voiced is unknown here; try one, the line must appear either way.
-      await act(async () => { buttons[pickRight ? 0 : 1].click(); });
-      const line = host.querySelector('[data-contrast]');
-      expect(line).not.toBeNull();
-      expect(line.dataset.contrast).toBe('tones');
-      expect(line.querySelectorAll('button')).toHaveLength(2);
-      act(() => root.unmount()); host.remove(); root = null; host = null;
-    }
-  });
-
-  it('Which word: a right pick still contrasts with the closest sound-alike', async () => {
-    const word = vocab.find((v) => canRenderStudyMode(v, 'listen-choice', new Set()));
-    await render(<ListenChoiceCard word={word} onDone={() => {}} />);
-    const right = opts().find((b) => b.textContent.startsWith(word.hanzi));
-    await act(async () => { right.click(); });
-    const line = host.querySelector('[data-contrast]');
-    expect(line).not.toBeNull();
-    expect(line.textContent).toContain(word.pinyin);
   });
 });

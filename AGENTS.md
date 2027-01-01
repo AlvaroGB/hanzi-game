@@ -33,6 +33,7 @@
 - Smart Mix presents cards in same-drill blocks; never interleave drill types card by card (cognitively expensive). Guarded by `Smart Mix Endless keeps drills in same-drill blocks > does not switch drill more often than block boundaries allow` in `src/minimal/Study.endless-batches.test.js`.
 - Never fall back to another language for glosses/hints; show nothing if missing (use `glossForLang`; guard: `src/minimal/glossLanguage.guard.test.jsx`).
 - Every drill renders example sentences through the shared `<SampleSentence>` (`src/minimal/SampleSentence.jsx`; translation in the learner's language only); guard: `src/minimal/sampleSentence.guard.test.jsx`.
+- No 'sounds differ' comparison hints after answers — Álvaro removed them 1 Jan 2027; guard: `src/minimal/noSoundsDifferHint.guard.test.jsx`.
 - Numbers & time keypad fills the card width on phones (≥85% of card content at 360/390px); guard: `numbers & time keypad @ …` in `e2e/drill-header.spec.js`.
 - Drills ramp difficulty; new learners start at the easiest tier (Numbers & time: `src/minimal/numberTimeProgress.js`, guard `numberTimeProgress.test.jsx`).
 

@@ -16,7 +16,7 @@ import { speak, speakSentence, speakPhoneticsFoil, hasPhoneticsFoil, SLOW_RATE }
 import { makeMultiTonePairSeeded } from './pinyinTone.js';
 import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
-import { PickedMeaningNote, ContrastLine } from './FeedbackLines.jsx';
+import { PickedMeaningNote } from './FeedbackLines.jsx';
 import WordMeta from './WordMeta.jsx';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
@@ -377,24 +377,11 @@ export function ListenChoiceCard({ word, onDone }) {
       </div>
       {/* Feedback panel: docks right of the options on wide desktops
           (tokens.css "Split reveal"); stacked everywhere else. */}
-      {picked != null && (() => {
-        // Always name the sound difference — against the pick when it was wrong,
-        // else against the closest sound-alike — with both words replayable.
-        const other = built.options[picked].correct ? built.closest : built.options[picked].word;
-        return (
-          <div className="mn-split-aside" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-            <ContrastLine
-              a={word.pinyin}
-              b={other.pinyin}
-              playA={() => speak(word.hanzi)}
-              playB={() => speak(other.hanzi)}
-            />
-            {!built.options[picked].correct && (
-              <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
-            )}
-          </div>
-        );
-      })()}
+      {picked != null && !built.options[picked].correct && (
+        <div className="mn-split-aside" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+          <MicroCoach target={word} wrong={built.options[picked].word} mode="listen-choice" />
+        </div>
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -538,23 +525,6 @@ export function PhoneticsCard({ word, onDone }) {
           {word.hanzi} · {word.pinyin} · {word.english}
         </div>
       )}
-      {/* Right or wrong, name the contrast with both readings replayable. The
-          heard reading leads. A foil without a baked recording (reading mode)
-          shows as plain text: there's nothing honest to play for it. */}
-      {picked && plan && pair && (() => {
-        const heard = plan.targetKey;
-        const other = heard === 'real' ? 'foil' : 'real';
-        const textOf = (k) => (k === 'real' ? pair.correct : pair.wrong);
-        const canPlay = (k) => k === 'real' || plan.mode === 'hearing';
-        return (
-          <ContrastLine
-            a={textOf(heard)}
-            b={textOf(other)}
-            playA={canPlay(heard) ? () => playKey(heard) : undefined}
-            playB={canPlay(other) ? () => playKey(other) : undefined}
-          />
-        );
-      })()}
       {picked && <ContinueButton onClick={advance} />}
     </div>
   );

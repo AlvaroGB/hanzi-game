@@ -87,11 +87,6 @@ const UI_STRINGS = {
     'Which meaning did you just meet?': '¿Qué significado acabas de ver?',
     // Feedback that teaches
     'You picked': 'Has elegido',
-    'Only the tones differ:': 'Solo cambian los tonos:',
-    'Only the first sound differs:': 'Solo cambia el primer sonido:',
-    'Only the vowel sound differs:': 'Solo cambia la vocal:',
-    'The sounds differ:': 'Los sonidos son distintos:',
-    'Same sound': 'Mismo sonido',
     'Play': 'Escuchar',
     // Comes back in N days (rating step)
     'today': 'hoy',
