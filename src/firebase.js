@@ -35,11 +35,14 @@ import { isStandaloneShell } from './utils/screenFade.js';
 // Static import is safe: progressGuard only reaches back into this module via a
 // lazy dynamic import (for logEvent), so there is no import cycle at load time.
 import { assertDestructiveAllowed, mayWriteShardedSave } from './utils/progressGuard.js';
+import { getCachedProgressEpoch, isSaveStaleForEpoch } from './utils/progressEpoch.js';
+import { createCloudPushScheduler, isQuotaError } from './utils/cloudPushScheduler.js';
+import { readCloudSaveIncremental, saveFromCacheEntry } from './utils/cloudIncrementalRead.js';
+import { loadCloudCache, saveCloudCache, dropCloudCache } from './utils/cloudCacheStore.js';
 import {
   CLOUD_SAVE_SHARDS,
-  hydrateSaveFromCloudShards,
-  isShardedSaveManifest,
   shardId,
+  shardRevKey,
 } from './utils/cloudSaveShards.js';
 
 // On production, authDomain is this page's host so Auth iframes are first-party
@@ -174,9 +177,16 @@ export const signInWithGoogle = () => {
   });
 };
 
-export const signOutUser = () => (
-  authInstance ? signOut(authInstance) : Promise.resolve()
-);
+// Sign-out: push any debounced save FIRST (a signed-out client can't write),
+// but never let a slow/failed push block signing out.
+export const signOutUser = async () => {
+  if (!authInstance) return;
+  await Promise.race([
+    flushPendingCloudSaves().catch(() => {}),
+    new Promise((resolve) => { setTimeout(resolve, 4000); }),
+  ]);
+  return signOut(authInstance);
+};
 
 export const onAuthChange = (callback) => {
   if (!authInstance) {
@@ -210,16 +220,20 @@ const isRetryableCloudError = (err) => {
     || code === 'deadline-exceeded';
 };
 
-const readShardGroups = async (saveRef) => {
-  const groups = await Promise.all(CLOUD_SAVE_SHARDS.map(async (descriptor) => {
+// Full shard read: ONLY for a first load with no device cache or a real epoch
+// reset (see cloudIncrementalRead.js). Never call this on a schedule.
+const readAllShardDocs = async (saveRef) => {
+  const out = {};
+  await Promise.all(CLOUD_SAVE_SHARDS.map(async (descriptor) => {
     const snap = await getDocs(collection(saveRef, descriptor.collection));
-    const byId = new Map(snap.docs.map((item) => [item.id, item.data()?.entries || {}]));
-    return [descriptor.collection, Array.from(
-      { length: descriptor.count },
-      (_, index) => byId.get(shardId(index)) || {},
-    )];
+    for (const item of snap.docs) {
+      const index = Number(item.id);
+      if (!Number.isInteger(index) || index >= descriptor.count || shardId(index) !== item.id) continue;
+      const data = item.data() || {};
+      out[shardRevKey(descriptor.collection, index)] = { entries: data.entries || {}, rev: data.rev };
+    }
   }));
-  return Object.fromEntries(groups);
+  return out;
 };
 
 export const writeShardedSave = async (uid, data) => {
@@ -235,6 +249,9 @@ export const writeShardedSave = async (uid, data) => {
   // firebase.js ↔ saveLoad.js import cycle.
   const { pushMergedSave } = await import('./utils/cloudPushMerge.js');
   const cached = cloudSaveCache.get(uid);
+  // No in-memory snapshot (e.g. the load failed or a push ran first): reuse the
+  // persistent copy as "previous" instead of treating every shard as dirty.
+  const persisted = await loadCloudCache(uid);
   const store = {
     manifestRef: saveRef,
     shardRef: (c, id) => doc(saveRef, c, id),
@@ -246,10 +263,32 @@ export const writeShardedSave = async (uid, data) => {
       set: (ref, value, opts) => (opts ? tx.set(ref, value, opts) : tx.set(ref, value)),
     })),
   };
-  const previous = cached?.sharded ? cached.save : null;
-  const result = await pushMergedSave({ data, previous, store });
+  const previous = cached?.sharded ? cached.save : saveFromCacheEntry(persisted);
+  const reconcile = persisted?.pendingBumps?.length
+    ? { verifiedTimestamp: persisted.verifiedTimestamp, bumps: persisted.pendingBumps }
+    : null;
+  const result = await pushMergedSave({ data, previous, store, reconcile });
   if (result.status === 'written') {
     cloudSaveCache.set(uid, { save: result.merged, sharded: true });
+    if (persisted && result.shardUpdates) {
+      const shards = { ...persisted.shards };
+      const revs = { ...persisted.revs };
+      for (const u of result.shardUpdates) {
+        const key = shardRevKey(u.collection, u.index);
+        shards[key] = u.entries;
+        if (u.rev) revs[key] = u.rev;
+      }
+      if (result.reconciled) {
+        // Bumped shards' contents are already in our cache; adopt their new revs.
+        for (const key of persisted.pendingBumps || []) revs[key] = result.shardRevs?.[key] ?? revs[key];
+      }
+      await saveCloudCache(uid, {
+        ...persisted,
+        shards,
+        revs,
+        pendingBumps: result.reconciled ? [] : persisted.pendingBumps,
+      });
+    }
   }
   return result;
 };
@@ -265,33 +304,77 @@ const writeShardedSaveWithRetry = async (uid, data) => {
   }
 };
 
+// Quota protection: rapid grades coalesce into one push (newest full save wins —
+// saves are cumulative), failures back off instead of retrying per card, and a
+// page hide flushes. Local storage is always written first by saveGame.
+const cloudPushScheduler = createCloudPushScheduler({
+  push: (uid, data) => {
+    // Serialise rapid grades per account. Without this, two non-awaited browser
+    // writes can complete out of order and let an older shard overwrite a newer
+    // one. A failed write does not poison the queue: the richer next save retries.
+    const previous = cloudSaveQueues.get(uid) || Promise.resolve();
+    const next = previous.catch(() => {}).then(() => writeShardedSaveWithRetry(uid, data));
+    cloudSaveQueues.set(uid, next);
+    return next.finally(() => {
+      if (cloudSaveQueues.get(uid) === next) cloudSaveQueues.delete(uid);
+    });
+  },
+  // A blob stamped below the account's epoch is pre-clear residue: never push it.
+  shouldDrop: (data) => isSaveStaleForEpoch(data, getCachedProgressEpoch()),
+  onRecovered: () => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cloud-save-recovered'));
+  },
+});
+
+export const flushPendingCloudSaves = () => cloudPushScheduler.flush();
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const flushNow = () => { cloudPushScheduler.flush().catch(() => {}); };
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushNow();
+  });
+}
+
 export const saveToCloud = (uid, data) => {
   if (!mayWriteShardedSave(data)) {
     console.warn('Cloud write blocked: empty/collapsed srsMap.');
     return Promise.resolve();
   }
   if (!dbInstance) return Promise.resolve();
-  // Serialise rapid grades per account. Without this, two non-awaited browser
-  // writes can complete out of order and let an older shard overwrite a newer
-  // one. A failed write does not poison the queue: the richer next save retries.
-  const previous = cloudSaveQueues.get(uid) || Promise.resolve();
-  const next = previous.catch(() => {}).then(() => writeShardedSaveWithRetry(uid, data));
-  cloudSaveQueues.set(uid, next);
-  return next.finally(() => {
-    if (cloudSaveQueues.get(uid) === next) cloudSaveQueues.delete(uid);
-  });
+  return cloudPushScheduler.schedule(uid, data);
 };
 
 const readCloudSave = async (uid) => {
   const saveRef = doc(dbInstance, 'saves', uid);
-  const snap = await getDoc(saveRef);
-  if (!snap.exists()) return null;
-  const manifest = snap.data();
-  const data = isShardedSaveManifest(manifest)
-    ? hydrateSaveFromCloudShards(manifest, await readShardGroups(saveRef))
-    : manifest;
-  cloudSaveCache.set(uid, { save: data, sharded: isShardedSaveManifest(manifest) });
-  return data;
+  const persisted = await loadCloudCache(uid);
+  let loaded;
+  try {
+    loaded = await readCloudSaveIncremental({
+      entry: persisted,
+      readManifest: async () => {
+        const snap = await getDoc(saveRef);
+        return snap.exists() ? snap.data() : null;
+      },
+      readShard: async (c, index) => {
+        const snap = await getDoc(doc(saveRef, c, shardId(index)));
+        return snap.exists() ? snap.data() : null;
+      },
+      readAllShards: () => readAllShardDocs(saveRef),
+    });
+  } catch (err) {
+    // Quota/network trouble: a stale-but-real copy beats "treat as empty".
+    const stale = saveFromCacheEntry(persisted);
+    if (!stale) throw err;
+    console.warn('Cloud read failed; using this device\'s cached cloud copy:', err?.code || err);
+    cloudSaveCache.set(uid, { save: stale, sharded: true });
+    return stale;
+  }
+  if (!loaded.save) return null;
+  if (loaded.entry) await saveCloudCache(uid, loaded.entry);
+  else await dropCloudCache(uid);
+  cloudSaveCache.set(uid, { save: loaded.save, sharded: loaded.sharded });
+  return loaded.save;
 };
 
 export const loadFromCloud = async (uid) => {
@@ -306,8 +389,11 @@ export const loadFromCloud = async (uid) => {
   }
 };
 
-export const deleteCloudSave = (uid) =>
-  dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
+export const deleteCloudSave = (uid) => {
+  cloudPushScheduler.cancel(uid);
+  dropCloudCache(uid);
+  return dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
+};
 
 // Account-wide "clear all progress": asks the server to bump the account's
 // progressEpoch and replace saves/{uid} with an epoch-stamped tombstone, so no
@@ -457,8 +543,15 @@ const currentUid = () => authInstance?.currentUser?.uid ?? null;
 
 // Record a product event (tab_view, study_session_end, tale_complete,
 // teahouse_turn, paywall_view, …). `data` is a small flat object.
+// After a quota error, telemetry writes only burn retries: mute them for an hour.
+let telemetryMutedUntil = 0;
+const muteTelemetryOnQuota = (err) => {
+  if (isQuotaError(err)) telemetryMutedUntil = Date.now() + 60 * 60 * 1000;
+};
+const telemetryMuted = () => Date.now() < telemetryMutedUntil;
+
 export const logEvent = (event, data = {}) => {
-  if (!dbInstance || typeof event !== 'string') return Promise.resolve();
+  if (!dbInstance || typeof event !== 'string' || telemetryMuted()) return Promise.resolve();
   return addDoc(collection(dbInstance, 'events'), {
     event: event.slice(0, 64),
     data: data && typeof data === 'object' ? data : {},
@@ -466,7 +559,7 @@ export const logEvent = (event, data = {}) => {
     sessionId: SESSION_ID,
     appVersion: APP_VERSION,
     ts: serverTimestamp(),
-  }).catch(() => {});
+  }).catch(muteTelemetryOnQuota);
 };
 
 // Cap error writes per page load so a render loop can't hammer Firestore, and
@@ -474,7 +567,7 @@ export const logEvent = (event, data = {}) => {
 let errorBudget = 25;
 let lastErrorMessage = '';
 export const reportError = (error, context = {}) => {
-  if (!dbInstance || errorBudget <= 0) return Promise.resolve();
+  if (!dbInstance || errorBudget <= 0 || telemetryMuted()) return Promise.resolve();
   const message = String(error?.message ?? error ?? 'unknown error').slice(0, 2000);
   if (message === lastErrorMessage) return Promise.resolve();
   lastErrorMessage = message;
@@ -488,7 +581,7 @@ export const reportError = (error, context = {}) => {
     appVersion: APP_VERSION,
     url: (typeof location !== 'undefined' ? location.href : '').slice(0, 500),
     ts: serverTimestamp(),
-  }).catch(() => {});
+  }).catch(muteTelemetryOnQuota);
 };
 
 // Install global handlers once (HMR / double-mount safe). Catches uncaught

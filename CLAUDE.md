@@ -64,6 +64,8 @@ signed-in production session. Full text in [AGENTS.md](AGENTS.md); the rules:
   additive merges, and **never ship code that uploads an empty or collapsed
   `srsMap` over richer cloud data** — `saveToCloud` replaces the whole document.
 
+- **Firestore quota:** never re-read all shards on a schedule/save/focus, never write unchanged shards, no unbounded scans; e2e/CI never use the real project. See [AGENTS.md](AGENTS.md) "Firestore quota" (guards: `cloudSync.readBudget.test.js`, `firestoreQuota.guard.test.js`).
+
 ## Project guardrails (all agents respect these)
 
 - **Scope is HSK 1–3 only.** Don't add HSK 4+ content.

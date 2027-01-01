@@ -65,6 +65,13 @@ export const computeCloudSyncRisky = (state) => (
   !!state && (state.inFlight > 0 || state.lastPushOk === false)
 );
 export const isCloudSyncRisky = () => computeCloudSyncRisky(_cloudSyncState);
+// A background retry (after a failed/backed-off push) eventually succeeded.
+if (typeof window !== 'undefined') {
+  window.addEventListener('cloud-save-recovered', () => {
+    _cloudSyncState.lastPushOk = true;
+    _cloudSyncState.lastPushAt = Date.now();
+  });
+}
 
 export const defaultStats = () => ({
   gamesPlayed: 0,

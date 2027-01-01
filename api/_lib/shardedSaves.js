@@ -7,7 +7,10 @@ import {
   hydrateSaveFromCloudShards,
   isShardedSaveManifest,
   shardId,
+  shardRevKey,
   splitSaveForCloud,
+  SHARD_REVS_KEY,
+  REV_STAMP_KEY,
 } from '../../src/utils/cloudSaveShards.js';
 import { countStudiedMeanings } from './saveBackups.js';
 
@@ -47,14 +50,27 @@ export const readStoredSave = async (saveRef) => {
   return hydrateStoredSave(rootData, snaps);
 };
 
+// Restore rewrites every shard, so it stamps every shard `rev` and the manifest's
+// shardRevs/revStamp (see cloudSaveShards.js) — readers with a cache re-read them.
 export const writeShardedSave = (writer, saveRef, save) => {
   const { manifest, shards } = splitSaveForCloud(save);
-  writer.set(saveRef, manifest);
+  const rev = Date.now();
+  const shardRevs = {};
+  for (const descriptor of CLOUD_SAVE_SHARDS) {
+    for (let index = 0; index < descriptor.count; index += 1) {
+      shardRevs[shardRevKey(descriptor.collection, index)] = rev;
+    }
+  }
+  writer.set(saveRef, {
+    ...manifest,
+    [SHARD_REVS_KEY]: shardRevs,
+    ...(manifest.timestamp !== undefined ? { [REV_STAMP_KEY]: manifest.timestamp } : {}),
+  });
   for (const descriptor of CLOUD_SAVE_SHARDS) {
     for (let index = 0; index < descriptor.count; index += 1) {
       writer.set(
         saveRef.collection(descriptor.collection).doc(shardId(index)),
-        { entries: shards[descriptor.collection][index] },
+        { entries: shards[descriptor.collection][index], rev },
       );
     }
   }

@@ -22,6 +22,15 @@
 - Keep the safety nets: progress-epoch fence, `progressGuard.js` shrink guard, Firestore anti-shrink rule,
   server pre-clear backups, IndexedDB snapshots.
 
+## Firestore quota (free Spark plan: 50k reads / 20k writes / 20k deletes per day)
+Hit on 1 Jan 2027 (429 RESOURCE_EXHAUSTED). "Read only what's necessary" — every reader (app, Mac mirror, routines, scripts) is incremental and change-based:
+- **Never** re-read all shards (128 srs + 16 characters + 32 meanings) on a schedule, focus, reload or save, and never write a shard that didn't change. Reads = manifest `saves/<uid>` (1) + only shards whose `shardRevs[<collection>_<id>]` rose above your cached rev. A full shard read is allowed only for a device with no cache, a `progressEpoch` change, or a rev-unaware (old client) writer (rate-limited to once per 6h). Protocol + code: `src/utils/cloudSaveShards.js` (fields), `cloudIncrementalRead.js`, `cloudPushMerge.js`; persistent cache `cloudCacheStore.js`.
+- Saves are debounced/coalesced and back off on errors (`cloudPushScheduler.js`; quota errors wait ≥10 min). Never add a per-card/per-focus Firestore call, polling, or `onSnapshot` on `saves/*`. No `update()`/`set()` of unchanged values (no-op writes still bill).
+- Every writer of a shard must bump `rev` on the shard and `shardRevs` on the manifest (server restore does); manifest `shardRevs`/`revStamp` are transport metadata — never copy them into learner state.
+- Diagnostics/routines/scripts: read the manifest first, use `.limit()`, never `collectionGroup`/`listDocuments`/whole-collection `get()`, no unbounded RunQuery loops. New firebase-admin scripts need owner review (guard below).
+- e2e/CI/unit tests never touch the real project: Playwright builds with blank `VITE_FIREBASE_*` (or fake keys + aborted non-local traffic); vitest blanks them too.
+- Guards (run in CI via `npm test`): `src/utils/cloudSync.readBudget.test.js` (read/write budgets for cold load, reload, save, session, old-client write), `src/utils/cloudPushScheduler.test.js`, `src/firestoreQuota.guard.test.js`. Raising a budget needs owner sign-off.
+
 ## Branches & PRs
 - Branch off `main` (`fix/...`, `feat/...`), open a PR to `main`. Sam reviews and merges.
 - No direct pushes to `main`; Vercel deploys production from `main`. Agents never merge.
