@@ -42,7 +42,7 @@ import { DAILY_TIERS, GOAL_TIER, getDailyTier } from './dailyTiers.js';
 import { advanceRun, currentPhase, phaseLabel } from './dailySession.js';
 import {
   pathKeyForStudySession, extraPathKeysForStudySession,
-  resolveStudyPathContinue, firstOpenTodayPathStep, PATH_VOCAB_MORE,
+  resolveStudyPathContinue, firstOpenTodayPathStep, resolveStartablePathStep, PATH_VOCAB_MORE,
 } from './todayPath.js';
 
 
@@ -103,7 +103,7 @@ import {
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { getDrill, bumpHomeDrillShelfSeed } from './drills.js';
-import { canStartStudyDrill } from './drillContentReady.js';
+import { canStartStudyDrill, studyGatesPending, warmDrillContentGates } from './drillContentReady.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile, redirectResultReady, AUTH_REDIRECT_FLAG } from '../firebase';
@@ -1464,7 +1464,27 @@ export default function MinimalApp() {
     if (drillId) {
       const drill = getDrill(drillId);
       // Shared with Today's path: it never offers a step this would refuse.
+      const pathStepKey = opts.pathStepKey || opts.pathKey || null;
+      if (pathStepKey && !opts.pathSettled && studyGatesPending(drillId)) {
+        // Gates still loading: settle them first so the answer below is real.
+        warmDrillContentGates().then(() => goStudy(skill, { ...opts, pathSettled: true }));
+        return true;
+      }
       if (!canStartStudyDrill(drillId, snapshot.srsMap, snapshot.hsk || [1, 2, 3])) {
+        if (pathStepKey) {
+          // A path step that can't start is never a toast: run its startable
+          // replacement (or Smart Mix) instead. Picker taps keep the toast.
+          const live = resolveStartablePathStep(pathStepKey, { snapshot });
+          if (live && live.key !== pathStepKey) {
+            if (live.launch?.kind === 'study') {
+              return goStudy(null, { ...(live.launch.opts || {}), pathKey: live.key, pathSettled: true });
+            }
+            if (live.launch?.kind === 'daily') return goStudy();
+            launchPathStep(live);
+            return true;
+          }
+          return goStudy();
+        }
         showToast(drill?.readyHint || 'Study a few more meanings this drill can use first.');
         return false;
       }

@@ -37,6 +37,8 @@ function gatesFullyReady() {
   return !!studyDrillHasContent && isSentenceVocabLoaded();
 }
 
+export const contentGatesReady = gatesFullyReady;
+
 /** Start (or await) loading Study's content gates. Safe to call often. */
 export function warmDrillContentGates() {
   if (gatesFullyReady()) return Promise.resolve();
@@ -124,4 +126,15 @@ export function canStartStudyDrill(drillId, srsMap, hskLevels = [1, 2, 3]) {
   if (!drill || drill.launch !== 'study' || !drill.mode) return true;
   if (STARTER_FILL_DRILLS.has(drill.id)) return true;
   return isDrillContentReady(drill, buildStudiedIdSet(srsMap || {}), srsMap || {}, hskLevels || [1, 2, 3]);
+}
+
+/**
+ * True when canStartStudyDrill's answer for this drill would still be the
+ * optimistic "loading" one (Study gates / sentence index not warm yet).
+ */
+export function studyGatesPending(drillId) {
+  const drill = drillId ? getDrill(drillId) : null;
+  if (!drill || drill.launch !== 'study' || !drill.mode) return false;
+  if (STARTER_FILL_DRILLS.has(drill.id) || drill.id === 'char-discover') return false;
+  return !gatesFullyReady();
 }

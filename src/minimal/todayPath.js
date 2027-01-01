@@ -464,6 +464,19 @@ export function isPathStepStartable(step, { srsMap, hskLevels, snapshot } = {}) 
  * slot. Finished steps are never touched (their tick stays). Returns the same
  * array when nothing changed.
  */
+/**
+ * The live step for a tapped (possibly stale) path step: itself when it still
+ * starts, else the step that replaced it in today's repaired plan. Null when
+ * nothing startable exists (caller falls back to Smart Mix).
+ */
+export function resolveStartablePathStep(stepKey, { snapshot } = {}) {
+  if (!stepKey) return null;
+  const ctx = { srsMap: snapshot?.srsMap || {}, hskLevels: snapshot?.hsk || [1, 2, 3], snapshot };
+  const steps = getTodayPathSteps({ snapshot });
+  const live = steps.find((s) => s.key === stepKey || s.replaces === stepKey);
+  return live && isPathStepStartable(live, ctx) ? live : null;
+}
+
 export function ensureStartablePath(steps, { snapshot, doneKeys, seed = 0 } = {}) {
   if (!Array.isArray(steps) || !steps.length) return steps;
   const srsMap = snapshot?.srsMap || {};
@@ -511,7 +524,7 @@ export function ensureStartablePath(steps, { snapshot, doneKeys, seed = 0 } = {}
         launch: { kind: 'study', opts: { wordPractice: true } },
       };
     }
-    if (repl) out[i] = repl;
+    if (repl) out[i] = { ...repl, replaces: out[i].replaces || out[i].key };
   }
   return out;
 }
@@ -788,6 +801,9 @@ export function getTodayPathSteps(input) {
   try {
     const stored = JSON.parse(localStorage.getItem(key) || 'null');
     if (isStoredPath(stored)) {
+      // Before progress has fully loaded (vocab / cloud sync) the snapshot is
+      // transient: show the stored plan untouched and repair once it is real.
+      if (input?.persist === false) return withoutHiddenExercises(stored);
       // A plan frozen earlier today may hold a step that can't start now
       // (e.g. Next characters with no frontier left). Swap it in place —
       // only the local plan changes, never learner progress.
@@ -799,6 +815,7 @@ export function getTodayPathSteps(input) {
   } catch { /* build a non-persistent fallback below */ }
 
   const steps = withoutHiddenExercises(buildTodayPathSteps(input));
+  if (input?.persist === false) return steps;
   try {
     localStorage.setItem(key, JSON.stringify(steps));
     sweepOldDailyPlans(key);

@@ -27,6 +27,7 @@ import {
 } from './phoneticsLedger.js';
 import { ALL_VOCAB, VOCAB_BY_ID, ensureHskLevels } from '../constants/vocabData.js';
 import { getTodayPathSteps } from './todayPath.js';
+import { onContentGatesReady } from './drillContentReady.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import {
   hskCampaignFromBreakdown,
@@ -259,6 +260,9 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const [highlightDrill, setHighlightDrill] = useState(null);
   // Bumped when Today's focus rewrites the local path plan.
   const [pathRev, setPathRev] = useState(0);
+  // Study gates / sentence index finish loading after first paint; re-read the
+  // path then so a row that turns out unstartable is swapped before a tap.
+  useEffect(() => onContentGatesReady(() => setPathRev((n) => n + 1)), []);
   // Today's path is the core content, so it is always open (no collapse
   // chrome on any width). The drill catalogue renders inline: always open on
   // desktop, collapsed by default on phones to save scroll height. The
@@ -271,7 +275,7 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   const startPrimary = onDailySession || onStudy;
   const pathComplete = (() => {
     void pathRev;
-    const steps = getTodayPathSteps({ snapshot });
+    const steps = getTodayPathSteps({ snapshot, persist: progressReady });
     return steps.length > 0 && steps.every((step) => pathDone.has(step.key));
   })();
   const learningStock = useMemo(
@@ -382,11 +386,11 @@ export default function Home({ snapshot, progressReady = true, onStudy, onDailyS
   // and shared by the hero's zero-state line and the path panel.
   const steps = (() => {
     void pathRev;
-    return getTodayPathSteps({ snapshot, daySeed }).map((s) => {
+    return getTodayPathSteps({ snapshot, daySeed, persist: progressReady }).map((s) => {
       const launch = s.launch || {};
       let onClick = () => {};
       if (launch.kind === 'daily') onClick = () => onStudy?.();
-      else if (launch.kind === 'study') onClick = () => onStudy?.(null, launch.opts || {});
+      else if (launch.kind === 'study') onClick = () => onStudy?.(null, { ...(launch.opts || {}), pathStepKey: s.key });
       else if (launch.kind === 'tones') {
         onClick = () => {
           if (launch.opts?.focus) consumeSuggestion?.(launch.opts.focus);

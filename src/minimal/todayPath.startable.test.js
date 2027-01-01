@@ -1,7 +1,8 @@
 // Guard: Today's path must never offer a step whose drill would refuse to start.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildTodayPathSteps, getTodayPathSteps, isPathStepStartable, resolveStudyPathContinue } from './todayPath.js';
-import { canStartStudyDrill } from './drillContentReady.js';
+import { buildTodayPathSteps, getTodayPathSteps, isPathStepStartable, resolveStudyPathContinue, resolveStartablePathStep } from './todayPath.js';
+import { canStartStudyDrill, warmDrillContentGates, contentGatesReady } from './drillContentReady.js';
+import { learningStockStats } from './knowledgeState.js';
 import { CHAR_LIST } from '../constants/charFrequency.js';
 import { pickCharFrontierWords } from './charFrontier.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
@@ -22,7 +23,16 @@ function firstN(n) {
   return m;
 }
 
+/** Real full Learning pile: 90 meanings started, none learned, frontier still open. */
+function fullLearningPile() {
+  const m = {};
+  Object.entries(VOCAB_BY_ID).filter(([, w]) => [...(w.hanzi || '')].length > 1).slice(0, 90)
+    .forEach(([id]) => { m[id] = { introduced: true, everCorrect: true, lastSeen: NOW, recall: { repetitions: 1, lastSeen: NOW } }; });
+  return m;
+}
+
 const STATES = {
+  fullLearningPile: { srsMap: fullLearningPile(), itemsStudied: 90 },
   fresh: { srsMap: {}, itemsStudied: 0 },
   fewMeanings: { srsMap: firstN(9), itemsStudied: 9 },
   twentyOne: { srsMap: firstN(24), itemsStudied: 24 },
@@ -51,6 +61,51 @@ describe("Today's path only offers startable steps", () => {
       });
     }
   }
+
+  it('fullLearningPile really is an overloaded Learning pile', () => {
+    expect(learningStockStats(STATES.fullLearningPile.srsMap).level).toBe('overload');
+  });
+
+  it('with warmed Study gates + sentence index, every built step still starts', async () => {
+    await warmDrillContentGates();
+    expect(contentGatesReady()).toBe(true);
+    for (const [name, st] of Object.entries(STATES)) {
+      for (const seed of [20260101, 20260102, 20260103, 20260104, 20260105, 20260106]) {
+        const snapshot = { ...st, studiedEverCount: st.itemsStudied, hsk: [1, 2, 3] };
+        for (const step of buildTodayPathSteps({ snapshot, daySeed: seed })) {
+          expect(startable(step, snapshot), `${name} ${step.key}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('warmed gates: a stale frozen step is swapped and resolvable by its old key', async () => {
+    await warmDrillContentGates();
+    const snapshot = { ...STATES.pileFullFrontierEmpty, studiedEverCount: 400, hsk: [1, 2, 3] };
+    const d = new Date();
+    const k = `hanzi_today_path_plan_v14_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.setItem(k, JSON.stringify([
+      { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
+      { key: 'characters-today', title: 'Next characters', launch: { kind: 'study', opts: { focusDrill: 'char-discover' } } },
+    ]));
+    const live = resolveStartablePathStep('characters-today', { snapshot });
+    expect(live).toBeTruthy();
+    expect(live.key).not.toBe('characters-today');
+    expect(startable(live, snapshot)).toBe(true);
+  });
+
+  it('does not rewrite the stored plan before progress is ready', () => {
+    const snapshot = { srsMap: {}, itemsStudied: 0, studiedEverCount: 0, hsk: [1, 2, 3] };
+    const d = new Date();
+    const k = `hanzi_today_path_plan_v14_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const plan = [
+      { key: 'smart-mix', title: 'Smart Mix', launch: { kind: 'daily' } },
+      { key: 'characters-today', title: 'Next characters', launch: { kind: 'study', opts: { focusDrill: 'char-discover' } } },
+    ];
+    localStorage.setItem(k, JSON.stringify(plan));
+    expect(getTodayPathSteps({ snapshot, persist: false }).map((x) => x.key)).toEqual(['smart-mix', 'characters-today']);
+    expect(JSON.parse(localStorage.getItem(k))).toEqual(plan);
+  });
 
   it('unblocks an already-frozen plan holding Next characters with no frontier', () => {
     const snapshot = { ...STATES.pileFullFrontierEmpty, studiedEverCount: 400, hsk: [1, 2, 3] };
