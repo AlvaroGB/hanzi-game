@@ -2667,9 +2667,10 @@
   border-radius: 14px;
 }
 
-/* A drill whose root wraps an option list must span the card (the panel body centres
+/* A drill whose root wraps an option list or the shared sample-sentence box must span the card (the panel body centres
    its children, so an un-sized root shrink-wrapped the rows to ~half the card). */
-.mn-drill-panel-body > :first-child:has(.mn-opt-row) { width: 100%; }
+.mn-drill-panel-body > :first-child:has(.mn-opt-row),
+.mn-drill-panel-body > :first-child:has(.mn-sample-box) { width: 100%; }
 
 /* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
 @keyframes mn-opt-pop {
