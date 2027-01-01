@@ -285,58 +285,38 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         </div>
       </div>
 
-      {/* HSK filter */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }} className="scrollbar-hide">
+      {/* Filters: two compact rows of one shared chip height (.mn-tales-chip, 32px).
+          Row 1 = level; row 2 = length + topic. Rows scroll sideways, chips never wrap.
+          Guard: e2e/tales-filters.spec.js. */}
+      <div className="mn-tales-chips scrollbar-hide" data-tales-filter-row="level" data-desktop={isDesktop ? '1' : undefined}>
         {HSK_FILTERS.map(f => (
           <button
             key={f.key}
             onClick={() => setHsk(f.key)}
-            className="mn-pill mn-pressable"
-            style={{
-              ...(isDesktop ? {} : { height: 44, minHeight: 44, boxSizing: 'border-box' }),
-              ...(hsk === f.key ? {
-                background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                color: 'var(--mn-tint)',
-              } : {}),
-            }}
+            className={`mn-pill mn-pressable mn-tales-chip${hsk === f.key ? ' is-on' : ''}`}
           >
             {f.label}
           </button>
         ))}
       </div>
 
-      {/* Length filter */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }} className="scrollbar-hide">
+      <div className="mn-tales-chips scrollbar-hide" data-tales-filter-row="length" data-desktop={isDesktop ? '1' : undefined}>
         {SIZE_FILTERS.map(f => (
           <button
             key={f.key}
             onClick={() => setSize(f.key)}
-            className="mn-pill mn-pressable"
-            style={size === f.key ? {
-              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-              color: 'var(--mn-tint)',
-            } : {}}
+            className={`mn-pill mn-pressable mn-tales-chip${size === f.key ? ' is-on' : ''}`}
           >
             {f.label}
           </button>
         ))}
-      </div>
-
-      {/* Topic filter — a dropdown (kept compact rather than a long chip row) */}
-      <div style={{ display: 'flex', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }}>
-        <div style={{ position: 'relative', display: 'inline-flex' }}>
+        {/* Topic filter — a dropdown (kept compact rather than a long chip row) */}
+        <div style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto' }}>
           <select
             value={topic}
             onChange={e => setTopic(e.target.value)}
             aria-label={t('Filter tales by topic')}
-            className="mn-pill"
-            style={{
-              appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none',
-              border: 'none', cursor: 'pointer', height: 28, paddingLeft: 12, paddingRight: 28,
-              ...(topic !== 'all'
-                ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
-                : {}),
-            }}
+            className={`mn-pill mn-tales-chip mn-tales-select${topic !== 'all' ? ' is-on' : ''}`}
           >
             {topicOptions.map(o => (
               <option key={o.key} value={o.key}>

@@ -38,6 +38,7 @@
 - List-style answer options are compact rows: number badge + text left-aligned via the shared `.mn-opt-row` (`optRowClass`); the correct check / red cross still replace the badge. Rows fill ≥88% of the drill card width. Guards: `src/minimal/optionRows.guard.test.js` and `option rows` assertions in `e2e/drill-header.spec.js`.
 - Phones: the rating bar (heading question + Missed/Tough/Got it/Easy) and every drill's Continue/Check are pinned to the viewport bottom (safe-area inset) through the shared `RatingBar.jsx` (`RatingBar`, `Docked`); no drill renders its own rating buttons. Guards: `src/minimal/ratingBar.guard.test.jsx` and `e2e/docked-actions.spec.js` (same bottom position at 360/390, incl. Writing).
 - No redundant replay buttons next to a drill's main speaker (Sentence shadow's "Play original again" was removed; Writing's stroke "Replay" is not audio and stays); guarded in `ratingBar.guard.test.jsx` and `e2e/docked-actions.spec.js`.
+- Tales filter chips (level, length, topic) share one compact height ≤36px and never wrap; guard: `e2e/tales-filters.spec.js`.
 - Numbers & time keypad fills the card width on phones (≥85% of card content at 360/390px); guard: `numbers & time keypad @ …` in `e2e/drill-header.spec.js`.
 - Drills ramp difficulty; new learners start at the easiest tier (Numbers & time: `src/minimal/numberTimeProgress.js`, guard `numberTimeProgress.test.jsx`).
 

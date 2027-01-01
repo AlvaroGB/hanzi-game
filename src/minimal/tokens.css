@@ -9314,3 +9314,35 @@
 .mn-continue-pad { padding: 4px 0 6px; }
 /* In the dock the button sits on the shared bottom padding — no extra cushion. */
 .mn-app:not(.is-desktop) .mn-stage-foot .mn-continue-pad { padding: 0; }
+
+/* Tales filters: every chip (level, length, topic) shares ONE compact height. */
+.mn-tales-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 20px 0;
+}
+.mn-app.is-desktop .mn-tales-chips { padding-left: 0; padding-right: 0; }
+.mn-tales-chips .mn-tales-chip {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  justify-content: center;
+}
+.mn-tales-chips .mn-tales-chip.is-on {
+  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  color: var(--mn-tint);
+}
+.mn-tales-chips .mn-tales-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  cursor: pointer;
+  padding-right: 28px;
+}
