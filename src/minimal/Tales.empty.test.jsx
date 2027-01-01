@@ -43,18 +43,20 @@ describe('Tales empty filters', () => {
     expect(hsk1).toBeTruthy();
     expect(hsk1.classList.contains('mn-tales-chip')).toBe(true);
     expect(hsk1.style.height).toBe(''); // height comes from .mn-tales-chip (32px), see e2e/tales-filters.spec.js
-    const long = [...c.querySelectorAll('button')].find((b) => b.textContent === 'Long');
-    expect(long.classList.contains('mn-tales-chip')).toBe(true);
-    expect(c.querySelector('select.mn-tales-chip')).toBeTruthy();
+    expect(c.querySelectorAll('select.mn-tales-chip')).toHaveLength(2); // length + topic
   });
 
   it('offers Show all tales instead of a dead-end caption', () => {
     const c = mount();
     const hsk1 = [...c.querySelectorAll('button')].find((b) => b.textContent === 'HSK 1');
-    const longBtn = [...c.querySelectorAll('button')].find((b) => b.textContent === 'Long');
-    expect(hsk1 && longBtn).toBeTruthy();
-    act(() => { hsk1.click(); longBtn.click(); });
-    const topic = c.querySelector('select[aria-label]');
+    const lengthSel = c.querySelector('select[aria-label="Filter tales by length"]');
+    expect(hsk1 && lengthSel).toBeTruthy();
+    act(() => {
+      hsk1.click();
+      lengthSel.value = 'long';
+      lengthSel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const topic = c.querySelector('select[aria-label="Filter tales by topic"]');
     expect(topic).toBeTruthy();
     act(() => {
       topic.value = 'food';
