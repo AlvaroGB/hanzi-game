@@ -2,7 +2,8 @@
 // Results uses it to offer "continue with the next path item" after a round.
 
 import { pickFeaturedDrills, drillSkillColor } from './drills.js';
-import { isDrillContentReady } from './drillContentReady.js';
+import { isDrillContentReady, canStartStudyDrill } from './drillContentReady.js';
+import { getPathDone } from './pathProgress.js';
 import { buildStudiedIdSet } from '../utils/srs.js';
 import { charProgressCounts } from './charLedger.js';
 import { masterySummary, takeSuggestions, elementStatus } from './phoneticsLedger.js';
@@ -441,6 +442,93 @@ function padPathToMin(steps, {
   return out;
 }
 
+
+/**
+ * Can this step actually start? Mirrors the launcher (goStudy) exactly — the
+ * same canStartStudyDrill gate — so the path never offers a step that would
+ * end in a "study a few more meanings" toast.
+ */
+export function isPathStepStartable(step, { srsMap, hskLevels, snapshot } = {}) {
+  const launch = step?.launch;
+  if (!launch || launch.kind !== 'study') return true;
+  const opts = launch.opts || {};
+  if (opts.refreshOnly) {
+    return refreshIdsInLevels(srsMap || {}, allowedHskLevels(snapshot?.hsk || hskLevels)).length > 0;
+  }
+  const drillId = opts.drill || opts.focusDrill || null;
+  return !drillId || canStartStudyDrill(drillId, srsMap, hskLevels);
+}
+
+/**
+ * Swap every unfinished, unstartable step for a startable drill in the same
+ * slot. Finished steps are never touched (their tick stays). Returns the same
+ * array when nothing changed.
+ */
+/**
+ * The live step for a tapped (possibly stale) path step: itself when it still
+ * starts, else the step that replaced it in today's repaired plan. Null when
+ * nothing startable exists (caller falls back to Smart Mix).
+ */
+export function resolveStartablePathStep(stepKey, { snapshot } = {}) {
+  if (!stepKey) return null;
+  const ctx = { srsMap: snapshot?.srsMap || {}, hskLevels: snapshot?.hsk || [1, 2, 3], snapshot };
+  const steps = getTodayPathSteps({ snapshot });
+  const live = steps.find((s) => s.key === stepKey || s.replaces === stepKey);
+  return live && isPathStepStartable(live, ctx) ? live : null;
+}
+
+export function ensureStartablePath(steps, { snapshot, doneKeys, seed = 0 } = {}) {
+  if (!Array.isArray(steps) || !steps.length) return steps;
+  const srsMap = snapshot?.srsMap || {};
+  const hskLevels = snapshot?.hsk || [1, 2, 3];
+  const ctx = { srsMap, hskLevels, snapshot };
+  const done = doneKeys || new Set();
+  if (steps.every((s) => done.has(s.key) || isPathStepStartable(s, ctx))) return steps;
+
+  const itemsStudied = snapshot?.itemsStudied || snapshot?.studiedEverCount || snapshot?.studiedCount || 0;
+  const studiedSet = buildStudiedIdSet(srsMap);
+  const grown = grownBloomCount();
+  const out = steps.slice();
+  for (let i = 0; i < out.length; i += 1) {
+    if (done.has(out[i].key) || isPathStepStartable(out[i], ctx)) continue;
+    const without = out.filter((_, j) => j !== i);
+    const taken = new Set(without.map((s) => s.key));
+    const used = idsAlreadyOnPath(without);
+    const fits = (step) => !taken.has(step.key) && isPathStepStartable(step, ctx);
+    let repl = null;
+    const featured = pickFeaturedDrills(itemsStudied, studiedSet, {
+      count: 8,
+      excludeIds: [...used],
+      seed: seed + i,
+      isContentReady: (d) => isDrillContentReady(d, studiedSet, srsMap, hskLevels),
+    });
+    for (const d of featured) {
+      const cand = featuredStepFor(d, grown);
+      if (fits(cand)) { repl = cand; break; }
+    }
+    for (const id of PAD_FALLBACK_IDS) {
+      if (repl) break;
+      const d = getDrill(id);
+      if (!d || used.has(id)) continue;
+      const cand = featuredStepFor(d, grown);
+      if (fits(cand)) repl = cand;
+    }
+    // Word practice always starts (it self-feeds new + review words).
+    if (!repl && !taken.has(PATH_VOCAB_MORE)) {
+      repl = {
+        key: PATH_VOCAB_MORE,
+        glyph: '词',
+        color: 'var(--mn-skill-recall)',
+        title: 'Word practice',
+        blurb: 'Another round of meanings — new and review',
+        launch: { kind: 'study', opts: { wordPractice: true } },
+      };
+    }
+    if (repl) out[i] = { ...repl, replaces: out[i].replaces || out[i].key };
+  }
+  return out;
+}
+
 function buildNewcomerPathSteps({
   due,
   itemsStudied,
@@ -556,8 +644,10 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
   const studiedSet = buildStudiedIdSet(srsMap);
   const hskLevels = snapshot?.hsk || [1, 2, 3];
 
+  const startable = (steps) => ensureStartablePath(steps, { snapshot, seed });
+
   if ((itemsStudied || 0) < NEWCOMER_PATH_UNTIL) {
-    return buildNewcomerPathSteps({
+    return startable(buildNewcomerPathSteps({
       due,
       itemsStudied,
       suggestion,
@@ -566,7 +656,7 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
       hskLevels,
       seed,
       showToneHero,
-    });
+    }));
   }
 
   const steps = [];
@@ -646,14 +736,14 @@ export function buildTodayPathSteps({ snapshot, daySeed }) {
     steps.push(extras[Math.abs(seed) % extras.length]);
   }
 
-  return padPathToMin(steps, {
+  return startable(padPathToMin(steps, {
     itemsStudied,
     studiedSet,
     srsMap,
     hskLevels,
     seed,
     min: 5,
-  });
+  }));
 }
 
 function localDaySuffix() {
@@ -710,10 +800,22 @@ export function getTodayPathSteps(input) {
   const key = dailyPlanKey();
   try {
     const stored = JSON.parse(localStorage.getItem(key) || 'null');
-    if (isStoredPath(stored)) return withoutHiddenExercises(stored);
+    if (isStoredPath(stored)) {
+      // Before progress has fully loaded (vocab / cloud sync) the snapshot is
+      // transient: show the stored plan untouched and repair once it is real.
+      if (input?.persist === false) return withoutHiddenExercises(stored);
+      // A plan frozen earlier today may hold a step that can't start now
+      // (e.g. Next characters with no frontier left). Swap it in place —
+      // only the local plan changes, never learner progress.
+      const base = withoutHiddenExercises(stored);
+      const fixed = ensureStartablePath(base, { snapshot: input?.snapshot, doneKeys: getPathDone() });
+      if (fixed !== base) writeTodayPathSteps(fixed);
+      return fixed;
+    }
   } catch { /* build a non-persistent fallback below */ }
 
   const steps = withoutHiddenExercises(buildTodayPathSteps(input));
+  if (input?.persist === false) return steps;
   try {
     localStorage.setItem(key, JSON.stringify(steps));
     sweepOldDailyPlans(key);

@@ -379,8 +379,7 @@ describe('Today path is frozen for the local day', () => {
     });
     expect(afterNewLapse.map((s) => s.key)).not.toContain('refresh');
 
-    // Conversely, work that was in the morning proposal does not vanish if the
-    // live SRS changes while another drill is being completed.
+    // Work in the morning proposal stays while it is still startable.
     localStorage.clear();
     const withBacklog = getTodayPathSteps({
       snapshot: { srsMap: forgottenSrsMap, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
@@ -391,7 +390,10 @@ describe('Today path is frozen for the local day', () => {
       snapshot: { srsMap: {}, itemsStudied: 20, studiedEverCount: 20, hsk: [1, 2, 3] },
       daySeed: 20260805,
     });
-    expect(afterClearing.map((s) => s.key)).toContain('refresh');
+    // Once the backlog is gone the row would only toast "Nothing to refresh",
+    // so it is swapped for a startable step instead of becoming a dead end.
+    expect(afterClearing.map((s) => s.key)).not.toContain('refresh');
+    expect(afterClearing).toHaveLength(withBacklog.length);
   });
 
   it('returns the first unchecked item for the hero CTA', () => {
