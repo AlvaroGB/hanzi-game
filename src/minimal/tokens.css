@@ -2028,7 +2028,9 @@
   text-align: left;
   cursor: pointer;
 }
-.mn-results-words-head > .mn-results-section-label { flex: 1 1 auto; min-width: 0; }
+.mn-results-words-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.mn-results-words-text .mn-results-section-label { white-space: nowrap; font-size: 13px; }
+.mn-results-words-head .mn-results-words-legend { font-size: 12px; }
 .mn-results-words-head[aria-expanded="false"] { margin-bottom: 0; }
 .mn-results-words-chev { flex: 0 0 auto; color: var(--mn-text-2); transition: transform var(--mn-dur-fast) var(--mn-ease-out); }
 .mn-results-words-head[aria-expanded="true"] .mn-results-words-chev { transform: rotate(180deg); }

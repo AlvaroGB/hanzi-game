@@ -453,18 +453,20 @@ export default function SessionResults({
         {words.length > 0 ? (
           <section className="mn-results-words mn-result-in" style={step(400)} aria-label={t('Meanings this session')}>
             <button type="button" className="mn-results-words-head" data-testid="results-words-toggle" aria-expanded={wordsOpen} onClick={() => setWordsOpen((v) => !v)}>
-              <span className="mn-results-section-label">
-                {words.length === 1 ? t('1 meaning this session') : t('{n} meanings this session', { n: words.length })}
-                {newN > 0 && !wordsLead && (
-                  <span className="mn-results-words-new"> · {t('{n} new', { n: newN })}</span>
+              <span className="mn-results-words-text">
+                <span className="mn-results-section-label">
+                  {words.length === 1 ? t('1 meaning this session') : t('{n} meanings this session', { n: words.length })}
+                  {newN > 0 && !wordsLead && (
+                    <span className="mn-results-words-new"> · {t('{n} new', { n: newN })}</span>
+                  )}
+                </span>
+                {missedN > 0 && (
+                  <span className="mn-results-words-legend">
+                    <span className="mn-results-word-dot is-inline" aria-hidden="true" />
+                    {t('needs another look')}
+                  </span>
                 )}
               </span>
-              {missedN > 0 && (
-                <span className="mn-results-words-legend">
-                  <span className="mn-results-word-dot is-inline" aria-hidden="true" />
-                  {t('needs another look')}
-                </span>
-              )}
               <svg className="mn-results-words-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
