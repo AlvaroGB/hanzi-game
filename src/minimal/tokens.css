@@ -2016,11 +2016,23 @@
 /* The words — the reward */
 .mn-results-words-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 4px 10px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mn-surface-2);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.mn-results-words-head > .mn-results-section-label { flex: 1 1 auto; min-width: 0; }
+.mn-results-words-head[aria-expanded="false"] { margin-bottom: 0; }
+.mn-results-words-chev { flex: 0 0 auto; color: var(--mn-text-2); transition: transform var(--mn-dur-fast) var(--mn-ease-out); }
+.mn-results-words-head[aria-expanded="true"] .mn-results-words-chev { transform: rotate(180deg); }
+.mn-results-next-title { margin: 0 4px; }
 .mn-results-section-label {
   font-size: 13px;
   font-weight: 600;
