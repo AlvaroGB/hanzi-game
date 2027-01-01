@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { isWordOnlyExample } from './redundantExample.js';
 import { ALL_VOCAB as vocab, ensureHskLevels, isHskLevelLoaded } from '../constants/vocabData.js';
 
@@ -4679,6 +4680,12 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   // target for drill-owned actions (Continue, Writing's rating). Its measured
   // height becomes the stage's bottom padding so the card never sits under it.
   const [dockEl, setDockEl] = useState(null);
+  // Phones: the dock is portalled to the stage root. Inside CardSwap its keyed
+  // inner node animates a transform on every card change, and a transformed
+  // ancestor becomes the containing block for position:fixed — the dock jumped
+  // up to the card bottom and its opaque box covered the card (looked clipped).
+  // Guard: e2e/dock-transition.spec.js.
+  const [stageEl, setStageEl] = useState(null);
   useEffect(() => {
     const stage = dockEl?.closest('.mn-stage');
     if (!dockEl || !stage || typeof ResizeObserver === 'undefined') return undefined;
@@ -5862,6 +5869,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
   return (
     <div
       className="mn-enter mn-stage"
+      ref={setStageEl}
       style={{ '--mn-stage-tint': modeInfo.tint }}
       data-card-phase={cardPhase}
       data-word-id={word?.id || undefined}
@@ -6078,6 +6086,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             </div>
           </div>
 
+          {(() => { const foot = (
           <div
             className="mn-stage-foot"
             ref={setDockEl}
@@ -6180,6 +6189,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
               </KbdBar>
             )}
           </div>
+          ); return !isDesktop && stageEl ? createPortal(foot, stageEl) : foot; })()}
         </CardSwap>
       </div>
 
