@@ -319,7 +319,7 @@ export function ListenChoiceCard({ word, onDone }) {
   const pick = (i) => choose(i, built.options[i].correct);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, width: '100%' }}>
       <DrillHeading label={t('Which word')} color="var(--mn-skill-listening)"
         note="Listen, then pick the word you heard" />
       <button

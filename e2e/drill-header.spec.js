@@ -291,8 +291,8 @@ function assertHeader(h, label, { study }) {
 // after the badge, not centered) and not tall. Guard for the shared `.mn-opt-row`.
 const ROW_MAX_HEIGHT = 84;   // CSS px: one text line / one hanzi+pinyin row, with padding
 const ROW_CONTENT_MAX_LEFT = 64; // badge 22 + gap 12 + padding 14 + border 2, with slack
-async function measureOptionRows(page) {
-  return page.evaluate(() => {
+async function measureOptionRows(page, forceFill = false) {
+  return page.evaluate((forceFill) => {
     const out = [];
     for (const o of document.querySelectorAll('.mn-opt[data-n]')) {
       const r = o.getBoundingClientRect();
@@ -307,7 +307,7 @@ async function measureOptionRows(page) {
       // narrow track by design).
       let fill = null;
       const body = o.closest('.mn-drill-panel-body');
-      if (o.classList.contains('mn-opt-row') && body && !o.closest('.mn-chain-choices')) {
+      if ((o.classList.contains('mn-opt-row') || forceFill) && body && !o.closest('.mn-chain-choices')) {
         const cs = getComputedStyle(body);
         const inner = body.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         fill = r.width / inner;
@@ -315,7 +315,7 @@ async function measureOptionRows(page) {
       out.push({ text: o.textContent.trim().slice(0, 24), height: r.height, contentLeft, fill });
     }
     return out;
-  });
+  }, forceFill);
 }
 
 async function sweepDrill(page, d) {
@@ -332,7 +332,7 @@ async function sweepDrill(page, d) {
   const opt = page.locator('.mn-opt').first();
   const hasOptions = await opt.isVisible({ timeout: 1500 }).catch(() => false);
   if (hasOptions) {
-    const rows = await measureOptionRows(page);
+    const rows = await measureOptionRows(page, d.id === 'listen-choice');
     if (MUST_HAVE_ROWS.includes(d.id)) expect(rows.length, `${d.label}: option rows were measured`).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row.height, `${d.label}: option "${row.text}" is a compact row`).toBeLessThanOrEqual(ROW_MAX_HEIGHT);

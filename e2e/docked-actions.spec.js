@@ -64,7 +64,12 @@ for (const vp of VIEWPORTS) {
             const card = document.querySelector('.mn-stage .mn-card-lg');
             const cr = card.getBoundingClientRect();
             const q = foot.querySelector('[data-rating-question]');
+            const body = document.querySelector('.mn-drill-panel-body');
+            const bodyStyle = body ? getComputedStyle(body) : null;
+            const bodyWidth = body ? body.getBoundingClientRect().width - parseFloat(bodyStyle.paddingLeft) - parseFloat(bodyStyle.paddingRight) : 0;
+            const optionFill = [...document.querySelectorAll('.mn-drill-panel-body .mn-opt[data-n]')].map((o) => o.getBoundingClientRect().width / bodyWidth);
             return {
+              optionFill,
               gap: Math.round((window.innerHeight - lowest) * 10) / 10,
               footTop: fr.top, cardBottom: cr.bottom,
               position: getComputedStyle(foot).position,
@@ -75,6 +80,10 @@ for (const vp of VIEWPORTS) {
           });
           await page.screenshot({ path: testInfo.outputPath(`${d.id}-${vp.width}.png`) });
           expect(m.position, 'dock is pinned').toBe('fixed');
+          if (d.id === 'listen-choice' || d.id === 'in-context') {
+            expect(m.optionFill.length).toBeGreaterThan(0);
+            for (const fill of m.optionFill) expect(fill, d.id + ': answered options fill the card width').toBeGreaterThanOrEqual(0.88);
+          }
           expect(m.hasOriginalAgain).toBe(false);
           expect(m.cardBottom, `${d.id}: dock must not cover the card`).toBeLessThanOrEqual(m.footTop + 1);
           expect(Math.abs(m.gap - DOCK_GAP), `${d.id}: lowest dock button is at the shared bottom position (gap ${m.gap})`).toBeLessThanOrEqual(2);
