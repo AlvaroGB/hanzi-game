@@ -10,6 +10,16 @@
  * XAI_API_KEY is read from the environment and never printed.
  *
  *   XAI_API_KEY=… node scripts/generate-number-phrases-audio.mjs [--dry-run] [--tiers N] [--concurrency 4]
+ *
+ * Re-rolling a BAD clip (TTS is non-deterministic): name it explicitly.
+ *   --only 八十三,二十一        only these phrases (must be in the inventory)
+ *   --takes N --candidates DIR  write N candidate takes to DIR/<phrase>.<i>.mp3 (public/ untouched)
+ *                               so the best one can be picked and copied over by hand
+ *   --force                     with --only: overwrite the clip in public/ (single take)
+ *   --suffix 。                 text sent to TTS = phrase + suffix (the file is still <phrase>.mp3);
+ *                               a sentence-final 。 often removes the rising "question" ending
+ * The spoken text is ALWAYS the hanzi phrase — never Arabic digits (guard:
+ * src/minimal/numberTimeAudio.guard.test.js).
  * Output: public/audio/tts/<phrase>.mp3 + public/audio/tts/manifest.json
  */
 import { existsSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'fs';
@@ -24,6 +34,12 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const num = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? Number(args[i + 1]) || def : def; };
 const maxTiers = num('--tiers', 99);
+const str = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : ''; };
+const only = str('--only') ? str('--only').split(',').map((x) => x.trim()).filter(Boolean) : null;
+const takes = num('--takes', 0);
+const candDir = str('--candidates');
+const suffix = str('--suffix');
+const force = args.includes('--force');
 const concurrency = Math.min(num('--concurrency', 4), 6);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -69,7 +85,14 @@ async function main() {
   if (!dryRun && !API_KEY) { console.error('XAI_API_KEY required'); process.exit(1); }
   const tiers = numberPhraseTiers().slice(0, maxTiers);
   const all = [...new Set(tiers.flatMap((t) => t.phrases))];
-  const todo = all.filter((p) => !existsSync(resolve(outDir, `${p}.mp3`)));
+  if (only) {
+    const unknown = only.filter((p) => !all.includes(p));
+    if (unknown.length) { console.error(`not in the phrase inventory: ${unknown.join(' ')}`); process.exit(1); }
+    if (/[0-9]/.test(only.join(''))) { console.error('phrases must be hanzi, not Arabic digits'); process.exit(1); }
+    if (takes && !candDir) { console.error('--takes needs --candidates DIR'); process.exit(1); }
+    if (!takes && !force) { console.error('--only needs --takes N --candidates DIR, or --force'); process.exit(1); }
+  }
+  const todo = only ? only : all.filter((p) => !existsSync(resolve(outDir, `${p}.mp3`)));
   console.log(`${all.length} phrases, ${all.length - todo.length} already exist, ${todo.length} to generate`);
   if (dryRun) { console.log(todo.slice(0, 20).join(' ')); return; }
   let made = 0, failed = 0;
@@ -78,9 +101,22 @@ async function main() {
     while (queue.length) {
       const text = queue.shift();
       const out = resolve(outDir, `${text}.mp3`);
+      if (only && takes) {
+        try {
+          mkdirSync(candDir, { recursive: true });
+          for (let i = 1; i <= takes; i++) {
+            const rawC = resolve(candDir, `.${text}.${i}.raw`);
+            writeFileSync(rawC, await synthesize(text + suffix));
+            trim(rawC, resolve(candDir, `${text}.${i}.mp3`));
+            rmSync(rawC, { force: true });
+          }
+          made++;
+        } catch (e) { failed++; console.error(`✗ ${text}: ${e.message}`); }
+        continue;
+      }
       const raw = resolve(outDir, `.${text}.raw`);
       try {
-        writeFileSync(raw, await synthesize(text));
+        writeFileSync(raw, await synthesize(text + suffix));
         trim(raw, `${out}.tmp`);
         renameSync(`${out}.tmp`, out);
         made++;
@@ -91,7 +127,7 @@ async function main() {
     }
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
-  const n = writeManifest(all);
+  const n = only && takes ? 0 : writeManifest(all);
   console.log(`Done. ${made} generated, ${failed} failed, ${n} in manifest.`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
