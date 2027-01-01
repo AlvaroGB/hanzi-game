@@ -37,12 +37,15 @@ function mount() {
 }
 
 describe('Tales empty filters', () => {
-  it('keeps HSK pills at a 44px tap target on phone', () => {
+  it('level, length and topic chips share the one compact chip class (no per-chip heights)', () => {
     const c = mount();
     const hsk1 = [...c.querySelectorAll('button')].find((b) => b.textContent === 'HSK 1');
     expect(hsk1).toBeTruthy();
-    expect(hsk1.style.height).toBe('44px');
-    expect(hsk1.style.minHeight).toBe('44px');
+    expect(hsk1.classList.contains('mn-tales-chip')).toBe(true);
+    expect(hsk1.style.height).toBe(''); // height comes from .mn-tales-chip (32px), see e2e/tales-filters.spec.js
+    const long = [...c.querySelectorAll('button')].find((b) => b.textContent === 'Long');
+    expect(long.classList.contains('mn-tales-chip')).toBe(true);
+    expect(c.querySelector('select.mn-tales-chip')).toBeTruthy();
   });
 
   it('offers Show all tales instead of a dead-end caption', () => {

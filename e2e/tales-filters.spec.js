@@ -2,16 +2,32 @@
 // (≤36px), stays on one line, at phone widths, in English and Spanish.
 // Localhost + fresh isolated guest contexts only.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
 import { seedStudiedGuest, goTab } from './helpers.js';
+
+const hsk1Tales = JSON.parse(readFileSync('src/stories.json', 'utf-8')).filter((x) => x.hsk === 1).map((x) => x.id);
+const hsk1Words = Object.values(JSON.parse(readFileSync('src/hsk-vocabulary.json', 'utf-8')))
+  .filter((w) => w && w.hsk === 1).map((w) => w.id);
 
 for (const lang of ['en', 'spanish']) {
   for (const width of [360, 390]) {
     test(`Tales filter chips share one compact height @ ${width}px (${lang})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await seedStudiedGuest(page, { studiedCount: 80 });
-      await page.addInitScript((l) => localStorage.setItem('hanzi_ui_language', l), lang);
+      await page.addInitScript(({ l, words, tales }) => {
+        localStorage.setItem('hanzi_ui_language', l);
+        try { // isolated context only: mark HSK 1 words studied and tales released
+          const key = 'hanziSamurai_save_guest';
+          const save = JSON.parse(localStorage.getItem(key));
+          const base = save.srsMap[Object.keys(save.srsMap)[0]];
+          for (const id of words) if (!save.srsMap[id]) save.srsMap[id] = base;
+          localStorage.setItem(key, JSON.stringify(save));
+          localStorage.setItem('hanziSamurai_save', JSON.stringify(save));
+          localStorage.setItem('hanzi_tales_unlocked', JSON.stringify(tales));
+        } catch { /* storage unavailable */ }
+      }, { l: lang, words: hsk1Words, tales: hsk1Tales });
       await page.goto('/app/index.html');
-      await goTab(page, 'Tales');
+      await goTab(page, lang === 'spanish' ? 'Práctica' : 'Tales');
       const chips = page.locator('.mn-tales-chip');
       await expect(chips.first()).toBeVisible({ timeout: 15_000 });
       const m = await page.evaluate(() => [...document.querySelectorAll('.mn-tales-chip')].map((el) => {
