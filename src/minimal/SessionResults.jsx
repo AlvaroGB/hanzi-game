@@ -23,6 +23,7 @@ import TierEmblem from './TierEmblem.jsx';
 import { getDailyWordProgress } from '../utils/streak.js';
 import { useUiLanguage } from './useUiLanguage.js';
 import { playUiSfx } from './uiSfx.js';
+import { dismissNoAudio } from './audio.js';
 // Read-only: Results reports progress, it never writes the save.
 import { loadGame } from '../utils/saveLoad.js';
 import { ResultsTaleContext, pickResultsTale, markResultsTaleShown } from './taleResultsNotice.js';
@@ -270,6 +271,8 @@ export default function SessionResults({
     onComplete?.();
     playUiSfx('session_done');
   }, [onComplete]);
+  // A leftover "No audio for this sentence" banner must never sit over the results actions.
+  useEffect(() => { dismissNoAudio(); }, []);
   // "New story unlocked": ask the shell to run its normal tale-release pass now
   // (it otherwise only runs on the way back to Today, too late for a first
   // session), then name the released — or an older, never-announced unseen —

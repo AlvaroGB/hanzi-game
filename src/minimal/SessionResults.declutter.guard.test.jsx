@@ -12,6 +12,9 @@ vi.mock('../utils/streak.js', () => ({ getDailyWordProgress: () => ({ count: 40 
 vi.mock('./data.js', async (o) => ({ ...(await o()), getDailyGoal: () => 20 }));
 
 import SessionResults from './SessionResults.jsx';
+import { dismissNoAudio } from './audio.js';
+
+vi.mock('./audio.js', async (o) => ({ ...(await o()), dismissNoAudio: vi.fn() }));
 
 let container;
 beforeEach(() => {
@@ -34,6 +37,11 @@ function render() {
 }
 
 describe('Session Complete is decluttered', () => {
+  it('dismisses a leftover no-audio banner so it cannot cover the results actions', () => {
+    render();
+    expect(dismissNoAudio).toHaveBeenCalled();
+  });
+
   it('has no skill-counter row', () => {
     const c = render();
     expect(c.querySelector('[aria-label="Skills fed"]')).toBeNull();

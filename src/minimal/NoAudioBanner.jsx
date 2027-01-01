@@ -10,7 +10,23 @@ export default function NoAudioBanner() {
   const { t } = useUiLanguage();
   const [state, setState] = useState(() => getNoAudio());
   const [showText, setShowText] = useState(false);
+  // Never cover the pinned action dock (rating bar / Continue): sit just above it.
+  const [lift, setLift] = useState(0);
   useEffect(() => subscribeNoAudio((next) => { setState(next); setShowText(false); }), []);
+  const open = !!state;
+  useEffect(() => {
+    if (!open) return undefined;
+    const measure = () => {
+      const foot = document.querySelector('.mn-stage-foot');
+      const r = foot ? foot.getBoundingClientRect() : null;
+      const next = r && r.height > 0 && r.top < window.innerHeight ? Math.ceil(window.innerHeight - r.top) : 0;
+      setLift((prev) => (prev === next ? prev : next));
+    };
+    measure();
+    const id = window.setInterval(measure, 250);
+    window.addEventListener('resize', measure);
+    return () => { window.clearInterval(id); window.removeEventListener('resize', measure); };
+  }, [open]);
   if (!state) return null;
 
   const btn = {
@@ -24,7 +40,7 @@ export default function NoAudioBanner() {
       data-testid="no-audio-banner"
       style={{
         position: 'fixed', left: 0, right: 0, zIndex: 101, display: 'flex', justifyContent: 'center',
-        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)', padding: '0 20px', pointerEvents: 'none',
+        bottom: lift > 0 ? `${lift + 8}px` : 'calc(env(safe-area-inset-bottom, 0px) + 84px)', padding: '0 20px', pointerEvents: 'none',
       }}
     >
       <div style={{
