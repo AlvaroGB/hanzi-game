@@ -3851,9 +3851,10 @@ export function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {})
 // eslint-disable-next-line no-unused-vars
 export function ContinueButton({ onClick, grade = null }) {
   const { t } = useUiLanguage();
+  const docked = !!useContext(DockContext); // phones: pinned dock → no animated height
   return (
     <Docked>
-    <RevealBlock style={{ width: '100%' }} className="mn-continue">
+    <RevealBlock flat={docked} style={{ width: '100%' }} className="mn-continue">
       {/* Padding, not a button margin: the shell measures its inner box, and a
           collapsed margin (plus the button's drop shadow) used to clip the
           bottom of the button. */}
@@ -6082,7 +6083,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
             ref={setDockEl}
             style={{
               flex: '0 0 auto',
-              minHeight: isDesktop ? 64 : 56, width: '100%',
+              ...(isDesktop ? { minHeight: 64 } : null), width: '100%', // phones: min-height lives in tokens.css (constant dock height)
               // marginInline (not the `0 auto` shorthand) so the block margins stay
               // unset: on mobile tokens.css gives this footer `margin-top: auto` to
               // drop it into the thumb zone, and a shorthand here would set
@@ -6099,7 +6100,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       maxHeight: viewRevealed ? 0 : 56,
                       opacity: viewRevealed ? 0 : 1,
                       overflow: 'hidden',
-                      transition: `max-height ${CARD_REVEAL_EXPAND_MS}ms cubic-bezier(.2, .7, .2, 1), opacity ${CARD_REVEAL_EXPAND_MS}ms cubic-bezier(.2, .7, .2, 1)`,
+                      transition: 'none', // phones: the dock never animates (Continue used to bounce)
                       pointerEvents: viewRevealed ? 'none' : 'auto',
                     }}
                   >
@@ -6117,7 +6118,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       {mode !== 'char-discover' && !teachForm ? t('Show the character') : t('Show meaning')}
                     </button>
                   </div>
-                  <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
+                  <RevealBlock flat show={viewRevealed} style={{ width: '100%' }}>
                     <div style={{ padding: '4px 0 6px' }}>
                       <button className="mn-cta" onClick={advanceIntro}>
                         {t('Continue')}
@@ -6135,7 +6136,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                       maxHeight: viewRevealed ? 0 : 56,
                       opacity: viewRevealed ? 0 : 1,
                       overflow: 'hidden',
-                      transition: `max-height ${CARD_REVEAL_EXPAND_MS}ms cubic-bezier(.2, .7, .2, 1), opacity ${CARD_REVEAL_EXPAND_MS}ms cubic-bezier(.2, .7, .2, 1)`,
+                      transition: 'none', // phones: the dock never animates (Continue used to bounce)
                       pointerEvents: viewRevealed ? 'none' : 'auto',
                     }}
                   >
@@ -6146,7 +6147,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     (tokens.css `.mn-rate-reserve`), so revealing never grows the
                     card + footer unit — and the centred card never shifts up. */}
                 <div className="mn-rate-reserve">
-                <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
+                <RevealBlock flat={!isDesktop} show={viewRevealed} style={{ width: '100%' }}>
                   <RatingBar mode={mode} tint={modeInfo.tint} isDesktop={isDesktop} onRate={rate} />
                 </RevealBlock>
                 </div>

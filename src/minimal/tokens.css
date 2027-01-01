@@ -2922,6 +2922,10 @@
   /* Tab bar is unmounted in session; keep a small pad, not the 20px that
      used to shove the stage past the clip edge. */
   padding-bottom: 8px;
+  /* The session crest (top bar) already adds env(safe-area-inset-top); the base
+     .mn-scroll padding adds it AGAIN, which left a status-bar-sized gap above the
+     bar on notched phones. One inset only. Guard: e2e/session-top-bar.spec.js. */
+  padding-top: 0;
 }
 /* Ambient wash — haloes optical centre (~50%) where the card unit sits. */
 .mn-stage::before {
@@ -9301,7 +9305,13 @@
   flex-direction: column;
   justify-content: flex-end;
   padding: 8px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px));
-  background: linear-gradient(to bottom, transparent, var(--mn-bg, var(--mn-surface)) 14px);
+  /* Constant height = the tallest dock content (rating question + buttons), so the
+     box — and the Continue / rating buttons bottom-aligned inside it — never moves
+     between unanswered and answered. Background is a flat opaque colour, never a
+     gradient (the stage pads its bottom by this height, so at rest nothing sits under it). */
+  min-height: calc(96px + env(safe-area-inset-bottom, 0px));
+  /* Solid + opaque (no gradient): scrolling card text must never run through the buttons. */
+  background: var(--mn-bg, var(--mn-surface));
   pointer-events: none;
 }
 .mn-app:not(.is-desktop) .mn-stage-foot > * { pointer-events: auto; }
@@ -9411,3 +9421,16 @@
 }
 .mn-tale-row-topic { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; background: var(--mn-surface-2); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+
+/* 2×2 hanzi option grids (Pick character, Word family, Spot the radical): two equal
+   columns that fill the card's content width (the panel body centres its children, so an
+   un-sized drill root shrink-wrapped the grid to ~75px tiles), 12px gap, tiles ≥76px tall.
+   Guard: e2e/hanzi-grid-width.spec.js. */
+.mn-hanzi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.mn-hanzi-grid > button { min-height: 76px; width: 100%; }
+.mn-drill-panel-body > :first-child:has(.mn-hanzi-grid) { width: 100%; }
