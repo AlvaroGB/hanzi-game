@@ -41,6 +41,8 @@ import { preloadSentenceVocab, getLoadedSentenceVocab, isSentenceVocabLoaded } f
 import { blankAnchorTokens } from '../utils/blankAnchor.js';
 import { highlightWordInSentence } from '../utils/highlightWord.js';
 import SampleSentence, { SentenceLine } from './SampleSentence.jsx';
+import { RATINGS, RatingBar, DockContext, Docked, ratingQuestion, ratingQuestionParts } from './RatingBar.jsx';
+export { ratingQuestion, ratingQuestionParts };
 import {
   CARD_AUTOPLAY_MS,
   CARD_REVEAL_AUTOPLAY_MS,
@@ -2607,16 +2609,6 @@ function seedTeachSkills(word) {
   if (makeMultiTonePair(word.pinyin)) markSeen(word.id, 'phonetics');
 }
 
-// Grade labels are human first (no interval captions — the owner found them noise).
-// Keys stay again/hard/good/easy for the scheduler — only the face changes.
-const RATINGS = [
-  { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
-  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)' },
-  // Blue = learning / solid progress; green = trained / easy — matches Characters/Sounds.
-  { key: 'good',  label: 'Got it', color: 'var(--mn-tint)' },
-  { key: 'easy',  label: 'Easy',   color: 'var(--mn-success)' },
-];
-
 export const MODE_LABEL = {
   recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)', note: 'What does this word mean?' },
   'recall-produce': { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)', note: 'Say the Chinese for this meaning' },
@@ -2656,49 +2648,6 @@ export const MODE_LABEL = {
   'bloom-taste': { eyebrow: 'Grow', tint: 'var(--mn-skill-production)' },
   'meet-check': { eyebrow: 'Quick check', tint: 'var(--mn-teach)', note: 'Which meaning did you just meet?' },
 };
-
-// Quiet context line shown directly ABOVE the Again/Hard/Good/Easy row after a
-// card is revealed, so the learner always knows WHICH dimension they're rating as
-// Smart Mix interleaves drill types (did I recall the MEANING? hear it? get the
-// STROKE ORDER?). Keyed by `mode` — the single source of truth for the reveal+rate
-// prompt. Only reveal+rate modes need an entry; the self-graded MC modes never
-// show this row, and the lookup stays TOTAL via RATING_QUESTION_FALLBACK. Keep
-// each line ≤ ~40 chars and in the app's quiet tone.
-// Each prompt is stored as segments — {pre, key, post} — so the renderer can BOLD
-// the whole line and COLOUR just the assessed dimension (`key`) in the mode's
-// tint. `key` is the one word that changes what's being rated (recall / ear /
-// stroke order / say …). Keep pre+key+post ≤ ~40 chars and phrased as a plain,
-// general-audience self-assessment question (no jargon like "produce").
-const RATING_QUESTION_FALLBACK = { pre: 'How well did you ', key: 'know', post: ' it?' };
-const MODE_RATING_QUESTION = {
-  recall:            { pre: 'How well did you ', key: 'recall', post: ' the meaning?' },
-  'recall-produce':  { pre: 'How well did you ', key: 'remember', post: ' the word?' },
-  listening:         { pre: 'How well did you understand by ', key: 'ear', post: '?' },
-  'listen-sentence': { pre: 'How well did you understand by ', key: 'ear', post: '?' },
-  reading:           { pre: 'How well did you ', key: 'read', post: ' it?' },
-  'speed-reading':   { pre: 'How well did you ', key: 'read aloud', post: '?' },
-  cloze:             { pre: 'How well did you ', key: 'read', post: ' it?' },
-  grammar:           { pre: 'How well did you know this ', key: 'pattern', post: '?' },
-  writing:           { pre: 'How well did you know the ', key: 'stroke order', post: '?' },
-  production:        { pre: 'How well did you ', key: 'say', post: ' it?' },
-  'char-meaning':    { pre: 'How well did you know the ', key: 'character', post: '?' },
-  'char-discover':   { pre: 'How well did you learn this ', key: 'character', post: '?' },
-  'radical-quiz':    { pre: 'How well did you know the ', key: 'radical', post: '?' },
-  'sentence-shadow': { pre: 'How close was your ', key: 'pronunciation', post: '?' },
-};
-
-// Segments for the reveal+rate context line — falls back for any mode without an
-// explicit entry so the row never renders a blank prompt.
-export function ratingQuestionParts(mode) {
-  return MODE_RATING_QUESTION[mode] || RATING_QUESTION_FALLBACK;
-}
-
-// Total lookup — the full prompt string. Kept for callers/tests that want the
-// whole line (length + phrasing guarantees live against this).
-export function ratingQuestion(mode) {
-  const { pre, key, post } = ratingQuestionParts(mode);
-  return `${pre}${key}${post}`;
-}
 
 export function SpeakerGlyph({ size = 16 }) {
   return (
@@ -3079,7 +3028,7 @@ function BloomTasteCard({ word, onDone }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
         <DrillHeading label={t('Grow')} color="var(--mn-skill-production)"
           note={t('A taste of Sentence Bloom')} />
-        <button type="button" className="mn-cta" onClick={() => onDone?.(true)}>{t('Continue')}</button>
+        <Docked><button type="button" className="mn-cta" onClick={() => onDone?.(true)}>{t('Continue')}</button></Docked>
       </div>
     );
   }
@@ -3104,6 +3053,7 @@ function BloomTasteCard({ word, onDone }) {
         </>
       )}
       {!grown ? (
+        <Docked>
         <button
           type="button"
           className="mn-cta"
@@ -3114,6 +3064,7 @@ function BloomTasteCard({ word, onDone }) {
         >
           {t('Grow it')}
         </button>
+        </Docked>
       ) : (
         <ContinueButton onClick={() => onDone?.(true)} />
       )}
@@ -3901,16 +3852,18 @@ export function useCardAudio({ word, sentence, slow, slowTarget = 'word' } = {})
 export function ContinueButton({ onClick, grade = null }) {
   const { t } = useUiLanguage();
   return (
+    <Docked>
     <RevealBlock style={{ width: '100%' }} className="mn-continue">
       {/* Padding, not a button margin: the shell measures its inner box, and a
           collapsed margin (plus the button's drop shadow) used to clip the
           bottom of the button. */}
-      <div style={{ padding: '4px 0 6px' }}>
+      <div className="mn-continue-pad">
       <button className="mn-cta" onClick={onClick}>
         {t('Continue')}
       </button>
       </div>
     </RevealBlock>
+    </Docked>
   );
 }
 
@@ -4245,15 +4198,6 @@ function SentenceShadowCard({ word, revealed, studiedIds = null }) {
       <RevealBlock show={revealed} style={{ width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
           <SampleSentence sample={sample} onPlay={audio.playSentence} speaking={speakingSentence} />
-          <button
-            onClick={audio.playSentence}
-            className="mn-pill"
-            style={{ marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: 'color-mix(in oklab, var(--mn-skill-production) 12%, transparent)',
-              color: 'var(--mn-skill-production)' }}
-          >
-            <SpeakerGlyph size={14} /> {t('Play original again')}
-          </button>
         </div>
       </RevealBlock>
     </div>
@@ -4730,6 +4674,20 @@ function AdminAudioFlag({ user, word, sample }) {
 }
 
 export default function Study({ snapshot, onExit, onAgain = null, onSessionComplete = null, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, wordHanzi = null, focusDrill = null, wordPractice = false, extraSmartMix = false, startEndless = false, postPathExtra = false, reviewLearning = false, ruleId: ruleIdProp = null, user = null, onRankClimb = null, sessionLabel = null, pathContinue = null, onContinuePath = null, onOpenFeedback = null }) {
+  // Phones: `.mn-stage-foot` is pinned to the viewport bottom and is the portal
+  // target for drill-owned actions (Continue, Writing's rating). Its measured
+  // height becomes the stage's bottom padding so the card never sits under it.
+  const [dockEl, setDockEl] = useState(null);
+  useEffect(() => {
+    const stage = dockEl?.closest('.mn-stage');
+    if (!dockEl || !stage || typeof ResizeObserver === 'undefined') return undefined;
+    const sync = () => stage.style.setProperty('--mn-dock-h', `${Math.ceil(dockEl.getBoundingClientRect().height)}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(dockEl);
+    return () => ro.disconnect();
+  }, [dockEl]);
+
   const { t } = useUiLanguage();
   const keysOn = useKeyboardShortcuts(isDesktop);
   // Knowledge → Grammar "Practise this pattern": the rule id comes from
@@ -6075,6 +6033,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                 />
               </div>
               <StudyDrillHeadProvider setHead={setDrillHead}>
+              <DockContext.Provider value={isDesktop ? null : dockEl}>
               <CardReplayContext.Provider value={replayRef}>
                 <div className="mn-drill-panel-body" key={`${word.id}:${mode}:${viewIdx}`}>
                   {cardBody}
@@ -6113,12 +6072,14 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                   )}
                 </div>
               </CardReplayContext.Provider>
+              </DockContext.Provider>
               </StudyDrillHeadProvider>
             </div>
           </div>
 
           <div
             className="mn-stage-foot"
+            ref={setDockEl}
             style={{
               flex: '0 0 auto',
               minHeight: isDesktop ? 64 : 56, width: '100%',
@@ -6186,49 +6147,7 @@ export default function Study({ snapshot, onExit, onAgain = null, onSessionCompl
                     card + footer unit — and the centred card never shifts up. */}
                 <div className="mn-rate-reserve">
                 <RevealBlock show={viewRevealed} style={{ width: '100%' }}>
-                  {/* Quiet context line — names the dimension being rated for THIS card. */}
-                  <div style={{
-                    textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 14, fontWeight: 600,
-                    lineHeight: 1.25, margin: '0 0 10px',
-                  }}>
-                    {(() => {
-                      const { pre, key, post } = ratingQuestionParts(mode);
-                      const tail = post.endsWith('?') ? post.slice(0, -1) : post;
-                      return (
-                        <>
-                          {pre}
-                          <span style={{ color: modeInfo.tint }}>{key}{tail}</span>
-                          {post.endsWith('?') ? '?' : ''}
-                        </>
-                      );
-                    })()}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8 }}>
-                    {RATINGS.map(r => {
-                    // Label only: the owner found the day captions ("8 days") noise.
-                    return (
-                    <button
-                      key={r.key}
-                      // Press physics come from the shared `.mn-cta:active` rule
-                      // (scale 0.97) rather than inline pointer handlers. Those
-                      // handlers wrote `transform` onto the style attribute and
-                      // it STUCK after the first press, permanently outranking
-                      // any CSS transform — which is why the desktop hover lift
-                      // could never take effect here.
-                      className="mn-cta mn-cta-tonal mn-rate-btn"
-                      onClick={() => rate(r.key)}
-                      // Height lives in CSS (`.mn-cta.mn-rate-btn`), not inline,
-                      // so the short-viewport rule can compress it — an inline
-                      // height would outrank any media query.
-                      // Accessible name stays the grade ("Got it"); the interval is
-                      // a description, so name-based selectors and AT read cleanly.
-                      style={{ '--mn-rate': r.color, flexDirection: 'column', gap: 1 }}
-                    >
-                      <span style={{ color: r.color, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>{r.label}</span>
-                    </button>
-                    );
-                    })}
-                  </div>
+                  <RatingBar mode={mode} tint={modeInfo.tint} isDesktop={isDesktop} onRate={rate} />
                 </RevealBlock>
                 </div>
               </>

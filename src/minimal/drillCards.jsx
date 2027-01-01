@@ -17,6 +17,7 @@ import { makeMultiTonePairSeeded } from './pinyinTone.js';
 import { TONE_ARROW, patternArrows } from '../constants/toneDrills.js';
 import DrillHeading from './DrillHeading.jsx';
 import { PickedMeaningNote } from './FeedbackLines.jsx';
+import { Docked } from './RatingBar.jsx';
 import WordMeta from './WordMeta.jsx';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
@@ -91,7 +92,7 @@ export function optFeedbackClass(showCorrect, showWrong) {
 
 // List-style option row (number badge + text, left-aligned, compact): the one
 // shape for text/pinyin answer lists. Layout lives in tokens.css `.mn-opt-row`.
-// Guard: e2e/option-rows.spec.js + src/minimal/optionRows.guard.test.js.
+// Guard: e2e/drill-header.spec.js (option rows) + src/minimal/optionRows.guard.test.js.
 export function optRowClass(showCorrect, showWrong) {
   return `${optFeedbackClass(showCorrect, showWrong)} mn-opt-row`;
 }
@@ -2680,9 +2681,11 @@ export function NumberTimeCard({ word, studiedIds, onDone }) {
               </button>
             ))}
           </div>
-          <button className="mn-cta" onClick={check} disabled={!input.length} style={{ opacity: input.length ? 1 : 0.5 }}>
-            {t('Check')}
-          </button>
+          <Docked>
+            <button className="mn-cta" onClick={check} disabled={!input.length} style={{ opacity: input.length ? 1 : 0.5 }}>
+              {t('Check')}
+            </button>
+          </Docked>
         </>
       ) : (
         <div className="mn-enter" style={{ textAlign: 'center' }}>

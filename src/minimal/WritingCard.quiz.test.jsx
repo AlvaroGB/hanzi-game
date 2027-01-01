@@ -182,7 +182,7 @@ describe('WritingCard touch quiz', () => {
     expect(c.textContent).not.toContain('You needed a hint');
     expect(c.querySelector('[data-writing-result]')).toBeNull();
     expect([...c.querySelectorAll('button')].some(b => b.textContent === 'Continue')).toBe(false);
-    const labels = [...c.querySelectorAll('[data-writing-self-rate] button')].map(b => b.textContent);
+    const labels = [...c.querySelectorAll('[data-testid="writing-self-rate"] button')].map(b => b.textContent);
     expect(labels).toEqual(['Missed', 'Tough', 'Got it', 'Easy']);
     expect(onQuizDone).not.toHaveBeenCalled();
   });
@@ -191,7 +191,7 @@ describe('WritingCard touch quiz', () => {
     '"Show me" then "%s" (%s) passes that rating to onQuizDone',
     async (key) => {
       const { c, onQuizDone } = await showMe();
-      await act(async () => { c.querySelector('[data-writing-rate="' + key + '"]').click(); });
+      await act(async () => { c.querySelector('[data-testid="writing-self-rate"] [data-rate="' + key + '"]').click(); });
       expect(onQuizDone).toHaveBeenCalledTimes(1);
       expect(onQuizDone).toHaveBeenCalledWith(key);
     },

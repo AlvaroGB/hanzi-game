@@ -4,6 +4,7 @@ import { useViewport } from './useViewport.js';
 import DrillHeading from './DrillHeading.jsx';
 import WordMeta from './WordMeta.jsx';
 import { useCardAudio, ContinueButton, SpeakerGlyph } from './Study.jsx';
+import { RatingBar, Docked } from './RatingBar.jsx';
 import { useAdvanceOnKey } from './drillCards.jsx';
 import {
   gradeWritingQuiz, prefersTouchQuiz, writingPrompt, writingQuizFeedback,
@@ -49,15 +50,6 @@ export function pickAppearsIn(list, focusId, cap) {
 // the reveal then shows the plain glyph instead of an empty canvas.
 
 const GRADE_TINT = { good: 'var(--mn-tint)', hard: 'var(--mn-warn)', again: 'var(--mn-danger)' };
-
-// Same 4-button self-rating scale as the runner footer (Study.jsx RATINGS):
-// same keys, labels and colours.
-const SELF_RATINGS = [
-  { key: 'again', label: 'Missed', color: 'var(--mn-danger)' },
-  { key: 'hard',  label: 'Tough',  color: 'var(--mn-warn)' },
-  { key: 'good',  label: 'Got it', color: 'var(--mn-tint)' },
-  { key: 'easy',  label: 'Easy',   color: 'var(--mn-success)' },
-];
 
 export default function WritingCard({ word, revealed, related, quiz = false, onQuizDone, onQuizUnavailable }) {
   const { isDesktop } = useViewport();
@@ -391,23 +383,10 @@ export default function WritingCard({ word, revealed, related, quiz = false, onQ
 
       {quizResult && !selfRate && <ContinueButton onClick={advance} grade={gradeWritingQuiz(quizResult)} />}
       {selfRate && (
-        <div
-          data-writing-self-rate
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: isDesktop ? 10 : 8, width: '100%' }}
-        >
-          {SELF_RATINGS.map(r => (
-            <button
-              key={r.key}
-              type="button"
-              data-writing-rate={r.key}
-              className="mn-cta mn-cta-tonal mn-rate-btn"
-              onClick={() => onQuizDone?.(r.key)}
-              style={{ '--mn-rate': r.color, flexDirection: 'column', gap: 1 }}
-            >
-              <span style={{ color: r.color, fontSize: 14, fontWeight: 600, lineHeight: 1.15 }}>{r.label}</span>
-            </button>
-          ))}
-        </div>
+        <Docked>
+          <RatingBar mode="writing" tint="var(--mn-skill-writing)" isDesktop={isDesktop} testId="writing-self-rate"
+            onRate={(key) => onQuizDone?.(key)} />
+        </Docked>
       )}
     </div>
   );

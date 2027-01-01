@@ -9272,3 +9272,39 @@
 .mn-tale-toggles .mn-pill { justify-content: center; }
 .mn-tale-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .mn-tale-head .mn-pill, .mn-tale-controls .mn-pill { white-space: nowrap; flex-shrink: 0; }
+
+/* ── Pinned action dock (phones) ────────────────────────────────────────────
+   The rating bar (question + Missed/Tough/Got it/Easy), Show answer and every
+   drill's Continue (portalled in via RatingBar.jsx `Docked`) live in
+   `.mn-stage-foot`, fixed to the viewport bottom with the safe-area inset, so the
+   buttons sit at ONE thumb position in every drill. The stage pads its bottom by
+   the dock's measured height (`--mn-dock-h`, set by Study) so card content
+   scrolls above it, never under it. Tablet/desktop keep the in-flow footer.
+   Guard: e2e/docked-actions.spec.js. */
+.mn-app:not(.is-desktop) .mn-stage { padding-bottom: var(--mn-dock-h, 0px); }
+.mn-app:not(.is-desktop) .mn-stage-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 8px max(12px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(to bottom, transparent, var(--mn-bg, var(--mn-surface)) 14px);
+  pointer-events: none;
+}
+.mn-app:not(.is-desktop) .mn-stage-foot > * { pointer-events: auto; }
+/* The pinned dock is position:fixed, so no ancestor may hold a transform (even an
+   identity one left by the page-enter animation's `both` fill): it would become the
+   containing block and lift the dock above the viewport bottom. In a phone session
+   the page fades in without the 4px rise. */
+@keyframes mn-page-fade { from { opacity: 0; } to { opacity: 1; } }
+.mn-app:not(.is-desktop).is-session .mn-page,
+.mn-app:not(.is-desktop).is-session .mn-page[data-dir] { animation-name: mn-page-fade; }
+.mn-continue-pad { padding: 4px 0 6px; }
+/* In the dock the button sits on the shared bottom padding — no extra cushion. */
+.mn-app:not(.is-desktop) .mn-stage-foot .mn-continue-pad { padding: 0; }
