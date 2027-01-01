@@ -2651,6 +2651,20 @@
   opacity: 0.72;
 }
 
+/* List-style answer row (optRowClass): compact, number badge + text LEFT-aligned.
+   The badge is the existing ::before; a correct/wrong pick swaps it for the check /
+   white-on-red cross in the same place (rules below), so feedback is unchanged. */
+.mn-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
 /* Correct pick: a single spring-ish scale pop that settles — no bounce loop. */
 @keyframes mn-opt-pop {
   0%   { transform: scale(1); }
@@ -7970,10 +7984,11 @@
 .mn-chain-choices .mn-opt {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* same left-aligned badge + text as .mn-opt-row */
+  text-align: left;
   gap: 8px;
   min-width: 168px;
-  padding: 16px 40px 16px 18px;
+  padding: 10px 18px 10px 14px;
   white-space: nowrap;
   box-sizing: border-box;
 }

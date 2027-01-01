@@ -137,7 +137,7 @@ import {
   InContextCard, CollocationCard, SpotRadicalCard, WordFamilyCard, LookAlikesCard,
   LookAlikeMatchCard, PickCharacterCard, AssembleWordCard, ComponentBuildCard, DictationCard,
   NumberTimeCard, SentenceBuilderCard, RegisterCard, ToneMarksCard,
-  optFeedbackClass, useGradedAdvance, useAdvanceOnKey,
+  optRowClass, useGradedAdvance, useAdvanceOnKey,
 } from './drillCards.jsx';
 import {
   glossFamilyId, isNearSynonymGloss, compileGlossBlock, clashesWithAny,
@@ -3639,10 +3639,9 @@ export function ListeningCard({ word, revealed, studiedIds = null, onDone = null
               type="button"
               onClick={() => choose(i, opt.correct)}
               disabled={picked != null}
-              className={optFeedbackClass(showCorrect, showWrong)}
+              className={optRowClass(showCorrect, showWrong)}
               data-n={i + 1}
               style={{
-                textAlign: 'left', padding: '14px 16px', borderRadius: 14,
                 background: bg, border: `2px solid ${border}`, color: 'var(--mn-text)',
                 transition: 'border-color 200ms ease, background 200ms ease',
                 cursor: picked != null ? 'default' : 'pointer',
@@ -4140,14 +4139,11 @@ function GrammarApplyCard({ word, onDone }) {
               key={opt.hanzi}
               type="button"
               data-n={i + 1}
-              className={optFeedbackClass(showCorrect, showWrong)}
+              className={optRowClass(showCorrect, showWrong)}
               onClick={() => choose(i, opt.correct)}
               style={{
-                padding: '14px 16px',
-                borderRadius: 14,
                 background: bg,
                 border: `2px solid ${border}`,
-                textAlign: 'center',
                 cursor: 'pointer',
                 transition: 'border-color 200ms ease, background 200ms ease',
               }}

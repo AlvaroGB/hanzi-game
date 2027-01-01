@@ -22,12 +22,14 @@ const SPOT_CHECK = [
   { name: 'tablet 820x1180', width: 820, height: 1180 },
   { name: 'desktop 1440x900', width: 1440, height: 900 },
 ];
-const SPOT_DRILLS = ['recall', 'listening', 'pick-character', 'assemble-word', 'tone-gym'];
+const SPOT_DRILLS = ['recall', 'listening', 'pick-character', 'assemble-word', 'tone-gym', 'in-context', 'listen-choice'];
 // Drills where the answered state MUST expose option tiles with a correct mark —
 // proves the sweep really sees what it checks (no vacuous pass).
 // Drills whose first answer grades a card, so the seeded rank toast MUST show (proves it is checked).
 const TOAST_REQUIRED = ['listening', 'pick-character'];
 const MUST_HAVE_OPTIONS = ['listening', 'pick-character', 'tone-gym'];
+// Drills whose answer list is full-width rows — proves the row check below really measures them.
+const MUST_HAVE_ROWS = ['in-context', 'listen-choice'];
 // Standalone surfaces (own screen, same SessionCrest, no owner flag / feedback).
 const STANDALONE = ['tone-gym', 'notebook-copy'];
 
@@ -284,6 +286,29 @@ function assertHeader(h, label, { study }) {
   expect(h.outside, `${label}: nothing outside the header overlaps it`).toEqual([]);
 }
 
+// Option rows: every full-width answer option (not a multi-column tile) is a compact
+// list row — number badge + content LEFT-aligned (content's left edge sits right
+// after the badge, not centered) and not tall. Guard for the shared `.mn-opt-row`.
+const ROW_MAX_HEIGHT = 84;   // CSS px: one text line / one hanzi+pinyin row, with padding
+const ROW_CONTENT_MAX_LEFT = 64; // badge 22 + gap 12 + padding 14 + border 2, with slack
+async function measureOptionRows(page) {
+  return page.evaluate(() => {
+    const out = [];
+    for (const o of document.querySelectorAll('.mn-opt[data-n]')) {
+      const r = o.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      const parent = o.parentElement.getBoundingClientRect();
+      if (r.width < parent.width * 0.7) continue; // multi-column tile grid, not a list row
+      const range = document.createRange();
+      range.selectNodeContents(o);
+      const kids = [...range.getClientRects()].filter((c) => c.width > 0 && c.height > 0);
+      const contentLeft = kids.length ? Math.min(...kids.map((c) => c.left)) - r.left : 0;
+      out.push({ text: o.textContent.trim().slice(0, 24), height: r.height, contentLeft });
+    }
+    return out;
+  });
+}
+
 async function sweepDrill(page, d) {
   await page.goto('/app/index.html');
   await expectToday(page);
@@ -298,6 +323,12 @@ async function sweepDrill(page, d) {
   const opt = page.locator('.mn-opt').first();
   const hasOptions = await opt.isVisible({ timeout: 1500 }).catch(() => false);
   if (hasOptions) {
+    const rows = await measureOptionRows(page);
+    if (MUST_HAVE_ROWS.includes(d.id)) expect(rows.length, `${d.label}: option rows were measured`).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.height, `${d.label}: option "${row.text}" is a compact row`).toBeLessThanOrEqual(ROW_MAX_HEIGHT);
+      expect(row.contentLeft, `${d.label}: option "${row.text}" is left-aligned next to its badge`).toBeLessThanOrEqual(ROW_CONTENT_MAX_LEFT);
+    }
     await opt.click();
     const marked = page.locator('.mn-opt-correct').first();
     if (MUST_HAVE_OPTIONS.includes(d.id)) {

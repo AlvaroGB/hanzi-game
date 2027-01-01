@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import DrillHeading from './DrillHeading.jsx';
-import { hapticTap, optFeedbackClass, useAdvanceOnKey } from './drillCards.jsx';
+import { hapticTap, optRowClass, useAdvanceOnKey } from './drillCards.jsx';
 import { speakSentence } from './audio.js';
 import { playGradeSfx } from './uiSfx.js';
 import { useUiLanguage } from './useUiLanguage.js';
@@ -169,7 +169,7 @@ export default function WordChainCard({ word, chainId = null, onDone }) {
                     key={opt.text}
                     type="button"
                     data-n={i + 1}
-                    className={optFeedbackClass(showCorrect, showWrong)}
+                    className={optRowClass(showCorrect, showWrong)}
                     onClick={() => choose(i)}
                     disabled={!opened || picked != null}
                     style={{

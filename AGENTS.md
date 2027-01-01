@@ -35,6 +35,7 @@
 - Every drill renders example sentences through the shared `<SampleSentence>` (`src/minimal/SampleSentence.jsx`; translation in the learner's language only); guard: `src/minimal/sampleSentence.guard.test.jsx`.
 - No 'sounds differ' comparison hints after answers — Álvaro removed them 1 Jan 2027; guard: `src/minimal/noSoundsDifferHint.guard.test.jsx`.
 - Session Complete stays decluttered on mobile: no skill-counter row, meanings grid collapsed by default, a heading above the colored milestone cards; guard: `src/minimal/SessionResults.declutter.guard.test.jsx`.
+- List-style answer options are compact rows: number badge + text left-aligned via the shared `.mn-opt-row` (`optRowClass`); the correct check / red cross still replace the badge. Guards: `src/minimal/optionRows.guard.test.js` and `option rows` assertions in `e2e/drill-header.spec.js`.
 - Numbers & time keypad fills the card width on phones (≥85% of card content at 360/390px); guard: `numbers & time keypad @ …` in `e2e/drill-header.spec.js`.
 - Drills ramp difficulty; new learners start at the easiest tier (Numbers & time: `src/minimal/numberTimeProgress.js`, guard `numberTimeProgress.test.jsx`).
 

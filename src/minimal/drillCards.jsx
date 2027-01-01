@@ -89,6 +89,13 @@ export function optFeedbackClass(showCorrect, showWrong) {
   return 'mn-opt' + (showCorrect ? ' mn-opt-correct' : showWrong ? ' mn-opt-wrong' : '');
 }
 
+// List-style option row (number badge + text, left-aligned, compact): the one
+// shape for text/pinyin answer lists. Layout lives in tokens.css `.mn-opt-row`.
+// Guard: e2e/option-rows.spec.js + src/minimal/optionRows.guard.test.js.
+export function optRowClass(showCorrect, showWrong) {
+  return `${optFeedbackClass(showCorrect, showWrong)} mn-opt-row`;
+}
+
 // The meaning-option clash rule lives in ./meaningFoils.js (shared with
 // mockExam.js and PlacementCheck); re-exported for existing importers.
 export { isAmbiguousMeaningFoil, compileGlossBlock };
@@ -498,11 +505,10 @@ export function PhoneticsCard({ word, onDone }) {
             <button
               key={key}
               onClick={() => (picked ? playKey(key) : pick(key))}
-              className={optFeedbackClass(showCorrect, showWrong)}
+              className={optRowClass(showCorrect, showWrong)}
               data-n={i + 1}
               style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                padding: '16px', borderRadius: 14, background: bg,
+                background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
                 transition: 'border-color 200ms ease, background 200ms ease',
                 cursor: 'pointer',
@@ -1155,12 +1161,12 @@ export function InContextCard({ word, onDone, studiedIds = null }) {
               key={opt.text + i}
               onClick={() => pick(i)}
               disabled={picked != null}
-              className={optFeedbackClass(showCorrect, showWrong)}
+              className={optRowClass(showCorrect, showWrong)}
               data-n={i + 1}
               style={{
-                padding: '14px 16px', borderRadius: 14, background: bg,
+                background: bg,
                 border: `2px solid ${border}`, color: 'var(--mn-text)',
-                fontSize: 16, fontWeight: 500, textAlign: 'center',
+                fontSize: 16, fontWeight: 500,
                 transition: 'border-color 200ms ease, background 200ms ease',
                 cursor: picked != null ? 'default' : 'pointer',
               }}
