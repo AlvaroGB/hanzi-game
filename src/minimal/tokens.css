@@ -1542,8 +1542,14 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  min-height: 80vh;
+  /* Full screen: a shorter shell left the curtain's orbs sliced by a hard
+     horizontal seam at 80% height. Guard: e2e/intro-background.spec.js */
+  min-height: 100vh;
+  min-height: 100dvh;
 }
+/* Phone sessions keep 8px bottom padding on .mn-scroll; cancel it so a
+   full-height shell does not make the intro scroll. */
+.mn-app:not(.is-desktop).is-session .mn-discover-shell { margin-bottom: -8px; }
 .mn-discover-curtain {
   position: absolute;
   inset: 0;
@@ -1552,7 +1558,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 80vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   padding: 32px 20px;
   overflow: hidden;
@@ -1719,36 +1726,110 @@
   color: var(--mn-text-3);
 }
 
-/* Per-round Endless Mode toggle — quiet secondary action under the start hint.
-   Not a setting: only applies to the sitting that starts from this curtain. */
+/* Per-round Endless Mode toggle — a SECONDARY action under the start hint
+   (outlined pill, ink text; never a filled tint button, which is what the
+   primary Start reads as). Not a setting: only applies to this sitting.
+   Guard: src/minimal/DrillIntroCurtain.background.guard.test.jsx. */
 .mn-discover-endless {
-  display: inline-block;
-  margin-top: 18px;
-  padding: 6px 10px;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 16px;
+  padding: 8px 18px;
+  border: 1px solid color-mix(in oklab, var(--mn-text) 55%, transparent);
   border-radius: 999px;
-  background: transparent;
-  color: color-mix(in oklab, var(--mn-text-3) 88%, transparent);
+  background: color-mix(in oklab, var(--mn-surface) 72%, transparent);
+  color: var(--mn-text);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  opacity: 0.72;
-  transition: color 160ms ease, opacity 160ms ease, background 160ms ease;
+  transition: border-color 160ms ease, background 160ms ease;
   animation: mn-fade-up 360ms var(--mn-ease-out) 820ms both;
   -webkit-tap-highlight-color: transparent;
 }
 .mn-discover-endless:hover,
 .mn-discover-endless:focus-visible {
-  opacity: 1;
-  color: var(--mn-text-2);
+  border-color: color-mix(in oklab, var(--mn-text) 70%, transparent);
   outline: none;
 }
 .mn-discover-endless.is-on {
-  opacity: 1;
-  color: var(--mn-curtain-tint, var(--mn-tint));
-  background: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-tint)) 12%, transparent);
+  border-color: var(--mn-curtain-tint, var(--mn-tint));
+  background: color-mix(in oklab, var(--mn-curtain-tint, var(--mn-tint)) 18%, var(--mn-surface));
+}
+
+/* Living intro background — a decorative layer BEHIND the copy (aria-hidden,
+   pointer-events none). Everything animates transform/opacity only, in the
+   drill's tint. It is a sibling of the copy, never an ancestor of it, and
+   holds no fixed-position descendants (a transformed ancestor becomes their
+   containing block — the PR #114 dock bug). Reduced motion: static frame.
+   Guard: src/minimal/DrillIntroCurtain.background.guard.test.jsx. */
+.mn-curtain-bg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  contain: layout paint;
+}
+.mn-curtain-orb {
+  position: absolute;
+  width: 90vmin;
+  height: 90vmin;
+  max-width: 520px;
+  max-height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    color-mix(in oklab, var(--orb, var(--mn-curtain-tint)) 30%, transparent), transparent 68%);
+  opacity: 0.7;
+  will-change: transform, opacity;
+  animation: mn-curtain-drift var(--dur, 20s) ease-in-out var(--dly, 0s) infinite alternate;
+}
+.mn-curtain-orb:nth-child(1) { top: -12%; left: -22%; --dur: 19s; }
+.mn-curtain-orb:nth-child(2) { bottom: -10%; right: -26%; --orb: var(--mn-skill-listening); --dur: 25s; --dx: -70px; --dy: -50px; }
+.mn-curtain-orb:nth-child(3) { top: 34%; left: 18%; --orb: var(--mn-skill-phonetics); --dur: 31s; --dx: 60px; --dy: 40px; opacity: 0.45; }
+@keyframes mn-curtain-drift {
+  from { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.45; }
+  to   { transform: translate3d(var(--dx, 70px), var(--dy, 60px), 0) scale(1.12); opacity: 0.8; }
+}
+.mn-curtain-ring {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--mn-curtain-tint) 50%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: mn-curtain-ring 7s ease-out var(--dly, 0s) infinite;
+}
+.mn-curtain-ring + .mn-curtain-ring { --dly: -3.5s; }
+@keyframes mn-curtain-ring {
+  0%   { transform: scale(0.5); opacity: 0; }
+  12%  { opacity: 0.3; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.mn-curtain-mote {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x, 50%);
+  width: var(--sz, 5px);
+  height: var(--sz, 5px);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--mn-curtain-tint) 75%, var(--mn-text));
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: mn-curtain-rise var(--dur, 12s) linear var(--dly, 0s) infinite;
+}
+@keyframes mn-curtain-rise {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  15%  { opacity: 0.55; }
+  85%  { opacity: 0.4; }
+  100% { transform: translate3d(var(--sway, 16px), -900px, 0); opacity: 0; }
 }
 
 /* After the curtain — the discovery cards keep a finale accent.
@@ -1833,9 +1914,14 @@
   .mn-discover-curtain-bar > span,
   .mn-discover-curtain-hint,
   .mn-discover-endless,
+  .mn-curtain-orb,
+  .mn-curtain-ring,
+  .mn-curtain-mote,
   .mn-discover-curtain.is-leaving,
   .mn-discover-stage.is-entering { animation: none !important; }
   .mn-discover-curtain-mark { opacity: 0.1; }
+  .mn-curtain-ring, .mn-curtain-mote { display: none; }
+  .mn-curtain-orb { opacity: 0.6; transform: none; }
   .mn-discover-curtain-bar > span { width: 100%; }
   .mn-discover-curtain.is-leaving { opacity: 0; }
   .mn-discover-stage.is-entering { opacity: 1; transform: none; }
