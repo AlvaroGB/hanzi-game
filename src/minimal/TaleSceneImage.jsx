@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { taleSceneAlt, taleSceneSrc } from '../utils/taleScenes.js';
+import { taleSceneAlt, taleSceneSrc, taleSceneAppSrc } from '../utils/taleScenes.js';
+import { retryImageOnFallback } from '../utils/mediaHost.js';
 
 function SceneFallback({ story, aspectRatio = '16 / 9', rounded = 14 }) {
   const topic = story?.topic || 'story';
@@ -65,7 +66,7 @@ export default function TaleSceneImage({
         decoding="async"
         sizes={sizes}
         onLoad={handleLoad}
-        onError={rejectImage}
+        onError={(e) => { if (!retryImageOnFallback(e.currentTarget, taleSceneAppSrc(story))) rejectImage(); }}
         style={{
           width: '100%',
           height: '100%',

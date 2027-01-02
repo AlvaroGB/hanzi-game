@@ -13,6 +13,7 @@ import sfxHeal from '../assets/sfx/heal.mp3';
 import ambientWind from '../assets/ambient/wind.mp3';
 import ambientBirds from '../assets/ambient/birds.mp3';
 import ambientNight from '../assets/ambient/night.mp3';
+import { mediaFetch, createMediaAudio } from '../utils/mediaHost.js';
 
 const musicGameplay = musicMenuStudy;
 const musicGameover = musicMenuStudy;
@@ -187,7 +188,7 @@ const loadAudioManifest = async () => {
   if (_audioManifestPromise) return _audioManifestPromise;
   _audioManifestPromise = (async () => {
     try {
-      const resp = await fetch('/audio/manifest.json');
+      const resp = await mediaFetch('/audio/manifest.json');
       if (resp.ok) _audioManifest = await resp.json();
     } catch (_) { /* manifest not available */ }
     return _audioManifest;
@@ -262,7 +263,7 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
 
   let audio = _audioCache.get(audioPath);
   if (!audio) {
-    audio = new Audio(audioPath);
+    audio = createMediaAudio(audioPath);
     audio.preload = 'auto';
     if (_audioCache.size >= AUDIO_CACHE_MAX) {
       const oldest = _audioCache.keys().next().value;
@@ -438,7 +439,7 @@ class MusicEngine {
     await Promise.allSettled(
       Object.entries(MUSIC_TRACKS).map(async ([name, { file }]) => {
         try {
-          const resp = await fetch(file);
+          const resp = await mediaFetch(file);
           if (!resp.ok) return;
           const arrayBuf = await resp.arrayBuffer();
           this._mp3Buffers[name] = await ctx.decodeAudioData(arrayBuf);
@@ -805,7 +806,7 @@ const AudioSystem = {
       const readingPath = id && _audioManifest.readings?.[id];
       const path = readingPath || _audioManifest.words?.[hanzi];
       if (path && !_audioCache.has(AUDIO_BASE + path)) {
-        const a = new Audio(AUDIO_BASE + path);
+        const a = createMediaAudio(AUDIO_BASE + path);
         a.preload = 'auto';
       }
     }

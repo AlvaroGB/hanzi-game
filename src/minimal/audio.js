@@ -5,6 +5,7 @@
 import { authHeaders } from '../firebase';
 import { voiceForSentence } from '../utils/sentenceVoices.js';
 import { ttsClipCache } from './ttsClipCache.js';
+import { mediaFetch, createMediaAudio } from '../utils/mediaHost.js';
 import { composeNumberSentence, piecesForText } from './numberAudio.js';
 
 let audioManifest = null;
@@ -12,7 +13,7 @@ let audioManifest = null;
 async function getManifest() {
   if (audioManifest !== null) return audioManifest;
   try {
-    const res = await fetch('/audio/manifest.json');
+    const res = await mediaFetch('/audio/manifest.json');
     if (!res.ok) throw new Error('no manifest');
     audioManifest = await res.json();
   } catch {
@@ -177,7 +178,7 @@ export async function speak(hanzi, { rate = 1, wait = false, rejectIfBlocked = f
     const file = manifest?.words?.[hanzi] || manifest?.[hanzi];
     if (file) {
       const src = file.startsWith('/') ? file : `/audio/${file}`;
-      const audio = new Audio(src);
+      const audio = createMediaAudio(src);
       audio.playbackRate = rate;
       // Assign synchronously — no await between the gen check and here — so stop
       // stays exclusive (see claimPlayback).
@@ -231,7 +232,7 @@ let syllableManifest = null;
 async function getSyllableManifest() {
   if (syllableManifest !== null) return syllableManifest;
   try {
-    const res = await fetch('/audio/syllables-manifest.json');
+    const res = await mediaFetch('/audio/syllables-manifest.json');
     if (!res.ok) throw new Error('no syllable manifest');
     syllableManifest = await res.json();
   } catch {
@@ -273,7 +274,7 @@ export async function speakSyllable(id, { rate = 1, wait = false } = {}) {
       return false;
     }
     const src = file.startsWith('/') ? file : `/audio/${file}`;
-    const audio = new Audio(src);
+    const audio = createMediaAudio(src);
     audio.playbackRate = rate;
     setCurrentAudio(audio, false);
     bindPlaybackLifetime(audio, gen, key);
@@ -300,7 +301,7 @@ let phoneticsManifest = null;
 async function getPhoneticsManifest() {
   if (phoneticsManifest !== null) return phoneticsManifest;
   try {
-    const res = await fetch('/audio/phonetics-manifest.json');
+    const res = await mediaFetch('/audio/phonetics-manifest.json');
     if (!res.ok) throw new Error('no phonetics manifest');
     phoneticsManifest = await res.json();
   } catch {
@@ -337,7 +338,7 @@ export async function speakPhoneticsFoil(pinyin, { rate = 1, wait = false } = {}
       return false;
     }
     const src = file.startsWith('/') ? file : `/audio/${file}`;
-    const audio = new Audio(src);
+    const audio = createMediaAudio(src);
     audio.playbackRate = rate;
     setCurrentAudio(audio, false);
     bindPlaybackLifetime(audio, gen, key);
@@ -547,7 +548,7 @@ let sentenceManifest = null;
 async function getSentenceManifest() {
   if (sentenceManifest !== null) return sentenceManifest;
   try {
-    const res = await fetch('/audio/sentences-manifest.json');
+    const res = await mediaFetch('/audio/sentences-manifest.json');
     if (!res.ok) throw new Error('no sentence manifest');
     sentenceManifest = await res.json();
   } catch {
@@ -629,7 +630,7 @@ let phraseManifest = null;
 async function getPhraseManifest() {
   if (phraseManifest !== null) return phraseManifest;
   try {
-    const res = await fetch('/audio/tts/manifest.json');
+    const res = await mediaFetch('/audio/tts/manifest.json');
     if (!res.ok) throw new Error('no phrase manifest');
     phraseManifest = await res.json();
   } catch {
@@ -857,7 +858,7 @@ let taleManifest = null;
 async function getTaleManifest() {
   if (taleManifest !== null) return taleManifest;
   try {
-    const res = await fetch('/audio/tales-manifest.json');
+    const res = await mediaFetch('/audio/tales-manifest.json');
     if (!res.ok) throw new Error('no tale manifest');
     const json = await res.json();
     taleManifest = json?.lines || json || {};
@@ -894,7 +895,7 @@ async function playFile(src, { wait = false, key = null, rate = 1, sentence = fa
     if (wait) await waitForCurrentIfSame(playKey);
     return;
   }
-  const audio = new Audio(src);
+  const audio = createMediaAudio(src);
   audio.playbackRate = rate;
   // Assign synchronously — no await between the claim and here — so stop stays
   // exclusive (see claimPlayback).
