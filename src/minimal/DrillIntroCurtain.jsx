@@ -20,6 +20,15 @@ function prefersReducedMotion() {
   catch { return false; }
 }
 
+// Deterministic motes for the living background (no Math.random in render).
+const BG_MOTES = Array.from({ length: 7 }, (_, i) => ({
+  x: `${8 + ((i * 37) % 84)}%`,
+  sz: 3 + (i % 3) * 2,
+  dur: 10 + (i * 5) % 7,
+  dly: -((i * 3.1) % 11),
+  sway: (i % 2 ? 1 : -1) * (10 + i * 3),
+}));
+
 /** Stable ink-splash droplets (no Math.random in render). */
 export function makeCurtainDrops(count = 12) {
   const drops = [];
@@ -195,6 +204,22 @@ export default function DrillIntroCurtain({
       aria-hidden={phase === 'outro'}
     >
       <div className="mn-discover-curtain-wash" aria-hidden="true" />
+
+      {/* Decorative animated layer: a sibling behind the copy, never its ancestor. */}
+      <div className="mn-curtain-bg" data-curtain-bg aria-hidden="true">
+        <span className="mn-curtain-orb" />
+        <span className="mn-curtain-orb" />
+        <span className="mn-curtain-orb" />
+        <span className="mn-curtain-ring" />
+        <span className="mn-curtain-ring" />
+        {BG_MOTES.map((m, i) => (
+          <span
+            key={i}
+            className="mn-curtain-mote"
+            style={{ '--x': m.x, '--sz': `${m.sz}px`, '--dur': `${m.dur}s`, '--dly': `${m.dly}s`, '--sway': `${m.sway}px` }}
+          />
+        ))}
+      </div>
 
       <div className="mn-discover-curtain-burst" aria-hidden="true">
         <span className="mn-burst-ring" />
