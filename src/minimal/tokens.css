@@ -1037,6 +1037,22 @@
   color: var(--mn-text-2);
 }
 
+/* Very wide screens: the stats stay left and the heatmap sits at the card's right
+   edge (it used to hug the stats and leave a ~400px hole at 1920). The two-column
+   grid needs ~800px, so it only applies from 1280px; tablets keep the wrapping flex. */
+@media (min-width: 1280px) {
+  .mn-days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 40px;
+  }
+  .mn-days-map { justify-self: end; }
+  .mn-days-tiers { grid-column: 1 / -1; }
+}
+@media (min-width: 1600px) {
+  .mn-progress { --mn-heat-cell: 30px; --mn-heat-gap: 5px; }
+}
+
 /* ── Brand signature: the "brush ink" fill ─────────────────────────────
  * ONE reusable treatment that gives any horizontal progress fill a subtle
  * inked-brush character instead of a flat rectangle. It only touches the
