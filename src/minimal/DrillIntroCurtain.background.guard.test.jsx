@@ -140,3 +140,17 @@ describe('Endless Mode button is a visible secondary action', () => {
     expect(ratio(mix(T, B, pct), B)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Smart Mix "Final trial" curtain shares the same living background', () => {
+  it('SentenceDiscovery renders <CurtainBackground /> and a tint for it', () => {
+    const src = fs.readFileSync('src/minimal/SentenceDiscovery.jsx', 'utf8');
+    expect(src).toMatch(/import \{ CurtainBackground \} from '\.\/DrillIntroCurtain\.jsx'/);
+    expect(src).toContain('<CurtainBackground />');
+    expect(src).toMatch(/'--mn-curtain-tint'/);
+  });
+  it('the curtain and its shell are full height (no 80vh cutoff seam)', () => {
+    expect(rule('.mn-discover-shell')).toMatch(/min-height:\s*100dvh/);
+    expect(rule('.mn-discover-curtain')).toMatch(/min-height:\s*100dvh/);
+    expect(css).not.toMatch(/min-height:\s*80vh/);
+  });
+});

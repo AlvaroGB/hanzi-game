@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DrillHeading from './DrillHeading.jsx';
+import { CurtainBackground } from './DrillIntroCurtain.jsx';
 import { speakSentence, stopSpeaking } from './audio.js';
 import { creditSentenceDiscovery } from './learnerTruth.js';
 import { hapticTap } from './drillCards.jsx';
@@ -361,13 +362,14 @@ export default function SentenceDiscovery({
       {showCurtain && (
         <div
           className={`mn-discover-curtain${phase === 'outro' ? ' is-leaving' : ''}`}
+          style={{ '--mn-curtain-tint': 'var(--mn-skill-reading)', color: 'var(--mn-skill-reading)' }}
           onClick={skipCurtain}
           role="dialog"
           aria-label="Final trial — Smart Mix finale"
           aria-hidden={phase === 'outro'}
         >
           <div className="mn-discover-curtain-wash" aria-hidden="true" />
-
+          <CurtainBackground />
 
           <div className="mn-discover-curtain-burst" aria-hidden="true">
             <span className="mn-burst-ring" />
