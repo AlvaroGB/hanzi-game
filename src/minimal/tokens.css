@@ -775,6 +775,16 @@
   --mn-heat-cell: 13px;
   --mn-heat-gap: 3px;
 }
+/* Wide screens: the 12-week grid used to stay phone-sized (13px squares) in a
+   card ~1200px wide. Bigger squares are easier to read and hover. */
+@media (min-width: 1000px) {
+  .mn-progress {
+    --mn-heat-cell: 24px;
+    --mn-heat-gap: 4px;
+  }
+  .mn-days-weekdays { font-size: 13px; }
+  .mn-days-heat .mn-heat-cell { border-radius: 5px; }
+}
 .mn-progress-section {
   margin-top: var(--mn-pg-gap);
 }
